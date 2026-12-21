@@ -101,7 +101,7 @@ exact-name search only.
 | FGDH source | State | Searches |
 |---|---|---|
 | bpmn-extension-medical-terminology | 1.0.0-rc.2, commit `9fbeb32` | both |
-| bpmn-extension-fhir-mapping (private) | 0.1.0. Inventory at commit `51c7727`. Exact-name search repeated at commit `307fef5`. | both |
+| bpmn-extension-fhir-mapping (private) | 0.1.0. Inventory at commit `51c7727`. Exact-name search repeated at commit `307fef5` and on the unmerged branches `feat/fhir-xml-export` (`30dbfdd`) and `feat/properties-panel-diagram` (`c489a8a`). The names these branches add are listed below as unmerged. | both |
 | bpmn-extension-synthea-module | commit `3422221`. The repository still holds the unmodified extension template. | exact-name |
 | bpmn-js-clinical-semantics (packages `terminology`, `fhir-mapping`) | 0.1.0, commit `7a512bf` | both |
 | bpmn-modeler (`helict-modeler` frontend) | 18.6.4, commit `5301985` | both |
@@ -134,6 +134,7 @@ Related services that the library must coexist with (no name clash):
 - `notifications` and `elementNotifications` (bpmn-js-token-simulation).
 - `propertiesPanel` (both properties panels).
 - FGDH extensions: `terminologyRegistry`, `terminologyPropertiesConfig`, `terminologyPropertiesProvider`, `terminologyBadgeRenderer`, `terminologyCommentVisibility`, `fhirMappingPropertiesProvider`, `bpmn4cpPropertiesProvider`, `defaultPropertyValuesProvider`. The synthea-module template registers `myExtPropertiesProvider`.
+- fhir-mapping, unmerged branch `feat/properties-panel-diagram`: `fhirMappingBadgeRenderer` and `fhirMappingCommentVisibility`.
 - No scanned service name starts with `bpmPlus` or `bpm`.
 
 ## Events
@@ -161,6 +162,7 @@ Existing events that contain `diagnostic`, `lint`, `finding`, `notify`, `error` 
 | bpmn-js-token-simulation | none with these words |
 | bpmn-extension-medical-terminology | `medicalTerminology.error`, fires `propertiesPanel.setErrors`, also `terminology.badges.changed` and `terminology.comments.changed` |
 | bpmn-extension-fhir-mapping, bpmn-js-clinical-semantics | `error` only |
+| bpmn-extension-fhir-mapping, unmerged branch `feat/properties-panel-diagram` | `fhirMapping.error`, fires `propertiesPanel.setErrors`, also `fhirMapping.badges.changed`, `fhirMapping.comments.changed` and `fhirMapping.packages.changed` |
 | bpmn-modeler | none with these words |
 
 No source uses an event with `finding` or `notify` in its name.
@@ -182,7 +184,7 @@ Existing overlay types:
 | `badge` | diagram-js, documentation example only |
 
 - The three lint plugins remove overlays with `overlays.remove({ type: 'linting' })`. Our overlays must never use the type `linting`. Otherwise those plugins would delete our markers.
-- The FGDH extensions register no overlays. medical-terminology renders its badges in the renderer with the class `mt-badge`.
+- The FGDH extensions register no overlays. medical-terminology renders its badges in the renderer with the class `mt-badge`. The unmerged fhir-mapping branch draws its badges through `render.shape` and `render.connection` listeners. It adds no overlay.
 
 ## CSS class prefix
 
@@ -204,6 +206,7 @@ Existing prefixes:
 | `bts-` | bpmn-js-token-simulation |
 | `dmn-`, `dms-`, `tjs-` | dmn-js family, table-js |
 | `mt-`, `coding-`, `search-`, `fhir-`, `app-`, `demo-` | FGDH extensions and their demos |
+| `fm-`, `fhir-mapping-` | bpmn-extension-fhir-mapping, unmerged branch `feat/properties-panel-diagram` |
 
 ## Editor actions
 
