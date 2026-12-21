@@ -51,8 +51,6 @@ The status values have a fixed meaning.
 
 | # | Claim (spec section 3) | Status | Evidence |
 |---|---|---|---|
-| # | Claim (spec section 3) | Status | Evidence |
-|---|---|---|---|
 | 1a | bpmnlint latest is 12.2.0 | confirmed | `npm view bpmnlint version` → `12.2.0` (published 2026-11-20). |
 | 1b | bpmnlint requires Node 24 | deviates | `package.json:64-66` of 12.2.0: `"engines": { "node": ">= 20" }`. Registry history: 12.0.0 and 12.1.0 declared `>= 24`. 12.1.1 and 12.2.0 declare `>= 20`. 11.15.0 declares `>= 20`. The public CHANGELOG states for 12.1.1 that it restores the Node 20 support removed in 12.0.0. See deviation D1. |
 | 1c | bpmnlint builds on `@bpmn-io/lint-core` 0.1.x | confirmed | Dependency `"@bpmn-io/lint-core": "^0.1.1"`. `lib/linter.js`: `const { createLinter } = require('@bpmn-io/lint-core/lib/linter'); module.exports = createLinter(require('./product'));`. `lib/test-rule.js` re-exports `@bpmn-io/lint-core/lib/test-rule`. |
@@ -493,8 +491,9 @@ Consequences for the panel adapter:
   `{ error, warnings: error.warnings }` on failure (`lib/BaseViewer.js:269,279`).
 - It depends on `diagram-js ^15.4.0` and `bpmn-moddle ^9.0.4`.
 - bpmn-moddle 9.0.4 reads with `lax: true` (`dist/index.js:55`). It depends on
-  `moddle-xml ^11.0.0`. The warning shapes of moddle-xml 11 were not compared
-  with moddle-xml 13.
+  `moddle-xml ^11.0.0`. moddle-xml 11.0.0 builds both parser warnings exactly as
+  moddle-xml 13.0.0 does (`dist/index.js:714-724` and `:754-759` in both
+  versions). The shapes in section 4.7 hold for the baseline.
 
 ### 5.6 `dmn-js` 17.5.0
 
@@ -540,9 +539,18 @@ Consequences for the panel adapter:
 - dmnlint 0.2.0 knows only the categories `off`, `warn` and `error`
   (`lib/linter.js:3-7`). It declares Node `>= 8`.
 - dmnlint 1.0.0 was published on 2026-05-20. It declares Node `>= 24`. It does
-  not depend on `@bpmn-io/lint-core`. Its source was not inspected.
+  not depend on `@bpmn-io/lint-core`.
+- dmnlint 1.0.0 still knows only `off`, `warn` and `error` (`lib/linter.js:3-7`).
+  It has no `info` and no `rule-error` category. A rule that throws yields a
+  report with the category `error` and the message prefix `Rule error: `
+  (`lib/linter.js:68-77`). Its reports carry no `meta`.
 - dmnlint 2.0.0 is the only version built on `@bpmn-io/lint-core`.
-- `dmn-js-dmnlint` 0.2.0, the editor plugin, peers on `dmnlint ^2.0.0`.
+- `dmn-js-dmnlint` 0.2.0 (2026-10-22), the editor plugin, peers on
+  `dmnlint ^2.0.0`.
+- The baseline of the plugin is `dmn-js-dmnlint` 0.1.1 from 2020-04-09. It peers
+  on `dmnlint ^0.2.0` and depends on `diagram-js ^5.1.1`. The dmn-js baseline
+  depends on `diagram-js ^15.2.0` (5.6). The old plugin is therefore no
+  supported partner.
 
 ### 5.10 `@camunda/linting` 3.45.0 (test only)
 
@@ -584,10 +592,12 @@ published on or before 2025-12-21, taken from the npm `time` field.
 
 - The baseline version 0.2.0 is more than six years old. It has no `info`
   category and predates the shared lint core.
-- The editor plugin `dmn-js-dmnlint` 0.2.0 requires `dmnlint ^2.0.0`. No
-  consumer can combine the plugin with an older linter.
-- dmnlint 1.0.0 is seven months old and was not inspected. It may work. It is
-  left out until a test proves it.
+- The editor plugin `dmn-js-dmnlint` 0.2.0 requires `dmnlint ^2.0.0`. The only
+  older plugin version, 0.1.1, targets `dmnlint ^0.2.0` and diagram-js 5 (5.9).
+  No consumer can combine a current plugin with an older linter.
+- dmnlint 1.0.0 has a different report contract than 2.0.0. It lacks `info`
+  and `rule-error` (5.9). Supporting it would need a second mapping in the
+  dmnlint source. It stays excluded.
 - dmnlint 2.0.0 declares Node `>= 24`. The repository already requires Node 24.
 
 ### Why `bpmn-js-properties-panel` gets an upper bound
@@ -655,9 +665,7 @@ how a later issue must be implemented.
 - The Zeebe and Camunda Platform `getEntryId` resolvers.
 - The exact version that introduced `action.ariaLabel` and the optional
   `message`. It lies between 3.56.1 and 3.60.2.
-- The warning shapes of moddle-xml 11, which bpmn-js 18.9.1 uses through
-  bpmn-moddle 9.
-- dmnlint 1.0.0.
+- moddle-xml versions between 11.0.0 and 13.0.0. Only these two were compared.
 - Versions between the baseline and the latest release, except where a row
   names them.
 - The table and expression viewers of dmn-js 17.5.0.
@@ -670,10 +678,13 @@ quoted.
 
 ### 9.1 `bpmn-extension-fhir-mapping` (private)
 
-State: local checkout, commit `307fef5`, package version 0.1.0. The package is
-not published.
+State: commit `307fef5` (branch `fix/foundation-review`), package version
+0.1.0. The package is not published. The default branch holds only the initial
+commit. All work lives on unmerged, stacked branches. Section 9.1.1 covers the
+branches that were pushed after this check.
 
-The extension has no user-facing error path in the editor yet. A search for
+At commit `307fef5` the extension has no user-facing error path in the editor.
+A search for
 `setErrors`, `useError`, `setDiagnostics`, `eventBus.fire`, `console.warn` and
 `import.done` in `extension/src` returns nothing. The properties-panel module
 and the diagram module are empty placeholders without services.
@@ -693,19 +704,64 @@ and the diagram module are empty placeholders without services.
 | `demo/src/main.js` | Two `console.error` calls, after a failed import and after a failed export. Import warnings are ignored. | console only | `diagram` through the import source. The demo is the host. |
 | bpmn-moddle import of `fm:` content | Generic moddle warnings in `import.done`. The extension adds no handling. | `warning` | `diagram` or `element` through the import source |
 
-Planned error sources, named in its documentation and not implemented:
+Planned error sources, named in its documentation and not implemented at
+commit `307fef5`:
 
 - FHIR package loading from a package registry and the catalog search. This
   will produce request errors similar to `medicalTerminology.error`.
 - A dangling reference from a mapping to a deleted terminology annotation.
 - FHIR export.
 
+#### 9.1.1 Unmerged feature branches (re-checked during review)
+
+Two branches were pushed on 2026-12-21 after the check above. Both stack on
+`307fef5`. Neither is merged. Their content can still change.
+
+- `feat/fhir-xml-export`, commit `30dbfdd`.
+- `feat/properties-panel-diagram`, commit `c489a8a`. It contains the export
+  branch.
+
+These branches add real error and warning paths.
+
+| Location | Mechanism | Severity | Suggested finding scope |
+|---|---|---|---|
+| `extension/src/properties-panel/usePropertiesPanelError.js` | A hook with the same name and design as the one in medical-terminology. It reads the panel map with `useErrors()`, merges its own entries and fires `propertiesPanel.setErrors` with the complete map. It also listens on `propertiesPanel.setErrors` at default priority. It never fires `setDiagnostics`. | `error` | `entry` |
+| Mapping list, catalog search and package list entries | Fire the event `fhirMapping.error` on the EventBus when an operation fails. The payload carries the element, the error and the operation (`search`, `loadPackage`, `add`, `update`, `remove`). The same failure is also shown as an entry error through the hook. The text goes through `translate`. | `error` | `entry`. `application` for a failed package load. |
+| `extension/src/properties-panel/error-contract.js` | Declares the stable entry IDs and event names. Hosts may rely on them. | – | – |
+| `extension/src/export/index.js` | The FHIR export returns a `warnings` array next to its result. Each warning has a `code`, a `message` and, where known, an `elementId`. Nothing shows them in the editor. | `warning` | `element` when `elementId` is set, else `diagram` |
+| `extension/src/diagram/` | The comment visibility service throws `Error` when it is toggled without a modeler or when a generated comment cannot be connected. | exception | none. Programming error. |
+
+Entry IDs used with `setErrors`: `fhir-mapping`, `fhir-mapping-search` and
+`fhir-mapping-packages`.
+
+The lint plugin is unchanged on these branches. It still has the five rules
+listed above.
+
+Points the panel adapter must handle:
+
+- A host that loads medical-terminology and fhir-mapping has **two**
+  independent `setErrors` senders. Each one resends entries it read back from
+  the panel. Owner mode must attribute a resent entry to its first sender and
+  must not count it twice.
+- Both hooks restore errors that another sender displaced. An adapter that
+  rewrites the map can trigger a resend. The loop guard of owner mode must
+  cover this case, not only the adapter's own event.
+- The extension peers on `@bpmn-io/properties-panel >=3.0.0`. It uses the
+  deprecated `useError` and `useErrors` hooks. It works on the baseline panel
+  3.35.1.
+
 Consequences for K6:
 
-- The extension can join the test matrix only as a passive neighbour (moddle
-  descriptor plus empty modules) and through its lint rules.
-- There is nothing to migrate. The integration guide can recommend calling
-  `set(source, …)` from the start and reporting `path` in the lint rules.
+- At commit `307fef5` the extension can join the test matrix only as a passive
+  neighbour (moddle descriptor plus empty modules) and through its lint rules.
+- Once the branches of 9.1.1 are merged, there is something to migrate. The
+  hook maps to `set(source, …)` with scope `entry`, exactly as planned for
+  medical-terminology. `fhirMapping.error` maps to a producer like the one for
+  `medicalTerminology.error`. The export warnings map to a source of their own.
+- The integration guide should cover both extensions with one migration path.
+  It can also recommend reporting `path` in the lint rules.
+- Test case c (K2 with `setErrors`) should gain a variant with two `setErrors`
+  senders once fhir-mapping can be installed.
 - The repository is private and the package is unpublished. An automated test
   needs credentials. Until then the extension counts as checked, not automated.
 
@@ -727,6 +783,7 @@ Points the panel adapter must handle:
 
 - The hook resends entries it merely read back from the panel. Owner mode must
   subtract what it sent itself before it stores the rest as source `external`.
+- fhir-mapping ships a second copy of this hook on an unmerged branch (9.1.1).
 - The hook listens on `setErrors` at default priority. An interceptor that
   stops propagation also hides the event from the hook.
 - The extension's workspace installs `@bpmn-io/properties-panel` 3.40.6. That
