@@ -75,9 +75,15 @@ library.
 2. For a foreign event the adapter reads the payload. An entry of `setErrors`
    becomes a finding with severity `error`. An entry of `setDiagnostics` keeps
    its severity, its message and its action.
-3. The adapter removes the echo. An entry that equals what the adapter sent
-   last under the same entry id is not foreign. Some senders send back the
-   complete map that they read from the panel.
+3. The adapter removes the echo. Some senders send back the complete map that
+   they read from the panel. An entry is an echo when both conditions hold.
+   - It equals what the adapter sent last under the same entry id. For
+     `setErrors` the comparison uses the message of the sent error.
+   - The sent entry did not come from the snapshot of this event name.
+
+   An entry that came from the snapshot of the same event name is not an echo.
+   Its sender repeats it to keep it and omits it to remove it. Without this
+   exception a sender that reports a second error would lose its first one.
 4. The adapter stores the rest in the core service under the reserved source
    `external`. The scope is `entry` with the element that the panel shows at
    that moment. The adapter keeps one snapshot per foreign event name. A foreign
@@ -87,8 +93,9 @@ library.
    renders the partial foreign map.
 6. The adapter sends the merged map as its own event.
 
-A foreign event with an empty map clears the snapshot of its event name. This
-is how a foreign sender removes its messages.
+A foreign event with an empty map clears the snapshot of its event name. A map
+that holds only echoes does the same. This is how a foreign sender removes its
+messages.
 
 The interception is the only exception to K7. It uses the public event bus API.
 It patches no object and no prototype.
@@ -161,6 +168,11 @@ no listener and sends no event (K4).
 - The echo removal compares messages. A foreign sender that rewrites a message
   of this library produces a new `external` finding. The integration test with
   the terminology extension must cover this.
+- The hook `usePropertiesPanelErrors` resends the complete panel map with every
+  change. That map holds its own earlier errors, which the adapter sent last as
+  part of the merged map. The echo rule keeps them, because they come from the
+  `setErrors` snapshot. A test in issue #7 must report two errors from one
+  foreign sender one after the other and expect both.
 - The `external` snapshot is bound to the element that the panel shows. It no
   longer shows after a selection change. Upstream keeps stale entries until the
   next event. Senders that track the selection send again and are not affected.
