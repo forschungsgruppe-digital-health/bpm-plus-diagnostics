@@ -49,6 +49,7 @@
       "types": "./types/canvas.d.ts",
       "default": "./src/canvas/index.js"
     },
+    "./canvas/canvas.css": "./src/canvas/canvas.css",
     "./findings-list": {
       "types": "./types/findings-list.d.ts",
       "default": "./src/findings-list/index.js"

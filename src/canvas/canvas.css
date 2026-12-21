@@ -1,0 +1,175 @@
+/**
+ * Styles of the canvas displays of bpm-plus-diagnostics.
+ *
+ * Every class starts with `bpd-`. Colours come from the `--bio-*` tokens of
+ * `@bpmn-io/theme`. Each token has the value of `@bpmn-io/theme` 0.3.0 as its
+ * fallback, so the file works without the theme.
+ *
+ * The file has no animation and no transition.
+ */
+
+/* Marker ----------------------------------------------------------------- */
+
+.bpd-marker {
+  position: relative;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  font: 12px/1.4 Arial, sans-serif;
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  text-align: left;
+}
+
+.bpd-marker *,
+.bpd-marker *::before,
+.bpd-marker *::after {
+  box-sizing: border-box;
+}
+
+/* An open list lies above the markers of other elements. */
+.bpd-marker--open {
+  z-index: 10;
+}
+
+/* diagram-js wraps a scaled overlay in a transformed box. That box needs the
+   stacking order too. */
+.djs-overlay:has(> .bpd-marker--open) {
+  z-index: 10;
+}
+
+.bpd-marker__button {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+
+.bpd-marker__button:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 40%));
+  outline-offset: 2px;
+}
+
+/* Icon ------------------------------------------------------------------- */
+
+.bpd-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The light outline separates the marker from the shape below it. */
+.bpd-icon__shape {
+  stroke: var(--bio-surface, hsl(0, 0%, 100%));
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.bpd-icon--error .bpd-icon__shape {
+  fill: var(--bio-danger-marker, var(--bio-danger, hsl(360, 100%, 45%)));
+}
+
+.bpd-icon--warning .bpd-icon__shape {
+  fill: var(--bio-warning-marker, hsl(28, 100%, 45%));
+}
+
+.bpd-icon--info .bpd-icon__shape {
+  fill: var(--bio-info-marker, var(--bio-info, hsl(205, 100%, 40%)));
+}
+
+.bpd-icon__glyph {
+  fill: var(--bio-text-on-primary, hsl(0, 0%, 100%));
+}
+
+/* Findings list ---------------------------------------------------------- */
+
+/* The padding bridges the gap to the marker. The pointer can move onto the
+   list without leaving the marker. */
+.bpd-marker__list {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: max-content;
+  min-width: 160px;
+  max-width: 320px;
+  padding: 0 0 4px;
+}
+
+.bpd-marker__list[hidden] {
+  display: none;
+}
+
+.bpd-marker__list--end {
+  right: 0;
+  left: auto;
+}
+
+.bpd-marker__list--below {
+  top: 100%;
+  bottom: auto;
+  padding: 4px 0 0;
+}
+
+.bpd-marker__items {
+  max-height: 240px;
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  border: 1px solid var(--bio-border, hsl(225, 10%, 75%));
+  border-radius: var(--bio-radius-lg, 4px);
+  background: var(--bio-surface-overlay, hsl(0, 0%, 100%));
+  box-shadow: 0 2px 6px var(--bio-shadow, hsla(0, 0%, 0%, 30%));
+  list-style: none;
+}
+
+.bpd-marker__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 10px;
+}
+
+.bpd-marker__item .bpd-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+
+.bpd-marker__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bpd-marker__message {
+  display: block;
+}
+
+.bpd-marker__detail,
+.bpd-marker__source {
+  font-size: 11px;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+/* Text for assistive technology only. */
+.bpd-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
