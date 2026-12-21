@@ -377,6 +377,95 @@ describe('change event', () => {
   });
 });
 
+describe('change inside a listener', () => {
+
+  it('delivers the changes in order to every listener', () => {
+    const { diagnostics, eventBus } = createDiagram();
+
+    // This listener is registered first. It reports a derived finding.
+    eventBus.on(CHANGED_EVENT, 2000, (event) => {
+      if (event.sources.includes('a')) {
+        diagnostics.set('derived', [ finding('d1') ]);
+      }
+    });
+
+    const seen = [];
+
+    eventBus.on([ CHANGED_EVENT, NOTIFY_EVENT ], (event) => {
+      seen.push(event.finding ? `notify ${event.finding.key}` : `changed ${keysOf(event.findings).join(' ')}`);
+    });
+
+    diagnostics.set('a', [ applicationFinding('a1') ]);
+
+    // The last change event carries the latest state.
+    expect(seen).toEqual([
+      'changed a:a1',
+      'notify a1',
+      'changed a:a1 derived:d1'
+    ]);
+    expect(keysOf(diagnostics.getAll())).toEqual([ 'a:a1', 'derived:d1' ]);
+  });
+
+  it('delivers the changes in order to every diagram of a shared store', () => {
+    const store = createDiagnosticsStore();
+
+    const first = createDiagram({ bpmPlusDiagnostics: { store } });
+    const second = createDiagram({ bpmPlusDiagnostics: { store } });
+
+    first.eventBus.on(CHANGED_EVENT, (event) => {
+      if (event.sources.includes('a')) {
+        first.diagnostics.set('derived', [ finding('d1') ]);
+      }
+    });
+
+    first.diagnostics.set('a', [ finding('a1') ]);
+
+    for (const { changes } of [ first, second ]) {
+      expect(changes.map((event) => keysOf(event.findings))).toEqual([
+        [ 'a:a1' ],
+        [ 'a:a1', 'derived:d1' ]
+      ]);
+    }
+  });
+
+  it('keeps delivering after a listener threw', () => {
+    const store = createDiagnosticsStore();
+
+    const calls = [];
+
+    const unsubscribe = store.subscribe(() => {
+      unsubscribe();
+
+      throw new Error('synthetic listener error');
+    });
+
+    store.subscribe((change) => calls.push(change.sources));
+
+    expect(() => store.set('a', [ finding('a1') ])).toThrow('synthetic listener error');
+
+    // The store delivers again. It is not stuck in the failed delivery.
+    store.set('b', [ finding('b1') ]);
+
+    expect(calls).toEqual([ [ 'a' ], [ 'b' ] ]);
+  });
+
+  it('skips a listener that was removed during the delivery', () => {
+    const store = createDiagnosticsStore();
+
+    const calls = [];
+
+    let unsubscribeSecond = () => {};
+
+    store.subscribe(() => unsubscribeSecond());
+
+    unsubscribeSecond = store.subscribe(() => calls.push('second'));
+
+    store.set('a', [ finding('a1') ]);
+
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('notify event', () => {
 
   it('fires once per new application finding key', () => {
@@ -580,6 +669,31 @@ describe('diagram.destroy', () => {
     expect(diagnostics.getAll()).toEqual([]);
     expect(diagnostics.getSources()).toEqual([]);
     expect(changes).toHaveLength(2);
+  });
+
+  it('clears the findings on viewer.destroy', () => {
+    const { diagnostics, eventBus, changes } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1') ]);
+
+    // The literal expression and the boxed expression view of dmn-js fire this event.
+    eventBus.fire('viewer.destroy');
+
+    expect(diagnostics.getAll()).toEqual([]);
+    expect(changes).toHaveLength(1);
+  });
+
+  it('detaches from a shared store on viewer.destroy', () => {
+    const store = createDiagnosticsStore();
+
+    const { eventBus, changes } = createDiagram({ bpmPlusDiagnostics: { store } });
+
+    eventBus.fire('viewer.destroy');
+
+    store.set('a', [ finding('a1') ]);
+
+    expect(changes).toHaveLength(0);
+    expect(store.getAll()).toHaveLength(1);
   });
 
   it('keeps the findings on diagram.clear', () => {

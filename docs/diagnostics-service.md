@@ -112,6 +112,10 @@ with a block body, as above.
 - A changed order alone is an effective change. `added` and `removed` are empty
   then.
 - `sources` names the sources whose findings changed.
+- A listener may report findings. The event for that change fires after the
+  running event reached all listeners. Every listener sees the changes in
+  order. `event.findings` is the state of its change. `getAll()` is the latest
+  state.
 
 Setting an identical list fires no event. Two lists are identical if they hold
 the same findings in the same order. Findings are compared by content. Plain
@@ -134,6 +138,8 @@ before the change. It fires after the change event.
 ## Lifecycle
 
 - The findings are cleared on `diagram.destroy`. No event fires for this.
+- The literal expression and the boxed expression view of dmn-js fire
+  `viewer.destroy` instead. The service treats it like `diagram.destroy`.
 - The service does not react to an import or to `diagram.clear`. Each source
   decides what an import means for its findings.
 
@@ -163,8 +169,8 @@ const modeler = new DmnModeler({
 
 - The option is `config.bpmPlusDiagnostics.store`.
 - Every diagram that uses the store fires both events on its own event bus.
-- A shared store outlives a diagram. `diagram.destroy` only detaches the diagram
-  from it. The host clears the store with `store.clearAll()`.
+- A shared store outlives a diagram. Destroying a diagram only detaches it
+  from the store. The host clears the store with `store.clearAll()`.
 - The store has the same methods as the service, plus `subscribe(listener)`.
   It knows no editor and can be used without one.
 
@@ -189,4 +195,4 @@ All public names live in `src/core/names.js`. The `.` export re-exports them.
 
 Loading the module changes nothing outside the diagram. It adds no DOM node, no
 stylesheet and no global. It patches no upstream service. It listens to
-`diagram.destroy` and to nothing else.
+`diagram.destroy` and `viewer.destroy` and to nothing else.

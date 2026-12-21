@@ -63,6 +63,11 @@ export class DiagnosticsStore {
 
     /** @type {Set<FindingsListener>} */
     this._listeners = new Set();
+
+    /** @type {FindingsChange[]} */
+    this._pending = [];
+
+    this._emitting = false;
   }
 
   /**
@@ -72,6 +77,10 @@ export class DiagnosticsStore {
    * validated and normalised. One invalid finding rejects the whole call, and
    * the store stays unchanged. Listeners are called only if the list differs
    * from the current one.
+   *
+   * A listener may change the findings. Such a change is stored at once. Its
+   * listeners are called after the running delivery, so every listener sees
+   * the changes in order.
    *
    * @param {string} source
    * @param {Iterable<Finding>} [findings]   nothing or an empty list removes the source
@@ -270,15 +279,40 @@ export class DiagnosticsStore {
   }
 
   _emit(change) {
+    this._pending.push(change);
+
+    // A listener changed the findings. The running delivery picks the change
+    // up after the current one. Every listener sees the changes in the order
+    // in which they happened.
+    if (this._emitting) {
+      return;
+    }
+
     const errors = [];
 
-    // Every listener is called, even if one of them throws.
-    for (const listener of [ ...this._listeners ]) {
-      try {
-        listener(change);
-      } catch (error) {
-        errors.push(error);
+    this._emitting = true;
+
+    try {
+      while (this._pending.length) {
+        const next = this._pending.shift();
+
+        // Every listener is called, even if one of them throws.
+        for (const listener of [ ...this._listeners ]) {
+
+          // A listener that was removed during the delivery is skipped.
+          if (!this._listeners.has(listener)) {
+            continue;
+          }
+
+          try {
+            listener(next);
+          } catch (error) {
+            errors.push(error);
+          }
+        }
       }
+    } finally {
+      this._emitting = false;
     }
 
     if (errors.length) {
