@@ -4,7 +4,8 @@ The `./canvas` export draws one marker on every diagram element that has
 findings. A marker opens a list of the findings of its element. This is number 2
 of the [editor sketch](mockups/editor-mockup.html).
 
-The counter and the toggle (number 3) follow in issue #12.
+The counter shows and hides the markers. See [Canvas counter](canvas-counter.md)
+for the counter, the toggle and the editor action (number 3).
 
 ![Two tasks with markers. The list of the first task is open.](screenshots/canvas-markers.png)
 
@@ -118,6 +119,9 @@ new BpmnModeler({
 
 `getSkippedSources()` of the service tells which sources are skipped right now.
 
+The option `visible` sets whether the markers are shown at the start. The
+default is `true`. See [Canvas counter](canvas-counter.md#toggle).
+
 The overlays of this library have the type `bpd-marker`. The lint plugins remove
 overlays of the type `linting`. They never remove the markers of this library.
 
@@ -208,20 +212,24 @@ import CanvasModule, {
 | Export | Content |
 |---|---|
 | default | The module of the `./canvas` export. It bundles every canvas display. |
-| `MarkersModule` | The module of the markers alone |
+| `MarkersModule` | The module of the markers alone. It also registers the editor action. |
+| `CounterModule`, `BpmPlusDiagnosticsCounter`, `createCounter` | The counter. See [Canvas counter](canvas-counter.md). |
 | `BpmPlusDiagnosticsMarkers` | The class of the service `bpmPlusDiagnosticsMarkers` |
 | `createMarker`, `createSeverityIcon`, `sortFindings` | The building blocks of a marker, for hosts that render findings elsewhere |
 | `describeCounts`, `severityName`, `safeTranslate`, `fallbackTranslate` | The text helpers |
 | `COUNT_TEMPLATES`, `SEVERITY_NAMES` | The templates to translate |
-| `LINT_SOURCES`, `MARKERS_CONFIG_KEY`, `MARKER_SIZE` | Constants |
+| `LINT_SOURCES`, `MARKERS_CONFIG_KEY`, `MARKERS_TOGGLED_EVENT`, `MARKER_SIZE` | Constants |
 
-The service `bpmPlusDiagnosticsMarkers` has three methods.
+The service `bpmPlusDiagnosticsMarkers` has these methods.
 
 | Method | Content |
 |---|---|
 | `getMarker(elementId)` | The root element of the marker, or `null` |
 | `getSkippedSources()` | The sources that get no marker right now |
 | `refresh()` | Redraw the markers. The service calls it itself on every change. |
+| `isVisible()` | Whether the markers are shown |
+| `setVisible(visible)` | Show or hide the markers. Returns the new state. |
+| `toggle()` | Switch between shown and hidden. Returns the new state. |
 
 ## Limits
 
