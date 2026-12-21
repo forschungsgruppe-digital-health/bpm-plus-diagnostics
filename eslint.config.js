@@ -27,5 +27,13 @@ export default [
     languageOptions: {
       globals: globals.node
     }
+  },
+  {
+
+    // Vitest tests and their helpers run in jsdom or in a real browser.
+    files: [ 'test/unit/**', 'test/browser/**', 'test/helpers/**', 'test/fixtures/**' ],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser }
+    }
   }
 ];
