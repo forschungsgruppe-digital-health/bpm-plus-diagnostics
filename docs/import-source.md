@@ -5,8 +5,8 @@ The import source turns the warnings of an import into findings of the source
 read through `import.done`. Most hosts drop these warnings.
 
 The source belongs to sketch number 9, the toast after the import. It delivers
-the findings and a summary. It renders nothing. The toast renderer follows in
-`./host`.
+the findings and a summary. It renders nothing. The toast renderer is
+`createImportToast` of `./host`. See [host renderers](host-renderers.md).
 
 ## bpmn-js
 
