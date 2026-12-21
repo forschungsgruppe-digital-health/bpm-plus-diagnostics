@@ -17,8 +17,12 @@ npm run demo       # optional: demo playground at http://localhost:5173
 |---------|---------|
 | `npm run lint` | ESLint over the sources, tools and tests |
 | `npm run conventions` | `package.json` follows the packaging rules |
-| `npm test` | Node test runner. Includes the smoke test that imports every subpath export. |
+| `npm test` | Node test runner and Vitest unit tests in jsdom. Includes the smoke test that imports every subpath export. |
+| `npm run test:browser` | Vitest Browser Mode in headless Chromium. Run `npx playwright install chromium` once. |
+| `npm run matrix:install -- <lowest\|latest>` | Installs a peer set of `test/matrix.json`. `npm install` restores the default. |
 | `npm run demo` | Optional demo playground. Not a pass/fail gate. |
+
+See [docs/testing.md](docs/testing.md) for where a test belongs, the test helpers and the peer version matrix.
 
 ## Rules for library code
 

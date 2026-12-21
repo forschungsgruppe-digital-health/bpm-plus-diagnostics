@@ -14,7 +14,7 @@ Node 24, ES modules, no build step. The library has no XML namespace of its own.
 
 - `src/` — library source. One directory per subpath export.
 - `types/` — TypeScript declarations. One file per subpath export.
-- `test/` — tests run by `node --test`.
+- `test/` — `*.test.mjs` run by `node --test`. `unit/` runs in Vitest with jsdom. `browser/` runs in Vitest Browser Mode. `helpers/` and `fixtures/` are shared. `matrix.json` defines the peer versions. See `docs/testing.md`.
 - `tools/` — deterministic checkers. Their exit code is the source of truth for pass/fail.
 - `skills/` — agent skills.
 - `docs/` — `concepts.md`, ADRs under `docs/adr/`, the editor mockup under `docs/mockups/`.
@@ -72,5 +72,7 @@ named `<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
 - Full check: `npm run verify` (lint, conventions, tests)
 - Lint: `npm run lint`
 - Conventions: `npm run conventions`
-- Tests: `npm test`
+- Tests: `npm test` (node tests and jsdom unit tests)
+- Browser tests: `npm run test:browser` (needs `npx playwright install chromium`)
+- Peer set: `npm run matrix:install -- lowest`, restore with `npm install`
 - Demo: `npm run demo`, `npm run demo:build`

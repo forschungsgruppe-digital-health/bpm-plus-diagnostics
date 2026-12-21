@@ -64,18 +64,21 @@ effects besides CSS imports.
 
 | Peer | Range | Required |
 |---|---|---|
-| `diagram-js` | `>=15` | yes |
-| `bpmn-js` | `>=18` | optional |
-| `dmn-js` | `>=18` | optional |
-| `@bpmn-io/properties-panel` | `>=3.56.0` | optional |
-| `bpmn-js-properties-panel` | `>=5.63.0` | optional |
-| `dmn-js-properties-panel` | `>=3.13.1` | optional |
-| `bpmn-js-bpmnlint` | `>=0.24.0` | optional |
-| `bpmnlint` | `>=12` | optional |
-| `dmnlint` | `>=2` | optional |
+| `diagram-js` | `>=15.4.0` | yes |
+| `bpmn-js` | `>=18.9.1` | optional |
+| `dmn-js` | `>=17.5.0` | optional |
+| `@bpmn-io/properties-panel` | `>=3.35.1` | optional |
+| `bpmn-js-properties-panel` | `>=5.45.0` | optional |
+| `dmn-js-properties-panel` | `>=3.9.0` | optional |
+| `bpmn-js-bpmnlint` | `>=0.23.0` | optional |
+| `bpmnlint` | `>=11.7.2` | optional |
+| `dmnlint` | `>=2.0.0` | optional |
 
-These ranges are starting values. The peer version matrix of issue #4 tests
-them. A range only stays as wide as the tests cover it.
+The ranges start at the one-year compatibility baseline. These are the versions
+that were published on or before 2025-12-21. `test/matrix.json` defines the
+tested versions in one place. CI runs the tests against the `lowest` and the
+`latest` set. A range only stays as wide as the tests cover it. See
+[docs/testing.md](docs/testing.md).
 
 ---
 
@@ -102,7 +105,7 @@ them. A range only stays as wide as the tests cover it.
 │   ├── host/                  # "./host"
 │   └── types/                 # runtime stub of "./types"
 ├── types/                     # TypeScript declarations, one file per export
-├── test/                      # tests for the Node test runner
+├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
 ├── tools/
 │   └── check-package-conventions.mjs
 ├── docs/
@@ -132,6 +135,9 @@ npm run verify     # lint, package conventions, tests
 | `npm run lint` | The code passes ESLint. |
 | `npm run conventions` | `package.json` follows the packaging rules. |
 | `npm test` | Every subpath export can be imported on its own. The conventions check works. The repository holds no template artefacts. |
+| `npm run test:unit` | Unit tests pass in jsdom (Vitest). Part of `npm test`. |
+| `npm run test:browser` | Canvas and integration tests pass in headless Chromium (Vitest Browser Mode). Needs `npx playwright install chromium` once. Not part of `verify`. |
+| `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | All of the above. This is the quality gate. |
 | `npm run validate` | Alias of `verify`. |
 | `npm run demo` | Starts the demo playground. Not a gate. |
@@ -149,7 +155,9 @@ decision.
 ## Continuous integration
 
 - **`validate.yml`** runs `npm run verify` on Node 24 for every push and every
-  pull request. PRs are stacked, so there is no branch filter.
+  pull request. PRs are stacked, so there is no branch filter. A second
+  job runs the unit and the browser tests against the peer sets `lowest` and
+  `latest`.
 - **`release-please.yml`** runs on every push to `main`. It maintains a release
   PR from the Conventional Commits. After a maintainer merges that PR, it tags
   the release and publishes to GitHub Packages.
