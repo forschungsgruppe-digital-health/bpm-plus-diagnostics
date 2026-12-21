@@ -70,6 +70,7 @@
     "test:node": "node --test \"test/**/*.test.mjs\"",
     "test:unit": "vitest run --project unit",
     "test:browser": "vitest run --project browser",
+    "test:types": "tsc --noEmit -p test/types",
     "matrix:install": "node tools/peer-matrix.mjs install",
     "matrix:check": "node tools/peer-matrix.mjs check",
     "verify": "npm run lint && npm run conventions && npm run test",
@@ -130,6 +131,7 @@
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
     "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }
