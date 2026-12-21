@@ -11,6 +11,6 @@ risk gets an owner issue and a mitigation when work on it starts.
 | R-4 | The compatibility baseline is a target. Some baseline versions may not work. | section 2.2 | #4 |
 | R-5 | The service name `linting` does not identify bpmn-js-bpmnlint. `@camunda/linting` registers the same name. | upstream verification | #8, #11 |
 | R-6 | The extraction criteria of ADR-0005 are only partly met. The contract was never proven inside a consumer. | ADR-0002 | #18, #20 |
-| R-7 | `bpmn-extension-medical-terminology` sends no success signal. A banner for a failed request cannot resolve itself. | sources digest | #10 |
+| R-7 | `bpmn-extension-medical-terminology` sends no success signal. A banner for a failed request cannot resolve itself. | analysis of the terminology extension | #10 |
 
 Technical debt: none recorded yet.
