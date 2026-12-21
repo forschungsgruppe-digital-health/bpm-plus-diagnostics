@@ -1,0 +1,670 @@
+// The core service in a bare diagram-js diagram (matrix case a).
+//
+// No bpmn-js, no dmn-js and no properties panel is loaded here.
+import { afterEach, describe, expect, it } from 'vitest';
+
+import Diagram from 'diagram-js';
+
+import BpmPlusDiagnosticsModule, {
+  BpmPlusDiagnostics,
+  CHANGED_EVENT,
+  InvalidFindingError,
+  NOTIFY_EVENT,
+  SERVICE_NAME,
+  createDiagnosticsStore
+} from '../../../src/core/index.js';
+
+import { createContainer } from '../../helpers/index.js';
+
+/** @type {Array<() => void>} */
+const cleanups = [];
+
+afterEach(() => {
+  while (cleanups.length) {
+    cleanups.pop()();
+  }
+});
+
+function createDiagram(config = {}) {
+  const container = createContainer();
+
+  const diagram = new Diagram({
+    canvas: { container },
+    modules: [ BpmPlusDiagnosticsModule ],
+    ...config
+  });
+
+  let destroyed = false;
+
+  const destroy = () => {
+    if (!destroyed) {
+      destroyed = true;
+      diagram.destroy();
+      container.remove();
+    }
+  };
+
+  cleanups.push(destroy);
+
+  const eventBus = diagram.get('eventBus');
+
+  const changes = [];
+  const notifications = [];
+
+  // A listener that returns a value stops the propagation. These return none.
+
+  eventBus.on(CHANGED_EVENT, (event) => {
+    changes.push(event);
+  });
+  eventBus.on(NOTIFY_EVENT, (event) => {
+    notifications.push(event);
+  });
+
+  return {
+    diagram,
+    destroy,
+    eventBus,
+    diagnostics: diagram.get(SERVICE_NAME),
+    changes,
+    notifications
+  };
+}
+
+function finding(key, overrides = {}) {
+  return {
+    key,
+    severity: 'warning',
+    scope: { type: 'element', elementId: 'Task_1' },
+    message: `Synthetic finding ${key}.`,
+    ...overrides
+  };
+}
+
+function applicationFinding(key, overrides = {}) {
+  return finding(key, { scope: { type: 'application' }, ...overrides });
+}
+
+const keysOf = (findings) => findings.map((entry) => `${entry.source}:${entry.key}`);
+
+describe('core module', () => {
+
+  it('loads with diagram-js alone', () => {
+    const { diagram, diagnostics } = createDiagram();
+
+    expect(diagnostics).toBeInstanceOf(BpmPlusDiagnostics);
+    expect(diagram.get('bpmPlusDiagnostics')).toBe(diagnostics);
+    expect(diagnostics.getAll()).toEqual([]);
+  });
+
+  it('registers exactly one service', () => {
+    expect(Object.keys(BpmPlusDiagnosticsModule).sort()).toEqual([ '__init__', 'bpmPlusDiagnostics' ]);
+    expect(BpmPlusDiagnosticsModule.__init__).toEqual([ 'bpmPlusDiagnostics' ]);
+    expect(BpmPlusDiagnostics.$inject).toEqual([ 'eventBus', 'config' ]);
+  });
+
+  it('uses the event names of ADR-0004', () => {
+    expect(SERVICE_NAME).toBe('bpmPlusDiagnostics');
+    expect(CHANGED_EVENT).toBe('bpmPlusDiagnostics.changed');
+    expect(NOTIFY_EVENT).toBe('bpmPlusDiagnostics.notify');
+  });
+
+  it('leaves the globals and the document as they are', () => {
+    const globalsBefore = Object.getOwnPropertyNames(globalThis).sort();
+
+    const { container } = (() => {
+      const created = createDiagram();
+
+      return { container: created.diagram.get('canvas').getContainer() };
+    })();
+
+    expect(Object.getOwnPropertyNames(globalThis).sort()).toEqual(globalsBefore);
+    expect(document.querySelectorAll('[class*="bpd-"]:not(.bpd-test-container)')).toHaveLength(0);
+    expect(document.head.querySelectorAll('style, link')).toHaveLength(0);
+    expect(container.querySelectorAll('[class*="bpd-"]')).toHaveLength(0);
+  });
+});
+
+describe('set', () => {
+
+  it('replaces the findings of the source only', () => {
+    const { diagnostics } = createDiagram();
+
+    diagnostics.set('b', [ finding('b1'), finding('b2') ]);
+
+    const before = diagnostics.getBySource('b');
+
+    diagnostics.set('a', [ finding('a1') ]);
+    diagnostics.set('a', [ finding('a2'), finding('a3') ]);
+    diagnostics.set('a', []);
+
+    const after = diagnostics.getBySource('b');
+
+    expect(keysOf(after)).toEqual([ 'b:b1', 'b:b2' ]);
+
+    // The very same frozen objects.
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
+    expect(diagnostics.getBySource('a')).toEqual([]);
+  });
+
+  it('keeps the other source even if both report the same key', () => {
+    const { diagnostics } = createDiagram();
+
+    diagnostics.set('b', [ finding('shared', { severity: 'error' }) ]);
+    diagnostics.set('a', [ finding('shared', { severity: 'info' }) ]);
+    diagnostics.clear('a');
+
+    expect(diagnostics.getBySource('b')).toHaveLength(1);
+    expect(diagnostics.getBySource('b')[0].severity).toBe('error');
+  });
+
+  it('fills in the source and freezes the findings', () => {
+    const { diagnostics } = createDiagram();
+
+    const input = finding('a1');
+
+    diagnostics.set('a', [ input ]);
+
+    const [ stored ] = diagnostics.getAll();
+
+    expect(stored.source).toBe('a');
+    expect(Object.isFrozen(stored)).toBe(true);
+    expect(input.source).toBeUndefined();
+  });
+
+  it('accepts any iterable', () => {
+    const { diagnostics } = createDiagram();
+
+    diagnostics.set('a', new Set([ finding('a1'), finding('a2') ]));
+
+    expect(keysOf(diagnostics.getAll())).toEqual([ 'a:a1', 'a:a2' ]);
+  });
+
+  it('keeps one finding per key inside a source', () => {
+    const { diagnostics } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1', { severity: 'info' }), finding('a1', { severity: 'error' }) ]);
+
+    expect(diagnostics.getBySource('a')).toHaveLength(1);
+    expect(diagnostics.getBySource('a')[0].severity).toBe('error');
+  });
+
+  it('rejects an invalid finding and changes nothing', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1') ]);
+
+    expect(() => diagnostics.set('a', [ finding('a2'), finding('a3', { severity: 'warn' }) ]))
+      .toThrow(InvalidFindingError);
+
+    expect(() => diagnostics.set('a', [ finding('a2', { source: 'b' }) ])).toThrow(InvalidFindingError);
+
+    expect(keysOf(diagnostics.getAll())).toEqual([ 'a:a1' ]);
+    expect(changes).toHaveLength(1);
+  });
+
+  it('rejects a missing source and a value that is no list', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    expect(() => diagnostics.set('', [])).toThrow(TypeError);
+    expect(() => diagnostics.set(undefined, [])).toThrow(TypeError);
+    expect(() => diagnostics.set('a', finding('a1'))).toThrow(/must be a list/);
+    expect(() => diagnostics.set('a', 'a1')).toThrow(/must be a list/);
+    expect(() => diagnostics.clear()).toThrow(TypeError);
+
+    expect(changes).toHaveLength(0);
+  });
+});
+
+describe('change event', () => {
+
+  it('fires once per effective change with the added and removed findings', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    expect(diagnostics.set('a', [ finding('a1'), finding('a2') ])).toBe(true);
+
+    expect(changes).toHaveLength(1);
+    expect(changes[0].sources).toEqual([ 'a' ]);
+    expect(keysOf(changes[0].added)).toEqual([ 'a:a1', 'a:a2' ]);
+    expect(changes[0].removed).toEqual([]);
+    expect(keysOf(changes[0].findings)).toEqual([ 'a:a1', 'a:a2' ]);
+
+    diagnostics.set('a', [ finding('a2'), finding('a3') ]);
+
+    expect(changes).toHaveLength(2);
+    expect(keysOf(changes[1].added)).toEqual([ 'a:a3' ]);
+    expect(keysOf(changes[1].removed)).toEqual([ 'a:a1' ]);
+    expect(keysOf(changes[1].findings)).toEqual([ 'a:a2', 'a:a3' ]);
+  });
+
+  it('reports a finding that changed under its key as removed and added', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1'), finding('a2') ]);
+    diagnostics.set('a', [ finding('a1', { severity: 'error' }), finding('a2') ]);
+
+    expect(changes).toHaveLength(2);
+    expect(changes[1].added.map((entry) => entry.severity)).toEqual([ 'error' ]);
+    expect(changes[1].removed.map((entry) => entry.severity)).toEqual([ 'warning' ]);
+  });
+
+  it('fires for a changed order without added or removed findings', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1'), finding('a2') ]);
+    diagnostics.set('a', [ finding('a2'), finding('a1') ]);
+
+    expect(changes).toHaveLength(2);
+    expect(changes[1].added).toEqual([]);
+    expect(changes[1].removed).toEqual([]);
+    expect(keysOf(changes[1].findings)).toEqual([ 'a:a2', 'a:a1' ]);
+  });
+
+  it('does not fire for an identical list', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    const onClick = () => {};
+
+    const list = () => [
+      finding('a1', { detail: 'tx.example.org', checkedAt: 1000, action: { label: 'Retry', onClick } }),
+      finding('a2', { scope: { type: 'entry', elementId: 'Task_1', entryId: 'name' }, sample: { rule: [ 'x' ] } })
+    ];
+
+    diagnostics.set('a', list());
+
+    const stored = diagnostics.getBySource('a');
+
+    // New objects with the same content.
+    expect(diagnostics.set('a', list())).toBe(false);
+    expect(diagnostics.set('a', stored)).toBe(false);
+
+    expect(changes).toHaveLength(1);
+    expect(diagnostics.getBySource('a')[0]).toBe(stored[0]);
+  });
+
+  it('does not fire if nothing is there to remove', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    expect(diagnostics.set('a', [])).toBe(false);
+    expect(diagnostics.set('a')).toBe(false);
+    expect(diagnostics.clear('a')).toBe(false);
+    expect(diagnostics.clearAll()).toBe(false);
+
+    expect(changes).toHaveLength(0);
+  });
+
+  it('fires for every difference in content', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    const base = () => finding('a1', { action: { label: 'Retry', onClick() {} }, sample: { rule: 'x' } });
+
+    diagnostics.set('a', [ finding('a1') ]);
+
+    const variants = [
+      finding('a1', { message: 'Another synthetic text.' }),
+      finding('a1', { detail: 'HTTP 503' }),
+      finding('a1', { checkedAt: 2000 }),
+      finding('a1', { scope: { type: 'element', elementId: 'Task_2' } }),
+      finding('a1', { scope: { type: 'diagram' } }),
+
+      // A new handler is a new action.
+      base(),
+      base(),
+      finding('a1', { sample: { rule: 'y' } })
+    ];
+
+    for (const variant of variants) {
+      expect(diagnostics.set('a', [ variant ])).toBe(true);
+    }
+
+    expect(changes).toHaveLength(1 + variants.length);
+  });
+
+  it('fires once for clear and carries the removed findings', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1') ]);
+    diagnostics.set('b', [ finding('b1') ]);
+
+    expect(diagnostics.clear('a')).toBe(true);
+
+    expect(changes).toHaveLength(3);
+    expect(keysOf(changes[2].removed)).toEqual([ 'a:a1' ]);
+    expect(keysOf(changes[2].findings)).toEqual([ 'b:b1' ]);
+  });
+
+  it('fires once for clearAll', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1') ]);
+    diagnostics.set('b', [ finding('b1') ]);
+    diagnostics.clearAll();
+
+    expect(changes).toHaveLength(3);
+    expect(changes[2].sources).toEqual([ 'a', 'b' ]);
+    expect(keysOf(changes[2].removed)).toEqual([ 'a:a1', 'b:b1' ]);
+    expect(changes[2].findings).toEqual([]);
+    expect(diagnostics.getSources()).toEqual([]);
+  });
+
+  it('shows the new state to a listener', () => {
+    const { diagnostics, eventBus } = createDiagram();
+
+    const seen = [];
+
+    eventBus.on(CHANGED_EVENT, () => {
+      seen.push(keysOf(diagnostics.getAll()));
+    });
+
+    diagnostics.set('a', [ finding('a1') ]);
+
+    expect(seen).toEqual([ [ 'a:a1' ] ]);
+  });
+
+  it('allows a listener to report findings', () => {
+    const { diagnostics, eventBus, changes } = createDiagram();
+
+    eventBus.on(CHANGED_EVENT, (event) => {
+      if (event.sources.includes('a')) {
+        diagnostics.set('derived', [ finding('d1') ]);
+      }
+    });
+
+    diagnostics.set('a', [ finding('a1') ]);
+
+    expect(changes).toHaveLength(2);
+    expect(keysOf(diagnostics.getAll())).toEqual([ 'a:a1', 'derived:d1' ]);
+  });
+});
+
+describe('notify event', () => {
+
+  it('fires once per new application finding key', () => {
+    const { diagnostics, notifications } = createDiagram();
+
+    diagnostics.set('a', [ applicationFinding('network:tx.example.org'), finding('a1') ]);
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].finding.key).toBe('network:tx.example.org');
+    expect(notifications[0].finding.source).toBe('a');
+
+    // The same list again.
+    diagnostics.set('a', [ applicationFinding('network:tx.example.org'), finding('a1') ]);
+
+    // The same key with other content.
+    diagnostics.set('a', [ applicationFinding('network:tx.example.org', { severity: 'error' }) ]);
+
+    // The same key from another source.
+    diagnostics.set('b', [ applicationFinding('network:tx.example.org') ]);
+
+    expect(notifications).toHaveLength(1);
+
+    diagnostics.set('a', [
+      applicationFinding('network:tx.example.org', { severity: 'error' }),
+      applicationFinding('timeout:tx.example.org')
+    ]);
+
+    expect(notifications).toHaveLength(2);
+    expect(notifications[1].finding.key).toBe('timeout:tx.example.org');
+  });
+
+  it('does not fire for other scopes', () => {
+    const { diagnostics, notifications } = createDiagram();
+
+    diagnostics.set('a', [
+      finding('a1'),
+      finding('a2', { scope: { type: 'diagram' } }),
+      finding('a3', { scope: { type: 'entry', elementId: 'Task_1', entryId: 'name' } })
+    ]);
+
+    expect(notifications).toHaveLength(0);
+  });
+
+  it('does not fire while another source still holds the key', () => {
+    const { diagnostics, notifications } = createDiagram();
+
+    diagnostics.set('a', [ applicationFinding('k') ]);
+    diagnostics.set('b', [ applicationFinding('k') ]);
+    diagnostics.clear('a');
+    diagnostics.set('a', [ applicationFinding('k') ]);
+
+    expect(notifications).toHaveLength(1);
+  });
+
+  it('fires again after the key was gone', () => {
+    const { diagnostics, notifications } = createDiagram();
+
+    diagnostics.set('a', [ applicationFinding('k') ]);
+    diagnostics.clear('a');
+    diagnostics.set('a', [ applicationFinding('k') ]);
+
+    expect(notifications).toHaveLength(2);
+  });
+
+  it('fires for a key that changes its scope to application', () => {
+    const { diagnostics, notifications } = createDiagram();
+
+    diagnostics.set('a', [ finding('k') ]);
+    diagnostics.set('a', [ applicationFinding('k') ]);
+
+    expect(notifications).toHaveLength(1);
+  });
+
+  it('fires after the change event', () => {
+    const { diagnostics, eventBus } = createDiagram();
+
+    const order = [];
+
+    eventBus.on([ CHANGED_EVENT, NOTIFY_EVENT ], (event) => {
+      order.push(event.type);
+    });
+
+    diagnostics.set('a', [ applicationFinding('k1'), applicationFinding('k2') ]);
+
+    expect(order).toEqual([ CHANGED_EVENT, NOTIFY_EVENT, NOTIFY_EVENT ]);
+  });
+});
+
+describe('getAll', () => {
+
+  it('de-duplicates across sources', () => {
+    const { diagnostics } = createDiagram();
+
+    diagnostics.set('a', [ finding('shared', { severity: 'info' }), finding('a1') ]);
+    diagnostics.set('b', [ finding('shared', { severity: 'error' }), finding('b1') ]);
+
+    const all = diagnostics.getAll();
+
+    expect(keysOf(all)).toEqual([ 'b:shared', 'a:a1', 'b:b1' ]);
+    expect(all[0].severity).toBe('error');
+    expect(new Set(all.map((entry) => entry.key)).size).toBe(all.length);
+
+    // The sources keep their own findings.
+    expect(keysOf(diagnostics.getBySource('a'))).toEqual([ 'a:shared', 'a:a1' ]);
+  });
+
+  it('returns the same order for every reporting order', () => {
+    const first = createDiagram().diagnostics;
+    const second = createDiagram().diagnostics;
+
+    const lists = {
+      zeta: [ finding('z2'), finding('z1'), finding('shared') ],
+      alpha: [ finding('a2'), finding('shared'), finding('a1') ],
+      Beta: [ finding('B1') ]
+    };
+
+    for (const source of [ 'zeta', 'alpha', 'Beta' ]) {
+      first.set(source, lists[source]);
+    }
+
+    for (const source of [ 'Beta', 'alpha', 'zeta' ]) {
+      second.set(source, lists[source]);
+    }
+
+    // A source that leaves and comes back keeps its place.
+    second.clear('alpha');
+    second.set('alpha', lists.alpha);
+
+    const expected = [ 'Beta:B1', 'alpha:a2', 'alpha:shared', 'alpha:a1', 'zeta:z2', 'zeta:z1' ];
+
+    expect(keysOf(first.getAll())).toEqual(expected);
+    expect(keysOf(second.getAll())).toEqual(expected);
+    expect(keysOf(first.getAll())).toEqual(keysOf(first.getAll()));
+    expect(first.getSources()).toEqual([ 'Beta', 'alpha', 'zeta' ]);
+  });
+
+  it('returns a new list on every call', () => {
+    const { diagnostics } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1') ]);
+
+    const all = diagnostics.getAll();
+
+    all.length = 0;
+    diagnostics.getBySource('a').length = 0;
+
+    expect(diagnostics.getAll()).toHaveLength(1);
+    expect(diagnostics.getBySource('a')).toHaveLength(1);
+  });
+});
+
+describe('queries', () => {
+
+  it('getByElement returns element and entry findings of the element', () => {
+    const { diagnostics } = createDiagram();
+
+    diagnostics.set('a', [
+      finding('a1'),
+      finding('a2', { scope: { type: 'entry', elementId: 'Task_1', entryId: 'name' } }),
+      finding('a3', { scope: { type: 'element', elementId: 'Task_2' } }),
+      finding('a4', { scope: { type: 'diagram' } }),
+      applicationFinding('a5')
+    ]);
+
+    diagnostics.set('b', [ finding('a1', { severity: 'error' }) ]);
+
+    expect(keysOf(diagnostics.getByElement('Task_1'))).toEqual([ 'b:a1', 'a:a2' ]);
+    expect(keysOf(diagnostics.getByElement('Task_2'))).toEqual([ 'a:a3' ]);
+    expect(diagnostics.getByElement('Task_3')).toEqual([]);
+    expect(diagnostics.getByElement(undefined)).toEqual([]);
+  });
+
+  it('getBySource returns an empty list for an unknown source', () => {
+    const { diagnostics } = createDiagram();
+
+    expect(diagnostics.getBySource('unknown')).toEqual([]);
+  });
+
+  it('getCounts counts the de-duplicated findings per severity', () => {
+    const { diagnostics } = createDiagram();
+
+    expect(diagnostics.getCounts()).toEqual({ error: 0, warning: 0, info: 0 });
+
+    diagnostics.set('a', [ finding('k1', { severity: 'error' }), finding('k2'), finding('k3', { severity: 'info' }) ]);
+    diagnostics.set('b', [ finding('k2', { severity: 'error' }), finding('k4') ]);
+
+    expect(diagnostics.getCounts()).toEqual({ error: 2, warning: 1, info: 1 });
+  });
+});
+
+describe('diagram.destroy', () => {
+
+  it('clears the findings without an event', () => {
+    const { diagnostics, destroy, changes } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1') ]);
+    diagnostics.set('b', [ applicationFinding('b1') ]);
+
+    destroy();
+
+    expect(diagnostics.getAll()).toEqual([]);
+    expect(diagnostics.getSources()).toEqual([]);
+    expect(changes).toHaveLength(2);
+  });
+
+  it('keeps the findings on diagram.clear', () => {
+    const { diagnostics, diagram } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1') ]);
+
+    diagram.clear();
+
+    expect(diagnostics.getAll()).toHaveLength(1);
+  });
+});
+
+describe('shared store', () => {
+
+  it('shares the findings between diagrams', () => {
+    const store = createDiagnosticsStore();
+
+    const first = createDiagram({ bpmPlusDiagnostics: { store } });
+    const second = createDiagram({ bpmPlusDiagnostics: { store } });
+
+    first.diagnostics.set('a', [ finding('a1'), applicationFinding('a2') ]);
+
+    expect(first.diagnostics.getStore()).toBe(store);
+    expect(keysOf(second.diagnostics.getAll())).toEqual([ 'a:a1', 'a:a2' ]);
+
+    // Each diagram announces the change on its own event bus, once.
+    expect(first.changes).toHaveLength(1);
+    expect(second.changes).toHaveLength(1);
+    expect(first.notifications).toHaveLength(1);
+    expect(second.notifications).toHaveLength(1);
+  });
+
+  it('survives the destruction of one diagram', () => {
+    const store = createDiagnosticsStore();
+
+    const first = createDiagram({ bpmPlusDiagnostics: { store } });
+    const second = createDiagram({ bpmPlusDiagnostics: { store } });
+
+    first.diagnostics.set('a', [ finding('a1') ]);
+    first.destroy();
+
+    expect(keysOf(second.diagnostics.getAll())).toEqual([ 'a:a1' ]);
+
+    second.diagnostics.set('b', [ finding('b1') ]);
+
+    // The destroyed diagram no longer listens.
+    expect(first.changes).toHaveLength(1);
+    expect(second.changes).toHaveLength(2);
+  });
+
+  it('keeps separate diagrams apart without a shared store', () => {
+    const first = createDiagram();
+    const second = createDiagram();
+
+    first.diagnostics.set('a', [ finding('a1') ]);
+
+    expect(second.diagnostics.getAll()).toEqual([]);
+    expect(second.changes).toHaveLength(0);
+    expect(first.diagnostics.getStore()).not.toBe(second.diagnostics.getStore());
+  });
+
+  it('calls every listener even if one throws', () => {
+    const store = createDiagnosticsStore();
+
+    const calls = [];
+
+    store.subscribe(() => {
+      throw new Error('synthetic listener error');
+    });
+
+    const unsubscribe = store.subscribe((change) => calls.push(change));
+
+    expect(() => store.set('a', [ finding('a1') ])).toThrow('synthetic listener error');
+    expect(calls).toHaveLength(1);
+    expect(store.getAll()).toHaveLength(1);
+
+    unsubscribe();
+    unsubscribe();
+
+    expect(() => store.clear('a')).toThrow('synthetic listener error');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('rejects a store that is none', () => {
+    expect(() => createDiagram({ bpmPlusDiagnostics: { store: {} } })).toThrow(/must be a findings store/);
+  });
+});
