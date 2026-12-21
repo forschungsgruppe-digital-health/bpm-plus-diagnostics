@@ -1,20 +1,15 @@
 {
-  "name": "bpmn-js-my-extension-demo",
+  "name": "bpm-plus-diagnostics-demo",
   "private": true,
   "version": "0.0.0",
-  "description": "Interactive modeling playground for the MyExtension bpmn.io extension. Not published.",
+  "description": "Demo playground for bpm-plus-diagnostics. Not published.",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
-  "dependencies": {
-    "@bpmn-io/properties-panel": "^3.24.1",
-    "bpmn-js": "^18.0.0",
-    "bpmn-js-properties-panel": "^5.30.0"
-  },
   "devDependencies": {
-    "vite": "^6.0.0"
+    "vite": "^8.4.5"
   }
 }

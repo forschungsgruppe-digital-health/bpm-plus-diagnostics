@@ -31,22 +31,24 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write   # required for npm provenance
+      packages: write   # required to publish to GitHub Packages
     steps:
       - uses: actions/checkout@v7
 
+      # The registry matches publishConfig.registry in package.json.
       - uses: actions/setup-node@v6
         with:
-          node-version: '22'
-          registry-url: 'https://registry.npmjs.org'
+          node-version: '24'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@forschungsgruppe-digital-health'
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Enforce naming & publishing conventions
-        run: npm run conventions
+      - name: Verify (lint, conventions, smoke tests)
+        run: npm run verify
 
-      - name: Publish to npm
-        run: npm publish --provenance --access public
+      - name: Publish to GitHub Packages
+        run: npm publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
