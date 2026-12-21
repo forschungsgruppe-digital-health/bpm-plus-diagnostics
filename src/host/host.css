@@ -1,0 +1,257 @@
+/**
+ * Styles of the host renderers of bpm-plus-diagnostics: the system status
+ * banner and the import toast.
+ *
+ * Every class starts with `bpd-`. Colours come from the `--bio-*` tokens of
+ * `@bpmn-io/theme`. Each token has the value of `@bpmn-io/theme` 0.3.0 as its
+ * fallback, so the file works without the theme.
+ *
+ * Motion only exists inside `prefers-reduced-motion: no-preference`.
+ */
+
+/* Live regions ----------------------------------------------------------- */
+
+/* A live region has no box of its own. It takes no space while it is empty. */
+.bpd-banner {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+/* The container of the toast needs a CSS position. The offset keeps the
+   bpmn.io logo in the corner of the canvas visible. */
+.bpd-toast {
+  position: absolute;
+  right: 16px;
+  bottom: 56px;
+  z-index: 100;
+  width: 400px;
+  max-width: calc(100% - 32px);
+}
+
+/* Notice ----------------------------------------------------------------- */
+
+.bpd-notice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  background: var(--bio-surface-overlay, hsl(0, 0%, 100%));
+}
+
+.bpd-notice *,
+.bpd-notice *::before,
+.bpd-notice *::after {
+  box-sizing: border-box;
+}
+
+.bpd-notice__icon {
+  flex: none;
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  overflow: visible;
+}
+
+.bpd-notice__icon--error .bpd-notice__icon-shape {
+  fill: var(--bio-danger-marker, var(--bio-danger, hsl(360, 100%, 45%)));
+}
+
+.bpd-notice__icon--warning .bpd-notice__icon-shape {
+  fill: var(--bio-warning-marker, hsl(28, 100%, 45%));
+}
+
+.bpd-notice__icon--info .bpd-notice__icon-shape {
+  fill: var(--bio-info-marker, var(--bio-info, hsl(205, 100%, 40%)));
+}
+
+.bpd-notice__icon-glyph {
+  fill: var(--bio-text-on-primary, hsl(0, 0%, 100%));
+}
+
+.bpd-notice__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.bpd-notice__message,
+.bpd-notice__detail {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.bpd-notice__detail {
+  font-size: 12px;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  white-space: pre-line;
+}
+
+/* The severity is spoken, not shown. The icon shows it. */
+.bpd-notice__severity {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Controls --------------------------------------------------------------- */
+
+.bpd-notice__action,
+.bpd-notice__close {
+  flex: none;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  border-radius: var(--bio-radius-lg, 4px);
+}
+
+.bpd-notice__action {
+  min-height: 24px;
+  padding: 2px 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  border: 1px solid var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+.bpd-notice__action:hover {
+  background: var(--bio-surface-subtle, hsl(225, 10%, 97%));
+}
+
+.bpd-notice__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  background: none;
+  border: 0;
+}
+
+.bpd-notice__close:hover {
+  color: var(--bio-text, hsl(225, 10%, 15%));
+}
+
+.bpd-notice__close-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+
+.bpd-notice__action:focus-visible,
+.bpd-notice__close:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 40%));
+  outline-offset: 2px;
+}
+
+/* Banner ----------------------------------------------------------------- */
+
+.bpd-notice--banner {
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--bio-border, hsl(225, 10%, 75%));
+}
+
+.bpd-notice--banner .bpd-notice__icon {
+  margin-top: 0;
+}
+
+.bpd-notice--banner.bpd-notice--error {
+  background: var(--bio-danger-surface-subtle, hsl(360, 100%, 97%));
+  border-bottom-color: var(--bio-danger, hsl(360, 100%, 45%));
+}
+
+.bpd-notice--banner.bpd-notice--warning {
+  background: var(--bio-warning-surface, hsl(38, 100%, 96%));
+  border-bottom-color: var(--bio-warning, hsl(35, 84%, 62%));
+}
+
+.bpd-notice--banner.bpd-notice--info {
+  background: var(--bio-info-surface, hsl(205, 100%, 95%));
+  border-bottom-color: var(--bio-info, hsl(205, 100%, 40%));
+}
+
+/* Toast ------------------------------------------------------------------ */
+
+.bpd-notice--toast {
+  padding: 10px 12px;
+  border: 1px solid var(--bio-border, hsl(225, 10%, 75%));
+  border-radius: var(--bio-radius-lg, 4px);
+  box-shadow: 0 2px 8px var(--bio-shadow, hsla(0, 0%, 0%, 30%));
+}
+
+.bpd-notice--toast .bpd-notice__message {
+  font-weight: 600;
+}
+
+/* The details take a row of their own below the text and the controls. */
+.bpd-notice--toast {
+  flex-wrap: wrap;
+}
+
+.bpd-notice--toast .bpd-notice__body {
+  flex: 1 1 0;
+}
+
+.bpd-notice__list {
+  flex: 0 0 100%;
+  margin: 0;
+  padding: 0 0 0 46px;
+  font-size: 12px;
+}
+
+.bpd-notice__list[hidden] {
+  display: none;
+}
+
+.bpd-notice__list-item {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.bpd-notice__list-detail {
+  display: block;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  white-space: pre-line;
+}
+
+/* Motion ----------------------------------------------------------------- */
+
+@keyframes bpd-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bpd-notice--toast {
+    animation: bpd-toast-in 160ms ease-out;
+  }
+}
