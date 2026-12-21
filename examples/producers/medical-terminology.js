@@ -93,6 +93,7 @@ function nonEmptyString(value) {
  * | `network`, `timeout`, `server` with status >= 500 | yes | `warning` |
  * | `authorization`, `redirect`, `data` | yes | `error` |
  * | `aborted`, `server` below 500 or without status | no | none |
+ * | no error at all (`null` or `undefined`) | no | none |
  *
  * A missing or unknown `kind` counts as `network`. This is the default of
  * `TerminologyRequestError` too. A missing `host` falls back to the provider
@@ -113,6 +114,11 @@ export function classifyTerminologyError(payload) {
   const status = Number.isInteger(source.status) ? source.status : undefined;
 
   let severity = null;
+
+  // The event reports failures. A payload without an error is no failure.
+  if (error === null || error === undefined) {
+    return { kind, host, banner: false, severity };
+  }
 
   if (kind === 'network' || kind === 'timeout' || (kind === 'server' && status >= 500)) {
     severity = 'warning';
@@ -181,8 +187,12 @@ export function toFinding(payload, options = {}) {
 }
 
 /**
- * The producer. It keeps the open findings and reports the complete list on
- * every change.
+ * The producer. It reports the complete list of its open findings on every
+ * change.
+ *
+ * It keeps no list of its own. It reads its findings back from the service.
+ * Several diagrams can share one findings store. Each of them has its own
+ * producer, and all of them see the same findings this way.
  *
  * The diagnostics service is optional. Without it the producer does nothing.
  * The terminology extension still shows the error at its panel entry.
@@ -196,16 +206,8 @@ export class MedicalTerminologyDiagnostics {
   constructor(eventBus, injector) {
     this._injector = injector;
 
-    /** @type {Map<string, Object>} */
-    this._findings = new Map();
-
     eventBus.on(TERMINOLOGY_ERROR_EVENT, (event) => {
       this.report(event);
-    });
-
-    // The diagnostics service drops its findings with the diagram.
-    eventBus.on('diagram.destroy', () => {
-      this._findings.clear();
     });
   }
 
@@ -232,8 +234,18 @@ export class MedicalTerminologyDiagnostics {
       return null;
     }
 
-    this._findings.set(finding.key, finding);
-    this._publish(diagnostics);
+    const findings = diagnostics.getBySource(SOURCE);
+
+    const index = findings.findIndex((known) => known.key === finding.key);
+
+    // The same cause keeps its place in the list.
+    if (index === -1) {
+      findings.push(finding);
+    } else {
+      findings[index] = finding;
+    }
+
+    diagnostics.set(SOURCE, findings);
 
     return finding;
   }
@@ -247,11 +259,21 @@ export class MedicalTerminologyDiagnostics {
    * @return {boolean} whether a finding was removed
    */
   dismiss(key) {
-    if (!this._findings.delete(key)) {
+    const diagnostics = this._getDiagnostics();
+
+    if (!diagnostics) {
       return false;
     }
 
-    this._publish(this._getDiagnostics());
+    const findings = diagnostics.getBySource(SOURCE);
+
+    const remaining = findings.filter((finding) => finding.key !== key);
+
+    if (remaining.length === findings.length) {
+      return false;
+    }
+
+    diagnostics.set(SOURCE, remaining);
 
     return true;
   }
@@ -260,9 +282,11 @@ export class MedicalTerminologyDiagnostics {
    * Remove all findings of this producer.
    */
   clear() {
-    this._findings.clear();
+    const diagnostics = this._getDiagnostics();
 
-    this._publish(this._getDiagnostics());
+    if (diagnostics) {
+      diagnostics.clear(SOURCE);
+    }
   }
 
   /**
@@ -271,19 +295,15 @@ export class MedicalTerminologyDiagnostics {
    * @return {Object[]}
    */
   getFindings() {
-    return [ ...this._findings.values() ];
+    const diagnostics = this._getDiagnostics();
+
+    return diagnostics ? diagnostics.getBySource(SOURCE) : [];
   }
 
   // The lookup is not strict and happens per call. The producer loads without
   // the service and in any module order.
   _getDiagnostics() {
     return this._injector.get(DIAGNOSTICS_SERVICE, false) || null;
-  }
-
-  _publish(diagnostics) {
-    if (diagnostics) {
-      diagnostics.set(SOURCE, this.getFindings());
-    }
   }
 }
 

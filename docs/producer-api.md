@@ -138,11 +138,18 @@ event fires. Nothing throws. Nothing is reported.
 | A problem appears | Add the finding to the own list. Call `set(source, list)`. |
 | The same problem appears again | Report the same key. The service keeps one finding. `notify` does not fire again. |
 | The problem is gone | Remove the finding from the own list. Call `set(source, list)` or `clear(source)`. |
-| The diagram is destroyed | Nothing. The service drops all findings on `diagram.destroy`. Drop the own list too. |
+| The diagram is destroyed | Nothing. The service drops all findings on `diagram.destroy`. Drop the own list too. A shared store is the exception. See below. |
 | A diagram is imported | The service does not react. The producer decides whether an import clears its findings. |
 
 Report on a change only. Setting an identical list fires no event. A changed
 `checkedAt` is a change.
+
+Several diagrams can share one findings store. See
+[diagnostics-service.md](diagnostics-service.md). A shared store outlives a
+diagram, and every diagram has its own instance of the producer. An own list
+per instance then goes out of step. One instance would overwrite the findings
+of the other. Read the current list with `getBySource(source)` instead of
+keeping an own list. The example does this.
 
 ### Clearing a finding
 
@@ -240,6 +247,7 @@ The key is `${kind}:${host}`, for example `network:tx.example.org`.
 | `error.host` is missing or blank | `providerId` |
 | `providerId` is missing too | `unknown` |
 | `kind` is `server` and `status` is missing or no integer | No banner. The producer cannot tell that the server failed. |
+| `error` is `null` or `undefined` | No banner. A payload without an error is no failure. |
 
 The worst case is the key `network:unknown`.
 
@@ -261,6 +269,10 @@ example therefore offers two methods on its service
 |---|---|
 | `dismiss(key)` | Removes one finding. The host calls it when the user closes the banner. |
 | `clear()` | Removes all findings of the producer. The host calls it when it knows that the server answers again. |
+
+The example keeps no list of its own. It reads its findings back with
+`getBySource('medical-terminology')`. `dismiss(key)` therefore also works for a
+finding that another diagram reported into a shared store.
 
 ```js
 const producer = modeler.get('medicalTerminologyDiagnostics');

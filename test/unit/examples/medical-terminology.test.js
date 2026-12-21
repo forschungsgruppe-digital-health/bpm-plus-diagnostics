@@ -10,6 +10,7 @@ import BpmPlusDiagnosticsModule, {
   CHANGED_EVENT,
   NOTIFY_EVENT,
   SERVICE_NAME,
+  createDiagnosticsStore,
   normalizeFinding
 } from '../../../src/core/index.js';
 
@@ -88,10 +89,10 @@ afterEach(() => {
   }
 });
 
-function createDiagram(modules) {
+function createDiagram(modules, options = {}) {
   const container = createContainer();
 
-  const diagram = new Diagram({ canvas: { container }, modules });
+  const diagram = new Diagram({ ...options, canvas: { container }, modules });
 
   cleanups.push(() => {
     diagram.destroy();
@@ -175,6 +176,30 @@ describe('examples/producers/medical-terminology', () => {
         expect(keyOf(classifyTerminologyError(value))).toBe('network:unknown');
       });
     }
+
+    for (const [ name, value ] of [
+      [ 'no payload', undefined ],
+      [ 'a payload without error', { providerId: 'synthetic-provider' } ],
+      [ 'a null error', { error: null, providerId: 'synthetic-provider' } ]
+    ]) {
+
+      // The event reports failures. A payload without an error is no failure.
+      it(`gives no banner for ${name}`, () => {
+        const result = classifyTerminologyError(value);
+
+        expect(result.banner).toBe(false);
+        expect(result.severity).toBe(null);
+        expect(toFinding(value)).toBe(null);
+      });
+    }
+
+    it('gives a banner for a thrown string', () => {
+      expect(classifyTerminologyError({ error: 'Synthetic failure.' })).toMatchObject({
+        kind: 'network',
+        banner: true,
+        severity: 'warning'
+      });
+    });
 
     it('ignores a status that is no integer', () => {
       const error = requestError('server');
@@ -335,6 +360,16 @@ describe('examples/producers/medical-terminology', () => {
       expect(producer.getFindings()).toEqual([]);
     });
 
+    it('reports nothing for an event without an error', () => {
+      const { diagnostics, fire, notifications } = withService();
+
+      fire(null);
+      fire(undefined);
+
+      expect(diagnostics.getAll()).toEqual([]);
+      expect(notifications).toEqual([]);
+    });
+
     it('does not stop the event for other listeners', () => {
       const { eventBus, fire } = withService();
 
@@ -353,6 +388,47 @@ describe('examples/producers/medical-terminology', () => {
       fire(requestError('network'));
 
       expect(diagnostics.getAll()).toHaveLength(1);
+    });
+  });
+
+  describe('with a store that several diagrams share', () => {
+
+    const withStore = (store) => createDiagram(
+      [ BpmPlusDiagnosticsModule, MedicalTerminologyDiagnosticsModule ],
+      { bpmPlusDiagnostics: { store } }
+    );
+
+    it('keeps the findings that another diagram reported', () => {
+      const store = createDiagnosticsStore();
+
+      const first = withStore(store);
+      const second = withStore(store);
+
+      first.fire(requestError('network'));
+      second.fire(requestError('data', { host: 'fhir.example.org' }));
+
+      expect(store.getBySource(SOURCE).map((finding) => finding.key)).toEqual([
+        `network:${HOST}`,
+        'data:fhir.example.org'
+      ]);
+      expect(first.producer.getFindings()).toEqual(second.producer.getFindings());
+    });
+
+    it('dismisses a finding that outlived the diagram that reported it', () => {
+      const store = createDiagnosticsStore();
+
+      const first = withStore(store);
+      const second = withStore(store);
+
+      first.fire(requestError('network'));
+      first.diagram.destroy();
+
+      // A shared store outlives the diagram.
+      expect(store.getBySource(SOURCE)).toHaveLength(1);
+      expect(second.producer.getFindings()).toHaveLength(1);
+
+      expect(second.producer.dismiss(`network:${HOST}`)).toBe(true);
+      expect(store.getAll()).toEqual([]);
     });
   });
 
