@@ -1,7 +1,30 @@
 /**
  * Source for bpmnlint results.
  *
- * Placeholder. The implementation follows in issue #8.
+ * The default export is a diagram-js module. It reports the results of
+ * bpmn-js-bpmnlint or of a linter of the host as findings of the source
+ * `bpmnlint`.
+ *
  * This module must stay importable without any optional peer installed.
+ * bpmnlint is loaded on demand only, see `linter.js`.
  */
-export {};
+export { default } from './module.js';
+
+export {
+  default as BpmnlintSource,
+  BPMNLINT_CONFIG_KEY,
+  BPMNLINT_SOURCE_MODES,
+  DEFAULT_DEBOUNCE
+} from './BpmnlintSource.js';
+
+export {
+  LINT_FAILED_KEY,
+  findingFromReport,
+  findingsFromReports,
+  lintFailedFinding,
+  lintKey,
+  reportsFromLintResults,
+  reportsFromLintingIssues
+} from './findings.js';
+
+export { createLinter } from './linter.js';
