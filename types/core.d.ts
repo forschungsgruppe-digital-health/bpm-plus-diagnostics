@@ -1,8 +1,6 @@
 /**
  * Type declarations for the `.` export.
  * Finding contract, helpers and the core diagram-js module.
- *
- * The declarations of the core module follow in issue #6.
  */
 import type {
   Finding,
@@ -128,3 +126,166 @@ export function dedupeFindings<T extends Finding>(
   findings: Iterable<T>,
   options?: DedupeOptions<T>
 ): T[];
+
+/** The payload of a change of the findings. */
+export interface FindingsChange {
+
+  /** The sources whose findings changed. */
+  sources: ReadonlyArray<string>;
+
+  /** All findings after the change, de-duplicated and in a stable order. */
+  findings: ReadonlyArray<Readonly<Finding>>;
+
+  /** Findings that the sources hold now and did not hold before. */
+  added: ReadonlyArray<Readonly<Finding>>;
+
+  /** Findings that the sources held before and do not hold now. */
+  removed: ReadonlyArray<Readonly<Finding>>;
+}
+
+/** What a store passes to its listeners. */
+export interface StoreChange extends FindingsChange {
+
+  /** Added `application` findings whose key no source held before. */
+  notify: ReadonlyArray<Readonly<Finding>>;
+}
+
+/** The payload of the event `bpmPlusDiagnostics.changed`. */
+export type ChangedEvent = FindingsChange;
+
+/** The payload of the event `bpmPlusDiagnostics.notify`. */
+export interface NotifyEvent {
+
+  /** The new finding with the scope `application`. */
+  finding: Readonly<Finding>;
+}
+
+/** The read and write API that the store and the service share. */
+export interface DiagnosticsApi {
+
+  /**
+   * Replace the findings of one source. The findings of all other sources stay
+   * as they are. Returns whether the findings changed.
+   *
+   * @throws {InvalidFindingError} if a finding breaks the contract
+   */
+  set(source: string, findings?: Iterable<Omit<Finding, 'source'> & { source?: string }> | null): boolean;
+
+  /** Remove the findings of one source. Returns whether the findings changed. */
+  clear(source: string): boolean;
+
+  /** Remove the findings of all sources. The change is announced once. */
+  clearAll(): boolean;
+
+  /** All findings, de-duplicated by key, in a stable order. */
+  getAll(): Readonly<Finding>[];
+
+  /** The findings whose scope names the element. */
+  getByElement(elementId: string): Readonly<Finding>[];
+
+  /** The findings of one source, as reported. */
+  getBySource(source: string): Readonly<Finding>[];
+
+  /** The names of the sources that hold findings, ordered by name. */
+  getSources(): string[];
+
+  /** The number of de-duplicated findings per severity. */
+  getCounts(): SeverityCounts;
+}
+
+/** Findings per source, with change listeners. It knows no editor. */
+export class DiagnosticsStore implements DiagnosticsApi {
+  set(source: string, findings?: Iterable<Omit<Finding, 'source'> & { source?: string }> | null): boolean;
+  clear(source: string): boolean;
+  clearAll(): boolean;
+  getAll(): Readonly<Finding>[];
+  getByElement(elementId: string): Readonly<Finding>[];
+  getBySource(source: string): Readonly<Finding>[];
+  getSources(): string[];
+  getCounts(): SeverityCounts;
+
+  /** Call a listener after every effective change. Returns a function that removes it. */
+  subscribe(listener: (change: StoreChange) => void): () => void;
+}
+
+/** Create an empty findings store. */
+export function createDiagnosticsStore(): DiagnosticsStore;
+
+/** Tell whether a value can serve as a findings store. */
+export function isDiagnosticsStore(value: unknown): value is DiagnosticsStore;
+
+/** The options under `config.bpmPlusDiagnostics`. */
+export interface BpmPlusDiagnosticsConfig {
+
+  /** A store that several diagrams share. Without it the service creates its own. */
+  store?: DiagnosticsStore;
+}
+
+/** The part of the diagram-js event bus that the service needs. */
+export interface EventBusLike {
+  on(events: string | string[], callback: (...args: any[]) => unknown): void;
+  fire(type: string, data?: object): unknown;
+}
+
+/** The core service `bpmPlusDiagnostics`. */
+export class BpmPlusDiagnostics implements DiagnosticsApi {
+  static $inject: string[];
+
+  constructor(eventBus: EventBusLike, config?: { bpmPlusDiagnostics?: BpmPlusDiagnosticsConfig } | null);
+
+  set(source: string, findings?: Iterable<Omit<Finding, 'source'> & { source?: string }> | null): boolean;
+  clear(source: string): boolean;
+  clearAll(): boolean;
+  getAll(): Readonly<Finding>[];
+  getByElement(elementId: string): Readonly<Finding>[];
+  getBySource(source: string): Readonly<Finding>[];
+  getSources(): string[];
+  getCounts(): SeverityCounts;
+
+  /** The store behind the service. */
+  getStore(): DiagnosticsStore;
+}
+
+export const SERVICE_NAME: 'bpmPlusDiagnostics';
+export const CONFIG_KEY: 'bpmPlusDiagnostics';
+export const EVENT_PREFIX: 'bpmPlusDiagnostics.';
+export const CHANGED_EVENT: 'bpmPlusDiagnostics.changed';
+export const NOTIFY_EVENT: 'bpmPlusDiagnostics.notify';
+
+export const EVENTS: Readonly<{
+  CHANGED: 'bpmPlusDiagnostics.changed';
+  NOTIFY: 'bpmPlusDiagnostics.notify';
+}>;
+
+/** The names of all services. Each one is registered by the module that implements it. */
+export const SERVICES: Readonly<{
+  CORE: 'bpmPlusDiagnostics';
+  PANEL_ADAPTER: 'bpmPlusDiagnosticsPanelAdapter';
+  MARKERS: 'bpmPlusDiagnosticsMarkers';
+  COUNTER: 'bpmPlusDiagnosticsCounter';
+  FINDINGS_LIST: 'bpmPlusDiagnosticsFindingsList';
+  BPMNLINT_SOURCE: 'bpmPlusDiagnosticsBpmnlintSource';
+  DMNLINT_SOURCE: 'bpmPlusDiagnosticsDmnlintSource';
+  IMPORT_SOURCE: 'bpmPlusDiagnosticsImportSource';
+}>;
+
+/** The source names that are reserved for this library. */
+export const SOURCES: Readonly<{
+  BPMNLINT: 'bpmnlint';
+  DMNLINT: 'dmnlint';
+  IMPORT: 'import';
+  EXTERNAL: 'external';
+}>;
+
+export const CSS_PREFIX: 'bpd-';
+export const MARKER_OVERLAY_TYPE: 'bpd-marker';
+export const TOGGLE_MARKERS_ACTION: 'toggleBpmPlusDiagnosticsMarkers';
+export const PANEL_EVENT_MARKER: 'bpmPlusDiagnostics';
+
+/** The core diagram-js module. It registers the service `bpmPlusDiagnostics`. */
+declare const BpmPlusDiagnosticsModule: {
+  __init__: string[];
+  bpmPlusDiagnostics: [ 'type', typeof BpmPlusDiagnostics ];
+};
+
+export default BpmPlusDiagnosticsModule;

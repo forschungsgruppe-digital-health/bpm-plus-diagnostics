@@ -12,5 +12,5 @@
     "skipLibCheck": false,
     "noUnusedLocals": false
   },
-  "files": [ "consumer.ts" ]
+  "files": [ "consumer.ts", "service.ts" ]
 }
