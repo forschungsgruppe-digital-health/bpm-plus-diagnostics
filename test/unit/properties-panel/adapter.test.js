@@ -1,0 +1,889 @@
+// The panel adapter in a bare diagram-js diagram.
+//
+// No real properties panel is loaded here. A stand-in listens like the panel
+// does: with the default priority, and every event replaces its whole map.
+// test/browser/panel-adapter.test.js runs the adapter against the real panel.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import Diagram from 'diagram-js';
+import SelectionModule from 'diagram-js/lib/features/selection';
+
+import { CHANGED_EVENT, PANEL_EVENT_MARKER, SERVICES } from '../../../src/core/index.js';
+
+import PanelAdapterModule, {
+  INTERCEPT_PRIORITY,
+  PanelAdapter,
+  SET_DIAGNOSTICS_EVENT,
+  SET_ERRORS_EVENT
+} from '../../../src/properties-panel/index.js';
+
+import { createContainer } from '../../helpers/index.js';
+
+/** @type {Array<() => void>} */
+const cleanups = [];
+
+afterEach(() => {
+  while (cleanups.length) {
+    cleanups.pop()();
+  }
+});
+
+/**
+ * @param {Object} [options]
+ * @param {Object | false} [options.propertiesPanel]   the stand-in service. `false` leaves it out.
+ * @param {Object} [options.panel]   the adapter options
+ * @param {'diagnostics' | 'errors'} [options.panelKind]   what the stand-in panel understands
+ */
+function createDiagram({ propertiesPanel = {}, panel, panelKind = 'diagnostics' } = {}) {
+  const container = createContainer();
+
+  const modules = [ SelectionModule, PanelAdapterModule ];
+
+  if (propertiesPanel) {
+    modules.push({ propertiesPanel: [ 'value', propertiesPanel ] });
+  }
+
+  const diagram = new Diagram({
+    canvas: { container },
+    modules,
+    bpmPlusDiagnostics: panel ? { propertiesPanel: panel } : {}
+  });
+
+  cleanups.push(() => {
+    diagram.destroy();
+    container.remove();
+  });
+
+  const eventBus = diagram.get('eventBus');
+  const canvas = diagram.get('canvas');
+  const elementFactory = diagram.get('elementFactory');
+
+  const root = canvas.setRootElement(elementFactory.createRoot({ id: 'Process_1' }));
+
+  const shapes = {};
+
+  [ 'Task_1', 'Task_2' ].forEach((id, index) => {
+    shapes[id] = canvas.addShape(
+      elementFactory.createShape({ id, x: 100 + index * 200, y: 100, width: 100, height: 80 }),
+      root
+    );
+  });
+
+  // Every panel event that reaches the default priority, in order.
+  const events = [];
+
+  // The stand-in panel. `state` is what it would render.
+  const panelState = { diagnostics: {} };
+
+  eventBus.on(SET_ERRORS_EVENT, (event) => {
+    events.push({ type: SET_ERRORS_EVENT, own: event[PANEL_EVENT_MARKER] === true, errors: event.errors });
+
+    panelState.diagnostics = Object.fromEntries(
+      Object.entries(event.errors).map(([ id, message ]) => [ id, { severity: 'error', message } ])
+    );
+  });
+
+  eventBus.on(SET_DIAGNOSTICS_EVENT, (event) => {
+    events.push({
+      type: SET_DIAGNOSTICS_EVENT,
+      own: event[PANEL_EVENT_MARKER] === true,
+      diagnostics: event.diagnostics
+    });
+
+    if (panelKind === 'diagnostics') {
+      panelState.diagnostics = event.diagnostics;
+    }
+  });
+
+  return {
+    diagram,
+    eventBus,
+    events,
+    panelState,
+    shapes,
+    root,
+    adapter: diagram.get(SERVICES.PANEL_ADAPTER),
+    diagnostics: diagram.get('bpmPlusDiagnostics'),
+    select: (id) => diagram.get('selection').select(id ? shapes[id] : null),
+
+    // What the legacy hook `useErrors()` returns: the error texts of the panel.
+    panelErrors: () => Object.fromEntries(
+      Object.entries(panelState.diagnostics)
+        .filter(([ , diagnostic ]) => diagnostic.severity === 'error')
+        .map(([ id, diagnostic ]) => [ id, diagnostic.message ])
+    )
+  };
+}
+
+function entryFinding(entryId, extra = {}) {
+  return {
+    key: `synthetic:Task_1:${entryId}`,
+    severity: 'error',
+    scope: { type: 'entry', elementId: 'Task_1', entryId },
+    message: `Synthetic finding at ${entryId}.`,
+    ...extra
+  };
+}
+
+function elementFinding(extra = {}) {
+  return {
+    key: 'synthetic:Task_1',
+    severity: 'error',
+    scope: { type: 'element', elementId: 'Task_1' },
+    message: 'Synthetic finding at the element.',
+    ...extra
+  };
+}
+
+describe('panel adapter module', () => {
+
+  it('registers the adapter and brings the core service along', () => {
+    const { adapter, diagnostics } = createDiagram();
+
+    expect(adapter).toBeInstanceOf(PanelAdapter);
+    expect(diagnostics.getAll()).toEqual([]);
+    expect(adapter.getMode()).toBe('owner');
+    expect(adapter.getChannel()).toBe('auto');
+    expect(adapter.isActive()).toBe(true);
+  });
+
+  it.each([
+    [ { mode: 'boss' }, /mode/ ],
+    [ { channel: 'smoke' }, /channel/ ],
+    [ { fallbackEntryId: 7 }, /fallbackEntryId/ ],
+    [ { fallbackEntryId: '' }, /fallbackEntryId/ ]
+  ])('rejects the options %j', (panel, message) => {
+    expect(() => createDiagram({ panel })).toThrow(message);
+  });
+});
+
+describe('panel adapter, mode owner', () => {
+
+  it('sends the map of the selected element on selection.changed', () => {
+    const { diagnostics, events, panelState, select } = createDiagram();
+
+    diagnostics.set('sample', [ entryFinding('name') ]);
+
+    // The root element is shown. It has no findings.
+    expect(panelState.diagnostics).toEqual({});
+
+    events.length = 0;
+
+    select('Task_1');
+
+    expect(panelState.diagnostics).toEqual({
+      name: { severity: 'error', message: 'Synthetic finding at name.' }
+    });
+    expect(events.every((event) => event.own)).toBe(true);
+
+    select('Task_2');
+
+    expect(panelState.diagnostics).toEqual({});
+  });
+
+  it('sends the map again on every change of the findings', () => {
+    const { diagnostics, panelState, select } = createDiagram();
+
+    select('Task_1');
+
+    diagnostics.set('sample', [ entryFinding('name') ]);
+
+    expect(Object.keys(panelState.diagnostics)).toEqual([ 'name' ]);
+
+    diagnostics.set('other', [ entryFinding('id', { key: 'other:id', severity: 'warning' }) ]);
+
+    expect(panelState.diagnostics).toEqual({
+      id: { severity: 'warning', message: 'Synthetic finding at id.' },
+      name: { severity: 'error', message: 'Synthetic finding at name.' }
+    });
+
+    diagnostics.clearAll();
+
+    expect(panelState.diagnostics).toEqual({});
+  });
+
+  it('does not send a map that the panel holds already', () => {
+    const { diagnostics, events, select } = createDiagram();
+
+    select('Task_1');
+    diagnostics.set('sample', [ entryFinding('name') ]);
+
+    events.length = 0;
+
+    // A finding of another element does not change the map of the task.
+    diagnostics.set('other', [ entryFinding('id', { key: 'other', scope: { type: 'element', elementId: 'Task_2' } }) ]);
+
+    expect(events).toEqual([]);
+  });
+
+  it('maps the severities and the action', () => {
+    const { diagnostics, panelState, select } = createDiagram();
+
+    const onClick = vi.fn();
+
+    select('Task_1');
+
+    diagnostics.set('sample', [
+      entryFinding('id', { severity: 'error' }),
+      entryFinding('name', { severity: 'warning', action: { label: 'Check again', onClick } }),
+      entryFinding('documentation', { severity: 'info' })
+    ]);
+
+    expect(panelState.diagnostics).toEqual({
+      id: { severity: 'error', message: 'Synthetic finding at id.' },
+      name: {
+        severity: 'warning',
+        message: 'Synthetic finding at name.',
+        action: { label: 'Check again', onClick }
+      },
+      documentation: { severity: 'info', message: 'Synthetic finding at documentation.' }
+    });
+  });
+
+  it('collapses several findings on one entry to the most severe one', () => {
+    const { diagnostics, panelState, select } = createDiagram();
+
+    select('Task_1');
+
+    diagnostics.set('sample', [
+      entryFinding('name', { key: 'a', severity: 'info', message: 'Hint.' }),
+      entryFinding('name', { key: 'b', severity: 'error', message: 'First error.' }),
+      entryFinding('name', { key: 'c', severity: 'warning', message: 'Warning.' }),
+      entryFinding('name', { key: 'd', severity: 'error', message: 'Second error.' })
+    ]);
+
+    expect(panelState.diagnostics).toEqual({
+      name: { severity: 'error', message: 'First error.' }
+    });
+
+    // The other findings stay in the store for the canvas and the list.
+    expect(diagnostics.getByElement('Task_1')).toHaveLength(4);
+  });
+
+  it('shows a finding of a label at its target and nothing for several elements', () => {
+    const { adapter, diagram, diagnostics, panelState, shapes } = createDiagram();
+
+    diagnostics.set('sample', [ entryFinding('name') ]);
+
+    const label = diagram.get('canvas').addShape(
+      diagram.get('elementFactory').createLabel({
+        id: 'Task_1_label',
+        labelTarget: shapes.Task_1,
+        x: 100,
+        y: 200,
+        width: 50,
+        height: 20
+      }),
+      shapes.Task_1.parent
+    );
+
+    diagram.get('selection').select(label);
+
+    expect(adapter.getPanelElement()).toBe(shapes.Task_1);
+    expect(Object.keys(panelState.diagnostics)).toEqual([ 'name' ]);
+
+    diagram.get('selection').select([ shapes.Task_1, shapes.Task_2 ]);
+
+    expect(adapter.getPanelElement()).toBeNull();
+    expect(panelState.diagnostics).toEqual({});
+  });
+
+  it('sends again when the panel attaches or renders', () => {
+    const { diagnostics, eventBus, events, select } = createDiagram();
+
+    select('Task_1');
+    diagnostics.set('sample', [ entryFinding('name') ]);
+
+    for (const lifecycle of [ 'propertiesPanel.attach', 'propertiesPanel.rendered' ]) {
+      events.length = 0;
+
+      eventBus.fire(lifecycle);
+
+      expect(events.map((event) => event.type)).toEqual([ SET_ERRORS_EVENT, SET_DIAGNOSTICS_EVENT ]);
+      expect(events[1].diagnostics).toEqual({ name: { severity: 'error', message: 'Synthetic finding at name.' } });
+    }
+  });
+
+  describe('entry resolution', () => {
+
+    it('step 1: scope.entryId', () => {
+      const { diagnostics, panelState, select } = createDiagram({ panel: { fallbackEntryId: 'fallback' } });
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name') ]);
+
+      expect(Object.keys(panelState.diagnostics)).toEqual([ 'name' ]);
+    });
+
+    it('step 2: report.propertiesPanel.entryIds', () => {
+      const getEntryId = vi.fn(() => 'documentation');
+
+      const { diagnostics, panelState, select } = createDiagram({
+        propertiesPanel: { getEntryId },
+        panel: { fallbackEntryId: 'fallback' }
+      });
+
+      select('Task_1');
+
+      diagnostics.set('bpmnlint', [
+        elementFinding({ report: { path: [ 'documentation' ], propertiesPanel: { entryIds: [ 'id', 'name' ] } } })
+      ]);
+
+      expect(Object.keys(panelState.diagnostics)).toEqual([ 'id', 'name' ]);
+      expect(getEntryId).not.toHaveBeenCalled();
+    });
+
+    it('step 3: propertiesPanel.getEntryId(element, path)', () => {
+      const getEntryId = vi.fn((element, path) => (path[0] === 'documentation' ? 'documentation' : null));
+
+      const { diagnostics, panelState, select, shapes } = createDiagram({
+        propertiesPanel: { getEntryId },
+        panel: { fallbackEntryId: 'fallback' }
+      });
+
+      select('Task_1');
+
+      diagnostics.set('bpmnlint', [ elementFinding({ report: { path: [ 'documentation', 0 ] } }) ]);
+
+      expect(Object.keys(panelState.diagnostics)).toEqual([ 'documentation' ]);
+      expect(getEntryId).toHaveBeenCalledWith(shapes.Task_1, [ 'documentation', 0 ]);
+    });
+
+    it('step 4: the fallback entry, also on a panel without getEntryId', () => {
+      const { diagnostics, panelState, select } = createDiagram({ panel: { fallbackEntryId: 'id' } });
+
+      select('Task_1');
+
+      diagnostics.set('bpmnlint', [ elementFinding({ report: { path: [ 'documentation' ] } }) ]);
+
+      expect(panelState.diagnostics).toEqual({
+        id: { severity: 'error', message: 'Synthetic finding at the element.' }
+      });
+    });
+
+    it('step 5: no entry, the finding stays for the canvas and the list', () => {
+      const { diagnostics, events, panelState, select } = createDiagram();
+
+      select('Task_1');
+
+      events.length = 0;
+
+      diagnostics.set('bpmnlint', [ elementFinding() ]);
+
+      expect(panelState.diagnostics).toEqual({});
+      expect(events).toEqual([]);
+      expect(diagnostics.getByElement('Task_1')).toHaveLength(1);
+    });
+  });
+
+  describe('channels', () => {
+
+    it('auto sends the errors first and the full map second', () => {
+      const { diagnostics, events, select } = createDiagram();
+
+      select('Task_1');
+
+      events.length = 0;
+
+      diagnostics.set('sample', [ entryFinding('id'), entryFinding('name', { severity: 'warning' }) ]);
+
+      expect(events).toEqual([
+        { type: SET_ERRORS_EVENT, own: true, errors: { id: 'Synthetic finding at id.' } },
+        {
+          type: SET_DIAGNOSTICS_EVENT,
+          own: true,
+          diagnostics: {
+            id: { severity: 'error', message: 'Synthetic finding at id.' },
+            name: { severity: 'warning', message: 'Synthetic finding at name.' }
+          }
+        }
+      ]);
+    });
+
+    it('auto shows the errors on a panel without setDiagnostics', () => {
+      const { diagnostics, panelState, select } = createDiagram({ panelKind: 'errors' });
+
+      select('Task_1');
+
+      diagnostics.set('sample', [ entryFinding('id'), entryFinding('name', { severity: 'warning' }) ]);
+
+      expect(panelState.diagnostics).toEqual({ id: { severity: 'error', message: 'Synthetic finding at id.' } });
+    });
+
+    it('diagnostics sends setDiagnostics only', () => {
+      const { adapter, diagnostics, events, select } = createDiagram({ panel: { channel: 'diagnostics' } });
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('id') ]);
+
+      expect(adapter.getChannel()).toBe('diagnostics');
+      expect(new Set(events.map((event) => event.type))).toEqual(new Set([ SET_DIAGNOSTICS_EVENT ]));
+    });
+
+    it('errors sends setErrors only', () => {
+      const { diagnostics, events, select } = createDiagram({ panel: { channel: 'errors' } });
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('id'), entryFinding('name', { severity: 'warning' }) ]);
+
+      expect(new Set(events.map((event) => event.type))).toEqual(new Set([ SET_ERRORS_EVENT ]));
+      expect(events.at(-1).errors).toEqual({ id: 'Synthetic finding at id.' });
+    });
+  });
+
+  describe('foreign events (K2)', () => {
+
+    it('keeps a foreign setErrors event next to the own findings', () => {
+      const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name') ]);
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+      expect(panelState.diagnostics).toEqual({
+        id: { severity: 'error', message: 'Foreign error.' },
+        name: { severity: 'error', message: 'Synthetic finding at name.' }
+      });
+
+      // The own findings change. The foreign error stays.
+      diagnostics.set('sample', [ entryFinding('documentation', { severity: 'info' }) ]);
+
+      expect(panelState.diagnostics).toEqual({
+        id: { severity: 'error', message: 'Foreign error.' },
+        documentation: { severity: 'info', message: 'Synthetic finding at documentation.' }
+      });
+    });
+
+    it('keeps a foreign setDiagnostics event next to the own findings', () => {
+      const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+      const action = { label: 'Fix', ariaLabel: 'Fix the id', onClick: vi.fn() };
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name') ]);
+
+      eventBus.fire(SET_DIAGNOSTICS_EVENT, {
+        diagnostics: { id: [ { severity: 'warning', message: 'Foreign warning.', action } ] }
+      });
+
+      expect(panelState.diagnostics).toEqual({
+        id: { severity: 'warning', message: 'Foreign warning.', action },
+        name: { severity: 'error', message: 'Synthetic finding at name.' }
+      });
+
+      diagnostics.clear('sample');
+
+      expect(panelState.diagnostics).toEqual({
+        id: { severity: 'warning', message: 'Foreign warning.', action }
+      });
+    });
+
+    it('keeps both foreign events next to each other', () => {
+      const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name') ]);
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+      eventBus.fire(SET_DIAGNOSTICS_EVENT, { diagnostics: { documentation: { severity: 'info', message: 'Foreign hint.' } } });
+
+      expect(panelState.diagnostics).toEqual({
+        id: { severity: 'error', message: 'Foreign error.' },
+        name: { severity: 'error', message: 'Synthetic finding at name.' },
+        documentation: { severity: 'info', message: 'Foreign hint.' }
+      });
+
+      // An empty map removes the messages of that event only.
+      eventBus.fire(SET_DIAGNOSTICS_EVENT, { diagnostics: {} });
+
+      expect(Object.keys(panelState.diagnostics)).toEqual([ 'id', 'name' ]);
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: {} });
+
+      expect(Object.keys(panelState.diagnostics)).toEqual([ 'name' ]);
+    });
+
+    it('stores foreign messages as findings of the source external', () => {
+      const { diagnostics, eventBus, select } = createDiagram();
+
+      select('Task_1');
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+      eventBus.fire(SET_DIAGNOSTICS_EVENT, {
+        diagnostics: { name: [ { severity: 'warning', message: 'One.' }, { severity: 'info' } ] }
+      });
+
+      expect(diagnostics.getBySource('external')).toMatchObject([
+        {
+          key: 'external:propertiesPanel.setErrors:Task_1:id',
+          source: 'external',
+          severity: 'error',
+          scope: { type: 'entry', elementId: 'Task_1', entryId: 'id' },
+          message: 'Foreign error.'
+        },
+        { key: 'external:propertiesPanel.setDiagnostics:Task_1:name', severity: 'warning', message: 'One.' },
+        {
+          key: 'external:propertiesPanel.setDiagnostics:Task_1:name:1',
+          severity: 'info',
+          message: 'Issue without a message'
+        }
+      ]);
+    });
+
+    it('stops the foreign event and sends the merged map instead', () => {
+      const { diagnostics, eventBus, events, select } = createDiagram();
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name') ]);
+
+      events.length = 0;
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+      // A listener with the default priority, like the hook
+      // `usePropertiesPanelErrors`, never sees the partial foreign map. It
+      // sees the merged map of the adapter.
+      expect(events.every((event) => event.own)).toBe(true);
+      expect(events[0]).toEqual({
+        type: SET_ERRORS_EVENT,
+        own: true,
+        errors: { id: 'Foreign error.', name: 'Synthetic finding at name.' }
+      });
+    });
+
+    it('runs before listeners with a priority below the interception', () => {
+      const { eventBus, select } = createDiagram();
+
+      const seen = [];
+
+      eventBus.on(SET_ERRORS_EVENT, INTERCEPT_PRIORITY - 1, (event) => {
+        seen.push(event[PANEL_EVENT_MARKER] === true);
+      });
+
+      select('Task_1');
+
+      seen.length = 0;
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+      expect(seen).toEqual([ true ]);
+    });
+
+    it('shows the most severe message if a foreign one and an own one share an entry', () => {
+      const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name', { severity: 'warning' }) ]);
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { name: 'Foreign error.' } });
+
+      expect(panelState.diagnostics).toEqual({ name: { severity: 'error', message: 'Foreign error.' } });
+
+      // Both stay in the store.
+      expect(diagnostics.getByElement('Task_1')).toHaveLength(2);
+    });
+
+    it('drops a foreign map when the panel shows another element', () => {
+      const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+      select('Task_1');
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+      select('Task_2');
+
+      expect(panelState.diagnostics).toEqual({});
+      expect(diagnostics.getBySource('external')).toEqual([]);
+
+      select('Task_1');
+
+      expect(panelState.diagnostics).toEqual({});
+    });
+
+    it('binds a foreign map to the new element, whoever hears selection.changed first', () => {
+      const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+      // A foreign sender that sends a full map on every selection change. It
+      // runs before the adapter.
+      eventBus.on('selection.changed', 9000, (event) => {
+        const [ element ] = event.newSelection;
+
+        eventBus.fire(SET_DIAGNOSTICS_EVENT, {
+          diagnostics: element ? { id: { severity: 'warning', message: `Lint of ${element.id}.` } } : {}
+        });
+      });
+
+      select('Task_1');
+
+      expect(panelState.diagnostics).toEqual({ id: { severity: 'warning', message: 'Lint of Task_1.' } });
+
+      select('Task_2');
+
+      expect(panelState.diagnostics).toEqual({ id: { severity: 'warning', message: 'Lint of Task_2.' } });
+      expect(diagnostics.getBySource('external').map((finding) => finding.scope.elementId)).toEqual([ 'Task_2' ]);
+    });
+
+    it('lets a foreign event pass while several elements are selected', () => {
+      const { diagram, diagnostics, eventBus, events, shapes } = createDiagram();
+
+      diagram.get('selection').select([ shapes.Task_1, shapes.Task_2 ]);
+
+      events.length = 0;
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+      expect(events).toEqual([ { type: SET_ERRORS_EVENT, own: false, errors: { id: 'Foreign error.' } } ]);
+      expect(diagnostics.getBySource('external')).toEqual([]);
+    });
+  });
+
+  describe('echoes and loops', () => {
+
+    // The publishing logic of `usePropertiesPanelErrors` of
+    // bpmn-extension-medical-terminology. It reads the complete error map of
+    // the panel, puts its own errors on top and sends everything back.
+    function createEchoingSender(eventBus, readPanelErrors) {
+      let published = {};
+
+      return {
+        publish(localErrors) {
+          const next = { ...readPanelErrors() };
+
+          for (const id of Object.keys(published)) {
+            if (!localErrors[id] && next[id] === published[id]) {
+              delete next[id];
+            }
+          }
+
+          Object.assign(next, localErrors);
+
+          published = { ...localErrors };
+
+          eventBus.fire(SET_ERRORS_EVENT, { errors: next });
+        }
+      };
+    }
+
+    it('does not take its own entries back as foreign ones', () => {
+      const { diagnostics, eventBus, panelErrors, panelState, select } = createDiagram();
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name') ]);
+
+      const sender = createEchoingSender(eventBus, panelErrors);
+
+      sender.publish({ 'annotation-search': 'No server.' });
+
+      expect(diagnostics.getBySource('external').map((finding) => finding.scope.entryId)).toEqual([ 'annotation-search' ]);
+
+      // The own finding goes away. It must not survive as a foreign copy.
+      diagnostics.clear('sample');
+
+      expect(panelState.diagnostics).toEqual({
+        'annotation-search': { severity: 'error', message: 'No server.' }
+      });
+    });
+
+    it('keeps two errors that one echoing sender reports one after the other', () => {
+      const { diagnostics, eventBus, panelErrors, panelState, select } = createDiagram();
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name') ]);
+
+      const sender = createEchoingSender(eventBus, panelErrors);
+
+      sender.publish({ 'annotation-search': 'No server.' });
+      sender.publish({ 'annotation-search': 'No server.', 'annotation-id': 'Unknown code.' });
+
+      expect(panelState.diagnostics).toEqual({
+        'annotation-search': { severity: 'error', message: 'No server.' },
+        'annotation-id': { severity: 'error', message: 'Unknown code.' },
+        name: { severity: 'error', message: 'Synthetic finding at name.' }
+      });
+
+      // The sender removes one error by leaving it out.
+      sender.publish({ 'annotation-id': 'Unknown code.' });
+
+      expect(Object.keys(panelState.diagnostics).sort()).toEqual([ 'annotation-id', 'name' ]);
+
+      sender.publish({});
+
+      expect(Object.keys(panelState.diagnostics)).toEqual([ 'name' ]);
+      expect(diagnostics.getBySource('external')).toEqual([]);
+    });
+
+    it.each([ 'auto', 'diagnostics', 'errors' ])('ends after one round with a sender that echoes every event (%s)', (channel) => {
+      const { diagnostics, eventBus, events, panelState, select } = createDiagram({ panel: { channel } });
+
+      let echoes = 0;
+
+      // It sends every map it sees back, without the marker.
+      eventBus.on(SET_ERRORS_EVENT, ({ errors }) => {
+        if (++echoes > 50) {
+          throw new Error('event loop');
+        }
+
+        eventBus.fire(SET_ERRORS_EVENT, { errors: { ...errors } });
+      });
+
+      eventBus.on(SET_DIAGNOSTICS_EVENT, ({ diagnostics: map }) => {
+        if (++echoes > 50) {
+          throw new Error('event loop');
+        }
+
+        eventBus.fire(SET_DIAGNOSTICS_EVENT, { diagnostics: { ...map } });
+      });
+
+      select('Task_1');
+
+      events.length = 0;
+      echoes = 0;
+
+      diagnostics.set('sample', [ entryFinding('id'), entryFinding('name', { severity: 'warning' }) ]);
+
+      const perSend = channel === 'auto' ? 2 : 1;
+
+      // One send of the adapter. Each of its events is echoed once. No echo
+      // causes a further event.
+      expect(events).toHaveLength(perSend);
+      expect(echoes).toBe(perSend);
+      expect(events.every((event) => event.own)).toBe(true);
+      expect(diagnostics.getBySource('external')).toEqual([]);
+
+      // A foreign message in between does not start a loop either.
+      echoes = 0;
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { documentation: 'Foreign error.' } });
+
+      expect(echoes).toBeLessThanOrEqual(perSend);
+      expect(diagnostics.getBySource('external')).toHaveLength(1);
+
+      if (channel !== 'errors') {
+        expect(Object.keys(panelState.diagnostics).sort()).toEqual([ 'documentation', 'id', 'name' ]);
+      }
+    });
+
+    it('fires one change event and one send per foreign event', () => {
+      const { eventBus, events, select } = createDiagram();
+
+      const changes = [];
+
+      eventBus.on(CHANGED_EVENT, (event) => {
+        changes.push(event.sources);
+      });
+
+      select('Task_1');
+
+      events.length = 0;
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+      expect(changes).toEqual([ [ 'external' ] ]);
+      expect(events.map((event) => event.type)).toEqual([ SET_ERRORS_EVENT, SET_DIAGNOSTICS_EVENT ]);
+
+      // The same foreign map again changes nothing and sends nothing.
+      events.length = 0;
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+      expect(changes).toHaveLength(1);
+      expect(events).toEqual([]);
+    });
+
+    it('ignores events that carry the marker, also of another copy of the library', () => {
+      const { diagnostics, eventBus, events, select } = createDiagram();
+
+      select('Task_1');
+
+      events.length = 0;
+
+      eventBus.fire(SET_DIAGNOSTICS_EVENT, {
+        diagnostics: { id: { severity: 'error', message: 'Of the other copy.' } },
+        [PANEL_EVENT_MARKER]: true
+      });
+
+      expect(events).toHaveLength(1);
+      expect(diagnostics.getBySource('external')).toEqual([]);
+    });
+  });
+});
+
+describe('panel adapter, mode consumer', () => {
+
+  it('sends no panel event and intercepts none', () => {
+    const { adapter, diagnostics, eventBus, events, select } = createDiagram({ panel: { mode: 'consumer' } });
+
+    select('Task_1');
+    diagnostics.set('sample', [ entryFinding('name') ]);
+    eventBus.fire('propertiesPanel.rendered');
+    adapter.refresh();
+
+    expect(adapter.getMode()).toBe('consumer');
+    expect(adapter.isActive()).toBe(false);
+    expect(events).toEqual([]);
+
+    eventBus.fire(SET_DIAGNOSTICS_EVENT, { diagnostics: { id: 'Foreign error.' } });
+    eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+    expect(events.map((event) => event.own)).toEqual([ false, false ]);
+    expect(diagnostics.getBySource('external')).toEqual([]);
+  });
+
+  it('offers the map and the entry resolution to the owner', () => {
+    const { adapter, diagnostics, select, shapes } = createDiagram({
+      panel: { mode: 'consumer', fallbackEntryId: 'id' }
+    });
+
+    diagnostics.set('sample', [ entryFinding('name'), elementFinding({ severity: 'warning' }) ]);
+
+    expect(adapter.getDiagnostics()).toEqual({});
+
+    select('Task_1');
+
+    const expected = {
+      name: { severity: 'error', message: 'Synthetic finding at name.' },
+      id: { severity: 'warning', message: 'Synthetic finding at the element.' }
+    };
+
+    expect(adapter.getDiagnostics()).toEqual(expected);
+    expect(adapter.getDiagnostics(shapes.Task_1)).toEqual(expected);
+    expect(adapter.getDiagnostics(shapes.Task_2)).toEqual({});
+    expect(adapter.resolveEntryIds(diagnostics.getAll()[1], shapes.Task_1)).toEqual([ 'id' ]);
+  });
+});
+
+describe('panel adapter without a properties panel (K4)', () => {
+
+  it('is inert', () => {
+    const { adapter, diagnostics, eventBus, events, select } = createDiagram({ propertiesPanel: false });
+
+    select('Task_1');
+    diagnostics.set('sample', [ entryFinding('name') ]);
+    adapter.refresh();
+
+    expect(adapter.isActive()).toBe(false);
+    expect(events).toEqual([]);
+
+    // Nothing is intercepted either.
+    eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+    expect(events).toEqual([ { type: SET_ERRORS_EVENT, own: false, errors: { id: 'Foreign error.' } } ]);
+    expect(diagnostics.getBySource('external')).toEqual([]);
+  });
+
+  it('registers no listener', () => {
+    const on = vi.fn();
+    const fire = vi.fn();
+
+    const adapter = new PanelAdapter(
+      { on, fire },
+      { get: () => null },
+      { getByElement: () => [], getBySource: () => [], set: () => false },
+      {}
+    );
+
+    expect(on).not.toHaveBeenCalled();
+    expect(adapter.getDiagnostics({ id: 'Task_1' })).toEqual({});
+  });
+});
