@@ -180,6 +180,118 @@ describe.each(channels)('panel adapter next to an echoing setErrors sender, chan
     }
   });
 
+  // The sender and a producer report an error at the same entry. The sender
+  // withdraws its error only while the panel shows it, and it restores the
+  // message that it displaced. Neither may leave a stale message behind.
+  // `bpmnlint` sorts before the source `external`, `sample` sorts after it.
+  describe.each([ 'bpmnlint', 'sample' ])('one entry shared with a finding of the source %s', (source) => {
+
+    const ownFinding = { ...nameFinding, key: 'synthetic:shared', message: 'Own error at the name.' };
+
+    async function start() {
+      const editor = await bootstrap({ channel });
+
+      await editor.select('Task_1', 'Synthetic task');
+      await waitFor(() => editor.sender.isMounted());
+
+      return editor;
+    }
+
+    it('shows the own finding again after the sender withdrew an earlier error', async () => {
+      const editor = await start();
+
+      try {
+        editor.sender.setLocalErrors({ name: 'Echo error at the name.' });
+
+        await waitFor(() => editor.message('name') === 'Echo error at the name.');
+
+        editor.diagnostics.set(source, [ ownFinding ]);
+
+        await settle();
+
+        // Same severity. The message of the sender stays.
+        expect(editor.message('name')).toBe('Echo error at the name.');
+
+        editor.sender.setLocalErrors({});
+
+        await waitFor(() => editor.message('name') === 'Own error at the name.');
+
+        editor.diagnostics.clear(source);
+
+        await waitFor(() => editor.message('name') === null);
+        await settle();
+
+        expect(editor.message('name')).toBeNull();
+        expect(editor.diagnostics.getAll()).toEqual([]);
+      } finally {
+        editor.cleanup();
+      }
+    });
+
+    it('takes the restored own message as an echo while the finding exists', async () => {
+      const editor = await start();
+
+      try {
+        editor.diagnostics.set(source, [ ownFinding ]);
+
+        await waitFor(() => editor.message('name') === 'Own error at the name.');
+
+        editor.sender.setLocalErrors({ name: 'Echo error at the name.' });
+
+        await waitFor(() => editor.message('name') === 'Echo error at the name.');
+
+        // The sender restores the message that it displaced.
+        editor.sender.setLocalErrors({});
+
+        await waitFor(() => editor.message('name') === 'Own error at the name.');
+        await settle();
+
+        expect(editor.diagnostics.getBySource('external')).toEqual([]);
+
+        editor.diagnostics.clear(source);
+
+        await waitFor(() => editor.message('name') === null);
+        await settle();
+
+        expect(editor.message('name')).toBeNull();
+        expect(editor.diagnostics.getAll()).toEqual([]);
+      } finally {
+        editor.cleanup();
+      }
+    });
+
+    it('takes the restored own message as an echo after the finding went away', async () => {
+      const editor = await start();
+
+      try {
+        editor.diagnostics.set(source, [ ownFinding ]);
+
+        await waitFor(() => editor.message('name') === 'Own error at the name.');
+
+        editor.sender.setLocalErrors({ name: 'Echo error at the name.' });
+
+        await waitFor(() => editor.message('name') === 'Echo error at the name.');
+
+        editor.diagnostics.clear(source);
+
+        await settle();
+
+        expect(editor.message('name')).toBe('Echo error at the name.');
+
+        // The sender restores a message whose finding is gone.
+        editor.sender.setLocalErrors({});
+
+        await waitFor(() => editor.message('name') === null);
+        await settle();
+
+        expect(editor.message('name')).toBeNull();
+        expect(editor.diagnostics.getAll()).toEqual([]);
+      } finally {
+        editor.cleanup();
+      }
+    });
+  });
+
   // In the channel `diagnostics` the sender never sees the map of the adapter.
   // When its entry unmounts it sends the map of the previous element back.
   // docs/properties-panel-adapter.md lists this as a known limit.

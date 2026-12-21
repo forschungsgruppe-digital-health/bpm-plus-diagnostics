@@ -80,6 +80,9 @@ export const PANEL_CHANNELS = Object.freeze({
  */
 export const INTERCEPT_PRIORITY = 5000;
 
+// How many diagnostics the adapter remembers per entry to recognise echoes.
+const ECHO_MEMORY = 8;
+
 // Above the default priority. The adapter sends the map of the new element
 // before the panel and its entries react to the selection change.
 const SELECTION_PRIORITY = 1500;
@@ -122,6 +125,15 @@ export default class PanelAdapter {
      * @type {{ elementId: string | null, diagnostics: DiagnosticsMap, winners: Record<string, Finding> } | null}
      */
     this._sent = null;
+
+    /**
+     * What a sender of each foreign event may have read from the panel while
+     * it shows the current element: every diagnostic that the adapter sent
+     * and that did not come from that sender itself. See `_isEcho`.
+     *
+     * @type {{ elementId: string | null, byEvent: Record<string, Map<string, Diagnostic[]>> }}
+     */
+    this._echoable = { elementId: null, byEvent: {} };
 
     this._storing = false;
     this._destroyed = false;
@@ -259,7 +271,8 @@ export default class PanelAdapter {
 
   /**
    * The diagnostics map of an element. It holds one diagnostic per entry. The
-   * most severe finding of an entry wins.
+   * most severe finding of an entry wins. Among findings of the same severity
+   * a foreign panel message wins.
    *
    * In the mode `consumer` the owner of the panel map merges this into its map.
    *
@@ -306,7 +319,15 @@ export default class PanelAdapter {
     }
 
     for (const [ entryId, findings ] of byEntry) {
-      const winner = pickMostSevere(findings);
+
+      // Among findings of the same severity a foreign panel message wins. Its
+      // sender then sees its own message in the panel. Senders like the hook
+      // of bpmn-extension-medical-terminology withdraw a message only as long
+      // as the panel still shows it.
+      const winner = pickMostSevere([
+        ...findings.filter(isInterceptedFinding),
+        ...findings.filter((finding) => !isInterceptedFinding(finding))
+      ]);
 
       winners[entryId] = winner;
       diagnostics[entryId] = toDiagnostic(winner);
@@ -339,10 +360,14 @@ export default class PanelAdapter {
       sent.elementId = elementId;
       sent.winners = winners;
 
+      this._remember(elementId, diagnostics, winners);
+
       return;
     }
 
     const state = this._sent = { elementId, diagnostics, winners };
+
+    this._remember(elementId, diagnostics, winners);
 
     // Every own event carries the marker. The adapter ignores marked events,
     // so its own events never come back as foreign ones.
@@ -385,6 +410,7 @@ export default class PanelAdapter {
       // The panel shows no single element, so the map cannot be bound to one.
       // The event passes. The next own event replaces it.
       this._sent = null;
+      this._echoable = { elementId: null, byEvent: {} };
 
       return;
     }
@@ -431,33 +457,71 @@ export default class PanelAdapter {
   }
 
   /**
+   * Remember what the senders of foreign events can read from the panel. The
+   * memory covers the time in which the panel shows one element.
+   *
+   * @param {string | null} elementId
+   * @param {DiagnosticsMap} diagnostics
+   * @param {Record<string, Finding>} winners
+   */
+  _remember(elementId, diagnostics, winners) {
+    if (this._echoable.elementId !== elementId) {
+      this._echoable = { elementId, byEvent: {} };
+    }
+
+    const { byEvent } = this._echoable;
+
+    for (const eventName of [ SET_ERRORS_EVENT, SET_DIAGNOSTICS_EVENT ]) {
+      const byEntry = byEvent[eventName] || (byEvent[eventName] = new Map());
+
+      for (const [ entryId, diagnostic ] of Object.entries(diagnostics)) {
+        const winner = winners[entryId];
+
+        // The message of the sender itself is no echo. The sender repeats it
+        // to keep it and omits it to remove it.
+        if (isInterceptedFinding(winner) && winner.panelEvent === eventName) {
+          continue;
+        }
+
+        const known = byEntry.get(entryId) || [];
+
+        if (known.some((other) => sameDiagnostic(other, diagnostic))) {
+          continue;
+        }
+
+        byEntry.set(entryId, [ ...known, diagnostic ].slice(-ECHO_MEMORY));
+      }
+    }
+  }
+
+  /**
    * Tell whether a foreign entry repeats what the adapter sent. Some senders
    * read the complete map from the panel and send it back.
    *
-   * An entry that came from the snapshot of the same event is no echo. Its
-   * sender repeats it to keep it and omits it to remove it.
+   * Such a sender may also send an older message back. The hook of
+   * bpmn-extension-medical-terminology keeps the message that it displaced at
+   * an entry and restores it when its own error goes away. So every message
+   * counts that the adapter sent for the entry since the panel shows the
+   * element, unless it came from the same foreign event.
    */
   _isEcho(eventName, elementId, entryId, diagnostic) {
-    const sent = this._sent;
+    const echoable = this._echoable;
 
-    if (!sent || sent.elementId !== elementId || !Object.hasOwn(sent.diagnostics, entryId)) {
+    if (!this._sent || this._sent.elementId !== elementId || echoable.elementId !== elementId) {
       return false;
     }
 
-    const winner = sent.winners[entryId];
-
-    if (isInterceptedFinding(winner) && winner.panelEvent === eventName) {
-      return false;
-    }
-
-    const shown = sent.diagnostics[entryId];
+    const byEntry = echoable.byEvent[eventName];
+    const known = (byEntry && byEntry.get(entryId)) || [];
 
     // `setErrors` carries the message only.
     if (eventName === SET_ERRORS_EVENT) {
-      return shown.severity === 'error' && (shown.message || '') === diagnostic.message;
+      return known.some(
+        (shown) => shown.severity === 'error' && (shown.message || '') === diagnostic.message
+      );
     }
 
-    return sameDiagnostic(shown, diagnostic);
+    return known.some((shown) => sameDiagnostic(shown, diagnostic));
   }
 
   /**

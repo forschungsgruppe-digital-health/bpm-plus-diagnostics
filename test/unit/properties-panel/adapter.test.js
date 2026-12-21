@@ -713,6 +713,61 @@ describe('panel adapter, mode owner', () => {
       expect(diagnostics.getBySource('external')).toEqual([]);
     });
 
+    it('lets a foreign message win among findings of the same severity', () => {
+      const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+      select('Task_1');
+
+      // `bpmnlint` sorts before the source `external`.
+      diagnostics.set('bpmnlint', [ entryFinding('name', { message: 'Own error.' }) ]);
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { name: 'Foreign error.' } });
+
+      expect(panelState.diagnostics).toEqual({ name: { severity: 'error', message: 'Foreign error.' } });
+
+      // The sender withdraws its message. The own finding shows again.
+      eventBus.fire(SET_ERRORS_EVENT, { errors: {} });
+
+      expect(panelState.diagnostics).toEqual({ name: { severity: 'error', message: 'Own error.' } });
+    });
+
+    it('takes an own message as an echo that a sender restores later', () => {
+      const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name', { message: 'Own error.' }) ]);
+
+      // The sender displaces the own message and remembers it.
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { name: 'Foreign error.' } });
+
+      diagnostics.clear('sample');
+
+      expect(panelState.diagnostics).toEqual({ name: { severity: 'error', message: 'Foreign error.' } });
+
+      // The sender puts the displaced message back. Its finding is gone.
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { name: 'Own error.' } });
+
+      expect(panelState.diagnostics).toEqual({});
+      expect(diagnostics.getAll()).toEqual([]);
+    });
+
+    it('forgets the sent messages when the panel shows another element', () => {
+      const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('name', { message: 'Own error.' }) ]);
+      diagnostics.clear('sample');
+
+      select('Task_2');
+      select('Task_1');
+
+      // The same text is a message of the sender now.
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { name: 'Own error.' } });
+
+      expect(panelState.diagnostics).toEqual({ name: { severity: 'error', message: 'Own error.' } });
+      expect(diagnostics.getBySource('external')).toHaveLength(1);
+    });
+
     it.each([ 'auto', 'diagnostics', 'errors' ])('ends after one round with a sender that echoes every event (%s)', (channel) => {
       const { diagnostics, eventBus, events, panelState, select } = createDiagram({ panel: { channel } });
 

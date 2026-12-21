@@ -103,10 +103,16 @@ method `resolveEntryIds(finding, element)` adds `getEntryId` and the fallback.
 | `action` | `action` with `label` and `onClick` |
 
 The panel renders one message per entry. **Several findings on one entry
-collapse to the most severe one. Among findings of the same severity the first
-one in the order of the core service wins.** That order sorts the sources by
-name and keeps the order inside a source. The other findings stay in the core
-service. They show in the canvas and in the findings list.
+collapse to the most severe one. Among findings of the same severity a foreign
+panel message wins. After that the first one in the order of the core service
+wins.** That order sorts the sources by name and keeps the order inside a
+source. The other findings stay in the core service. They show in the canvas
+and in the findings list.
+
+A foreign panel message wins a tie for a reason. Its sender then sees its own
+message in the panel. `usePropertiesPanelErrors` withdraws an error only while
+the panel still shows it. If a finding of this library covered the error, the
+hook would never withdraw it. The stored copy would outlive the error.
 
 ## Mode `owner`
 
@@ -161,12 +167,19 @@ Some senders read the complete map from the panel and send it back with their
 own changes. `usePropertiesPanelErrors` does that. The adapter removes the echo
 before it stores the rest. An entry is an echo when both conditions hold.
 
-- It equals what the adapter sent last under the same entry id for the same
-  element. For `setErrors` the comparison uses the message of a sent error.
-- The sent entry did not come from the snapshot of this event name.
+- It equals a diagnostic that the adapter sent under the same entry id since
+  the panel shows the element. For `setErrors` the comparison uses the message
+  of a sent error.
+- The sent diagnostic did not come from the snapshot of this event name.
 
 An entry from the snapshot of the same event is no echo. Its sender repeats it
 to keep it and omits it to remove it.
+
+The adapter remembers the sent diagnostics per entry, not only the last map.
+The hook keeps the message that it displaced at an entry. It restores that
+message when its own error goes away. The finding behind the message can be
+gone by then. The memory holds up to eight diagnostics per entry. It is
+cleared when the panel shows another element.
 
 ### Loop prevention
 
@@ -264,8 +277,9 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
   Hosts that run such a sender keep the default channel `auto`.
 - Two foreign senders on the same event still overwrite each other. This
   matches the upstream behaviour.
-- A foreign message that equals a message of this library at the same entry
-  counts as an echo.
+- A foreign message counts as an echo if it equals a message that this
+  library sent at the same entry since the panel shows the element. This also
+  holds after the finding behind that message went away.
 - A diagram that shares its store with another diagram also shares the source
   `external`. Issue #17 decides how DMN views handle that.
 - The check time `checkedAt` is not shown yet. Issue #15 covers the sketch
@@ -279,4 +293,4 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/unit/properties-panel/diagnostics.test.js` | severity and action mapping, the collapse rule, the legacy error map |
 | `test/unit/properties-panel/adapter.test.js` | both modes, the channels, K2, echoes, no event loop, the inert state without a panel |
 | `test/browser/panel-adapter.test.js` | rendering in the real panel in both modes, K2 with both foreign events, the legacy path on the `lowest` set, the DRD of dmn-js |
-| `test/browser/panel-adapter-echo.test.js` | a copy of the hook `usePropertiesPanelErrors` inside the real panel: its errors survive, no echo of own findings, no event loop |
+| `test/browser/panel-adapter-echo.test.js` | a copy of the hook `usePropertiesPanelErrors` inside the real panel: its errors survive, no echo of own findings, no event loop, no stale message when the hook and a finding share an entry |
