@@ -1,7 +1,8 @@
 /**
  * Runtime stub of the type-only export. It has no runtime API.
  *
- * Placeholder. The implementation follows in issue #5.
+ * The declarations live in `types/index.d.ts`. They mirror the JSDoc typedefs
+ * in `src/core`.
  * This module must stay importable without any optional peer installed.
  */
 export {};
