@@ -1,10 +1,35 @@
 /**
  * Core entry. Finding contract, helpers and the core diagram-js module.
  *
- * The contract and the helpers are in place. The core module follows in
- * issue #6.
+ * The default export is the core module. It registers the service
+ * `bpmPlusDiagnostics`.
  * This module must stay importable without any optional peer installed.
  */
+export { default } from './module.js';
+
+export { default as BpmPlusDiagnostics } from './BpmPlusDiagnostics.js';
+
+export {
+  DiagnosticsStore,
+  createDiagnosticsStore,
+  isDiagnosticsStore
+} from './store.js';
+
+export {
+  CHANGED_EVENT,
+  CONFIG_KEY,
+  CSS_PREFIX,
+  EVENTS,
+  EVENT_PREFIX,
+  MARKER_OVERLAY_TYPE,
+  NOTIFY_EVENT,
+  PANEL_EVENT_MARKER,
+  SERVICES,
+  SERVICE_NAME,
+  SOURCES,
+  TOGGLE_MARKERS_ACTION
+} from './names.js';
+
 export {
   InvalidFindingError,
   SCOPE_TYPES,
