@@ -1,44 +1,117 @@
 {
-  "name": "bpmn-js-my-extension",
+  "name": "@forschungsgruppe-digital-health/bpm-plus-diagnostics",
   "version": "0.1.0",
-  "description": "Template for a custom BPMN 2.0 / bpmn.io extension with automated conformance checks.",
+  "description": "Findings (diagnostics) layer for bpmn.io editors. Covers BPMN and DMN, not CMMN.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "workspaces": [
-    "extension/lint/bpmnlint-plugin-myext",
     "demo"
   ],
   "files": [
-    "extension"
+    "src",
+    "types"
   ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./types/core.d.ts",
+      "default": "./src/core/index.js"
+    },
+    "./properties-panel": {
+      "types": "./types/properties-panel.d.ts",
+      "default": "./src/properties-panel/index.js"
+    },
+    "./bpmnlint": {
+      "types": "./types/bpmnlint.d.ts",
+      "default": "./src/bpmnlint/index.js"
+    },
+    "./dmnlint": {
+      "types": "./types/dmnlint.d.ts",
+      "default": "./src/dmnlint/index.js"
+    },
+    "./import": {
+      "types": "./types/import.d.ts",
+      "default": "./src/import/index.js"
+    },
+    "./canvas": {
+      "types": "./types/canvas.d.ts",
+      "default": "./src/canvas/index.js"
+    },
+    "./findings-list": {
+      "types": "./types/findings-list.d.ts",
+      "default": "./src/findings-list/index.js"
+    },
+    "./host": {
+      "types": "./types/host.d.ts",
+      "default": "./src/host/index.js"
+    },
+    "./types": {
+      "types": "./types/index.d.ts",
+      "default": "./src/types/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
-    "lint:valid": "bpmnlint \"examples/valid/**/*.bpmn\"",
-    "lint:invalid": "bpmnlint \"examples/invalid/**/*.bpmn\"",
-    "roundtrip": "node tools/moddle-roundtrip.mjs",
-    "xsd": "bash tools/validate-xsd.sh",
-    "xsd:gen": "node tools/moddle-to-xsd.mjs",
-    "xsd:gen:check": "node tools/moddle-to-xsd.mjs --check",
-    "xsd:ext": "node tools/validate-xsd-ext.mjs",
+    "lint": "eslint .",
     "conventions": "node tools/check-package-conventions.mjs",
-    "validate": "npm run lint:valid && npm run roundtrip && npm run xsd && npm run conventions",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "verify": "npm run lint && npm run conventions && npm run test",
+    "validate": "npm run verify",
     "demo": "npm --prefix demo run dev",
     "demo:build": "npm --prefix demo run build"
   },
   "peerDependencies": {
-    "bpmn-js": ">=17",
-    "diagram-js": ">=14",
-    "@bpmn-io/properties-panel": ">=3",
-    "bpmn-js-properties-panel": ">=5"
+    "@bpmn-io/properties-panel": ">=3.56.0",
+    "bpmn-js": ">=18",
+    "bpmn-js-bpmnlint": ">=0.24.0",
+    "bpmn-js-properties-panel": ">=5.63.0",
+    "bpmnlint": ">=12",
+    "diagram-js": ">=15",
+    "dmn-js": ">=18",
+    "dmn-js-properties-panel": ">=3.13.1",
+    "dmnlint": ">=2"
   },
   "peerDependenciesMeta": {
-    "@bpmn-io/properties-panel": { "optional": true },
-    "bpmn-js-properties-panel": { "optional": true }
+    "@bpmn-io/properties-panel": {
+      "optional": true
+    },
+    "bpmn-js": {
+      "optional": true
+    },
+    "bpmn-js-bpmnlint": {
+      "optional": true
+    },
+    "bpmn-js-properties-panel": {
+      "optional": true
+    },
+    "bpmnlint": {
+      "optional": true
+    },
+    "dmn-js": {
+      "optional": true
+    },
+    "dmn-js-properties-panel": {
+      "optional": true
+    },
+    "dmnlint": {
+      "optional": true
+    }
   },
   "devDependencies": {
-    "bpmn-moddle": "^9.0.1",
-    "bpmnlint": "^11.0.0"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   }
 }
