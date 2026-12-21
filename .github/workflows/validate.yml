@@ -26,8 +26,42 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Verify (lint, conventions, smoke tests)
+      - name: Verify (lint, conventions, node tests, unit tests)
         run: npm run verify
 
       - name: Build demo placeholder
         run: npm run demo:build
+
+  # Peer version matrix (K5). test/matrix.json defines the versions of each set.
+  # `lowest` is the one-year compatibility baseline. `latest` is the newest
+  # tested version. Unit and browser tests run against both.
+  browser:
+    name: browser (${{ matrix.peers }} peers)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        peers: [ lowest, latest ]
+    env:
+      BPD_PEER_SET: ${{ matrix.peers }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install the peer set
+        run: npm run matrix:install -- ${{ matrix.peers }}
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Unit tests (jsdom)
+        run: npm run test:unit
+
+      - name: Browser tests (headless Chromium)
+        run: npm run test:browser
