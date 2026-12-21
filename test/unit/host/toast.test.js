@@ -393,6 +393,57 @@ describe('createImportToast', () => {
       expect(notices(created)).toHaveLength(0);
     });
 
+    it('waits for the focus after the pointer left, and for the pointer after the focus left', () => {
+      vi.useFakeTimers();
+
+      const created = toast({ action: false, hideAfter: 1000 });
+
+      created.show(summaryOf(1));
+
+      const [ notice ] = notices(created);
+
+      closeButton(created).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      notice.dispatchEvent(new MouseEvent('mouseenter'));
+      notice.dispatchEvent(new MouseEvent('mouseleave'));
+      vi.advanceTimersByTime(5000);
+
+      // The focus is still on the close button.
+      expect(notices(created)).toHaveLength(1);
+
+      notice.dispatchEvent(new MouseEvent('mouseenter'));
+      closeButton(created).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      vi.advanceTimersByTime(5000);
+
+      // The pointer is still on the toast.
+      expect(notices(created)).toHaveLength(1);
+
+      notice.dispatchEvent(new MouseEvent('mouseleave'));
+      vi.advanceTimersByTime(1000);
+
+      expect(notices(created)).toHaveLength(0);
+    });
+
+    it('a late event of a replaced toast does not stop the timer of its successor', () => {
+      vi.useFakeTimers();
+
+      const created = toast({ action: false, hideAfter: 1000 });
+
+      created.show(summaryOf(1));
+
+      const [ replaced ] = notices(created);
+      const replacedClose = closeButton(created);
+
+      replaced.dispatchEvent(new MouseEvent('mouseenter'));
+      created.show(summaryOf(2));
+
+      // A browser may report the lost focus or pointer of a removed node.
+      replaced.dispatchEvent(new MouseEvent('mouseenter'));
+      replacedClose.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      vi.advanceTimersByTime(1000);
+
+      expect(notices(created)).toHaveLength(0);
+    });
+
     it('the toast of a failed import never hides by itself', () => {
       vi.useFakeTimers();
 

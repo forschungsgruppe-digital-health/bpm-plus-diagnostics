@@ -222,8 +222,23 @@ export function createImportToast(options) {
 
     // Only a toast without an action hides by itself. A failed import never does.
     if (hideAfter > 0 && !noticeAction && !failed) {
+      let hovered = false;
+      let focused = false;
+
       const startTimer = () => {
+
+        // A notice that was replaced or closed must not touch the timer of
+        // its successor.
+        if (shown !== summary) {
+          return;
+        }
+
         stopTimer();
+
+        // The toast stays while the pointer or the focus is on it.
+        if (hovered || focused) {
+          return;
+        }
 
         timer = view.setTimeout(() => {
           timer = null;
@@ -234,11 +249,15 @@ export function createImportToast(options) {
         }, hideAfter);
       };
 
-      // The toast stays while the pointer or the focus is on it.
-      notice.element.addEventListener('mouseenter', stopTimer);
-      notice.element.addEventListener('mouseleave', startTimer);
-      notice.element.addEventListener('focusin', stopTimer);
-      notice.element.addEventListener('focusout', startTimer);
+      const track = (update) => () => {
+        update();
+        startTimer();
+      };
+
+      notice.element.addEventListener('mouseenter', track(() => { hovered = true; }));
+      notice.element.addEventListener('mouseleave', track(() => { hovered = false; }));
+      notice.element.addEventListener('focusin', track(() => { focused = true; }));
+      notice.element.addEventListener('focusout', track(() => { focused = false; }));
 
       startTimer();
     }
