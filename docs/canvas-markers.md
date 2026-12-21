@@ -1,0 +1,253 @@
+# Canvas markers
+
+The `./canvas` export draws one marker on every diagram element that has
+findings. A marker opens a list of the findings of its element. This is number 2
+of the [editor sketch](mockups/editor-mockup.html).
+
+The counter and the toggle (number 3) follow in issue #12.
+
+![Two tasks with markers. The list of the first task is open.](screenshots/canvas-markers.png)
+
+## Usage
+
+```js
+import BpmnModeler from 'bpmn-js/lib/Modeler';
+
+import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
+
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css';
+
+const modeler = new BpmnModeler({
+  container: '#canvas',
+  additionalModules: [ CanvasModule ]
+});
+
+modeler.get('bpmPlusDiagnostics').set('my-source', [
+  {
+    key: 'my-source:Task_1:name',
+    severity: 'warning',
+    scope: { type: 'element', elementId: 'Task_1' },
+    message: 'The task has no name.'
+  }
+]);
+```
+
+The module brings the core module along. There is no need to add both.
+
+The host imports the stylesheet itself. The JavaScript of the library never
+imports CSS. So the `./canvas` export also loads in Node and in a test runner
+without a CSS loader.
+
+In dmn-js the module belongs to the DRD view.
+
+```js
+new DmnModeler({
+  container: '#canvas',
+  drd: { additionalModules: [ CanvasModule ] }
+});
+```
+
+The module needs the `overlays` service of diagram-js. bpmn-js and the DRD view
+of dmn-js bring it along. In an editor without `overlays` the module loads and
+draws nothing. This holds for the decision table and the expression views of
+dmn-js.
+
+## What gets a marker
+
+- A finding with the scope `element` or `entry` counts for the element that its
+  scope names.
+- An element has at most one marker. The marker shows the most severe severity
+  of its findings.
+- Findings with the same key count once. The rules of
+  [`dedupeFindings`](finding-contract.md) decide which one is shown.
+- A shape carries the marker on its top right corner.
+- A connection carries the marker on the middle of its path.
+- Findings with the scope `diagram` or `application` get no marker.
+- An element without a shape gets no marker. The root element, such as the
+  process, is one of them. The findings list shows these findings.
+
+Markers follow the findings. A change of the findings updates the marker in
+place. The marker keeps its focus and its open list. A marker disappears when
+its element has no findings left. Markers also follow the diagram through
+import, delete, undo and move.
+
+## Next to a lint plugin (K3)
+
+bpmn-js-bpmnlint draws its own overlay for every lint result. A second marker
+for the same result would be a duplicate. So the lint sources `bpmnlint` and
+`dmnlint` get no marker while a lint plugin shows its own.
+
+The module does not trust the service name `linting`. bpmn-js-bpmnlint,
+dmn-js-dmnlint and `@camunda/linting` all register a service with that name.
+The module looks at the behaviour instead. All of these must hold.
+
+1. The editor has a service `linting` with a method `isActive()`.
+2. That service has announced results through the event `linting.completed`.
+3. `isActive()` returns `true`.
+
+The result follows the plugin.
+
+| State of the lint plugin | Markers for the lint sources |
+|---|---|
+| Not installed | drawn by this library |
+| Installed and switched off | drawn by this library |
+| Installed and switched on | drawn by the plugin only |
+
+Findings of other sources always get their marker. An element can then carry
+the overlay of the plugin on its top left corner and the marker of this library
+on its top right corner.
+
+The option `skipSources` overrides the detection.
+
+```js
+new BpmnModeler({
+  additionalModules: [ CanvasModule ],
+  bpmPlusDiagnostics: {
+    markers: {
+      skipSources: 'auto'
+    }
+  }
+});
+```
+
+| Value | Effect |
+|---|---|
+| `'auto'` | The default. The detection above decides. |
+| `false` | No source is skipped. Use it if the overlays of the lint plugin are hidden by the host. |
+| `[ 'bpmnlint' ]` | The listed sources never get a marker. Use it for a lint plugin that the detection does not recognise. |
+
+`getSkippedSources()` of the service tells which sources are skipped right now.
+
+The overlays of this library have the type `bpd-marker`. The lint plugins remove
+overlays of the type `linting`. They never remove the markers of this library.
+
+## Accessibility
+
+- The marker is a `<button type="button">`. It is in the tab order.
+- Its accessible name counts the findings, for example "2 errors, 1 warning".
+- Its accessible description is the list of findings. The button references the
+  list through `aria-describedby`. The list has `role="tooltip"`. A screen reader
+  reads the name first and then every finding with its severity.
+- The list opens on hover and on focus. It opens above the marker. Near an edge
+  of the canvas it opens to the other side.
+- Escape closes the list. The focus stays on the button. Enter, Space or a click
+  opens the list again.
+- With the focus on the marker, Escape does not reach the editor. With the focus
+  elsewhere, Escape closes a hovered list and goes on to the page.
+- The pointer can move from the marker onto the list. The list has no gap to the
+  marker (WCAG 1.4.13).
+- Severity is never shown by colour alone (WCAG 1.4.1). The icons differ in shape
+  or glyph. Every list item also names its severity as text for assistive
+  technology.
+- The marker is 24 by 24 CSS pixels. It never shrinks when the user zooms out
+  (WCAG 2.5.8). It grows up to 36 pixels when the user zooms in.
+- The keyboard focus shows as an outline of 2 pixels.
+- The stylesheet has no animation and no transition.
+- No status message moves the focus.
+
+| Severity | Shape | Glyph | Token | Contrast of the fallback against white |
+|---|---|---|---|---|
+| `error` | circle | `!` | `--bio-danger-marker` | 4.8 : 1 |
+| `warning` | triangle | `!` | `--bio-warning-marker` | 3.2 : 1 |
+| `info` | circle | `i` | `--bio-info-marker` | 4.7 : 1 |
+
+The marker colours meet the 3 : 1 that the theme asks of a marker. The text of
+the list has a contrast of 15.4 : 1. The secondary text has 7.5 : 1.
+
+The markers are a visual aid. The findings list of issue #13 is the accessible
+overview of all findings.
+
+## Texts
+
+Every text passes through the `translate` service of the editor. English is the
+default. An editor without `translate` gets the English texts. A translation
+maps these templates.
+
+| Template | Used for |
+|---|---|
+| `{count} error`, `{count} errors` | the label of the button |
+| `{count} warning`, `{count} warnings` | the label of the button |
+| `{count} info`, `{count} infos` | the label of the button |
+| `Error`, `Warning`, `Info` | the severity of a list item, for assistive technology |
+
+The message and the detail of a finding are shown as they are. The producer
+translates them. They are set as text, never as markup.
+
+## Styling
+
+Every class of the stylesheet starts with `bpd-`. Colours come from the
+`--bio-*` tokens of `@bpmn-io/theme`. Each use has the value of
+`@bpmn-io/theme` 0.3.0 as its fallback. So the stylesheet works with old
+versions of diagram-js that do not know the tokens.
+
+Current versions of diagram-js put the class `bio-theme-parent` on the canvas
+container. A theme that defines its tokens there also colours the markers.
+
+| Class | Element |
+|---|---|
+| `bpd-marker` | the root of a marker. Modifiers `--error`, `--warning`, `--info` and `--open`. The attribute `data-severity` holds the same severity. |
+| `bpd-marker__button` | the button |
+| `bpd-marker__list` | the box of the list. Modifiers `--end` and `--below` near an edge of the canvas. |
+| `bpd-marker__items` | the `<ul>` |
+| `bpd-marker__item` | one finding. Modifiers per severity. The attributes `data-severity` and `data-source`. |
+| `bpd-marker__message`, `bpd-marker__detail`, `bpd-marker__source` | the parts of a finding |
+| `bpd-icon` | a severity icon. Modifiers per severity. Parts `__shape` and `__glyph`. |
+| `bpd-visually-hidden` | text for assistive technology only |
+
+## API
+
+```js
+import CanvasModule, {
+  BpmPlusDiagnosticsMarkers,
+  MarkersModule,
+  createMarker,
+  describeCounts
+} from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
+```
+
+| Export | Content |
+|---|---|
+| default | The module of the `./canvas` export. It bundles every canvas display. |
+| `MarkersModule` | The module of the markers alone |
+| `BpmPlusDiagnosticsMarkers` | The class of the service `bpmPlusDiagnosticsMarkers` |
+| `createMarker`, `createSeverityIcon`, `sortFindings` | The building blocks of a marker, for hosts that render findings elsewhere |
+| `describeCounts`, `severityName`, `safeTranslate`, `fallbackTranslate` | The text helpers |
+| `COUNT_TEMPLATES`, `SEVERITY_NAMES` | The templates to translate |
+| `LINT_SOURCES`, `MARKERS_CONFIG_KEY`, `MARKER_SIZE` | Constants |
+
+The service `bpmPlusDiagnosticsMarkers` has three methods.
+
+| Method | Content |
+|---|---|
+| `getMarker(elementId)` | The root element of the marker, or `null` |
+| `getSkippedSources()` | The sources that get no marker right now |
+| `refresh()` | Redraw the markers. The service calls it itself on every change. |
+
+## Limits
+
+- The action of a finding is not shown in the list. The properties panel shows
+  it. A list that opens on hover is no place for a control.
+- bpmn-js-bpmnlint attaches results of elements without a shape to the root or
+  to the participant. This library does not. See "What gets a marker".
+- `@camunda/linting` draws markers of its own. The detection does not recognise
+  it unless it fires `linting.completed`. Set `skipSources` if both show the same
+  findings.
+
+## Comparison with the sketch
+
+The screenshot above comes from the browser test
+`test/browser/canvas-markers.test.js`. Create it again with this command.
+
+```bash
+VITE_BPD_SCREENSHOTS=1 npm run test:browser -- canvas-markers
+```
+
+| Sketch number 2 | Screenshot |
+|---|---|
+| A round red marker with `!` on the top right corner of the first task | Same |
+| A round blue marker with `i` on the second task | Same |
+| The list opens above and to the right of the marker | Same. Its left edge lines up with the marker. |
+| List items with a red circle and an orange triangle | Same |
+| The first item names the lint rule in a second line | The second line names the source of the finding. The contract has no field for the rule name. |
+| The second item has one line | Every item names its source. |
+| The task with the open list is selected | The marker has the keyboard focus. The focus ring shows it. |
