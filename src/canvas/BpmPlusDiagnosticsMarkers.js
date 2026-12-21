@@ -222,6 +222,7 @@ export default class BpmPlusDiagnosticsMarkers {
       const position = positionOf(element);
 
       let record = this._markers.get(elementId);
+      let refocus = false;
 
       if (!record) {
         record = { marker: this._createMarker(), overlayId: null, element, position };
@@ -229,7 +230,13 @@ export default class BpmPlusDiagnosticsMarkers {
         this._markers.set(elementId, record);
       } else if (!samePosition(record.position, position)) {
 
-        // A connection changed its path. The overlay is placed again.
+        // A connection changed its path. The overlay is placed again. That
+        // takes the marker out of the document for a moment, and the browser
+        // drops the focus. The marker gets it back below.
+        const root = record.marker.root;
+
+        refocus = root.contains(root.ownerDocument.activeElement);
+
         this._overlays.remove(record.overlayId);
 
         record.overlayId = null;
@@ -245,6 +252,10 @@ export default class BpmPlusDiagnosticsMarkers {
           html: record.marker.root,
           scale: SCALE
         });
+
+        if (refocus) {
+          record.marker.button.focus({ preventScroll: true });
+        }
       }
     }
   }

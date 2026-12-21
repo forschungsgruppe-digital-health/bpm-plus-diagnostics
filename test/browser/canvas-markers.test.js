@@ -155,6 +155,29 @@ describe('marker geometry', () => {
     expect(Math.abs(marker.y - expected.y)).toBeLessThanOrEqual(2);
   });
 
+  it('keeps the focus and the open list when a connection changes its path', async () => {
+    const { diagnostics, buttonOf, listOf, get } = await bootstrap();
+
+    diagnostics.set('sample-a', [ finding('a1', 'Flow_1', 'warning') ]);
+
+    const button = buttonOf('Flow_1');
+
+    button.focus();
+
+    expect(isVisible(listOf('Flow_1'))).toBe(true);
+
+    get('modeling').updateWaypoints(get('elementRegistry').get('Flow_1'), [
+      { x: 188, y: 120 },
+      { x: 214, y: 120 },
+      { x: 214, y: 220 },
+      { x: 240, y: 220 }
+    ]);
+
+    expect(buttonOf('Flow_1')).toBe(button);
+    expect(document.activeElement).toBe(button);
+    expect(isVisible(listOf('Flow_1'))).toBe(true);
+  });
+
   it('follows a moved shape', async () => {
     const { diagnostics, markerOf, get } = await bootstrap();
 
