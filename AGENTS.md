@@ -1,45 +1,76 @@
 # AGENTS.md
 
 Canonical context for AI coding agents working in this repository. Tool-specific
-files (e.g. `CLAUDE.md`) import this file; point other agents (Cursor, Codex, …)
+files (e.g. `CLAUDE.md`) import this file. Point other agents (Cursor, Codex, …)
 at it too.
 
 ## Project
-A template for a custom BPMN 2.0 / bpmn.io extension with automated conformance
-checks. Node 22, ES modules.
+`@forschungsgruppe-digital-health/bpm-plus-diagnostics` is a findings
+(diagnostics) layer for bpmn.io editors. It covers BPMN and DMN. CMMN is out of
+scope. It collects findings from several sources and shows them in the canvas,
+the properties panel, a findings list and through host channels.
 
-- `extension/` — the custom extension you author (moddle model descriptor, lint plugin, optional bpmn-js modules).
-- `examples/valid/` and `examples/invalid/` — abstract diagrams used as positive and negative validation fixtures.
-- `tools/` — deterministic checkers; their exit code is the source of truth for pass/fail.
-- `skills/` — agent skills that orchestrate the checkers.
-- `demo/` — private (non-published) bpmn-js modeler playground for trying the extension by hand; an npm workspace. NOT a pass/fail gate.
-- `.devcontainer/` + `.github/workflows/pages.yml` — reproducible dev/Codespaces env and the GitHub Pages deploy for `demo/`.
+Node 24, ES modules, no build step. The library has no XML namespace of its own.
+
+- `src/` — library source. One directory per subpath export.
+- `types/` — TypeScript declarations. One file per subpath export.
+- `test/` — tests run by `node --test`.
+- `tools/` — deterministic checkers. Their exit code is the source of truth for pass/fail.
+- `skills/` — agent skills.
+- `docs/` — `concepts.md`, ADRs under `docs/adr/`, the editor mockup under `docs/mockups/`.
+- `demo/` — private (non-published) demo playground. An npm workspace. NOT a pass/fail gate.
+- `.devcontainer/` + `.github/workflows/` — dev environment, CI, release and the Pages deploy for `demo/`.
+
+## Layout
+
+| Export | Source | Types | Content |
+|---|---|---|---|
+| `.` | `src/core/` | `types/core.d.ts` | Finding contract, helpers, core module |
+| `./properties-panel` | `src/properties-panel/` | `types/properties-panel.d.ts` | Panel adapter for BPMN and DMN |
+| `./bpmnlint` | `src/bpmnlint/` | `types/bpmnlint.d.ts` | Source: bpmnlint results |
+| `./dmnlint` | `src/dmnlint/` | `types/dmnlint.d.ts` | Source: dmnlint results |
+| `./import` | `src/import/` | `types/import.d.ts` | Source: import warnings |
+| `./canvas` | `src/canvas/` | `types/canvas.d.ts` | Markers, hover list, counter |
+| `./findings-list` | `src/findings-list/` | `types/findings-list.d.ts` | Findings list |
+| `./host` | `src/host/` | `types/host.d.ts` | Optional banner and toast renderers |
+| `./types` | `src/types/` (runtime stub) | `types/index.d.ts` | Shared types |
+
+The entry of every subpath is `src/<dir>/index.js`. A feature branch fills in its
+own directory and its own `.d.ts` file. The `exports` map in `package.json`
+already lists every subpath.
 
 ## Always do
-- Run `npm run validate` before proposing a commit or PR.
-- Keep custom data in its own namespace; never reuse the `bpmn:` prefix for extension data.
-- Treat `tools/` output as the decision. Do not declare conformance from your own reading of a diagram.
+- Run `npm run verify` before proposing a commit or PR. `npm run validate` is an alias.
+- Keep every subpath importable on its own. Only `diagram-js` may be assumed to be installed. Never import an optional peer statically from an entry that must work without it.
+- Route every user-facing text through the diagram-js `translate` service. English is the default.
+- Prefix CSS classes with `bpd-`. Use `--bio-*` tokens with fallbacks for colours. No global selectors.
+- Treat `tools/` and test output as the decision. Do not declare conformance from your own reading.
+- Verify upstream API facts in the `node_modules` source before relying on them.
 
 ## Ask first
-- Adding a runtime dependency (extensions should rely on `peerDependencies`).
-- Changing the extension's `uri` or `prefix` (this breaks diagrams already in the wild).
-- Editing files under `examples/invalid/` (they must keep failing lint).
+- Adding a runtime dependency. The package has none. Use `peerDependencies` (optional unless it is `diagram-js`) or `devDependencies`.
+- Changing the package name, a subpath export, a service name or an event name. These are public API.
+- Widening a peer range beyond what the tests cover.
+- Adding a name to `ALLOWED_NAMES` in `tools/check-package-conventions.mjs`. This needs an ADR.
 
 ## Never do
-- Never report "XSD passed" as "extension valid" — the XSD does not cover `<extensionElements>`.
-- Never hand-edit the version in `package.json` or `.release-please-manifest.json`; Release Please owns it.
+- Never monkey-patch or add global side effects. Importing a subpath has no side effects besides CSS imports.
+- Never hand-edit the version in `package.json` or `.release-please-manifest.json`. Release Please owns it.
 - Never publish manually or outside the release workflow without an explicit request.
+- Never commit `.cache/`. It holds local research drafts.
+
+## Documentation style
+English. Short, standalone sentences. No semicolons between clauses.
 
 ## Commits & releases
 Use [Conventional Commits](https://www.conventionalcommits.org/): `fix:` → patch,
 `feat:` → minor, `feat!:`/`BREAKING CHANGE:` → major. Release Please turns these
-into a release PR and publishes on merge. See `CONTRIBUTING.md`.
+into a release PR and publishes to GitHub Packages on merge. Feature branches are
+named `<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
 
 ## Commands
-- Full check: `npm run validate`
-- Lint, valid (must pass): `npm run lint:valid`
-- Lint, invalid (must fail): `npm run lint:invalid`
-- Round-trip: `npm run roundtrip`
-- XSD core: `npm run xsd`
-- Extension XSD (optional, structure-only): generate `npm run xsd:gen`, drift-guard `npm run xsd:gen:check`, validate `npm run xsd:ext`
+- Full check: `npm run verify` (lint, conventions, tests)
+- Lint: `npm run lint`
 - Conventions: `npm run conventions`
+- Tests: `npm test`
+- Demo: `npm run demo`, `npm run demo:build`
