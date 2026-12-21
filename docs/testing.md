@@ -10,10 +10,13 @@ builds on it.
 | `npm run test:node` | Node test runner | `test/*.test.mjs` | Node |
 | `npm run test:unit` | Vitest | `test/unit/**/*.test.js` | jsdom |
 | `npm run test:browser` | Vitest Browser Mode | `test/browser/**/*.test.js` | headless Chromium through Playwright |
+| `npm run test:types` | TypeScript (`tsc --noEmit`) | `test/types/consumer.ts` | none, compile only |
 | `npm test` | | node tests and unit tests | |
 | `npm run verify` | | lint, conventions, `npm test` | |
 
 `npm run verify` is the quality gate. It does not start a browser.
+`test/types.test.mjs` runs the type test as part of `npm run test:node`. So the
+type test is part of the quality gate too.
 Browser tests run in their own CI job.
 
 Run this once before the first browser test:
