@@ -83,6 +83,13 @@ describe('repository', () => {
     });
   }
 
+  it('keeps the ADR template free of namespace examples', () => {
+    const template = read('docs/adr/TEMPLATE.md');
+
+    assert.match(template, /## Decision/);
+    assert.doesNotMatch(template, /moddle|xsd|myext/i);
+  });
+
   it('ships the editor mockup', () => {
     const mockup = read('docs/mockups/editor-mockup.html');
 
