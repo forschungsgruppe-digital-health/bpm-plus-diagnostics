@@ -52,16 +52,22 @@ export default class BpmPlusDiagnostics {
       }
     });
 
-    eventBus.on('diagram.destroy', () => {
+    const detach = () => {
 
       // No event fires for this. The diagram and its displays are going away.
+      // A second call does nothing.
       unsubscribe();
 
       // A shared store outlives the diagram. Other diagrams still use it.
       if (!shared) {
         this._store.clearAll();
       }
-    });
+    };
+
+    // diagram-js and table-js fire `diagram.destroy`. The literal expression
+    // and the boxed expression view of dmn-js fire `viewer.destroy` only.
+    eventBus.on('diagram.destroy', detach);
+    eventBus.on('viewer.destroy', detach);
   }
 
   /**

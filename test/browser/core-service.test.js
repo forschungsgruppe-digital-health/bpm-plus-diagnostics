@@ -143,4 +143,36 @@ describe('core service in dmn-js', () => {
     expect(events).toHaveLength(1);
     expect(table.get('bpmPlusDiagnostics').getAll()).toEqual([]);
   });
+
+  it('detaches every view from a shared store on destroy', async () => {
+    const store = createDiagnosticsStore();
+
+    const config = Object.fromEntries(DMN_VIEWS.map((view) => [ view, { bpmPlusDiagnostics: { store } } ]));
+
+    const { modeler, openView, destroy } = await bootstrapDmnModeler({ modules, config, xml: simpleDmn });
+
+    const events = [];
+    const opened = [];
+
+    for (const view of modeler.getViews()) {
+      const viewer = await openView((candidate) => candidate === view);
+
+      viewer.get('eventBus').on(CHANGED_EVENT, () => {
+        events.push(view.type);
+      });
+
+      opened.push(view.type);
+    }
+
+    // This view fires `viewer.destroy` and no `diagram.destroy`.
+    expect(opened).toContain('literalExpression');
+
+    destroy();
+
+    // The store outlives the editor. No destroyed view may hear from it.
+    store.set('sample-a', [ applicationFinding ]);
+
+    expect(events).toEqual([]);
+    expect(store.getAll()).toHaveLength(1);
+  });
 });
