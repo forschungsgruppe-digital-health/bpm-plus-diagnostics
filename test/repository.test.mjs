@@ -15,7 +15,10 @@ describe('repository', () => {
 
   for (const artefact of [
     'extension',
-    'examples',
+
+    // The template kept lint fixtures here. `examples/producers` is ours.
+    'examples/valid',
+    'examples/invalid',
     '.bpmnlintrc',
     'tools/moddle-roundtrip.mjs',
     'tools/moddle-to-xsd.mjs',
