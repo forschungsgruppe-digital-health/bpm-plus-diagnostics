@@ -1,5 +1,5 @@
 // The import source in bpmn-js. bpmn-js fires `import.done` on its event bus.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import Diagram from 'diagram-js';
 
@@ -42,6 +42,12 @@ function recordSummaries(modeler) {
 
   return summaries;
 }
+
+// Loading bpmn-js takes seconds on a busy machine. The first test must not pay
+// for it inside its own timeout.
+beforeAll(async () => {
+  await import('bpmn-js/lib/Modeler');
+}, 60000);
 
 describe('import source in bpmn-js', () => {
 

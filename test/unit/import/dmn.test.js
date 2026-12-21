@@ -1,5 +1,5 @@
 // The import source in dmn-js. The manager fires `import.done`, not a view.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import BpmPlusDiagnosticsModule, { createDiagnosticsStore } from '../../../src/core/index.js';
 
@@ -26,6 +26,12 @@ function nextViewsChanged(modeler) {
     });
   });
 }
+
+// Loading dmn-js takes seconds on a busy machine. The first test must not pay
+// for it inside its own timeout.
+beforeAll(async () => {
+  await import('dmn-js/lib/Modeler');
+}, 60000);
 
 describe('bindDmnImport with the manager of dmn-js', () => {
 
