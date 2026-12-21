@@ -66,22 +66,27 @@
   "scripts": {
     "lint": "eslint .",
     "conventions": "node tools/check-package-conventions.mjs",
-    "test": "node --test \"test/**/*.test.mjs\"",
+    "test": "npm run test:node && npm run test:unit",
+    "test:node": "node --test \"test/**/*.test.mjs\"",
+    "test:unit": "vitest run --project unit",
+    "test:browser": "vitest run --project browser",
+    "matrix:install": "node tools/peer-matrix.mjs install",
+    "matrix:check": "node tools/peer-matrix.mjs check",
     "verify": "npm run lint && npm run conventions && npm run test",
     "validate": "npm run verify",
     "demo": "npm --prefix demo run dev",
     "demo:build": "npm --prefix demo run build"
   },
   "peerDependencies": {
-    "@bpmn-io/properties-panel": ">=3.56.0",
-    "bpmn-js": ">=18",
-    "bpmn-js-bpmnlint": ">=0.24.0",
-    "bpmn-js-properties-panel": ">=5.63.0",
-    "bpmnlint": ">=12",
-    "diagram-js": ">=15",
-    "dmn-js": ">=18",
-    "dmn-js-properties-panel": ">=3.13.1",
-    "dmnlint": ">=2"
+    "@bpmn-io/properties-panel": ">=3.35.1",
+    "bpmn-js": ">=18.9.1",
+    "bpmn-js-bpmnlint": ">=0.23.0",
+    "bpmn-js-properties-panel": ">=5.45.0",
+    "bpmnlint": ">=11.7.2",
+    "diagram-js": ">=15.4.0",
+    "dmn-js": ">=17.5.0",
+    "dmn-js-properties-panel": ">=3.9.0",
+    "dmnlint": ">=2.0.0"
   },
   "peerDependenciesMeta": {
     "@bpmn-io/properties-panel": {
@@ -110,8 +115,21 @@
     }
   },
   "devDependencies": {
+    "@bpmn-io/properties-panel": "^3.62.0",
     "@eslint/js": "^10.0.1",
+    "@vitest/browser-playwright": "^5.1.2",
+    "bpmn-js": "^18.33.1",
+    "bpmn-js-bpmnlint": "^0.25.0",
+    "bpmn-js-properties-panel": "^5.65.4",
+    "bpmnlint": "^12.2.0",
+    "diagram-js": "^15.30.1",
+    "dmn-js": "^18.2.0",
+    "dmn-js-properties-panel": "^3.13.1",
+    "dmnlint": "^2.0.0",
     "eslint": "^10.17.0",
-    "globals": "^17.15.1"
+    "globals": "^17.15.1",
+    "jsdom": "^31.3.0",
+    "playwright": "^1.66.1",
+    "vitest": "^5.1.2"
   }
 }
