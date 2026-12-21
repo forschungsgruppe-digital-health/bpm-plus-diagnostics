@@ -1,0 +1,78 @@
+# 5. Building block view
+
+## 5.1 Level 1: the library and its building blocks
+
+Each building block is one subpath export. The arrows show who uses whom.
+
+```mermaid
+flowchart TB
+  subgraph SOURCES["Sources"]
+    BL["./bpmnlint"]
+    DL["./dmnlint"]
+    IM["./import"]
+  end
+
+  CORE[". (core)<br/>contract, helpers, service"]
+
+  subgraph DISPLAYS["Displays"]
+    PA["./properties-panel"]
+    CA["./canvas"]
+    FL["./findings-list"]
+    HO["./host"]
+  end
+
+  TY["./types"]
+
+  BL --> CORE
+  DL --> CORE
+  IM --> CORE
+  PA --> CORE
+  CA --> CORE
+  FL --> CORE
+  HO --> CORE
+  TY -.-> CORE
+```
+
+| Building block | Responsibility | Optional peers it talks to | Issue |
+|---|---|---|---|
+| `.` (core) | The finding contract, pure helpers and the service `bpmPlusDiagnostics`. Stores findings per source. Fires the change and notify events. | none | #5, #6 |
+| `./bpmnlint` | Source. Takes over the results of bpmn-js-bpmnlint or lints on its own. | bpmn-js-bpmnlint, bpmnlint | #8 |
+| `./dmnlint` | Source. Lints DMN diagrams. | dmnlint | #17 |
+| `./import` | Source. Turns import warnings of bpmn-js and dmn-js into findings. | bpmn-js, dmn-js | #9 |
+| `./properties-panel` | Display adapter. Resolves entries and sends the merged map to the panel. Implements the modes `owner` and `consumer`. | `@bpmn-io/properties-panel`, bpmn-js-properties-panel, dmn-js-properties-panel | #7, #15 |
+| `./canvas` | Display. Markers with a hover list and a counter with a toggle. | none beyond diagram-js | #11, #12 |
+| `./findings-list` | Display. The accessible list of all findings with filters and navigation. | properties panel, for `showEntry` | #13 |
+| `./host` | Optional default renderers for banner and toast. Never registered automatically. | none | #14 |
+| `./types` | TypeScript declarations for the contract and the public API. | none | #5 |
+
+## 5.2 Dependency rules
+
+- A source and a display depend on the core. The core depends on nothing but
+  diagram-js.
+- Sources and displays do not depend on each other. They meet only through the
+  core service and its events.
+- No building block imports an optional peer at module load. It asks the
+  injector for the service with `injector.get(name, false)` and stays inert when
+  the service is missing.
+- No building block imports code of an FGDH extension.
+- The repository folder `demo/` and the tests may depend on everything.
+
+## 5.3 Level 2: the core
+
+| Part | Responsibility |
+|---|---|
+| Contract | The typedefs `Finding`, `Scope` and `Severity` ([ADR-0002](../adr/0002-finding-contract.md)). |
+| Helpers | Validation and normalisation, severity order, mapping of lint categories, de-duplication by `key`, counting. Pure functions without bpmn.io imports. |
+| Service `bpmPlusDiagnostics` | `set(source, findings)`, `clear(source)`, `getAll()`, `getByElement(id)`. Fires `bpmPlusDiagnostics.changed` and `bpmPlusDiagnostics.notify`. |
+| Module | The diagram-js module that registers the service. It works in bpmn-js and in each dmn-js view. |
+
+## 5.4 Level 2: the panel adapter
+
+| Part | Responsibility |
+|---|---|
+| Entry resolution | Finds the panel entry of a finding. The order is fixed in the spec and implemented in issue #7. |
+| Map builder | Builds the diagnostics map for the selected element. Several findings on one entry collapse to the most severe one. |
+| Channel | Sends the map with `propertiesPanel.setDiagnostics`, or with `propertiesPanel.setErrors` on older panels. |
+| Interception | Takes over foreign set events in the mode `owner` ([ADR-0003](../adr/0003-panel-ownership-and-compatibility-modes.md)). |
+
+The other building blocks get their level 2 with their issues.
