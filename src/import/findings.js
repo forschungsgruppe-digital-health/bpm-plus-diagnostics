@@ -74,7 +74,9 @@ export function defaultTranslate(template, replacements = {}) {
  */
 export function createImportFindings(result, options) {
   const { error, warnings } = normalizeResult(result);
-  const { translate = defaultTranslate, isKnownElement } = options || {};
+  const { isKnownElement } = options || {};
+
+  const translate = safeTranslate(options && options.translate);
 
   const findings = [];
 
@@ -141,7 +143,8 @@ export function createImportFindings(result, options) {
  */
 export function createImportSummary(result, options) {
   const { error, warnings } = normalizeResult(result);
-  const { translate = defaultTranslate } = options || {};
+
+  const translate = safeTranslate(options && options.translate);
 
   const findings = (options && options.findings) || createImportFindings(result, options);
 
@@ -220,6 +223,20 @@ export function resolveElementId(element, isKnownElement) {
   }
 
   return null;
+}
+
+// A finding needs a message. A host translation that returns no text must not
+// break the import, so the English text is used then.
+function safeTranslate(translate) {
+  if (typeof translate !== 'function') {
+    return defaultTranslate;
+  }
+
+  return (template, replacements) => {
+    const text = translate(template, replacements);
+
+    return typeof text === 'string' && text.trim() ? text : defaultTranslate(template, replacements);
+  };
 }
 
 function normalizeResult(result) {

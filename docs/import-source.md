@@ -208,6 +208,9 @@ The first line of a warning and of an error is passed to `translate` as it is.
 The parser writes these texts in English. A host can translate the ones it
 knows.
 
+A `translate` that returns no text does not break the import. The English text
+is used then.
+
 ## Names
 
 | Constant | Value |

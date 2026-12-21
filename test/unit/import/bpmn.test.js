@@ -224,6 +224,18 @@ describe('import source in bpmn-js', () => {
       .toBe('de:unresolved reference <Flow_Missing>');
   });
 
+  it('does not fail the import if translate returns no text', async () => {
+    const { modeler, get } = await bootstrap({
+      modules: [ BpmPlusDiagnosticsImportModule, { translate: [ 'value', () => '' ] } ]
+    });
+
+    const { warnings } = await modeler.importXML(importWarningBpmn);
+
+    expect(warnings).toHaveLength(1);
+    expect(get('bpmPlusDiagnostics').getBySource(IMPORT_SOURCE)[0].message)
+      .toBe('unresolved reference <Flow_Missing>');
+  });
+
   it('does not stop import.done for other listeners', async () => {
     const { modeler } = await bootstrap();
 

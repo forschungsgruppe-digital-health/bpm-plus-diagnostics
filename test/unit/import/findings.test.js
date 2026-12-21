@@ -154,6 +154,26 @@ describe('createImportFindings', () => {
     ]);
     expect(templates).toContain('Import failed: {message}');
   });
+
+  it('falls back to the English text if translate returns no text', () => {
+    for (const translate of [ () => '', () => '  ', () => undefined, () => 42 ]) {
+      const findings = createImportFindings(
+        { error: new Error('broken'), warnings: [ { message: 'unresolved reference <Flow_Missing>' }, {} ] },
+        { translate }
+      );
+
+      expect(findings.map((finding) => finding.message)).toEqual([
+        'Import failed: broken',
+        'unresolved reference <Flow_Missing>',
+        'Unknown import warning'
+      ]);
+
+      const summary = createImportSummary({ warnings: [ { message: 'first' }, { message: 'second' } ] }, { translate });
+
+      expect(summary.message).toBe('Import finished with 2 warnings');
+      expect(summary.firstWarning).toBe('first');
+    }
+  });
 });
 
 describe('createImportSummary', () => {

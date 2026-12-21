@@ -206,6 +206,19 @@ describe('bindDmnImport with the manager of dmn-js', () => {
     expect(binding.getSummary().message).toBe('de:Import finished with {count} warnings');
   });
 
+  it('finishes the import if translate returns no text', async () => {
+    const { modeler, get } = await bootstrapDmnModeler({ modules });
+
+    bindDmnImport(modeler, { translate: () => '' });
+
+    // A listener that throws would leave this promise pending for ever.
+    const { warnings } = await modeler.importXML(importWarningDmn);
+
+    expect(warnings).toHaveLength(2);
+    expect(get('bpmPlusDiagnostics').getBySource(IMPORT_SOURCE)[0].message)
+      .toBe('unparsable content <syntheticUnknown> detected');
+  });
+
   it('stops after unbind and keeps the findings', async () => {
     const { modeler, get } = await bootstrapDmnModeler({ modules });
 
