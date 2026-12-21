@@ -1,15 +1,21 @@
-// Type test of the `./canvas` export (issue #11). It never runs.
+// Type test of the `./canvas` export (issues #11 and #12). It never runs.
 //
 // `npm run test:types` compiles this file with `tsc --noEmit`. A line marked
 // with `@ts-expect-error` must fail to compile.
 import CanvasModule, {
+  BpmPlusDiagnosticsCounter,
   BpmPlusDiagnosticsMarkers,
+  COUNTER_TEXTS,
+  CounterModule,
   LINT_SOURCES,
   MARKERS_CONFIG_KEY,
+  MARKERS_TOGGLED_EVENT,
   MARKER_SIZE,
   MarkersModule,
+  createCounter,
   createMarker,
   describeCounts,
+  describeSeverityCounts,
   fallbackTranslate,
   safeTranslate,
   severityName,
@@ -17,8 +23,10 @@ import CanvasModule, {
 } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
 
 import type {
+  Counter,
   Marker,
   MarkersConfig,
+  MarkersToggledEvent,
   Translate
 } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
 
@@ -81,6 +89,51 @@ const button: HTMLButtonElement = marker.button;
 
 // @ts-expect-error a marker needs a document
 createMarker({});
+
+// The counter and the toggle (issue #12).
+assertType<Equal<typeof MARKERS_TOGGLED_EVENT, 'bpmPlusDiagnostics.markers.toggled'>>();
+
+const hiddenAtStart: MarkersConfig = { visible: false };
+
+// @ts-expect-error `visible` is a boolean
+const wrongVisible: MarkersConfig = { visible: 'no' };
+
+const visible: boolean = markers.isVisible();
+const afterSet: boolean = markers.setVisible(false);
+const afterToggle: boolean = markers.toggle();
+
+// @ts-expect-error `setVisible` needs a boolean
+markers.setVisible();
+
+const toggled: MarkersToggledEvent = { visible };
+
+const counterInit: string[] = CounterModule.__init__;
+const CounterService: typeof BpmPlusDiagnosticsCounter = CounterModule.bpmPlusDiagnosticsCounter[1];
+
+declare const counterService: BpmPlusDiagnosticsCounter;
+
+const counterRoot: HTMLElement | null = counterService.getElement();
+const counterNothing: void = counterService.refresh();
+
+const counter: Counter = createCounter({ document, translate, onToggle: () => {} });
+
+counter.update({ counts: { error: 1, warning: 2, info: 2 }, pressed: true });
+counter.update({ counts: {}, pressed: false });
+
+// @ts-expect-error the state needs `pressed`
+counter.update({ counts: {} });
+
+const counterButton: HTMLButtonElement = counter.button;
+const counts: string = describeSeverityCounts({ error: 1 }, translate);
+const empty: string = COUNTER_TEXTS.empty;
+
+// @ts-expect-error `warn` is a lint category, not a severity
+describeSeverityCounts({ warn: 1 });
+
+export {
+  CounterService, afterSet, afterToggle, counterButton, counterInit, counterNothing, counterRoot, counts, empty,
+  hiddenAtStart, toggled, wrongVisible
+};
 
 export {
   Service, auto, button, depends, init, label, name, never, none, nothing, open, root, single, skipped, some,
