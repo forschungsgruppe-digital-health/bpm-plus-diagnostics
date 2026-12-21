@@ -78,6 +78,8 @@ The normalisation follows these rules.
 - The scope keeps the fields of its type only.
 - The action is copied to `{ label, onClick }`.
 - An optional field with the value `undefined` is dropped.
+- A contract field that the finding inherits or computes with a getter becomes
+  an own property of the copy.
 - A property that the contract does not know is copied as it is. It is not part
   of the contract. No display reads it.
 - The option `source` names the reporting source. It fills in a missing

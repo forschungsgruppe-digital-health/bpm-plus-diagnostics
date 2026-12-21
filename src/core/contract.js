@@ -94,10 +94,13 @@ export function isScopeType(value) {
  *
  * @throws {InvalidFindingError} if the finding breaks the contract
  */
-export function normalizeFinding(finding, options = {}) {
+export function normalizeFinding(finding, options) {
   if (!isObject(finding)) {
     throw new InvalidFindingError(`Expected an object, got ${describe(finding)}.`, finding);
   }
+
+  // `null` counts as no options.
+  options = options || {};
 
   const reject = (reason) => {
     throw new InvalidFindingError(reason, finding);
@@ -122,10 +125,17 @@ export function normalizeFinding(finding, options = {}) {
     );
   }
 
+  // The contract fields are assigned by name. The spread copies own properties
+  // only, so a field that the finding inherits or computes would get lost.
   const normalized = {
     ...finding,
+    key: finding.key,
     source,
-    scope: normalizeScope(finding.scope, reject)
+    severity: finding.severity,
+    scope: normalizeScope(finding.scope, reject),
+    message: finding.message,
+    detail: finding.detail,
+    checkedAt: finding.checkedAt
   };
 
   if (finding.detail === undefined) {

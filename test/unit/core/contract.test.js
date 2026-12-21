@@ -142,6 +142,62 @@ describe('normalizeFinding', () => {
       expect(normalized.sampleData).toBe(data);
     });
 
+    it('keeps contract fields that the finding inherits or computes', () => {
+      class SampleFinding {
+        constructor() {
+          this.source = 'sample-source';
+          this.scope = { type: 'diagram' };
+        }
+
+        get key() {
+          return 'sample:computed';
+        }
+
+        get severity() {
+          return 'error';
+        }
+
+        get message() {
+          return 'A computed sample message.';
+        }
+
+        get detail() {
+          return 'sample detail';
+        }
+
+        get checkedAt() {
+          return 1000;
+        }
+
+        get action() {
+          return { label: 'Retry', onClick() {} };
+        }
+      }
+
+      const normalized = normalizeFinding(new SampleFinding());
+
+      expect(Object.keys(normalized).sort()).toEqual(
+        [ 'action', 'checkedAt', 'detail', 'key', 'message', 'scope', 'severity', 'source' ]
+      );
+      expect(normalized).toMatchObject({
+        key: 'sample:computed',
+        source: 'sample-source',
+        severity: 'error',
+        scope: { type: 'diagram' },
+        message: 'A computed sample message.',
+        detail: 'sample detail',
+        checkedAt: 1000
+      });
+      expect(normalized.action.label).toBe('Retry');
+
+      // The result passes a second run unchanged.
+      expect(normalizeFinding(normalized)).toEqual(normalized);
+    });
+
+    it('treats null options as no options', () => {
+      expect(normalizeFinding(finding(), null)).toEqual(finding());
+    });
+
     it('is idempotent', () => {
       const once = normalizeFinding(finding({
         scope: { type: 'entry', elementId: 'Task_1', entryId: 'name' },
