@@ -1,5 +1,5 @@
 {
-  "description": "Peer version matrix (K5). Single source for the versions that the tests run against. `lowest` is the one-year compatibility baseline (versions published on or before 2025-12-21). `latest` is the newest version at the time of the last update. package.json must follow this file, test/unit/peer-matrix.test.js checks that.",
+  "description": "Peer version matrix (K5). Single source for the versions that the tests run against. `lowest` is the one-year compatibility baseline (versions published on or before 2025-12-21). `latest` is the newest version at the time of the last update. package.json must follow this file, test/unit/peer-matrix.test.js checks that. `companions` are not peers. They are installed with a set so that the set is not mixed with newer transitive versions, see docs/testing.md.",
   "sets": [ "lowest", "latest" ],
   "peers": {
     "diagram-js": { "lowest": "15.4.0", "latest": "15.30.1" },
@@ -11,5 +11,13 @@
     "bpmn-js-bpmnlint": { "lowest": "0.23.0", "latest": "0.25.0" },
     "bpmnlint": { "lowest": "11.7.2", "latest": "12.2.0" },
     "dmnlint": { "lowest": "2.0.0", "latest": "2.0.0" }
+  },
+  "companions": {
+    "dmn-js-drd": { "lowest": "17.5.0", "latest": "18.2.0" },
+    "dmn-js-shared": { "lowest": "17.5.0", "latest": "18.2.0" },
+    "dmn-js-decision-table": { "lowest": "17.5.0", "latest": "18.2.0" },
+    "dmn-js-literal-expression": { "lowest": "17.5.0", "latest": "18.2.0" },
+    "dmn-js-boxed-expression": { "lowest": "17.5.0", "latest": "18.2.0" },
+    "ids": { "lowest": "1.0.5" }
   }
 }

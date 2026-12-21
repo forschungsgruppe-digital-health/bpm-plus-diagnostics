@@ -52,7 +52,7 @@ describe('test infrastructure', () => {
     // No workflow and no script repeats a version of the matrix.
     const workflow = read('.github/workflows/validate.yml');
 
-    for (const [ peer, versions ] of Object.entries(matrix.peers)) {
+    for (const [ peer, versions ] of Object.entries({ ...matrix.peers, ...matrix.companions })) {
       for (const version of Object.values(versions)) {
         assert.ok(!workflow.includes(`${peer}@${version}`), `${peer}@${version} is repeated in the workflow`);
       }
@@ -114,7 +114,9 @@ describe('test infrastructure', () => {
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(
         result.stdout.trim().split('\n'),
-        Object.entries(matrix.peers).map(([ peer, versions ]) => `${peer}@${versions.lowest}`)
+        Object.entries({ ...matrix.peers, ...matrix.companions })
+          .filter(([ , versions ]) => versions.lowest)
+          .map(([ name, versions ]) => `${name}@${versions.lowest}`)
       );
     });
 

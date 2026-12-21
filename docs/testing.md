@@ -136,6 +136,23 @@ holds two sets.
 - a `peerDependencies` range does not start at the `lowest` version,
 - a `devDependencies` range does not install the `latest` version.
 
+### Companions
+
+A set also pins a few packages that are not peers. `test/matrix.json` lists
+them under `companions`. They keep a set from being mixed with newer
+transitive versions.
+
+| Companion | `lowest` | `latest` | Reason |
+|---|---|---|---|
+| `dmn-js-drd`, `dmn-js-shared`, `dmn-js-decision-table`, `dmn-js-literal-expression`, `dmn-js-boxed-expression` | 17.5.0 | 18.2.0 | dmn-js is a thin wrapper. It requires its view packages with a caret range. Without a pin, dmn-js 17.5.0 installs the newest 17.x view packages. Those bring a second copy of diagram-js 15.30.1 for the DRD. |
+| `ids` | 1.0.5 | not pinned | dmn-js-drd 17.5.0 imports `ids` but does not declare it. It needs the default export of ids 1.x at the top level of `node_modules`. Newer dmn-js-drd versions declare `ids`. |
+
+`npm run matrix:install` installs the companions together with the peers.
+`npm run matrix:check` and `BPD_PEER_SET` check them too. Both also fail if a
+peer exists a second time in another version below the top level of
+`node_modules`. The view packages of dmn-js always carry the version of
+dmn-js. A unit test checks that.
+
 ### dmnlint
 
 The baseline table of the maintainer requirement has no entry for dmnlint.
@@ -163,7 +180,8 @@ a version.
 
 ### Updating the matrix
 
-1. Change the version in `test/matrix.json`.
+1. Change the version in `test/matrix.json`. If dmn-js changes, change its
+   view packages under `companions` to the same version.
 2. Change the range in `package.json` to match. `peerDependencies` use
    `>=<lowest>`. `devDependencies` use `^<latest>`.
 3. Run `npm install`, `npm run verify` and `npm run test:browser`.
@@ -188,6 +206,14 @@ further setup.
   a retry. The tests select again until the panel shows the element. The panel
   adapter of issue #7 must not rely on events that fire before the panel is
   mounted.
+- A set that only pins the peers does not test the baseline of dmn-js. npm
+  then resolves the view packages of dmn-js 17.5.0 to 17.13.0 and nests
+  diagram-js 15.30.1 below them. The DRD of the `lowest` set would run against
+  the newest diagram-js. The companions above prevent that.
+- dmn-js-drd 17.5.0 has an undeclared dependency on `ids` 1.x. A host that
+  installs this version next to a package that hoists ids 3.x cannot bundle
+  the DRD. This is an upstream packaging defect and independent of this
+  library.
 - `test/browser/peers.test.js` starts bpmn-js-properties-panel,
   dmn-js-properties-panel and bpmn-js-bpmnlint with bpmnlint on both sets.
 
@@ -196,5 +222,5 @@ further setup.
 `.github/workflows/validate.yml` has two jobs.
 
 - **`verify`** runs `npm run verify` on Node 24. This includes the unit tests.
-- **`browser`** runs once per peer set. It installs the set, installs Chromium
+- **`browser`** runs once per peer set. It installs the set with its companions, installs Chromium
   and runs the unit and the browser tests with `BPD_PEER_SET`.
