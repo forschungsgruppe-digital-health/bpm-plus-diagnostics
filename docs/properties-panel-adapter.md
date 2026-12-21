@@ -255,9 +255,13 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 
 - A sender that echoes a stale map after the selection changed binds the stale
   entries to the new element. They stay until its next event or the next
-  selection change. Upstream shows stale entries in the same situation. With
-  the channel `auto` the hook `usePropertiesPanelErrors` does not run into
-  this, because it sees every merged error map. Issue #18 tests the real hook.
+  selection change. Upstream shows stale entries in the same situation. The
+  hook `usePropertiesPanelErrors` does this in the channel `diagnostics`. When
+  its entry unmounts, it sends the error map of the previous element back. An
+  own error of that element then shows at the new element as a foreign one.
+  With the channels `auto` and `errors` the hook sees every merged error map
+  and sends nothing stale. A browser test proves that with a copy of the hook.
+  Hosts that run such a sender keep the default channel `auto`.
 - Two foreign senders on the same event still overwrite each other. This
   matches the upstream behaviour.
 - A foreign message that equals a message of this library at the same entry
@@ -274,4 +278,5 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/unit/properties-panel/entries.test.js` | every step of the entry resolution order |
 | `test/unit/properties-panel/diagnostics.test.js` | severity and action mapping, the collapse rule, the legacy error map |
 | `test/unit/properties-panel/adapter.test.js` | both modes, the channels, K2, echoes, no event loop, the inert state without a panel |
-| `test/browser/panel-adapter.test.js` | rendering in the real panel in both modes, K2 with both foreign events, the legacy path on the `lowest` set |
+| `test/browser/panel-adapter.test.js` | rendering in the real panel in both modes, K2 with both foreign events, the legacy path on the `lowest` set, the DRD of dmn-js |
+| `test/browser/panel-adapter-echo.test.js` | a copy of the hook `usePropertiesPanelErrors` inside the real panel: its errors survive, no echo of own findings, no event loop |
