@@ -1,0 +1,173 @@
+// The bpmnlint source inside bpmn-js, in jsdom. The same suite runs in a real
+// browser, see test/browser/bpmnlint-source.test.js.
+import { describe, expect, it } from 'vitest';
+
+import { Linter } from 'bpmnlint';
+
+import { createDiagnosticsStore } from '../../../src/core/index.js';
+
+import { BpmnlintSource, createLinter } from '../../../src/bpmnlint/index.js';
+
+import { describeBpmnlintSource } from '../../helpers/bpmnlint-suite.js';
+
+import { lintConfig, lintResolver } from '../../fixtures/bpmnlint.js';
+
+describeBpmnlintSource();
+
+function createSource({ bpmnlint, services = {} } = {}) {
+  const listeners = {};
+
+  const eventBus = {
+    on(events, callback) {
+      for (const event of [].concat(events)) {
+        (listeners[event] = listeners[event] || []).push(callback);
+      }
+    },
+    fire(event, payload) {
+      for (const callback of listeners[event] || []) {
+        callback(payload);
+      }
+    }
+  };
+
+  const injector = {
+    get(name, strict) {
+      if (name in services) {
+        return services[name];
+      }
+
+      if (strict === false) {
+        return null;
+      }
+
+      throw new Error(`No provider for "${name}"!`);
+    }
+  };
+
+  const diagnostics = createDiagnosticsStore();
+
+  const source = new BpmnlintSource(injector, eventBus, diagnostics, { bpmPlusDiagnostics: { bpmnlint } });
+
+  return { source, eventBus, diagnostics, listeners };
+}
+
+describe('bpmnlint source, configuration', () => {
+
+  it('rejects an unknown mode', () => {
+    expect(() => createSource({ bpmnlint: { mode: 'sample' } })).toThrow(/must be one of: auto, adopt, standalone/);
+  });
+
+  it('rejects the mode adopt without the service linting', () => {
+    expect(() => createSource({ bpmnlint: { mode: 'adopt' } })).toThrow(/needs the service "linting"/);
+  });
+
+  it('rejects the mode standalone without a linter', () => {
+    expect(() => createSource({ bpmnlint: { mode: 'standalone' } })).toThrow(/needs "linter" or both "config" and "resolver"/);
+    expect(() => createSource({ bpmnlint: { mode: 'standalone', config: lintConfig } })).toThrow(TypeError);
+  });
+
+  it('rejects a linter without a lint method', () => {
+    expect(() => createSource({ bpmnlint: { mode: 'standalone', linter: {} } })).toThrow(/needs a lint\(\) method/);
+    expect(() => createSource({ bpmnlint: { linter: {} } })).toThrow(/needs a lint\(\) method/);
+  });
+
+  it('rejects a negative debounce', () => {
+    expect(() => createSource({ bpmnlint: { debounce: -1 } })).toThrow(/debounce/);
+    expect(() => createSource({ bpmnlint: { debounce: 'soon' } })).toThrow(/debounce/);
+  });
+
+  it('is idle without options and registers no listener', () => {
+    const { source, listeners } = createSource();
+
+    expect(source.getMode()).toBeNull();
+    expect(listeners).toEqual({});
+  });
+
+  it('does not adopt a linting service that is not bpmn-js-bpmnlint in the mode auto', () => {
+
+    // `@camunda/linting` has this shape. It fires no `linting.completed`.
+    const linting = { setErrors() {}, activate() {}, deactivate() {}, isActive: () => true };
+
+    expect(createSource({ services: { linting } }).source.getMode()).toBeNull();
+
+    const linter = { lint: async () => ({}) };
+
+    expect(createSource({ services: { linting }, bpmnlint: { linter } }).source.getMode()).toBe('standalone');
+  });
+
+  it('adopts any linting service on request', () => {
+    const { source, eventBus, diagnostics } = createSource({
+      services: { linting: {} },
+      bpmnlint: { mode: 'adopt' }
+    });
+
+    expect(source.getMode()).toBe('adopt');
+
+    eventBus.fire('linting.completed', {
+      issues: { Task_1: [ { id: 'Task_1', rule: 'rule-a', message: 'A1', category: 'warn' } ] }
+    });
+
+    expect(diagnostics.getBySource('bpmnlint').map((finding) => finding.key)).toEqual([ 'rule-a:Task_1:A1' ]);
+
+    eventBus.fire('linting.completed', { issues: {} });
+
+    expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
+  });
+
+  it('clears the findings in the mode standalone when the import fails', async () => {
+    const linter = { lint: async () => ({ 'rule-a': [ { id: 'Task_1', message: 'A1', category: 'warn' } ] }) };
+
+    const { source, eventBus, diagnostics } = createSource({
+      services: { bpmnjs: { getDefinitions: () => ({}) } },
+      bpmnlint: { mode: 'standalone', linter }
+    });
+
+    await source.lint();
+
+    expect(diagnostics.getBySource('bpmnlint')).toHaveLength(1);
+
+    eventBus.fire('import.done', { error: new Error('synthetic import error'), warnings: [] });
+
+    expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
+  });
+
+  it('reports nothing while no diagram is loaded', async () => {
+    const linter = { lint: async () => ({ 'rule-a': [ { id: 'Task_1', message: 'A1', category: 'warn' } ] }) };
+
+    const { source } = createSource({
+      services: { bpmnjs: { getDefinitions: () => undefined } },
+      bpmnlint: { mode: 'standalone', linter }
+    });
+
+    await expect(source.lint()).resolves.toEqual([]);
+  });
+});
+
+describe('createLinter', () => {
+
+  it('returns the linter of the host', async () => {
+    const linter = { lint: async () => ({}) };
+
+    await expect(createLinter({ linter })).resolves.toBe(linter);
+  });
+
+  it('builds a linter from the Linter class of the host', async () => {
+    const linter = await createLinter({ Linter, config: lintConfig, resolver: lintResolver });
+
+    expect(linter).toBeInstanceOf(Linter);
+  });
+
+  it('loads the optional peer bpmnlint when the host passes config and resolver only', async () => {
+    const linter = await createLinter({ config: lintConfig, resolver: lintResolver });
+
+    const results = await linter.lint({ $type: 'bpmn:Definitions', id: 'Definitions_Synthetic', rootElements: [] });
+
+    // The synthetic rule `bpd-broken` throws for the definitions.
+    expect(results['bpd-broken'][0].category).toBe('rule-error');
+  });
+
+  it('rejects options that describe no linter', async () => {
+    await expect(createLinter({})).rejects.toThrow(TypeError);
+    await expect(createLinter({ Linter: 'bpmnlint', config: lintConfig, resolver: lintResolver })).rejects.toThrow(TypeError);
+  });
+});
