@@ -571,5 +571,28 @@ export function describeBpmnlintSource() {
 
       expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
     });
+
+    it('drops a lint run that ends after the diagram was cleared', async () => {
+      const { modeler, diagnostics, completed, get } = await bootstrapAdopt();
+
+      await modeler.importXML(simpleBpmn);
+      await waitFor(() => completed.length);
+
+      const before = completed.length;
+
+      // The change starts a lint run of the plugin. It ends after the clear.
+      get('modeling').updateProperties(get('elementRegistry').get('Task_1'), { name: 'Checked task' });
+
+      modeler.clear();
+
+      await waitFor(() => completed.length > before);
+
+      expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
+
+      await modeler.importXML(simpleBpmn);
+      await waitFor(() => diagnostics.getBySource('bpmnlint').length);
+
+      expect(diagnostics.getBySource('bpmnlint')).toHaveLength(4);
+    });
   });
 }

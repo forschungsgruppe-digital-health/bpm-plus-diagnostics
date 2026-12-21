@@ -194,6 +194,9 @@ bpmn-js-bpmnlint shows no overlay for such a report. The findings still hold it.
   import, after changes and when the user toggles its overlays. It lints while
   its overlays are off too.
 - On `diagram.clear` the findings are removed.
+- A lint run of bpmn-js-bpmnlint can end after `diagram.clear`. Its result
+  describes the diagram that is gone. The source drops it. It adopts results
+  again after the next `import.done`.
 
 The source reads the issues of the event. It does not change them.
 

@@ -114,6 +114,33 @@ describe('bpmnlint source, configuration', () => {
     expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
   });
 
+  it('drops a result of bpmn-js-bpmnlint that arrives after the diagram was cleared', () => {
+    const { eventBus, diagnostics } = createSource({
+      services: { linting: {} },
+      bpmnlint: { mode: 'adopt' }
+    });
+
+    const completed = {
+      issues: { Task_1: [ { id: 'Task_1', rule: 'rule-a', message: 'A1', category: 'warn' } ] }
+    };
+
+    eventBus.fire('linting.completed', completed);
+
+    expect(diagnostics.getBySource('bpmnlint')).toHaveLength(1);
+
+    eventBus.fire('diagram.clear');
+
+    // The plugin started this run before the diagram was cleared.
+    eventBus.fire('linting.completed', completed);
+
+    expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
+
+    eventBus.fire('import.done', { error: null, warnings: [] });
+    eventBus.fire('linting.completed', completed);
+
+    expect(diagnostics.getBySource('bpmnlint')).toHaveLength(1);
+  });
+
   it('clears the findings in the mode standalone when the import fails', async () => {
     const linter = { lint: async () => ({ 'rule-a': [ { id: 'Task_1', message: 'A1', category: 'warn' } ] }) };
 

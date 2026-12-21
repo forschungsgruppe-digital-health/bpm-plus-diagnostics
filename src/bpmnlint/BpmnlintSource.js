@@ -162,7 +162,18 @@ export default class BpmnlintSource {
   }
 
   _adopt(eventBus) {
+
+    // bpmn-js-bpmnlint lints asynchronously and keeps linting the definitions
+    // of a cleared diagram. A run that it started before `diagram.clear` still
+    // ends in `linting.completed`. Such a result describes a diagram that is
+    // gone. It is dropped until the next import.
+    let cleared = false;
+
     eventBus.on(LINTING_COMPLETED, (event) => {
+      if (cleared) {
+        return;
+      }
+
       const entries = reportsFromLintingIssues(event && event.issues);
 
       this._diagnostics.set(SOURCES.BPMNLINT, findingsFromReports(entries, { translate: this._translate }));
@@ -170,7 +181,14 @@ export default class BpmnlintSource {
 
     // bpmn-js-bpmnlint drops its issues here too. It fires no event for that.
     eventBus.on('diagram.clear', () => {
+      cleared = true;
+
       this._diagnostics.clear(SOURCES.BPMNLINT);
+    });
+
+    // The plugin lints after every import. It drops older runs of its own then.
+    eventBus.on('import.done', () => {
+      cleared = false;
     });
   }
 
