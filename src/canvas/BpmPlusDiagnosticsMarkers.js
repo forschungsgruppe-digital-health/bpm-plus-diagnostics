@@ -13,9 +13,11 @@ import { dedupeFindings } from '../core/dedupe.js';
 import {
   CHANGED_EVENT,
   CONFIG_KEY,
+  EVENT_PREFIX,
   MARKER_OVERLAY_TYPE,
   SERVICE_NAME,
-  SOURCES
+  SOURCES,
+  TOGGLE_MARKERS_ACTION
 } from '../core/names.js';
 import { createMarker } from './marker.js';
 import { safeTranslate } from './texts.js';
@@ -28,12 +30,19 @@ import { safeTranslate } from './texts.js';
  * @property {'auto' | false | string[]} [skipSources]   the sources that get no marker.
  *   `'auto'` (default) skips the lint sources while a lint plugin shows its own markers.
  *   `false` skips nothing. A list of source names is always skipped.
+ * @property {boolean} [visible]   whether the markers are shown at the start. Default `true`.
  */
 
 /**
  * The key of the marker options. They live under `config.bpmPlusDiagnostics.markers`.
  */
 export const MARKERS_CONFIG_KEY = 'markers';
+
+/**
+ * Fires after the markers were shown or hidden. The payload is
+ * `{ visible: boolean }`.
+ */
+export const MARKERS_TOGGLED_EVENT = `${EVENT_PREFIX}markers.toggled`;
 
 /**
  * The sources whose findings a lint plugin draws itself.
@@ -57,9 +66,26 @@ const HALF = MARKER_SIZE / 2;
 // the user zooms in.
 const SCALE = Object.freeze({ min: 1, max: 1.5 });
 
+function readOptions(config) {
+  return (config && config[CONFIG_KEY] && config[CONFIG_KEY][MARKERS_CONFIG_KEY]) || {};
+}
+
+function readVisible(config) {
+  const value = readOptions(config).visible;
+
+  if (value === undefined || value === null) {
+    return true;
+  }
+
+  if (typeof value === 'boolean') {
+    return value;
+  }
+
+  throw new TypeError(`"config.${CONFIG_KEY}.${MARKERS_CONFIG_KEY}.visible" must be a boolean.`);
+}
+
 function readSkipSources(config) {
-  const options = (config && config[CONFIG_KEY] && config[CONFIG_KEY][MARKERS_CONFIG_KEY]) || {};
-  const value = options.skipSources;
+  const value = readOptions(config).skipSources;
 
   if (value === undefined || value === null || value === 'auto') {
     return 'auto';
@@ -111,14 +137,17 @@ function samePosition(a, b) {
 export default class BpmPlusDiagnosticsMarkers {
 
   /**
-   * @param {{ on: Function }} eventBus
+   * @param {{ on: Function, fire: Function }} eventBus
    * @param {{ get: (name: string, strict?: boolean) => any }} injector
    * @param {{ getSources: () => string[], getBySource: (source: string) => Finding[] }} bpmPlusDiagnostics
    * @param {Object} [config]   the diagram options. The service reads `config.bpmPlusDiagnostics.markers`.
    */
   constructor(eventBus, injector, bpmPlusDiagnostics, config) {
+    this._eventBus = eventBus;
     this._injector = injector;
     this._diagnostics = bpmPlusDiagnostics;
+
+    this._visible = readVisible(config);
 
     /** @type {'auto' | string[]} */
     this._skipSources = readSkipSources(config);
@@ -160,6 +189,56 @@ export default class BpmPlusDiagnosticsMarkers {
       this._destroyed = true;
       this._forgetAll();
     });
+
+    this._registerEditorAction();
+  }
+
+  /**
+   * Tell whether the markers are shown.
+   *
+   * @return {boolean}
+   */
+  isVisible() {
+    return this._visible;
+  }
+
+  /**
+   * Show or hide the markers. Hidden markers leave the document, so they also
+   * leave the tab order. The findings stay in the core service.
+   *
+   * Fires `bpmPlusDiagnostics.markers.toggled` after an effective change.
+   *
+   * @param {boolean} visible
+   *
+   * @return {boolean} the new state
+   *
+   * @throws {TypeError} if `visible` is not a boolean
+   */
+  setVisible(visible) {
+    if (typeof visible !== 'boolean') {
+      throw new TypeError('"visible" must be a boolean.');
+    }
+
+    if (visible === this._visible || this._destroyed) {
+      return this._visible;
+    }
+
+    this._visible = visible;
+
+    this.refresh();
+
+    this._eventBus.fire(MARKERS_TOGGLED_EVENT, { visible });
+
+    return this._visible;
+  }
+
+  /**
+   * Switch between shown and hidden markers.
+   *
+   * @return {boolean} the new state
+   */
+  toggle() {
+    return this.setVisible(!this._visible);
   }
 
   /**
@@ -198,7 +277,7 @@ export default class BpmPlusDiagnosticsMarkers {
       return;
     }
 
-    const findingsByElement = this._collect();
+    const findingsByElement = this._visible ? this._collect() : new Map();
 
     for (const [ elementId, record ] of [ ...this._markers ]) {
       const overlay = this._overlays.get(record.overlayId);
@@ -316,6 +395,25 @@ export default class BpmPlusDiagnosticsMarkers {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Register the editor action that toggles the markers. An editor without
+   * the `editorActions` service gets none. A viewer is one of them.
+   */
+  _registerEditorAction() {
+    const editorActions = this._injector.get('editorActions', false);
+
+    if (!editorActions || typeof editorActions.register !== 'function') {
+      return;
+    }
+
+    // `register` throws for a name that is taken.
+    if (typeof editorActions.isRegistered === 'function' && editorActions.isRegistered(TOGGLE_MARKERS_ACTION)) {
+      return;
+    }
+
+    editorActions.register(TOGGLE_MARKERS_ACTION, () => this.toggle());
   }
 
   _createMarker() {
