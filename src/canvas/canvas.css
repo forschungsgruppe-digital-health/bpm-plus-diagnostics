@@ -161,6 +161,81 @@
   color: var(--bio-text-subtle, hsl(225, 10%, 35%));
 }
 
+/* Counter ---------------------------------------------------------------- */
+
+/* The counter sits in the bottom left corner of the canvas. */
+.bpd-counter {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  box-sizing: border-box;
+  max-width: calc(100% - 32px);
+  font: 500 13px/1.4 Arial, sans-serif;
+  color: var(--bio-text, hsl(225, 10%, 15%));
+}
+
+.bpd-counter *,
+.bpd-counter *::before,
+.bpd-counter *::after {
+  box-sizing: border-box;
+}
+
+.bpd-counter__button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--bio-text-subtle, hsl(225, 10%, 35%));
+  border-radius: var(--bio-radius-lg, 4px);
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+}
+
+.bpd-counter--error .bpd-counter__button {
+  border-color: var(--bio-danger-marker, var(--bio-danger, hsl(360, 100%, 45%)));
+  background: var(--bio-danger-surface-subtle, hsl(360, 100%, 97%));
+}
+
+.bpd-counter--warning .bpd-counter__button {
+  border-color: var(--bio-warning-marker, hsl(28, 100%, 45%));
+  background: var(--bio-warning-surface, hsl(38, 100%, 96%));
+}
+
+.bpd-counter--info .bpd-counter__button {
+  border-color: var(--bio-info-marker, var(--bio-info, hsl(205, 100%, 40%)));
+  background: var(--bio-info-surface, hsl(205, 100%, 95%));
+}
+
+/* The markers are hidden. The line style shows the state, not only a colour. */
+.bpd-counter--off .bpd-counter__button {
+  border-style: dashed;
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+.bpd-counter__button:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 40%));
+  outline-offset: 2px;
+}
+
+.bpd-counter__button .bpd-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.bpd-counter__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Text for assistive technology only. */
 .bpd-visually-hidden {
   position: absolute;

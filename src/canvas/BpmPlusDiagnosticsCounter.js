@@ -1,0 +1,92 @@
+/**
+ * The canvas counter. It counts the findings per severity and toggles the
+ * canvas markers.
+ *
+ * A diagram-js service. It puts one button into the container of the canvas.
+ * An editor without the `canvas` service gets no button.
+ *
+ * The counts come from the core service. They cover every finding, also the
+ * ones that get no marker. The visibility belongs to the markers service. The
+ * counter only reflects it.
+ *
+ * This file imports no bpmn.io package.
+ */
+import { CHANGED_EVENT, SERVICES, SERVICE_NAME } from '../core/names.js';
+import { MARKERS_TOGGLED_EVENT } from './BpmPlusDiagnosticsMarkers.js';
+import { createCounter } from './counter.js';
+import { safeTranslate } from './texts.js';
+
+/**
+ * @typedef {import('../core/severity.js').SeverityCounts} SeverityCounts
+ * @typedef {import('./counter.js').Counter} Counter
+ */
+
+export default class BpmPlusDiagnosticsCounter {
+
+  /**
+   * @param {{ on: Function }} eventBus
+   * @param {{ get: (name: string, strict?: boolean) => any }} injector
+   * @param {{ getCounts: () => SeverityCounts }} bpmPlusDiagnostics
+   * @param {{ isVisible: () => boolean, toggle: () => boolean }} bpmPlusDiagnosticsMarkers
+   */
+  constructor(eventBus, injector, bpmPlusDiagnostics, bpmPlusDiagnosticsMarkers) {
+    this._diagnostics = bpmPlusDiagnostics;
+    this._markers = bpmPlusDiagnosticsMarkers;
+
+    /** @type {Counter | null} */
+    this._counter = null;
+
+    const canvas = injector.get('canvas', false);
+    const container = canvas && typeof canvas.getContainer === 'function' ? canvas.getContainer() : null;
+
+    if (!container) {
+      return;
+    }
+
+    this._counter = createCounter({
+      document: container.ownerDocument,
+      translate: safeTranslate(injector.get('translate', false)),
+      onToggle: () => this._markers.toggle()
+    });
+
+    container.append(this._counter.root);
+
+    const refresh = () => this.refresh();
+
+    eventBus.on(CHANGED_EVENT, refresh);
+    eventBus.on(MARKERS_TOGGLED_EVENT, refresh);
+
+    eventBus.on('diagram.destroy', () => {
+      this._counter.destroy();
+      this._counter = null;
+    });
+
+    this.refresh();
+  }
+
+  /**
+   * The root element of the counter.
+   *
+   * @return {HTMLElement | null} `null` in an editor without a canvas and after destroy
+   */
+  getElement() {
+    return this._counter ? this._counter.root : null;
+  }
+
+  /**
+   * Write the counts and the state of the markers into the button. The
+   * service calls it itself on every change.
+   */
+  refresh() {
+    if (!this._counter) {
+      return;
+    }
+
+    this._counter.update({
+      counts: this._diagnostics.getCounts(),
+      pressed: this._markers.isVisible()
+    });
+  }
+}
+
+BpmPlusDiagnosticsCounter.$inject = [ 'eventBus', 'injector', SERVICE_NAME, SERVICES.MARKERS ];

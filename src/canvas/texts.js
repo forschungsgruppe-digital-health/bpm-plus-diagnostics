@@ -1,5 +1,5 @@
 /**
- * The user-facing texts of the canvas markers.
+ * The user-facing texts of the canvas markers and of the counter.
  *
  * Every text passes through the diagram-js `translate` service. English is
  * the default. A translation maps the English template to another language.
@@ -11,6 +11,7 @@ import { SEVERITIES, countBySeverity } from '../core/severity.js';
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
  * @typedef {import('../core/severity.js').Severity} Severity
+ * @typedef {import('../core/severity.js').SeverityCounts} SeverityCounts
  *
  * @typedef {(template: string, replacements?: Record<string, unknown>) => string} Translate
  */
@@ -35,6 +36,19 @@ export const SEVERITY_NAMES = Object.freeze({
   error: 'Error',
   warning: 'Warning',
   info: 'Info'
+});
+
+/**
+ * The texts of the counter.
+ *
+ * `empty` stands in for the counts while there is no finding. `toggle` is the
+ * description of the button.
+ *
+ * @type {Readonly<{ empty: string, toggle: string }>}
+ */
+export const COUNTER_TEXTS = Object.freeze({
+  empty: 'No findings',
+  toggle: 'Show or hide the markers'
 });
 
 /**
@@ -75,6 +89,26 @@ export function safeTranslate(translate) {
 }
 
 /**
+ * Describe counts per severity, such as "1 error, 2 warnings, 2 infos".
+ * Severities with a count of zero are left out. The most severe comes first.
+ *
+ * @param {Partial<SeverityCounts>} counts
+ * @param {Translate} [translate]
+ *
+ * @return {string} the empty string if every count is zero
+ */
+export function describeSeverityCounts(counts, translate = fallbackTranslate) {
+  return SEVERITIES
+    .filter((severity) => counts[severity] > 0)
+    .map((severity) => {
+      const count = counts[severity];
+
+      return translate(COUNT_TEMPLATES[severity][count === 1 ? 0 : 1], { count });
+    })
+    .join(', ');
+}
+
+/**
  * Describe a list of findings by its counts, such as "2 errors, 1 warning".
  * Severities without a finding are left out. The most severe comes first.
  *
@@ -84,16 +118,7 @@ export function safeTranslate(translate) {
  * @return {string}
  */
 export function describeCounts(findings, translate = fallbackTranslate) {
-  const counts = countBySeverity(findings);
-
-  return SEVERITIES
-    .filter((severity) => counts[severity] > 0)
-    .map((severity) => {
-      const count = counts[severity];
-
-      return translate(COUNT_TEMPLATES[severity][count === 1 ? 0 : 1], { count });
-    })
-    .join(', ');
+  return describeSeverityCounts(countBySeverity(findings), translate);
 }
 
 /**

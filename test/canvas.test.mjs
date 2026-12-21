@@ -1,4 +1,4 @@
-// Package level checks of the `./canvas` export (issue #11).
+// Package level checks of the `./canvas` export (issues #11 and #12).
 //
 // They cover the stylesheet conventions (K1, K8), the import rules (K4, K9)
 // and the type declarations.
@@ -20,6 +20,9 @@ const STYLESHEET = 'src/canvas/canvas.css';
 const THEME = {
   '--bio-danger': 'hsl(360, 100%, 45%)',
   '--bio-danger-marker': 'var(--bio-danger)',
+  '--bio-danger-surface-subtle': 'hsl(360, 100%, 97%)',
+  '--bio-warning-surface': 'hsl(38, 100%, 96%)',
+  '--bio-info-surface': 'hsl(205, 100%, 95%)',
   '--bio-warning-marker': 'hsl(28, 100%, 45%)',
   '--bio-info': 'hsl(205, 100%, 40%)',
   '--bio-info-marker': 'var(--bio-info)',
@@ -193,6 +196,7 @@ describe('canvas stylesheet', () => {
 
   it('shows the keyboard focus', () => {
     assert.match(css, /\.bpd-marker__button:focus-visible\s*\{[^}]*outline:/);
+    assert.match(css, /\.bpd-counter__button:focus-visible\s*\{[^}]*outline:/);
     assert.doesNotMatch(css, /outline:\s*(none|0)\b/);
   });
 });
@@ -230,6 +234,75 @@ describe('canvas source', () => {
 
       assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|domify/, file);
     }
+  });
+});
+
+describe('editor action of the markers (K1)', () => {
+
+  // Every package of the collision scan that is installed and registers
+  // editor actions. The others are covered by `docs/upstream-verification.md`.
+  const PACKAGES = [
+    'diagram-js',
+    'bpmn-js',
+    'dmn-js-drd',
+    'dmn-js-decision-table',
+    'dmn-js-literal-expression',
+    'dmn-js-boxed-expression',
+    'dmn-js-shared',
+    'table-js',
+    'bpmn-js-bpmnlint',
+    'bpmn-js-properties-panel',
+    'dmn-js-properties-panel',
+    '@bpmn-io/properties-panel'
+  ];
+
+  const ACTION = 'toggleBpmPlusDiagnosticsMarkers';
+
+  function sourcesOf(directory) {
+    return readdirSync(directory, { withFileTypes: true, recursive: true })
+      .filter((entry) => entry.isFile() && /\.(js|mjs|cjs)$/.test(entry.name))
+      .map((entry) => resolve(entry.parentPath, entry.name))
+      .filter((file) => !file.slice(directory.length).includes('node_modules'));
+  }
+
+  it('takes its name from the names of the library', async () => {
+    const { TOGGLE_MARKERS_ACTION } = await import('../src/core/names.js');
+
+    assert.equal(TOGGLE_MARKERS_ACTION, ACTION);
+
+    assert.match(codeOf('BpmPlusDiagnosticsMarkers.js'), /editorActions\.register\(TOGGLE_MARKERS_ACTION,/);
+
+    for (const file of readdirSync(resolve(ROOT, 'src/canvas')).filter((name) => name.endsWith('.js'))) {
+      assert.ok(!codeOf(file).includes(`'${ACTION}'`), `${file} spells the action name out`);
+    }
+  });
+
+  it('is used by no installed bpmn.io package', () => {
+    let scanned = 0;
+
+    for (const name of PACKAGES) {
+      const directory = resolve(ROOT, 'node_modules', name);
+
+      if (!existsSync(directory)) {
+        continue;
+      }
+
+      for (const file of sourcesOf(directory)) {
+        scanned++;
+
+        assert.ok(!readFileSync(file, 'utf8').includes(ACTION), `${file} uses ${ACTION}`);
+      }
+    }
+
+    // diagram-js is a mandatory peer. It is always installed.
+    assert.ok(scanned > 100, `only ${scanned} files scanned`);
+  });
+
+  it('registers the action only where the editor has the service', () => {
+    const source = codeOf('BpmPlusDiagnosticsMarkers.js');
+
+    assert.match(source, /injector\.get\('editorActions', false\)/);
+    assert.doesNotMatch(source, /\$inject = \[[^\]]*'editorActions'/);
   });
 });
 
