@@ -25,8 +25,8 @@ Release Please owns the version, the changelog and the tag.
 
 ### The tarball
 
-With issue #66 on 2026-12-22 `npm pack --dry-run` listed 96 files with about
-445 kB unpacked.
+With issue #72 on 2026-12-22 `npm pack --dry-run` listed 96 files with about
+446 kB unpacked.
 
 | Part | Files |
 |---|---|
@@ -289,7 +289,8 @@ before its merge.
 | 22 | #67, #68 | `feat/62-collapsible-findings-list`, `feat/63-display-switches` | `refactor/57-dmn-subpath` |
 | 23 | #70 | `feat/64-list-application-action` | `feat/62-collapsible-findings-list` |
 | 24 | #69 | `feat/65-mirror-text` | `feat/63-display-switches` |
-| 25 | the pull request of issue #66 | `docs/66-recommended-display-set` | `feat/64-list-application-action` |
+| 25 | #71 | `docs/66-recommended-display-set` | `feat/64-list-application-action` |
+| 26 | the pull request of issue #72 | `feat/72-default-displays` | `docs/66-recommended-display-set` |
 
 Notes:
 
@@ -329,9 +330,12 @@ Notes:
   without a conflict is #67, then #70, then `docs/66-recommended-display-set`. It
   brings the commits of #68 and #69 along. Those two pull requests are then closed
   by hand.
-- A shorter way exists. `docs/66-recommended-display-set` contains every commit of
+- `feat/72-default-displays` follows `docs/66-recommended-display-set` in one line. It
+  changes what a missing display switch means. That is no breaking change for Release
+  Please, because no version was released before. The commits carry no `!`.
+- A shorter way exists. `feat/72-default-displays` contains every commit of
   every branch of this table, and those of #52 and #54. Review the pull requests in
-  the order above and merge only `docs/66-recommended-display-set` into `dev` with a
+  the order above and merge only `feat/72-default-displays` into `dev` with a
   merge commit. The other pull requests of this table and #52 and #54 are then closed
   by hand. This is a decision of the maintainers.
 

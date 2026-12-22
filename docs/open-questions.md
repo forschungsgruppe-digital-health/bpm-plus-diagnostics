@@ -9,7 +9,8 @@ Issue #49 inspected the structure of `src`. Issue #57 moved the DMN coordinator.
 Issue #62 made the findings list collapsible. Issue #63 added the display
 switches. Issue #64 added the action of application findings to the list. Issue
 #65 added the own text of a mirrored hint. Issue #66 added the recommended set of
-displays. Their own questions are at the end of the page.
+displays. Issue #72 made that set the default of the library. Their own questions
+are at the end of the page.
 
 How to read an entry:
 
@@ -68,6 +69,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Interplay with foreign findings | A configurable precedence rule in the API. By default the library adopts foreign results, for example lint results. | 7-1, 17-7, 18-3 and the group below | issue #45 |
 | Subpath of the DMN coordinator | It moves to `./dmn`. `./dmnlint` holds the lint source only. | 17-1 | issue #57 |
 | Lint sources | BPMN lint next to DMN lint. CMMN lint if a linter exists. | none | `./bpmnlint` exists since issue #8. Issue #57 found no CMMN linter. |
+| Default displays | The markers, the properties panel and the findings list are on. The banner, the toast and the counter are switches that a host turns on. This holds in the library itself. The list of the recommended set starts expanded. | none | issue #72 |
 | Architecture next to the terminology extension | The library stays a release package of its own. The host renderers take a configurable hook, the option `render`. | 2-1, 2-5, 10-1 | issue #46 |
 
 The maintainers look at the visible behaviour and the API shape again in the
@@ -110,8 +112,9 @@ is named below says the same.
 | #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. Issue #57 took 17-1 out of the API shape. |
 | #57 | 17-1 Subpath of the DMN coordinator | Option 2. The coordinator lives in `./dmn`. `./dmnlint` has no alias for it. |
 | #64 | 11-5 Actions outside the panel | The default stays with one exception. The findings list shows the action of a finding with the scope `application`. |
+| #72 | The decision "Default displays" | Implemented in `readDisplays` and in every module that reads a switch. The recommended file equals the defaults. |
 
-The four issues and the issues #49, #57 and #62 to #66 raised questions of their
+The four issues and the issues #49, #57, #62 to #66 and #72 raised questions of their
 own. They are entries of this page with the status `open`. Two of them are
 closed already.
 
@@ -126,6 +129,7 @@ closed already.
 - [Issue #64](#issue-64-action-in-the-findings-list): 64-1 to 64-3
 - [Issue #65](#issue-65-own-text-of-a-mirrored-hint): 65-1 and 65-2
 - [Issue #66](#issue-66-recommended-set-of-displays): 66-1 and 66-2
+- [Issue #72](#issue-72-default-displays): 72-1 to 72-3
 
 ### Status values
 
@@ -143,7 +147,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 66-2 came after the decisions. They belong to no group.
+The entries 45-1 to 72-3 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. There are three
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 47-12.
@@ -157,9 +161,9 @@ exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 76 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2 |
+| open | 79 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-2, 72-3 |
 
-The page has 181 entries.
+The page has 184 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -2366,8 +2370,10 @@ then.
   1. `readDisplays` returns the state that applies. `counter` is `false`.
   2. It returns the value of the file. The host has to know the rule.
   3. It throws, because the two values contradict each other.
-- Default taken: option 1. A missing `counter` means on. With option 3 a file
-  that only switches the markers off would fail.
+- Default taken: option 1. The two values can come from two people. A host that
+  turned the counter on would not start any more after somebody switches the markers
+  off. Before issue #72 a missing `counter` meant on. Option 3 would then have failed
+  for a file that only switches the markers off.
 - Status: open. Issue #63 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
@@ -2509,7 +2515,65 @@ guide recommends fewer. A visitor may take the first page for the recommendation
   2. The demo starts with "Recommended set".
 - Default taken: option 1. The demo reproduces the sketch, and links to the page
   without a scenario exist. "Recommended set" is the second entry of the control.
+  Issue #72 made the recommended set the default of the library. It did not name the
+  start scenario of the demo.
 - Status: open. Issue #66 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #72: default displays
+
+The maintainer decided on 2026-12-22 that the markers, the properties panel and the
+findings list are the default displays. The banner, the toast and the counter are
+switches of the host. The guide is [Display switches](displays.md).
+
+### 72-1 Default of `collapsible`
+
+The recommended file sets `findingsList.collapsible` to `true` and `collapsed` to
+`false`. The library default of `collapsible` stays `false`. So a host without the
+file gets the same displays, but its list has no button.
+
+- Options:
+  1. The library default stays `false`. The recommended file turns the button on.
+  2. The library default becomes `true`.
+- Default taken: option 1. The issue names the six switches and the content of the
+  file. It does not name the options of the list. A collapsed list needs a host that
+  changes the height of its container. With option 2 a host that does not know this
+  gets an empty area below the header.
+- Status: open. Issue #72 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 72-2 An application finding below the visible rows
+
+Without the banner the list is the only display of a finding about the whole
+application. The list orders by severity and then by the order of the service. In the
+demo at 1280 by 720 pixels the row of the unreachable server is the fourth one. The
+user has to scroll to it and to "Retry".
+
+- Options:
+  1. The order stays. The guide names the limit. A host that wants the state in view
+     turns the banner on.
+  2. An application finding comes first among the findings of its severity.
+  3. An application finding comes first in the whole list.
+- Default taken: option 1. The issue changes the switches and not the order of the
+  list. Option 3 puts an info above an error.
+- Status: open. Issue #72 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 72-3 A host without a findings list
+
+A file can switch the findings list off and name nothing else. The banner and the
+counter are then off as well. A finding about the whole application shows nowhere, or
+only as a mirrored hint.
+
+- Options:
+  1. A missing name has one meaning. The guides say that a host without a list should
+     turn the banner on, and the counter if it wants the counts.
+  2. A missing `banner` and a missing `counter` mean on while `findingsList` is off.
+  3. The library writes a warning to the console.
+- Default taken: option 1. The issue fixes one default per name. With option 2 a reader
+  of the file has to know a second rule. With option 3 a host that shows such findings
+  in a channel of its own gets a warning without a reason.
+- Status: open. Issue #72 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration
