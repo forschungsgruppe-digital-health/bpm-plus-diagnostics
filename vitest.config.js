@@ -1,7 +1,10 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
-import { checkInstalled, installedVersion, loadMatrix } from './tools/peer-matrix.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { ROOT, checkInstalled, installedVersion, loadMatrix } from './tools/peer-matrix.mjs';
 
 // The peer set the tests are expected to run against. CI sets it per matrix
 // job. Without it the tests run against whatever is installed.
@@ -24,9 +27,39 @@ const peers = Object.fromEntries(
   Object.keys(matrix.peers).map((peer) => [ peer, installedVersion(peer) ])
 );
 
+// Opt-in: a local checkout of bpmn-extension-medical-terminology. The package
+// is private on GitHub Packages, so it is no devDependency. With `BPD_MT_PATH`
+// the matrix case c also runs against the real extension. Without it the
+// import resolves to a stub and the suite is skipped. See docs/testing.md.
+const MEDICAL_TERMINOLOGY_ALIAS = 'bpd-opt-in/medical-terminology';
+
+function resolveMedicalTerminology(path) {
+  if (!path) {
+    return null;
+  }
+
+  const root = resolve(path);
+  const entry = resolve(root, 'extension/src/index.js');
+
+  // A path that was asked for and does not work must not look like a skip.
+  if (!existsSync(entry)) {
+    throw new Error(`BPD_MT_PATH=${path} holds no extension/src/index.js`);
+  }
+
+  const { version } = JSON.parse(readFileSync(resolve(root, 'extension/package.json'), 'utf8'));
+
+  return { root, entry, version };
+}
+
+const medicalTerminology = resolveMedicalTerminology(process.env.BPD_MT_PATH);
+
 const shared = {
   setupFiles: [ './test/helpers/setup.js' ],
-  provide: { peerSet, peers }
+  provide: {
+    peerSet,
+    peers,
+    medicalTerminology: medicalTerminology ? medicalTerminology.version : null
+  }
 };
 
 export default defineConfig({
@@ -53,6 +86,18 @@ export default defineConfig({
             'dmn-js/lib/Modeler'
           ]
         },
+        resolve: {
+          alias: {
+            [MEDICAL_TERMINOLOGY_ALIAS]: medicalTerminology
+              ? medicalTerminology.entry
+              : resolve(ROOT, 'test/browser/matrix/support/medical-terminology-absent.js')
+          },
+
+          // The checkout has its own node_modules. Its imports of the peers
+          // must resolve to the peer set under test, not to its own copies.
+          ...(medicalTerminology ? { dedupe: Object.keys(matrix.peers) } : {})
+        },
+        ...(medicalTerminology ? { server: { fs: { allow: [ ROOT, medicalTerminology.root ] } } } : {}),
         test: {
           ...shared,
           name: 'browser',
