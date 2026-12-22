@@ -1,6 +1,6 @@
 // The bpmnlint source inside bpmn-js, in jsdom. The same suite runs in a real
 // browser, see test/browser/bpmnlint-source.test.js.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Linter } from 'bpmnlint';
 
@@ -50,6 +50,10 @@ function createSource({ bpmnlint, services = {} } = {}) {
 
   return { source, eventBus, diagnostics, listeners };
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('bpmnlint source, configuration', () => {
 
@@ -156,6 +160,34 @@ describe('bpmnlint source, configuration', () => {
     eventBus.fire('import.done', { error: new Error('synthetic import error'), warnings: [] });
 
     expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
+  });
+
+  it('drops the running and the scheduled run when the diagram is destroyed', async () => {
+    vi.useFakeTimers();
+
+    const pending = [];
+    const linter = { lint: vi.fn(() => new Promise((resolve) => pending.push(resolve))) };
+
+    // The findings go to a bare store. No core service stops a late write.
+    const { source, eventBus, diagnostics } = createSource({
+      services: { bpmnjs: { getDefinitions: () => ({}) } },
+      bpmnlint: { mode: 'standalone', linter, debounce: 50 }
+    });
+
+    const running = source.lint();
+
+    await vi.advanceTimersByTimeAsync(0);
+
+    eventBus.fire('commandStack.changed');
+    eventBus.fire('diagram.destroy');
+
+    pending[0]({ 'rule-a': [ { id: 'Task_1', message: 'A1', category: 'warn' } ] });
+
+    await expect(running).resolves.toEqual([]);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(linter.lint).toHaveBeenCalledTimes(1);
+    expect(diagnostics.getAll()).toEqual([]);
   });
 
   it('reports nothing while no diagram is loaded', async () => {

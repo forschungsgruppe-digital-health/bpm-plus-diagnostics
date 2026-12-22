@@ -80,6 +80,38 @@ describe('panel adapter, mode owner', () => {
     expect(panelState.diagnostics).toEqual({});
   });
 
+  it('sends the map of the new element before the other listeners of the selection run', () => {
+    const { diagnostics, eventBus, panelState, select } = createDiagram();
+
+    diagnostics.set('sample', [ entryFinding('name') ]);
+
+    const seen = [];
+
+    // Above the default priority of the panel and below the one of the adapter.
+    eventBus.on('selection.changed', 1100, () => {
+      seen.push(Object.keys(panelState.diagnostics));
+    });
+
+    select('Task_1');
+
+    expect(seen).toEqual([ [ 'name' ] ]);
+  });
+
+  it('is inactive and sends nothing after the diagram was destroyed', () => {
+    const { adapter, destroy, eventBus } = createDiagram();
+
+    expect(adapter.isActive()).toBe(true);
+
+    destroy();
+
+    const fire = vi.spyOn(eventBus, 'fire');
+
+    adapter.refresh();
+
+    expect(adapter.isActive()).toBe(false);
+    expect(fire).not.toHaveBeenCalled();
+  });
+
   it('does not send a map that the panel holds already', () => {
     const { diagnostics, events, select } = createDiagram();
 
