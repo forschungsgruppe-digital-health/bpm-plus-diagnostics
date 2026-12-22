@@ -53,7 +53,7 @@ state 6.
 | Parameter | Values | Default |
 |---|---|---|
 | `tab` | `bpmn`, `dmn` | `bpmn` |
-| `scenario` | `1` to `9`, `all`, `precedence`, `render`, `clean` | `all` |
+| `scenario` | `1` to `9`, `all`, `recommended`, `precedence`, `render`, `clean` | `all` |
 | `precedence` | `foreign-first`, `own-first`, `most-severe`, `merge`, `host-rule` | `foreign-first` |
 | `render` | `default`, `custom` | `default` |
 | `banner`, `markers`, `counter`, `propertiesPanel`, `findingsList`, `toast` | `on`, `off` | the scenario decides |
