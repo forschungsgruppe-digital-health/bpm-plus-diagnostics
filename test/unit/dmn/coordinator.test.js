@@ -12,7 +12,9 @@ import {
   DmnDiagnostics,
   createDmnDiagnostics,
   withDmnDiagnostics
-} from '../../../src/dmnlint/index.js';
+} from '../../../src/dmn/index.js';
+
+import * as dmnlint from '../../../src/dmnlint/index.js';
 
 import { DMN_VIEWS, bootstrapDmnModeler, simpleDmn } from '../../helpers/index.js';
 
@@ -60,6 +62,11 @@ describe('names', () => {
   it('lists the view types of dmn-js', () => {
     expect(DMN_VIEW_TYPES).toEqual(DMN_VIEWS);
     expect(DRD_VIEW_TYPE).toBe('drd');
+  });
+
+  it('shares the view types with ./dmnlint', () => {
+    expect(DMN_VIEW_TYPES).toBe(dmnlint.DMN_VIEW_TYPES);
+    expect(DRD_VIEW_TYPE).toBe(dmnlint.DRD_VIEW_TYPE);
   });
 });
 

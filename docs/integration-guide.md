@@ -122,7 +122,8 @@ panel and no lint plugin. They work with every supported version of the peers.
 | `.` | the default export as a module | `bpmPlusDiagnostics` | [diagnostics service](diagnostics-service.md), [finding contract](finding-contract.md) |
 | `./properties-panel` | the default export as a module | `bpmPlusDiagnosticsPanelAdapter` | [properties panel adapter](properties-panel-adapter.md) |
 | `./bpmnlint` | the default export as a module | `bpmPlusDiagnosticsBpmnlintSource` | [bpmnlint source](bpmnlint-source.md) |
-| `./dmnlint` | two function calls | `withDmnDiagnostics`, `createDmnDiagnostics` | [DMN](dmn.md) |
+| `./dmnlint` | nothing next to `./dmn`. Without the coordinator one function call. | `bindDmnlint` | [DMN](dmn.md#dmnlint-source) |
+| `./dmn` | two function calls | `withDmnDiagnostics`, `createDmnDiagnostics` | [DMN](dmn.md) |
 | `./import` | the default export as a module, or `bindDmnImport` for dmn-js | `bpmPlusDiagnosticsImportSource` | [import source](import-source.md) |
 | `./canvas` | the default export as a module and `canvas/canvas.css` | `bpmPlusDiagnosticsMarkers`, `bpmPlusDiagnosticsCounter` | [canvas markers](canvas-markers.md), [canvas counter](canvas-counter.md) |
 | `./findings-list` | the default export as a module and `findings-list/findings-list.css` | `bpmPlusDiagnosticsFindingsList` | [findings list](findings-list.md) |
@@ -410,7 +411,7 @@ import { Linter } from 'dmnlint';
 import { createDiagnosticsStore } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
 import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
 import { createDmnDiagnostics, withDmnDiagnostics }
-  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmnlint';
+  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmn';
 import { createBanner, createImportToast } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
 import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
 
@@ -449,6 +450,9 @@ export function createDmnHost({ canvas, panel, bannerSlot, findings, dmnlint }) 
 }
 ```
 
+- Both steps come from `./dmn`. It loads `./dmnlint`, `./import` and
+  `./findings-list` itself. The host imports none of the three. It still
+  imports the stylesheet of the findings list.
 - Step 1 runs before dmn-js creates an editor. Modules cannot be added later.
 - Step 2 binds the import source and the dmnlint source to the manager. Call it
   before the first import.

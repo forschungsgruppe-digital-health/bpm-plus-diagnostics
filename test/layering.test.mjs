@@ -1,9 +1,9 @@
 // Guards for the dependency rules of arc42 section 5.2 (issue #49).
 //
 // Every folder of `src` is a building block. The table says which other
-// folders a building block may import. The allow-list names the single files
-// that may do more. Keep it short. An entry that no import needs fails, so the
-// list shrinks with the code.
+// folders a building block may import. One building block composes the others.
+// The allow-list names single files that may do more. It is empty. An entry
+// that no import needs fails, so the list shrinks with the code.
 //
 // A type import in a JSDoc comment is no dependency. It does not exist at
 // runtime. The tests strip the comments.
@@ -40,27 +40,29 @@ const MAY_IMPORT = {
   canvas: [ 'core', 'shared' ],
   'findings-list': [ 'core', 'shared' ],
   host: [ 'core', 'shared' ],
-  'properties-panel': [ 'core', 'shared' ]
+  'properties-panel': [ 'core', 'shared' ],
+
+  // The composition block. The DMN coordinator connects two sources and a
+  // display. Nothing imports it. See ADR-0007.
+  dmn: [ 'core', 'lint', 'shared', 'dmnlint', 'import', 'findings-list' ]
 };
 
 /** The folders that no subpath export names. */
 const INTERNAL = [ 'lint', 'shared' ];
 
+const SOURCES = [ 'bpmnlint', 'dmnlint', 'import' ];
+const DISPLAYS = [ 'canvas', 'findings-list', 'host', 'properties-panel' ];
+
+/** The one folder that may import sources and displays. */
+const COMPOSITION = 'dmn';
+
 /**
- * The files that import more than the table allows.
+ * The files that import more than the table allows. Issue #57 removed the last
+ * one. A new entry is a new exception to arc42 5.2 and needs a reason here.
  *
  * @type {Record<string, string[]>}
  */
-const ALLOW_LIST = {
-
-  // The DMN coordinator composes sources and displays. Its home is the open
-  // question 17-1. See ADR-0007.
-  'dmnlint/DmnDiagnostics.js': [
-    'findings-list/list.js',
-    'findings-list/module.js',
-    'import/dmn.js'
-  ]
-};
+const ALLOW_LIST = {};
 
 /**
  * The files that load an optional peer on demand. The name of the peer is a
@@ -184,6 +186,30 @@ describe('layering (arc42 5.2)', () => {
     });
   }
 
+  it('has one composition block, and nothing imports it', () => {
+    const others = [ ...SOURCES, ...DISPLAYS ];
+
+    assert.deepEqual(
+      Object.keys(MAY_IMPORT).sort(),
+      [ 'core', 'types', ...INTERNAL, ...others, COMPOSITION ].sort()
+    );
+
+    for (const [ folder, targets ] of Object.entries(MAY_IMPORT)) {
+      if (folder !== COMPOSITION) {
+        assert.deepEqual(targets.filter((target) => others.includes(target)), [], folder);
+        assert.ok(!targets.includes(COMPOSITION), folder);
+      }
+    }
+
+    // The coordinator is there. A renamed folder must not leave the rule empty.
+    const composed = FILES.filter((file) => folderOf(file) === COMPOSITION)
+      .flatMap((file) => importsOf(file, read(file)).map(folderOf));
+
+    for (const target of [ 'dmnlint', 'import', 'findings-list' ]) {
+      assert.ok(composed.includes(target), `src/${COMPOSITION} does not import ${target}`);
+    }
+  });
+
   it('needs every entry of the allow-list', () => {
     for (const [ file, targets ] of Object.entries(ALLOW_LIST)) {
       const imported = importsOf(file, read(file));
@@ -225,12 +251,28 @@ describe('layering (arc42 5.2)', () => {
   describe('import graph of "./dmnlint" (issue #57)', () => {
     const files = reachableFrom(entryOf('./dmnlint'));
 
-    it('reaches these folders', () => {
-      assert.deepEqual(foldersOf(files), [ 'core', 'dmnlint', 'findings-list', 'import', 'lint', 'shared' ]);
+    it('reaches the core and the shared lint code only: no display, no other source, no coordinator', () => {
+      const folders = foldersOf(files);
+
+      for (const folder of [ ...DISPLAYS, 'shared', 'import', 'bpmnlint', COMPOSITION ]) {
+        assert.ok(!folders.includes(folder), `./dmnlint reaches src/${folder}`);
+      }
+
+      assert.deepEqual(folders, [ 'core', 'dmnlint', 'lint' ]);
     });
 
     it('is what Node loads for the subpath', () => {
       assert.deepEqual(files, loadedBy('./dmnlint'));
+    });
+
+    it('negative control: the same walk finds the sources and the display behind "./dmn"', () => {
+      const composed = reachableFrom(entryOf('./dmn'));
+
+      assert.deepEqual(
+        foldersOf(composed),
+        [ 'core', 'dmn', 'dmnlint', 'findings-list', 'import', 'lint', 'shared' ]
+      );
+      assert.deepEqual(composed, loadedBy('./dmn'));
     });
   });
 
@@ -241,6 +283,12 @@ describe('layering (arc42 5.2)', () => {
     assert.deepEqual(violations('import/dmn.js', 'export * from "../canvas/index.js";'), [ 'canvas/index.js' ]);
     assert.deepEqual(violations('core/store.js', 'import \'../types/index.js\';'), [ 'types/index.js' ]);
     assert.deepEqual(violations('canvas/a.js', 'const a = await import(\'../host/index.js\');'), [ 'host/index.js' ]);
+
+    // Nothing imports the composition block. It imports two sources and one display.
+    assert.deepEqual(violations('dmnlint/index.js', 'export * from \'../dmn/index.js\';'), [ 'dmn/index.js' ]);
+    assert.deepEqual(violations('host/banner.js', 'import \'../dmn/index.js\';'), [ 'dmn/index.js' ]);
+    assert.deepEqual(violations('dmn/index.js', 'import \'../canvas/index.js\';'), [ 'canvas/index.js' ]);
+    assert.deepEqual(violations('dmn/index.js', 'import \'../import/dmn.js\';'), []);
 
     assert.deepEqual(violations('host/banner.js', 'import { a } from \'../core/names.js\';'), []);
     assert.deepEqual(violations('host/banner.js', 'import { a } from \'./notice.js\';'), []);

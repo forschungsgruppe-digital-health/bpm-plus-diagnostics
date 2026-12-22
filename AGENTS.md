@@ -30,6 +30,7 @@ Node 24, ES modules, no build step. The library has no XML namespace of its own.
 | `./properties-panel` | `src/properties-panel/` | `types/properties-panel.d.ts` | Panel adapter for BPMN and DMN |
 | `./bpmnlint` | `src/bpmnlint/` | `types/bpmnlint.d.ts` | Source: bpmnlint results |
 | `./dmnlint` | `src/dmnlint/` | `types/dmnlint.d.ts` | Source: dmnlint results |
+| `./dmn` | `src/dmn/` | `types/dmn.d.ts` | DMN coordinator: composes the DMN sources and the findings list |
 | `./import` | `src/import/` | `types/import.d.ts` | Source: import warnings |
 | `./canvas` | `src/canvas/` | `types/canvas.d.ts` | Markers, hover list, counter |
 | `./findings-list` | `src/findings-list/` | `types/findings-list.d.ts` | Findings list |

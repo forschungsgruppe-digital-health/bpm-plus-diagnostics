@@ -195,7 +195,8 @@ The control sets the option `render` of `createBanner` and of
 | core (`.`) | through the other modules | `createDiagnosticsStore`, one store for all views |
 | `./import` | the module in `additionalModules` | through the coordinator, `import: { onSummary }` |
 | `./bpmnlint` | the module in the mode `standalone` | not used |
-| `./dmnlint` | not used | `withDmnDiagnostics` and `createDmnDiagnostics` |
+| `./dmnlint` | not used | through the coordinator, `dmnlint: { Linter, config, resolver }` |
+| `./dmn` | not used | `withDmnDiagnostics` and `createDmnDiagnostics` |
 | `./canvas` | the module | the module in the DRD |
 | `./findings-list` | `bpmPlusDiagnosticsFindingsList.mount` | `coordinator.mountFindingsList` |
 | `./properties-panel` | the module with a `mirror` rule and the option `precedence` | the module in the DRD with a `mirror` rule and the option `precedence` |

@@ -11,7 +11,7 @@ import { Linter } from 'dmnlint';
 import { createDiagnosticsStore } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
 import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
 import { createDmnDiagnostics, withDmnDiagnostics }
-  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmnlint';
+  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmn';
 import { createBanner, createImportToast } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
 import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
 

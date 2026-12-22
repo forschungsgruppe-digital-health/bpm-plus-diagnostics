@@ -572,7 +572,7 @@ describe('findings list service', () => {
       expect(rowsOf(host).map((row) => row.children[1].textContent)).toEqual([ 'Rule_1', 'Diagram' ]);
       expect(host.querySelector('tbody button')).toBeNull();
 
-      // A view never opens another view. The DMN coordinator of `./dmnlint` does.
+      // A view never opens another view. The DMN coordinator of `./dmn` does.
       expect(findingsList.navigate(viewer.get('bpmPlusDiagnostics').getAll()[0]).selected).toBe(false);
     });
   });

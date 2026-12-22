@@ -10,13 +10,13 @@ import { Linter } from 'dmnlint';
 
 import BpmPlusDiagnosticsModule, { createDiagnosticsStore } from '../../../src/core/index.js';
 
+import { createDmnDiagnostics, withDmnDiagnostics } from '../../../src/dmn/index.js';
+
 import {
   DMNLINT_SOURCE,
   DMNLINT_SOURCE_MODES,
   bindDmnlint,
-  createDmnDiagnostics,
-  reportsFromDmnLintingIssues,
-  withDmnDiagnostics
+  reportsFromDmnLintingIssues
 } from '../../../src/dmnlint/index.js';
 
 import {

@@ -184,7 +184,7 @@ const modeler = new DmnModeler({
   from the store. The host clears the store with `store.clearAll()`.
 - A destroyed diagram cannot write to the shared store any more. A late
   producer that still holds its service changes nothing.
-- `withDmnDiagnostics` of `./dmnlint` writes this configuration for every view
+- `withDmnDiagnostics` of `./dmn` writes this configuration for every view
   type of dmn-js. See [dmn.md](dmn.md).
 - The store has the same methods as the service, plus `subscribe(listener)`.
   It knows no editor and can be used without one.

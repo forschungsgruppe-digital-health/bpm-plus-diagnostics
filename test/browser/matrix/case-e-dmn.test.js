@@ -18,7 +18,7 @@ import { SERVICES, createDiagnosticsStore } from '../../../src/core/index.js';
 import CanvasModule from '../../../src/canvas/index.js';
 import PanelAdapterModule, { SET_ERRORS_EVENT } from '../../../src/properties-panel/index.js';
 
-import { createDmnDiagnostics, withDmnDiagnostics } from '../../../src/dmnlint/index.js';
+import { createDmnDiagnostics, withDmnDiagnostics } from '../../../src/dmn/index.js';
 
 import { createBanner, createImportToast } from '../../../src/host/index.js';
 

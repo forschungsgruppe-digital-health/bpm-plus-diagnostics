@@ -41,6 +41,10 @@
       "types": "./types/dmnlint.d.ts",
       "default": "./src/dmnlint/index.js"
     },
+    "./dmn": {
+      "types": "./types/dmn.d.ts",
+      "default": "./src/dmn/index.js"
+    },
     "./import": {
       "types": "./types/import.d.ts",
       "default": "./src/import/index.js"

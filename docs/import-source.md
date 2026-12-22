@@ -70,7 +70,7 @@ const binding = bindDmnImport(dmnModeler, {
 | `translate` | Translates the texts. The default is the `translate` service of the active view. |
 | `onSummary` | Called once per import with the summary. |
 
-`createDmnDiagnostics` of `./dmnlint` calls `bindDmnImport` with the shared
+`createDmnDiagnostics` of `./dmn` calls `bindDmnImport` with the shared
 store. A host that uses the coordinator needs no call of its own. See
 [dmn.md](dmn.md).
 

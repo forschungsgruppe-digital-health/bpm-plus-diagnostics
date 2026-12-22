@@ -92,6 +92,7 @@ Each part is its own subpath export. A host only imports what it needs.
 | `.` | The contract, helpers and the core service |
 | `./bpmnlint`, `./dmnlint` | Sources that take over lint results or lint on their own |
 | `./import` | Source for import warnings of bpmn-js and dmn-js |
+| `./dmn` | Coordinator for dmn-js. It connects the DMN sources and the findings list to all views. |
 | `./properties-panel` | Adapter that sends the merged diagnostics to the properties panel |
 | `./canvas` | Markers with a hover list and a counter |
 | `./findings-list` | The accessible list of all findings |

@@ -23,16 +23,18 @@ import { createFindingsList } from '../findings-list/list.js';
 
 import { bindDmnImport } from '../import/dmn.js';
 
-import { bindDmnlint } from './DmnlintSource.js';
-import { findNavigationTarget, indexDmnElements, sameView } from './model.js';
-import { DMN_VIEW_TYPES, DRD_VIEW_TYPE } from './names.js';
-import { CHANGE_EVENTS, DESTROY_EVENTS, assertDmnModeler, watchViewers } from './watch.js';
+import { bindDmnlint } from '../dmnlint/DmnlintSource.js';
+import { indexDmnElements } from '../dmnlint/model.js';
+import { DMN_VIEW_TYPES, DRD_VIEW_TYPE } from '../dmnlint/names.js';
+import { CHANGE_EVENTS, DESTROY_EVENTS, assertDmnModeler, watchViewers } from '../dmnlint/watch.js';
+
+import { findNavigationTarget, sameView } from './navigation.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
  * @typedef {import('../core/store.js').DiagnosticsStore} DiagnosticsStore
- * @typedef {import('./model.js').DmnView} DmnView
- * @typedef {import('./model.js').DmnNavigationTarget} DmnNavigationTarget
+ * @typedef {import('./navigation.js').DmnView} DmnView
+ * @typedef {import('./navigation.js').DmnNavigationTarget} DmnNavigationTarget
  *
  * @typedef {Object} WithDmnDiagnosticsOptions
  * @property {DiagnosticsStore} store   the store that all views share
@@ -42,7 +44,7 @@ import { CHANGE_EVENTS, DESTROY_EVENTS, assertDmnModeler, watchViewers } from '.
  *
  * @typedef {Object} DmnDiagnosticsOptions
  * @property {DiagnosticsStore} store   the store that all views share
- * @property {import('./DmnlintSource.js').DmnlintOptions | false} [dmnlint]
+ * @property {import('../dmnlint/DmnlintSource.js').DmnlintOptions | false} [dmnlint]
  *   the options of the dmnlint source. Without a linter it adopts the results
  *   of dmn-js-dmnlint, if a view runs that plugin. `false` turns it off.
  * @property {false | { onSummary?: Function, translate?: Function }} [import]
@@ -163,7 +165,7 @@ export class DmnDiagnostics {
     /** @type {Set<ReturnType<typeof createFindingsList>>} */
     this._lists = new Set();
 
-    /** @type {import('./model.js').DmnElementIndex | null} */
+    /** @type {import('../dmnlint/model.js').DmnElementIndex | null} */
     this._index = null;
 
     this._destroyed = false;
@@ -180,7 +182,7 @@ export class DmnDiagnostics {
     /**
      * The dmnlint source. `null` if it is turned off.
      *
-     * @type {import('./DmnlintSource.js').DmnlintBinding | null}
+     * @type {import('../dmnlint/DmnlintSource.js').DmnlintBinding | null}
      */
     this.dmnlint = null;
 

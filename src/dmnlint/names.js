@@ -1,5 +1,5 @@
 /**
- * The names of the dmnlint source and of the DMN coordinator.
+ * The names of the dmnlint source and the view types of dmn-js.
  *
  * They follow ADR-0004. The source name comes from `src/core/names.js`.
  * This file imports no bpmn.io package.
@@ -24,6 +24,10 @@ export const DMNLINT_PEER = 'dmnlint';
 
 /**
  * The view types of dmn-js. Each one has an editor and an injector of its own.
+ *
+ * They live here and not in `src/dmn`. A host that binds this source without
+ * the coordinator gives the shared store to each view by hand. `src/dmn` may
+ * import this folder, but not the other way round.
  */
 export const DMN_VIEW_TYPES = Object.freeze([ 'drd', 'decisionTable', 'literalExpression', 'boxedExpression' ]);
 

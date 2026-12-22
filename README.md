@@ -14,11 +14,11 @@ in the properties panel, in a findings list and through host channels. It works
 alongside other extensions and never overwrites their messages.
 
 > **Status: early development.** Every subpath export is implemented: the core,
-> the panel adapter, the bpmnlint, dmnlint and import sources, the canvas
-> displays, the findings list and the host renderers. Theming and the
-> translation of every text are checked. The integration matrix runs next to
-> other extensions on two peer sets. The [demo](docs/demo.md) reproduces the
-> states 1 to 9 of the editor mockup. It is hosted at
+> the panel adapter, the bpmnlint, dmnlint and import sources, the DMN
+> coordinator, the canvas displays, the findings list and the host renderers.
+> Theming and the translation of every text are checked. The integration matrix
+> runs next to other extensions on two peer sets. The [demo](docs/demo.md)
+> reproduces the states 1 to 9 of the editor mockup. It is hosted at
 > <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/> once `main` holds it. Nothing is published yet. The
 > [release checklist](docs/release-checklist.md) lists what is left before the
 > first release.
@@ -69,7 +69,8 @@ The numbers match the editor mockup.
 | `.` | Finding contract, helpers, core module | implemented | [finding contract](docs/finding-contract.md), [diagnostics service](docs/diagnostics-service.md), [producer API](docs/producer-api.md) |
 | `./properties-panel` | Panel adapter for BPMN and DMN | implemented | [properties panel adapter](docs/properties-panel-adapter.md), [DMN](docs/dmn.md) |
 | `./bpmnlint` | Source: bpmnlint results | implemented | [bpmnlint source](docs/bpmnlint-source.md) |
-| `./dmnlint` | Source: dmnlint results. Coordinator for the views of dmn-js. | implemented | [DMN](docs/dmn.md) |
+| `./dmnlint` | Source: dmnlint results | implemented | [DMN](docs/dmn.md) |
+| `./dmn` | Coordinator for the views of dmn-js. It connects the DMN sources and the findings list. | implemented | [DMN](docs/dmn.md) |
 | `./import` | Source: import warnings of bpmn-js and dmn-js | implemented | [import source](docs/import-source.md) |
 | `./canvas` | Markers, hover list, counter | implemented | [canvas markers](docs/canvas-markers.md), [canvas counter](docs/canvas-counter.md) |
 | `./findings-list` | Findings list | implemented | [findings list](docs/findings-list.md) |
@@ -133,7 +134,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | [Diagnostics service](docs/diagnostics-service.md) | `.` | |
 | [Properties panel adapter](docs/properties-panel-adapter.md) | `./properties-panel` | 4 to 7 |
 | [bpmnlint source](docs/bpmnlint-source.md) | `./bpmnlint` | |
-| [DMN](docs/dmn.md) | `./dmnlint` | 2, 4 to 8 in dmn-js |
+| [DMN](docs/dmn.md) | `./dmn`, `./dmnlint` | 2, 4 to 8 in dmn-js |
 | [Import source](docs/import-source.md) | `./import` | 9 |
 | [Canvas markers](docs/canvas-markers.md) | `./canvas` | 2 |
 | [Canvas counter](docs/canvas-counter.md) | `./canvas` | 3 |
@@ -175,6 +176,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   ├── properties-panel/      # "./properties-panel"
 │   ├── bpmnlint/              # "./bpmnlint"
 │   ├── dmnlint/               # "./dmnlint"
+│   ├── dmn/                   # "./dmn", the DMN coordinator
 │   ├── import/                # "./import"
 │   ├── canvas/                # "./canvas"
 │   ├── findings-list/         # "./findings-list"

@@ -16,6 +16,7 @@ const EXPECTED_SUBPATHS = [
   './properties-panel',
   './bpmnlint',
   './dmnlint',
+  './dmn',
   './import',
   './canvas',
   './findings-list',
@@ -32,8 +33,19 @@ const EXPECTED_STYLESHEETS = {
 };
 
 // The runtime exports of the DMN subpaths (issue #57). A name that joins or
-// leaves one of them changes the public API.
+// leaves one of them changes the public API. `./dmn` holds the coordinator.
+// `./dmnlint` holds the lint source and has no alias for the coordinator. The
+// view types are the same constants in both.
 const EXPECTED_DMN_EXPORTS = {
+  './dmn': [
+    'DMN_VIEW_TYPES',
+    'DRD_VIEW_TYPE',
+    'DmnDiagnostics',
+    'createDmnDiagnostics',
+    'findNavigationTarget',
+    'sameView',
+    'withDmnDiagnostics'
+  ],
   './dmnlint': [
     'DEFAULT_DEBOUNCE',
     'DMNLINT_FAILED_KEY',
@@ -41,17 +53,12 @@ const EXPECTED_DMN_EXPORTS = {
     'DMNLINT_SOURCE_MODES',
     'DMN_VIEW_TYPES',
     'DRD_VIEW_TYPE',
-    'DmnDiagnostics',
     'bindDmnlint',
-    'createDmnDiagnostics',
     'createLinter',
-    'findNavigationTarget',
     'indexDmnElements',
     'isDrdElement',
     'reportsFromDmnLintingIssues',
-    'sameView',
-    'shownElementId',
-    'withDmnDiagnostics'
+    'shownElementId'
   ]
 };
 

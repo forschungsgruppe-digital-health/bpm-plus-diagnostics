@@ -1,7 +1,7 @@
 // The DMN tab: dmn-js with every module of the library.
 //
 // dmn-js is a manager with one editor per view. The findings live in a shared
-// store. The coordinator of `./dmnlint` binds the sources and the findings
+// store. The coordinator of `./dmn` binds the sources and the findings
 // list to the manager. See docs/dmn.md.
 import DmnModeler from 'dmn-js/lib/Modeler';
 import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-properties-panel';
@@ -9,7 +9,7 @@ import { Linter } from 'dmnlint';
 
 import CanvasModule from '../../src/canvas/index.js';
 import { createDiagnosticsStore } from '../../src/core/index.js';
-import { createDmnDiagnostics, withDmnDiagnostics } from '../../src/dmnlint/index.js';
+import { createDmnDiagnostics, withDmnDiagnostics } from '../../src/dmn/index.js';
 import { createBanner, createImportToast } from '../../src/host/index.js';
 import PanelAdapterModule from '../../src/properties-panel/index.js';
 

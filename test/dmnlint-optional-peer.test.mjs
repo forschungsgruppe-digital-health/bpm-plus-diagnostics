@@ -1,7 +1,8 @@
-// dmnlint is an optional peer of the `./dmnlint` export (issue #17, K4).
+// dmnlint is an optional peer of the `./dmnlint` export and of the coordinator
+// in `./dmn` (issues #17 and #57, K4).
 //
-// The export must load without dmnlint and without dmn-js. It may fail only
-// when the source needs dmnlint. Each check runs in its own Node process
+// Both exports must load without dmnlint and without dmn-js. They may fail
+// only when the source needs dmnlint. Each check runs in its own Node process
 // inside a throwaway consumer that holds this package and no optional peer.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,10 +13,14 @@ import { after, before, describe, it } from 'node:test';
 
 import { ROOT, pkg, specifier } from './helpers.mjs';
 
+const DMN = specifier('./dmn');
 const DMNLINT = specifier('./dmnlint');
 
-// `src/lint` holds the loader of the optional peer.
-const SOURCE_FILES = [ 'src/dmnlint', 'src/lint' ].flatMap((folder) => (
+// `src/dmn` holds the coordinator. `src/import` holds the second source that it
+// binds to dmn-js. `src/lint` holds the loader of the optional peer.
+const FOLDERS = [ 'src/dmn', 'src/dmnlint', 'src/import', 'src/lint' ];
+
+const SOURCE_FILES = FOLDERS.flatMap((folder) => (
   readdirSync(resolve(ROOT, folder)).map((file) => join(ROOT, folder, file))
 ));
 
@@ -27,7 +32,18 @@ function run(cwd, code) {
   }).trim();
 }
 
-describe('"./dmnlint" sources', () => {
+describe('"./dmn" and "./dmnlint" sources', () => {
+
+  // A file that moves to another folder must not escape the checks below.
+  it('hold every file that talks to the manager of dmn-js', () => {
+    const files = readdirSync(resolve(ROOT, 'src'), { recursive: true })
+      .filter((file) => String(file).endsWith('.js'))
+      .map((file) => join(ROOT, 'src', String(file)))
+      .filter((file) => /\bdmnModeler\b/.test(readFileSync(file, 'utf8')));
+
+    assert.ok(files.includes(join(ROOT, 'src/dmn/DmnDiagnostics.js')));
+    assert.deepEqual(files.filter((file) => !SOURCE_FILES.includes(file)), []);
+  });
 
   it('never import dmnlint or dmn-js statically', () => {
     for (const file of SOURCE_FILES) {
@@ -51,7 +67,7 @@ describe('"./dmnlint" sources', () => {
   });
 });
 
-describe('"./dmnlint" in a consumer without dmnlint', () => {
+describe('"./dmn" and "./dmnlint" in a consumer without dmnlint', () => {
 
   let consumer;
 
@@ -83,9 +99,19 @@ describe('"./dmnlint" in a consumer without dmnlint', () => {
     assert.throws(() => run(consumer, 'await import("dmnlint");'), /ERR_MODULE_NOT_FOUND/);
   });
 
-  it('the export loads and prepares the options of dmn-js', () => {
+  it('the lint source loads', () => {
     const output = run(consumer, `
-      const { withDmnDiagnostics, DMN_VIEW_TYPES } = await import(${JSON.stringify(DMNLINT)});
+      const { bindDmnlint } = await import(${JSON.stringify(DMNLINT)});
+
+      console.log(typeof bindDmnlint);
+    `);
+
+    assert.equal(output, 'function');
+  });
+
+  it('the coordinator loads and prepares the options of dmn-js', () => {
+    const output = run(consumer, `
+      const { withDmnDiagnostics, DMN_VIEW_TYPES } = await import(${JSON.stringify(DMN)});
       const { createDiagnosticsStore } = await import(${JSON.stringify(specifier('.'))});
 
       const store = createDiagnosticsStore();

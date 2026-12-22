@@ -1,7 +1,13 @@
 # DMN: coordinator and dmnlint source
 
 This page describes the findings layer in dmn-js. It covers issue #17. Issue
-#45 added the adoption of the editor plugin dmn-js-dmnlint.
+#45 added the adoption of the editor plugin dmn-js-dmnlint. Issue #57 gave the
+coordinator the subpath `./dmn`.
+
+| Subpath | Content | Use it for |
+|---|---|---|
+| `./dmn` | The coordinator. It shares one store between the views, binds the sources, mounts a findings list and navigates across the views. | A complete DMN host. |
+| `./dmnlint` | The dmnlint source alone. It loads no display, no import source and no coordinator. | A host that wants the lint results only. |
 
 - The DRD shows markers at the elements with findings (sketch number 2).
 - Findings survive a view switch.
@@ -27,11 +33,12 @@ types are `drd`, `decisionTable`, `literalExpression` and `boxedExpression`.
 - Only the DRD knows the decisions as diagram elements. No editor knows the
   rules of a decision table while another view is open.
 
-Two functions of `./dmnlint` bridge this. `withDmnDiagnostics` prepares the
+Two functions of `./dmn` bridge this. `withDmnDiagnostics` prepares the
 options of dmn-js. `createDmnDiagnostics` binds to the manager.
 
-Both live in the export `./dmnlint`. The export holds everything that is
-specific to dmn-js. dmnlint itself stays optional and is loaded on demand.
+`./dmn` composes the [import source](import-source.md), the
+[dmnlint source](#dmnlint-source) and the [findings list](findings-list.md). It
+loads them itself. dmnlint stays optional and is loaded on demand.
 
 ## Setup
 
@@ -44,7 +51,7 @@ import { createDiagnosticsStore } from '@forschungsgruppe-digital-health/bpm-plu
 import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
 import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
 import { createDmnDiagnostics, withDmnDiagnostics }
-  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmnlint';
+  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmn';
 
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css';
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list/findings-list.css';
@@ -146,6 +153,20 @@ editors together. The coordinator destroys itself then.
 The store belongs to the host. `destroy` leaves it as it is. The host clears it
 with `store.clearAll()`.
 
+### Further exports of `./dmn`
+
+| Export | Meaning |
+|---|---|
+| `DmnDiagnostics` | The class behind `createDmnDiagnostics`. |
+| `findNavigationTarget(finding, index, views)` | The view and the element that show a finding. `diagnostics.getTarget` calls it. `indexDmnElements` of `./dmnlint` creates the index. |
+| `sameView(a, b)` | Whether two views show the same element in the same editor. |
+| `DMN_VIEW_TYPES`, `DRD_VIEW_TYPE` | The view types of dmn-js. `./dmnlint` exports the same constants. |
+
+The view types are defined in `./dmnlint`. A host that binds the lint source
+without the coordinator gives the shared store to each view by hand. It needs
+the list for that. `./dmnlint` cannot take it from `./dmn`, because a source
+never imports the coordinator.
+
 ## dmnlint source
 
 dmnlint checks the whole DMN model. The source therefore binds to the manager
@@ -157,8 +178,9 @@ import { bindDmnlint } from '@forschungsgruppe-digital-health/bpm-plus-diagnosti
 const binding = bindDmnlint(dmnModeler, { store, Linter, config, resolver });
 ```
 
-`createDmnDiagnostics` calls it with the option `dmnlint`. A host uses
-`bindDmnlint` directly if it needs the lint source only.
+`createDmnDiagnostics` of `./dmn` calls it with the option `dmnlint`. A host
+uses `bindDmnlint` directly if it needs the lint source only. `./dmnlint` then
+loads the core and the lint code and nothing else.
 
 | Option | Meaning |
 |---|---|
@@ -453,15 +475,18 @@ The coordinator adds no control of its own.
 
 | File | Proves |
 |---|---|
-| `test/unit/dmnlint/model.test.js` | the index of the model, the shown element, the navigation target |
+| `test/unit/dmnlint/model.test.js` | the index of the model, the shown element |
 | `test/unit/dmnlint/source.test.js` | lint after import and change, debounce, failure, translate, unbind, destroy |
-| `test/unit/dmnlint/coordinator.test.js` | the dmn-js options, the sources, navigation, the list, destroy |
+| `test/unit/dmn/coordinator.test.js` | the dmn-js options, the sources, navigation, the list, destroy |
+| `test/unit/dmn/navigation.test.js` | the navigation target, the comparison of two views |
 | `test/unit/dmnlint/adopt.test.js` | the modes, the adoption next to a test double of dmn-js-dmnlint, stale results, the same findings as the own linter |
 | `test/browser/dmn-lint-plugin.test.js` | the adoption in the real DRD with the real panel: findings, no second marker (K3), the plugin switched off, a view switch. Against the test double, and against the real plugin if it is installed. |
 | `test/unit/properties-panel/adapter.test.js` | two adapters on a shared store |
 | `test/unit/core/service.test.js` | no write through a destroyed service |
 | `test/browser/dmn.test.js` | DRD markers, findings after a view switch, dmnlint findings, list navigation across views, the panel without `getEntryId` and without `setDiagnostics` |
-| `test/dmnlint-optional-peer.test.mjs` | `./dmnlint` loads without dmnlint. No source file reads a private field of dmn-js. |
-| `test/types/dmnlint/dmnlint.ts` | the declarations of `./dmnlint` |
+| `test/dmnlint-optional-peer.test.mjs` | `./dmn` and `./dmnlint` load without dmnlint. No source file reads a private field of dmn-js. |
+| `test/exports.test.mjs` | the exact names that `./dmn` and `./dmnlint` export |
+| `test/layering.test.mjs` | `./dmnlint` reaches no display, no import source and no coordinator |
+| `test/types/dmn/dmn.ts`, `test/types/dmnlint/dmnlint.ts` | the declarations of `./dmn` and of `./dmnlint` |
 
 The browser tests run on both peer sets. See [testing.md](testing.md).

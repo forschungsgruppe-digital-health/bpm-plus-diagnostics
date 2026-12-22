@@ -21,7 +21,8 @@ import { SERVICES, createDiagnosticsStore } from '../../src/core/index.js';
 import CanvasModule from '../../src/canvas/index.js';
 import PanelAdapterModule from '../../src/properties-panel/index.js';
 
-import { DMNLINT_SOURCE, createDmnDiagnostics, withDmnDiagnostics } from '../../src/dmnlint/index.js';
+import { createDmnDiagnostics, withDmnDiagnostics } from '../../src/dmn/index.js';
+import { DMNLINT_SOURCE } from '../../src/dmnlint/index.js';
 
 import '../../src/canvas/canvas.css';
 

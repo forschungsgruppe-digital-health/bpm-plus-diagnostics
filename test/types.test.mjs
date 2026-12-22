@@ -54,7 +54,7 @@ describe('type declarations', () => {
     assert.equal(projects[0], 'test/types');
 
     // Every subpath with declarations of its own has a consumer.
-    for (const project of [ 'canvas', 'dmnlint', 'findings-list', 'host', 'import' ]) {
+    for (const project of [ 'canvas', 'dmn', 'dmnlint', 'findings-list', 'host', 'import' ]) {
       assert.ok(projects.includes(`test/types/${project}`), `missing project ${project}`);
     }
 

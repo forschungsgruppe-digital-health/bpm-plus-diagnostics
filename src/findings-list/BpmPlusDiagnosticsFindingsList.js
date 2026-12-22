@@ -8,7 +8,7 @@
  * It works in bpmn-js and in the DRD view of dmn-js. In the other views of
  * dmn-js the list shows the findings, but rows cannot be activated. A list
  * that opens the matching view comes from the DMN coordinator, see
- * `src/dmnlint/DmnDiagnostics.js`.
+ * `src/dmn/DmnDiagnostics.js`.
  *
  * This file imports no bpmn.io package.
  */
