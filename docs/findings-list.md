@@ -252,6 +252,8 @@ diagnostics.set('terminology-request', [ {
   An action needs a label with a visible character and a function `onClick`.
 - **The call.** The list calls `onClick()` without an argument. The row is not
   activated. The list navigates nowhere and `onActivate` does not run.
+- **Errors and promises.** The list does not catch an error of `onClick`. It does
+  not wait for a promise and does not lock the button. The banner does the same.
 - **The label.** It is a text of the producer. The producer translates it. The
   list shows it as it is.
 - **No option.** The button follows the finding. A finding without an action has

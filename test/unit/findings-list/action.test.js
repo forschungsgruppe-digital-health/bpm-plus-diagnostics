@@ -298,6 +298,60 @@ describe('the action of a finding in the list', () => {
       expect(after).toHaveBeenCalledTimes(1);
     });
 
+    // The same as at the banner. The host sees the error of its own handler.
+    it('does not hide an error of the handler and keeps working', () => {
+      const failure = new Error('synthetic');
+      const onError = vi.fn((event) => event.preventDefault());
+
+      window.addEventListener('error', onError);
+      cleanups.push(() => window.removeEventListener('error', onError));
+
+      const onClick = vi.fn(() => {
+        throw failure;
+      });
+
+      const { root, report, onActivate } = create([ applicationFinding('server', retry(onClick)) ]);
+
+      const action = actionOf(root, 'server');
+
+      action.focus();
+      action.click();
+      action.click();
+
+      expect(onClick).toHaveBeenCalledTimes(2);
+      expect(onError.mock.calls.map(([ event ]) => event.error)).toEqual([ failure, failure ]);
+      expect(onActivate).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(action);
+
+      report(finding('a'));
+
+      expect(rowsOf(root).map((row) => row.getAttribute('data-finding-key'))).toEqual([ 'a' ]);
+    });
+
+    it('does not wait for a promise of the handler and leaves the button enabled', async () => {
+      // A thenable shows whether the list looks at the result.
+      const then = vi.fn();
+      const onClick = vi.fn(() => ({ then }));
+
+      const { root } = create([ applicationFinding('server', retry(onClick)) ]);
+
+      const action = actionOf(root, 'server');
+
+      action.focus();
+      action.click();
+
+      await Promise.resolve();
+
+      expect(then).not.toHaveBeenCalled();
+      expect(actionOf(root, 'server')).toBe(action);
+      expect(action.disabled).toBe(false);
+      expect(document.activeElement).toBe(action);
+
+      action.click();
+
+      expect(onClick).toHaveBeenCalledTimes(2);
+    });
+
     it('follows a new label, a removed action and a new one', () => {
       const { root, report } = create([ applicationFinding('server', retry()) ]);
 
