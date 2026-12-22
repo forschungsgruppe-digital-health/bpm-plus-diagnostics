@@ -68,7 +68,8 @@ Release Please owns the version, the changelog and the tag. See
    - `publish-github-packages` then runs `npm publish`. GitHub Packages has the
      version at once.
    - `stage-npmjs` then runs `npm stage publish`. It uses the GitHub environment
-     `npm`.
+     `npm`. The provenance statement goes to a public transparency log in this
+     step. The job summary shows the stage id.
 5. A maintainer reviews the staged version on npmjs.com and approves it with
    2FA. npmjs.com has the version only after that.
 

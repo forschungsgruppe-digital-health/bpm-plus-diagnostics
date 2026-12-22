@@ -274,8 +274,8 @@ Pages was not enabled for the repository at the time of issue #1.
   GitHub Packages as before. The version also goes to npmjs.com, with `--access
   public` and a provenance statement. Issue #47 did this with the secret
   `NPM_TOKEN`. Issue #80 replaced the secret, see the questions 47-2 and 47-3.
-  The maintainer creates the organisation scope on npmjs.com. ADR-0008 of issue
-  #46 records the decision.
+  The organisation of the scope exists on npmjs.com. ADR-0008 of issue #46
+  records the decision.
 
 ### 1-4 External font in the editor mockup
 
@@ -397,8 +397,9 @@ from 2020 and predates `@bpmn-io/lint-core`. 1.0.0 has another report contract.
 - Default taken: not queried, so that the project name is not sent to an
   outside service. `collision-scan.md` lists this as a limit.
 - Status: open. No decision of 2026-12-22 covers it. The default stays in
-  effect. The registry decision makes it due for npmjs.com. The maintainer
-  creates the organisation scope there. See
+  effect. The registry decision makes it due for npmjs.com. The organisation of
+  the scope exists there and already holds another package. Nobody outside of it
+  can take a name in the scope. See
   [release-checklist.md](release-checklist.md).
 
 ### 3-3 Guard tests for the research documents
@@ -1952,8 +1953,8 @@ documentation. These questions came up in it.
 - Default taken: option 1. On 2026-12-22 the repository had no such secret.
 - Status: decided on 2026-12-22: option 2, together with staged publishing. The
   secret `NPM_TOKEN` is replaced. The job `stage-npmjs` signs in with OIDC and
-  only stages the version. A maintainer approves it with 2FA. Issue #80 did
-  this. [release-checklist.md](release-checklist.md#one-time-setup-of-npmjscom)
+  only stages the version. The job summary shows the stage id. A maintainer
+  approves the version with 2FA. Issue #80 did this. [release-checklist.md](release-checklist.md#one-time-setup-of-npmjscom)
   describes the setup.
 
 ### 47-4 Folder of the screenshots that tests write

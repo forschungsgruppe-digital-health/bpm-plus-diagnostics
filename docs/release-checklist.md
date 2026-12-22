@@ -159,9 +159,14 @@ The package is published to GitHub Packages and to npmjs.com. See the questions
   `NPM_STAGED_PUBLISH` is `true`. Without the variable the job is skipped and
   the workflow passes.
 - The job runs `npm stage publish --registry https://registry.npmjs.org
-  --access public --provenance`. It has the permission `id-token: write` for
-  the sign-in and for the provenance statement.
+  --access public --provenance --json`. It has the permission `id-token: write`
+  for the sign-in and for the provenance statement.
+- The job summary shows the version, the tag, the stage id and the two commands
+  to approve or to reject. The job never approves by itself.
 - The repository is public. A provenance statement needs that.
+- The provenance statement goes to a public transparency log when the version is
+  staged. That is before the approval. The log names the package, the version
+  and the commit. The entry stays there when you reject the version.
 
 These points are left to do for GitHub Packages and for the consumers.
 
@@ -187,19 +192,25 @@ Know these limits.
   provenance statement.
 - A registry takes each version once. On npmjs.com a staged version counts like
   a published one. If the job failed after the staging, a second run fails too.
-  Look for the staged version before you run the job again.
+  Look for the staged version before you run the job again. npm takes the same
+  version again after you rejected it.
 - The two jobs cannot be exercised before the first release. The sign-in of
-  GitHub Actions at npmjs.com is not tested. It runs for the first time with the
-  first release.
-- A dry run of the npm command was made on 2026-12-22 with npm 11.19.0 and the
-  scope registry that `setup-node` writes. It named `https://registry.npmjs.org`,
-  the tag `latest` and public access. A dry run does not sign in.
+  GitHub Actions at npmjs.com is not tested for this package. It runs for the
+  first time with the first release.
+- The same way works in the repository `bpmn-extension-medical-terminology` of
+  the same organisation. A run of 2026-10-28 signed in, staged a version and
+  signed the provenance statement.
+- A dry run of the npm command was made on 2026-12-22 with npm 11.21.3, the
+  version in CI, and the scope registry that `setup-node` writes. It named
+  `https://registry.npmjs.org`, the tag `latest` and public access. A dry run
+  on a computer does not sign in.
 
 ### One-time setup of npmjs.com
 
 A maintainer does this once. The sources are the npm pages
-[Trusted publishing](https://docs.npmjs.com/trusted-publishers) and
-[Staged publishing](https://docs.npmjs.com/staged-publishing).
+[Trusted publishing](https://docs.npmjs.com/trusted-publishers),
+[Staged publishing](https://docs.npmjs.com/staged-publishing) and
+[npm stage](https://docs.npmjs.com/cli/v11/commands/npm-stage).
 
 Know these rules of npmjs.com first.
 
@@ -211,25 +222,38 @@ Know these rules of npmjs.com first.
 - An expired trusted publisher cannot be used or edited. Delete it and create a
   new one. The 2 days then start again.
 
+The npm docs leave more points open.
+
+- They do not say whether you can still approve a staged version after its
+  trusted publisher expired.
+- They do not say how long npm keeps a staged version.
+- They do not say what happens to a new package when its only staged version is
+  rejected. So keep the staged placeholder until the first release is approved.
+
 Prepare these points. They have no time limit.
 
-- [ ] Close the blockers above. With a blocker both publish jobs fail, and the
-  2 days pass.
-- [ ] Bring the job `stage-npmjs` to `main`. The release runs the workflow file
-  of `main`.
 - [ ] Turn on 2FA for your account on npmjs.com.
-- [ ] Create the organisation `forschungsgruppe-digital-health` on npmjs.com.
-  The scope `@forschungsgruppe-digital-health` of the package name belongs to
-  it. Nobody checked whether the name is free there. See question 3-2. Your
-  account needs the right to publish in it.
-- [ ] Create the environment `npm` on GitHub under Settings, Environments. Allow
-  only the branch `main` under "Deployment branches". The environment needs no
-  secret. If it is missing, GitHub creates it with the first run and without
-  this rule.
+- [ ] Check that your account belongs to the organisation
+  `forschungsgruppe-digital-health` on npmjs.com. Every role there may create
+  and publish packages. The organisation exists. It already holds the package
+  `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology`. An
+  owner of the organisation can invite you.
+- [ ] Create the environment `npm` on GitHub under Settings, Environments. You
+  need admin access to the repository. Choose "Selected branches and tags" under
+  "Deployment branches" and add a rule for the branch `main`. The environment
+  needs no secret. If it is missing, GitHub creates it with the first run and
+  without this rule.
 - [ ] Install npm 11.15.0 or later and Node 22.14.0 or later on your computer.
   `npm --version` and `node --version` show the versions.
-- [ ] Check the release PR as described in the [release steps](#release-steps).
-  Do not merge it yet.
+
+Then do the [release steps](#release-steps) 1 to 4. These points must be true
+after them.
+
+- [ ] The blockers above are closed. With a blocker both publish jobs fail, and
+  the 2 days pass.
+- [ ] `main` holds the job `stage-npmjs`. The release runs the workflow file of
+  `main`.
+- [ ] The release PR is checked and still open.
 
 Then follow this order for the first release. Finish the steps 3 to 5 inside the
 2 days after step 2.
@@ -272,9 +296,8 @@ Then follow this order for the first release. Finish the steps 3 to 5 inside the
    - [ ] Never approve the staged version `0.0.0-bootstrap.0`. You can reject it
      after the first release.
 2. Create the trusted publisher. Open the settings of the package on npmjs.com.
-   Choose "GitHub Actions" in the section "Trusted Publisher". npm does not check
-   the fields when you save them. A wrong field shows up as a failed sign-in in
-   the job `stage-npmjs`.
+   Choose "GitHub Actions" in the section "Trusted Publisher". Every field is
+   case-sensitive. npm does not check the fields when you save them.
 
    | Field | Value |
    |---|---|
@@ -282,7 +305,7 @@ Then follow this order for the first release. Finish the steps 3 to 5 inside the
    | Repository | `bpm-plus-diagnostics` |
    | Workflow filename | `release-please.yml` |
    | Environment name | `npm` |
-   | Allowed actions | `npm stage publish` is always allowed. Leave `npm publish` off. |
+   | Allowed actions | `npm stage publish` is always allowed. Leave `npm publish` and `npm dist-tag` off. |
 
 3. Create the repository variable `NPM_STAGED_PUBLISH` with the value `true` on
    GitHub under Settings, Secrets and variables, Actions, Variables. A variable
@@ -292,22 +315,33 @@ Then follow this order for the first release. Finish the steps 3 to 5 inside the
 5. Approve the staged version `0.1.0`. See
    [Steps on npmjs.com for each release](#steps-on-npmjscom-for-each-release).
 6. Open the settings of the package on npmjs.com. Choose "Require two-factor
-   authentication and disallow tokens" under "Publishing access". The trusted
-   publisher keeps working.
+   authentication and disallow tokens" under "Publishing access". Save it with
+   "Update Package Settings". The trusted publisher keeps working.
 
 Set the variable before you merge a release PR. A release without it is not
 staged on npmjs.com.
+
+A refused sign-in ends the step "Stage on npmjs.com" with the error `ENEEDAUTH`.
+Nothing is staged then. The lines with `oidc` in the log of the step name the
+reason. Compare the fields of the trusted publisher with the table. To correct a
+field, delete the trusted publisher and create a new one. The 2 days then start
+again. Then choose "Re-run failed jobs" on GitHub.
 
 ### Steps on npmjs.com for each release
 
 GitHub Packages has the version at once. npmjs.com has it after the approval.
 
-1. Merge the release PR and wait for the job `stage-npmjs`. Its log shows the id
-   of the staged version.
-2. Review the staged version. It is listed in the tab "Staged Packages" on
-   npmjs.com. The command line shows the same after `npm login`.
+You need publish access to the package and 2FA on npmjs.com.
+
+1. Merge the release PR and wait for the job `stage-npmjs`. The summary of the
+   workflow run shows the stage id and the two commands of step 3.
+2. Review the staged version. It is listed in the tab "Staged Packages" of your
+   account settings on npmjs.com. The command line shows the same. The last
+   command lists the files and saves the tarball in the current folder. You can
+   install that file in another project to test it before the approval.
 
    ```sh
+   npm login --registry https://registry.npmjs.org
    npm stage list @forschungsgruppe-digital-health/bpm-plus-diagnostics --registry https://registry.npmjs.org
    npm stage view <stage-id> --registry https://registry.npmjs.org
    npm stage download <stage-id> --registry https://registry.npmjs.org
@@ -315,7 +349,8 @@ GitHub Packages has the version at once. npmjs.com has it after the approval.
 
    - [ ] The version is the one of the release PR.
    - [ ] The tag is `latest`.
-   - [ ] The files are the ones of `npm run pack:check`.
+   - [ ] The files are the ones that `npm pack --dry-run` lists in this
+     repository.
 3. Approve or reject it. Both need 2FA. GitHub Actions can do neither.
    - Approve: the button "Approve" on npmjs.com or
      `npm stage approve <stage-id> --registry https://registry.npmjs.org`. The
@@ -497,8 +532,9 @@ Notes:
 
 ## Release steps
 
-1. Close the blockers and finish what the decisions above leave to do. Prepare
-   the [setup of npmjs.com](#one-time-setup-of-npmjscom).
+1. Close the blockers and finish what the decisions above leave to do. For the
+   first release, also prepare the accounts and the environment `npm`. They are
+   the first list of the [setup of npmjs.com](#one-time-setup-of-npmjscom).
 2. Bring `dev` to `main`. Release Please then opens the release PR by itself.
    `pages.yml` deploys the demo.
    - [x] The whole library reached `main` on 2026-12-22 with #78.
@@ -517,7 +553,7 @@ Notes:
    - [ ] `npm run pack:check` passes. `npm pack --dry-run` lists nothing
      unexpected. `CHANGELOG.md` is listed only if question 21-5 was decided
      that way.
-5. For the first release, do the steps 1 to 3 of the
+5. For the first release, do the numbered steps 1 to 3 of the
    [setup of npmjs.com](#one-time-setup-of-npmjscom) now.
 6. Merge the release PR. This is the point of no return. Release Please tags
    the commit and creates the GitHub Release. The jobs `publish-github-packages`

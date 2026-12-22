@@ -489,10 +489,13 @@ describe('release preparation', () => {
         '--provenance',
         'No npm token is stored anywhere.',
         'Turn on 2FA for your account on npmjs.com.',
-        'Create the organisation `forschungsgruppe-digital-health` on npmjs.com.',
+        'Check that your account belongs to the organisation `forschungsgruppe-digital-health` on npmjs.com.',
         'Create the environment `npm` on GitHub',
         'Create the repository variable `NPM_STAGED_PUBLISH` with the value `true`',
-        'The sign-in of GitHub Actions at npmjs.com is not tested.',
+        'The sign-in of GitHub Actions at npmjs.com is not tested for this package.',
+        'The provenance statement goes to a public transparency log when the version is staged. That is before the approval.',
+        'The job summary shows the version, the tag, the stage id and the two commands to approve or to reject.',
+        'A refused sign-in ends the step "Stage on npmjs.com" with the error `ENEEDAUTH`.',
         '"Require two-factor authentication and disallow tokens" under "Publishing access"'
       ]) {
         assert.ok(checklist.replace(/\s+/g, ' ').includes(text), text);
@@ -512,7 +515,7 @@ describe('release preparation', () => {
         assert.match(checklist, new RegExp(`^ +\\| ${field} \\| \`${value.replace('.', '\\.')}\` \\|$`, 'm'), field);
       }
 
-      assert.ok(checklist.includes('Leave `npm publish` off.'));
+      assert.ok(checklist.includes('Leave `npm publish` and `npm dist-tag` off.'));
     });
 
     it('creates the package with a placeholder that is never approved', () => {
