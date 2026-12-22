@@ -15,11 +15,17 @@ builds on it.
 | `npm run styles` | `tools/check-styles.mjs` | every stylesheet under `src/` | Node |
 | `npm run contrast` | `tools/contrast.mjs` | the colour pairs of the stylesheets | Node |
 | `npm run i18n` | `tools/check-i18n.mjs` | `examples/i18n/de.js` | Node |
-| `npm run verify` | | lint, conventions, styles, contrast, i18n, `npm run test:types`, `npm test` | |
+| `npm run pack:check` | `tools/check-package-contents.mjs` | the file list of `npm pack --dry-run` | Node |
+| `npm run verify` | | lint, conventions, package contents, styles, contrast, i18n, `npm run test:types`, `npm test` | |
 
 `npm run verify` is the quality gate. It does not start a browser.
 `npm run styles`, `npm run contrast` and `npm run i18n` are steps of the gate.
 [theming.md](theming.md) and [i18n.md](i18n.md) describe them.
+`npm run pack:check` is a step of the gate. It runs `npm pack --dry-run` and
+compares the file list with an allow-list. Nothing is written or published.
+`test/types-coverage.test.mjs` compares the runtime exports of every subpath
+with its declaration file. [release-checklist.md](release-checklist.md)
+describes both.
 `npm run test:types` is a step of the gate. It compiles `test/types` and every
 subfolder with a `tsconfig.json`. `test/types` compiles without the DOM
 library. The display modules name DOM types. Their consumers live in

@@ -9,8 +9,10 @@ alongside other extensions and never overwrites their messages.
 > the panel adapter, the bpmnlint, dmnlint and import sources, the canvas
 > displays, the findings list and the host renderers. Theming and the
 > translation of every text are checked. The integration matrix runs next to
-> other extensions on two peer sets. The demo is still open. Nothing is
-> published yet.
+> other extensions on two peer sets. The [demo](docs/demo.md) reproduces the
+> states 1 to 9 of the editor mockup. Nothing is published yet. The
+> [release checklist](docs/release-checklist.md) lists what is left before the
+> first release.
 
 CMMN is out of scope. cmmn-js has been dormant since 2020 and there is no
 cmmnlint.
@@ -24,7 +26,7 @@ extension author reads the [migration guide](docs/migration-guide.md).
 
 ---
 
-## What it will do
+## What it does
 
 | No. | Display | Export |
 |---|---|---|
@@ -46,7 +48,8 @@ The numbers match the editor mockup.
 - Node 24 or newer for development and tooling.
 - `diagram-js` is the only required peer. All other peers are optional.
 - No runtime dependencies.
-- Published to GitHub Packages through the release workflow.
+- Published to GitHub Packages through the release workflow. The tarball holds
+  `src/`, `types/`, the README and the licence.
 
 ### Subpath exports
 
@@ -109,6 +112,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | [Producer API](docs/producer-api.md) | How an extension reports findings. The example for `medicalTerminology.error` |
 | [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
 | [Translation](docs/i18n.md) | Every translation key and the German example |
+| [Demo](docs/demo.md) | The demo host with a BPMN and a DMN tab. The states 1 to 9 with screenshots |
 
 ### Building blocks
 
@@ -136,6 +140,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | [Upstream verification](docs/upstream-verification.md) | The checked facts about the bpmn.io packages and the FGDH extensions |
 | [Collision scan](docs/collision-scan.md) | The scan for name collisions (K1) |
 | [Open questions](docs/open-questions.md) | The decisions that are left to the maintainers |
+| [Release checklist](docs/release-checklist.md) | The package contents and what the maintainers decide and do before the first release |
 | [Contributing](CONTRIBUTING.md) | The workflow, Conventional Commits and releases |
 
 ---
@@ -165,11 +170,12 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ├── types/                     # TypeScript declarations, one file per export
 ├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
 ├── examples/                  # copyable examples: hosts, the migration, a producer, the German translation. Not published
-├── tools/                     # conventions, style, contrast and translation checks, peer matrix, type tests
+├── tools/                     # conventions, package contents, style, contrast and translation checks, peer matrix, type tests
 ├── docs/
 │   ├── concepts.md            # what a finding is and how the parts fit
 │   ├── *.md                   # one guide per building block, see the export table
 │   ├── open-questions.md      # decisions that are left to the maintainers
+│   ├── release-checklist.md   # what is left before the first release
 │   ├── theming.md, i18n.md    # tokens, contrast numbers, translation keys
 │   ├── upstream-verification.md, collision-scan.md, testing.md
 │   ├── arc42/                 # architecture documentation
@@ -191,13 +197,14 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 
 ```bash
 npm install        # Node 24+
-npm run verify     # lint, package conventions, type tests, tests
+npm run verify     # lint, package conventions, package contents, style and text checks, type tests, tests
 ```
 
 | Command | What it proves |
 |---|---|
 | `npm run lint` | The code passes ESLint. |
 | `npm run conventions` | `package.json` follows the packaging rules. |
+| `npm run pack:check` | `npm pack --dry-run` lists only intended files: `src/`, `types/`, the README, the licence and the changelog. Part of `verify`. |
 | `npm test` | Every subpath export can be imported on its own. The conventions check works. The repository holds no template artefacts. |
 | `npm run test:unit` | Unit tests pass in jsdom (Vitest). Part of `npm test`. |
 | `npm run test:types` | The declarations compile in a TypeScript consumer. Part of `verify`. |
@@ -205,6 +212,7 @@ npm run verify     # lint, package conventions, type tests, tests
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | All of the above. This is the quality gate. |
 | `npm run validate` | Alias of `verify`. |
+| `npm run release:check` | No known release blocker is left, for example the unnamed copyright holder in `LICENSE`. Not part of `verify`. See the [release checklist](docs/release-checklist.md). |
 | `npm run demo` | Starts the demo playground. Not a gate. |
 
 The tools are the source of truth. Their exit code decides pass or fail.
@@ -239,7 +247,7 @@ versions by hand. The commit types drive the next version.
 | Commit | Release effect |
 |--------|----------------|
 | `fix:` | PATCH |
-| `feat:` | MINOR |
+| `feat:` | MINOR (PATCH while pre-1.0) |
 | `feat!:` / `BREAKING CHANGE:` | MAJOR (MINOR while pre-1.0) |
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) and

@@ -1234,6 +1234,65 @@ verbatim copy under `test/browser/support/`.
   2. A second copy under `examples/migration/`.
 - Default taken: option 1. Two copies could drift apart.
 
+## Issue #21: release preparation
+
+[release-checklist.md](release-checklist.md) lists every step before the first
+release. The questions below are the ones that the preparation raised.
+
+### 21-1 The first version number
+
+`package.json` and `.release-please-manifest.json` hold `0.1.0` since the
+template. No tag exists. Release Please treats the manifest version as the last
+release. With the current history it proposes `0.1.1` as the first release.
+
+- Options:
+  1. Accept `0.1.1` as the first published version.
+  2. Add the footer `Release-As: 0.1.0` to a commit that reaches `main`.
+     Release Please then proposes `0.1.0`.
+  3. Set `release-as` in `release-please-config.json` for one release and
+     remove it afterwards.
+- Default taken: none of them. The preparation changed no version file and
+  added no footer. Without a decision the result is option 1.
+
+### 21-2 Unrelated histories of `main` and `dev`
+
+`main` and `dev` have different root commits with the same files. GitHub opens
+no pull request between them.
+
+- Options:
+  1. Merge `dev` into `main` locally with `--allow-unrelated-histories` and
+     push `main`. This needs the right to push to `main`.
+  2. Recreate `dev` on top of `main` and rebase the stack. Every stacked pull
+     request changes its commits.
+  3. Make `dev` the default branch and let Release Please run on it. This
+     changes `release-please.yml` and the documented flow.
+- Default taken: none. The preparation pushes neither `main` nor `dev`.
+
+### 21-3 Upper bounds of the peer ranges
+
+Every peer range is open at the top. K5 asks for ranges that reach only as far
+as the tests. The matrix tests one `lowest` and one `latest` version per peer.
+A new major of a peer is inside the range before any test ran against it.
+
+- Options:
+  1. Keep `>=<lowest>`. A new major works until a test proves the opposite.
+  2. Bound every range at the next major of the `latest` version, for example
+     `>=18.9.1 <19`. A new major then needs a release of this library.
+  3. Bound only `bpmn-js-properties-panel`, see question I-2.
+- Default taken: option 1. `test/unit/peer-matrix.test.js` pins this form.
+
+### 21-4 Release blockers in the publish job
+
+`npm run release:check` fails while `LICENSE` holds the placeholder. It is not
+a step of `npm run verify` and not a step of the publish job.
+
+- Options:
+  1. Keep it a manual step of the checklist.
+  2. Run it in the job `publish` before `npm publish`. A failure then leaves a
+     tag and a GitHub Release without a package.
+  3. Make it a step of `npm run verify` once the holder is named.
+- Default taken: option 1.
+
 ## Settled during the integration
 
 These points were open in the reports and are closed on `integration/m3`.

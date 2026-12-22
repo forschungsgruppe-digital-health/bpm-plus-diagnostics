@@ -58,7 +58,8 @@ already lists every subpath.
 ## Never do
 - Never monkey-patch or add global side effects. Importing a subpath has no side effects besides CSS imports.
 - Never hand-edit the version in `package.json` or `.release-please-manifest.json`. Release Please owns it.
-- Never publish manually or outside the release workflow without an explicit request.
+- Never publish manually or outside the release workflow without an explicit request. Never create a tag, a release or the Release Please PR by hand.
+- Never widen `files` in `package.json` beyond `src` and `types`. Tests, the demo, the examples, the docs and `.cache/` are not published.
 - Never commit `.cache/`. It holds local research drafts.
 
 ## Documentation style
@@ -71,9 +72,11 @@ into a release PR and publishes to GitHub Packages on merge. Feature branches ar
 named `<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
 
 ## Commands
-- Full check: `npm run verify` (lint, conventions, styles, contrast, i18n, type tests, tests)
+- Full check: `npm run verify` (lint, conventions, package contents, styles, contrast, i18n, type tests, tests)
 - Lint: `npm run lint`
 - Conventions: `npm run conventions`
+- Package contents: `npm run pack:check` (`npm pack --dry-run` against the allow-list `src/`, `types/`, README, licence, changelog)
+- Release blockers: `npm run release:check` (not part of `verify`, see `docs/release-checklist.md`)
 - Stylesheets: `npm run styles` (prefix, tokens, fallbacks), `npm run contrast` (WCAG 2.2 AA)
 - Translations: `npm run i18n` (the German example covers every key)
 - Tests: `npm test` (node tests and jsdom unit tests)

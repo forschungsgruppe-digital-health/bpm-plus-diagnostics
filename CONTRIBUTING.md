@@ -17,6 +17,7 @@ npm run demo       # optional: demo playground at http://localhost:5173
 |---------|---------|
 | `npm run lint` | ESLint over the sources, tools and tests |
 | `npm run conventions` | `package.json` follows the packaging rules |
+| `npm run pack:check` | `npm pack --dry-run` lists only intended files |
 | `npm run styles` | The stylesheets use `bpd-` classes and `--bio-*` tokens with the fallbacks of `@bpmn-io/theme`. See [docs/theming.md](docs/theming.md). |
 | `npm run contrast` | Every colour pair meets WCAG 2.2 AA with the default values |
 | `npm run i18n` | The German example covers every text. See [docs/i18n.md](docs/i18n.md). |
@@ -103,3 +104,7 @@ Release-As: 1.0.0
 
 Never hand-edit the version in `package.json` or the manifest. Release Please
 owns it. Never publish by hand.
+
+[docs/release-checklist.md](docs/release-checklist.md) lists what the
+maintainers decide and do before the first release. `npm run release:check`
+reports the blockers that a script can see.
