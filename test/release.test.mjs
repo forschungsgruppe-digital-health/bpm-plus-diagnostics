@@ -1,12 +1,13 @@
 // Guards for the release preparation (issue #21) and for the maintainer
-// decisions of 2026-12-22 about the release (issue #47) and about trusted and
-// staged publishing on npmjs.com (issue #80).
+// decisions of 2026-12-22 about the release (issue #47), about trusted and
+// staged publishing on npmjs.com (issue #80) and about release candidates
+// (issue #86).
 //
 // Release Please owns the version, the changelog and the tag. These tests are a
 // dry check of its files and of the publish workflow.
 // Nothing is tagged, released or published.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -19,14 +20,50 @@ import {
   checkLicense,
   checkLockVersion,
   checkVersion,
+  checkVersionFormat,
   gateEnabled
 } from '../tools/check-release-blockers.mjs';
+import { distTag } from '../tools/dist-tag.mjs';
 import { readStaged, stageSummary } from '../tools/stage-summary.mjs';
 import { ROOT, pkg, readJson } from './helpers.mjs';
 
 const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
 
 const WORKFLOWS = '.github/workflows';
+
+// The versions of the acceptance criteria of issue #86, and more of their kind.
+const ACCEPTED = { '0.1.0': 'latest', '1.2.3': 'latest', '0.1.0-rc.2': 'rc', '0.2.0-rc.1': 'rc', '1.0.0-rc.10': 'rc' };
+const NO_SEMVER = [ '0.1', 'v0.1.0', '0.1.0-rc.01', '01.0.0', '0.1.0-', ' 0.1.0', '0.1.0\n', '' ];
+const NO_CANDIDATE = [ '0.1.0-rc2', '0.1.0-rc.0', '0.1.0-beta.1', '0.1.0-rc', '0.1.0-rc.1.2', '0.1.0-RC.1' ];
+
+/**
+ * Runs a callback with a folder that holds the release tools and the files that
+ * they read. All files have the given version.
+ */
+const withRelease = (version, callback) => {
+
+  // The scripts compare their own path with the one of the command line. The
+  // folder for temporary files is a link on macOS.
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'bpd-release-')));
+  const write = (file, content) => writeFileSync(join(folder, file), JSON.stringify(content));
+
+  try {
+    mkdirSync(join(folder, 'tools'));
+
+    for (const file of [ 'tools/check-release-blockers.mjs', 'tools/dist-tag.mjs', 'tools/stage-summary.mjs' ]) {
+      cpSync(resolve(ROOT, file), join(folder, file));
+    }
+
+    writeFileSync(join(folder, 'LICENSE'), 'Copyright (c) 2026 Example Holder\n');
+    write('package.json', { name: pkg.name, version, type: 'module' });
+    write('package-lock.json', { version, packages: { '': { version } } });
+    write('.release-please-manifest.json', { '.': version });
+
+    return callback(folder);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+};
 
 describe('release preparation', () => {
 
@@ -43,7 +80,7 @@ describe('release preparation', () => {
     it('keeps the version in package.json, the manifest and the lock file only', () => {
       assert.equal(config['extra-files'], undefined);
       assert.equal(config.packages['.']['extra-files'], undefined);
-      assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+      assert.deepEqual(checkVersionFormat(pkg.version), []);
       assert.equal(manifest['.'], pkg.version);
       assert.deepEqual(checkVersion(pkg, manifest), []);
 
@@ -63,8 +100,25 @@ describe('release preparation', () => {
       assert.match(read('CONTRIBUTING.md'), /`bump-minor-pre-major`\s+and `bump-patch-for-minor-pre-major`/);
     });
 
-    it('tags with a leading v and names the release PR as a Conventional Commit', () => {
+    it('tags with a leading v and without the package name, for example v0.1.0-rc.2', () => {
       assert.equal(config['include-v-in-tag'], true);
+      assert.equal(config['include-component-in-tag'], false);
+      assert.equal(config['tag-separator'], undefined);
+    });
+
+    it('marks the GitHub Release of a candidate as a pre-release', () => {
+      assert.equal(config.prerelease, true);
+      assert.equal(config.draft, undefined);
+    });
+
+    it('bumps by the commits, so that a candidate only comes from a footer', () => {
+
+      // The strategy `prerelease` would turn every release into a candidate.
+      assert.equal(config.versioning, undefined);
+      assert.equal(config['prerelease-type'], undefined);
+    });
+
+    it('names the release PR as a Conventional Commit', () => {
       assert.match(config['pull-request-title-pattern'], /^chore\$\{scope\}: release/);
     });
 
@@ -117,7 +171,9 @@ describe('release preparation', () => {
     const github = jobs.get(GITHUB_JOB) || '';
     const npm = jobs.get(NPM_JOB) || '';
 
-    const STAGE = 'npm stage publish --registry https://registry.npmjs.org --access public --provenance --json'
+    const TAG = 'tag="$(node tools/dist-tag.mjs)" && ';
+    const PUBLISH = `${TAG}npm publish --tag "$tag"`;
+    const STAGE = `${TAG}npm stage publish --registry https://registry.npmjs.org --tag "$tag" --access public --provenance --json`
       + ' | tee "$RUNNER_TEMP/npm-stage.json"';
     const SUMMARY = 'node tools/stage-summary.mjs "$RUNNER_TEMP/npm-stage.json" >> "$GITHUB_STEP_SUMMARY"';
 
@@ -190,10 +246,53 @@ describe('release preparation', () => {
     it('installs the lock file, then runs the quality gate and the release check before it publishes', () => {
       const before = [ 'npm ci --no-audit --no-fund', 'npm run verify', 'npm run release:check' ];
 
-      assert.deepEqual(commands(github), [ ...before, 'npm publish' ]);
+      assert.deepEqual(commands(github), [ ...before, PUBLISH ]);
       assert.deepEqual(commands(npm), [ ...before, STAGE, SUMMARY ]);
       assert.deepEqual(commands(jobs.get('release-please')), []);
       assert.doesNotMatch(workflow, /\bnpm (install|i)\b/);
+    });
+
+    // The shell line of the workflow with `echo npm` in place of `npm`. So it
+    // shows the arguments and never publishes.
+    const echoed = (command, version) => {
+      const harmless = command.replace('&& npm ', '&& echo npm ');
+
+      assert.doesNotMatch(harmless, /(?<!echo )\bnpm /, 'the test would call npm');
+
+      return withRelease(version, (folder) => spawnSync('bash', [ '-eo', 'pipefail', '-c', harmless ], {
+        cwd: folder,
+        encoding: 'utf8',
+        env: { ...process.env, RUNNER_TEMP: folder, NPM_CONFIG_DRY_RUN: 'true' }
+      }));
+    };
+
+    for (const [ job, command ] of Object.entries({ [GITHUB_JOB]: PUBLISH, [NPM_JOB]: STAGE })) {
+
+      it(`passes the tag of the version to npm in the job ${job}`, () => {
+        for (const [ version, tag ] of Object.entries(ACCEPTED)) {
+          const { status, stdout, stderr } = echoed(command, version);
+
+          assert.equal(status, 0, stderr);
+          assert.deepEqual(stdout.match(/--tag \S*/g), [ `--tag ${tag}` ], version);
+        }
+      });
+
+      it(`does not reach npm in the job ${job} when the version gets no tag`, () => {
+        for (const version of [ '0.1', '0.1.0-rc2', '0.1.0-beta.1' ]) {
+          const { status, stdout, stderr } = echoed(command, version);
+
+          assert.equal(status, 1, version);
+          assert.doesNotMatch(stdout, /npm/, version);
+          assert.ok(stderr.includes(version), stderr);
+        }
+      });
+    }
+
+    it('leaves the tag to one script and names none itself', () => {
+      assert.equal(code.match(/--tag /g).length, 2);
+      assert.equal(code.match(/--tag "\$tag"/g).length, 2);
+      assert.equal(code.match(/node tools\/dist-tag\.mjs/g).length, 2);
+      assert.equal(pkg.publishConfig.tag, undefined);
     });
 
     it('points the scope of package.json to the registry of the job', () => {
@@ -223,7 +322,7 @@ describe('release preparation', () => {
       // variable is the one that the staging step clears.
       assert.doesNotMatch(npm, /secrets\.|github\.token/);
       assert.deepEqual(npm.match(/.*TOKEN.*/g), [ "          NODE_AUTH_TOKEN: ''" ]);
-      assert.match(github, /run: npm publish\n {8}env:\n {10}NODE_AUTH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n/);
+      assert.match(github, /run: tag=.* npm publish .*\n {8}env:\n {10}NODE_AUTH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n/);
 
       const secrets = [ ...workflow.matchAll(/secrets\.(\w+)/g) ].map((match) => match[1]);
 
@@ -286,15 +385,18 @@ describe('release preparation', () => {
     const ID = '52c654d5-a1d3-4dcb-bf47-ba2971249b4d';
 
     // The shape of `npm stage publish --json` of npm 11.
-    const output = JSON.stringify({ [pkg.name]: { id: `${pkg.name}@0.1.0`, name: pkg.name, version: '0.1.0', files: [], stageId: ID } });
+    const staged = (version) => JSON.stringify({
+      [pkg.name]: { id: `${pkg.name}@${version}`, name: pkg.name, version, files: [], stageId: ID }
+    });
+    const output = staged('0.1.0-rc.2');
 
     it('shows the version, the tag, the stage id and the commands to approve or to reject', () => {
       const summary = stageSummary(output);
 
       for (const text of [
         `| Package | \`${pkg.name}\` |`,
-        '| Version | `0.1.0` |',
-        '| Tag | `latest` |',
+        '| Version | `0.1.0-rc.2` |',
+        '| Tag | `rc` |',
         `| Stage id | \`${ID}\` |`,
         `npm stage approve ${ID} --registry https://registry.npmjs.org\n`,
         `npm stage reject ${ID} --registry https://registry.npmjs.org\n`
@@ -305,12 +407,12 @@ describe('release preparation', () => {
       assert.doesNotMatch(summary, /unknown|<stage-id>/);
     });
 
-    it('names the tag that npm takes', () => {
+    it('names the tag that the job passes to npm', () => {
 
-      // npm does not print the tag as JSON. It takes `latest` when neither the
-      // command nor package.json names one.
-      assert.equal(pkg.publishConfig.tag, undefined);
-      assert.doesNotMatch(read(`${WORKFLOWS}/release-please.yml`), /--tag/);
+      // npm does not print the tag as JSON. The summary asks the same script.
+      for (const [ version, tag ] of Object.entries(ACCEPTED)) {
+        assert.ok(stageSummary(staged(version)).includes(`| Tag | \`${tag}\` |`), version);
+      }
     });
 
     it('says where to look when npm names no stage id', () => {
@@ -321,6 +423,8 @@ describe('release preparation', () => {
         assert.equal(readStaged(text).stageId, undefined, text);
         assert.match(stageSummary(text), /\| Stage id \| unknown \|[\s\S]*"Staged Packages"[\s\S]*npm stage approve <stage-id> /, text);
       }
+
+      assert.match(stageSummary(''), /\| Version \| unknown \|\n\| Tag \| unknown \|/);
     });
 
     it('prints the summary of a file', () => {
@@ -336,6 +440,69 @@ describe('release preparation', () => {
         assert.equal(run(join(folder, 'missing.json')).status, 1);
       } finally {
         rmSync(folder, { recursive: true });
+      }
+    });
+  });
+
+  describe('version', () => {
+    const run = (folder, tool) => spawnSync(process.execPath, [ join(folder, 'tools', tool) ], { encoding: 'utf8' });
+
+    it('accepts X.Y.Z and X.Y.Z-rc.N', () => {
+      for (const version of Object.keys(ACCEPTED)) {
+        assert.deepEqual(checkVersionFormat(version), [], version);
+      }
+    });
+
+    it('rejects a version that is not valid SemVer', () => {
+      for (const version of [ ...NO_SEMVER, undefined ]) {
+        assert.match(checkVersionFormat(version).join('\n'), /is not valid SemVer/, version);
+      }
+    });
+
+    it('rejects a prerelease with another form than rc.N', () => {
+      for (const version of NO_CANDIDATE) {
+        assert.match(checkVersionFormat(version).join('\n'), /Use rc\.N, with N from 1\./, version);
+      }
+    });
+
+    it('rejects build metadata, because npm drops it', () => {
+      for (const version of [ '0.1.0+build.1', '0.1.0-rc.2+build.1' ]) {
+        assert.match(checkVersionFormat(version).join('\n'), /build metadata build\.1/, version);
+      }
+    });
+
+    it('gives latest to a stable version and rc to a candidate', () => {
+      for (const [ version, tag ] of Object.entries(ACCEPTED)) {
+        assert.equal(distTag(version), tag, version);
+      }
+
+      for (const version of [ ...NO_SEMVER, ...NO_CANDIDATE ]) {
+        assert.throws(() => distTag(version), version);
+      }
+    });
+
+    it('decides the exit code of the release check and of the tag script', () => {
+      for (const [ version, tag ] of Object.entries(ACCEPTED)) {
+        withRelease(version, (folder) => {
+          const check = run(folder, 'check-release-blockers.mjs');
+          const print = run(folder, 'dist-tag.mjs');
+
+          assert.equal(check.status, 0, check.stderr);
+          assert.equal(print.status, 0, print.stderr);
+          assert.equal(print.stdout, `${tag}\n`);
+        });
+      }
+
+      for (const version of [ ...NO_SEMVER, ...NO_CANDIDATE ]) {
+        withRelease(version, (folder) => {
+          const check = run(folder, 'check-release-blockers.mjs');
+          const print = run(folder, 'dist-tag.mjs');
+
+          assert.equal(check.status, 1, version);
+          assert.match(check.stderr, /^ {2}- The version /m, version);
+          assert.equal(print.status, 1, version);
+          assert.equal(print.stdout, '', version);
+        });
       }
     });
   });

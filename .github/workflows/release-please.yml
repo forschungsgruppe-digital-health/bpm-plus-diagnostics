@@ -51,14 +51,16 @@ jobs:
       - name: Verify (lint, conventions, smoke tests)
         run: npm run verify
 
-      # Fails while a blocker is left, for example the unnamed copyright holder
-      # in LICENSE. The tag and the GitHub Release exist at this point. See
+      # Fails while a blocker is left, for example a version that is not valid
+      # SemVer. The tag and the GitHub Release exist at this point. See
       # docs/release-checklist.md.
       - name: Release blockers
         run: npm run release:check
 
+      # npm refuses a prerelease version without a tag. tools/dist-tag.mjs gives
+      # `latest` to a stable version and `rc` to a release candidate.
       - name: Publish to GitHub Packages
-        run: npm publish
+        run: tag="$(node tools/dist-tag.mjs)" && npm publish --tag "$tag"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -103,7 +105,8 @@ jobs:
         run: npm run release:check
 
       # The command line flag wins over publishConfig.registry. --access public
-      # makes the scoped package public.
+      # makes the scoped package public. The tag comes from the same script as in
+      # the other job.
       #
       # setup-node exports a placeholder as NODE_AUTH_TOKEN. The step replaces it
       # by an empty string, so that only the OIDC sign-in can give npm a token.
@@ -115,7 +118,7 @@ jobs:
       # npm names the reason of a refused sign-in only at the log level verbose.
       # `shell: bash` turns on pipefail. The step then fails when npm fails.
       - name: Stage on npmjs.com
-        run: npm stage publish --registry https://registry.npmjs.org --access public --provenance --json | tee "$RUNNER_TEMP/npm-stage.json"
+        run: tag="$(node tools/dist-tag.mjs)" && npm stage publish --registry https://registry.npmjs.org --tag "$tag" --access public --provenance --json | tee "$RUNNER_TEMP/npm-stage.json"
         shell: bash
         env:
           NODE_AUTH_TOKEN: ''

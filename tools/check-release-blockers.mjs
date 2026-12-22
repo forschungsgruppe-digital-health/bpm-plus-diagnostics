@@ -2,7 +2,8 @@
 //
 // List what still blocks a release.
 //
-// The blockers are decisions of the maintainers, see docs/release-checklist.md.
+// The check reads the licence, the form of the version and the files that hold
+// the version. See docs/release-checklist.md.
 // The check only reads files. It never tags, never publishes and never talks
 // to a registry.
 //
@@ -36,6 +37,13 @@ export const GATE_FILE = 'tools/release-gate.json';
 // An address in angle brackets, for example `<team@example.org>`, is none.
 export const LICENSE_PLACEHOLDER = /<[^<>\n@/]+>/g;
 
+// The pattern for a SemVer 2.0.0 version that https://semver.org/ suggests. The
+// groups are the three numbers, the prerelease and the build metadata.
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
+
+// The one form of a prerelease here. The number counts up from 1.
+const CANDIDATE = /^rc\.[1-9]\d*$/;
+
 /**
  * Blockers inside the licence text.
  *
@@ -52,6 +60,36 @@ export function checkLicense(license) {
 
   if (!/^Copyright \(c\) \d{4}/m.test(license)) {
     return [ 'LICENSE has no line "Copyright (c) <year> <holder>".' ];
+  }
+
+  return [];
+}
+
+/**
+ * Blockers in the form of the version. A version of this package is a valid
+ * SemVer version, either `X.Y.Z` or the release candidate `X.Y.Z-rc.N`.
+ *
+ * @param {string} version
+ *
+ * @return {string[]}
+ */
+export function checkVersionFormat(version) {
+  const match = SEMVER.exec(version);
+
+  if (!match) {
+    return [ `The version ${version} is not valid SemVer. Use X.Y.Z or X.Y.Z-rc.N.` ];
+  }
+
+  const [ , , , , prerelease, build ] = match;
+
+  if (prerelease !== undefined && !CANDIDATE.test(prerelease)) {
+    return [ `The version ${version} has the prerelease ${prerelease}. Use rc.N, with N from 1.` ];
+  }
+
+  // npm drops the build metadata. The registries would hold another version
+  // than the tag and the changelog name.
+  if (build !== undefined) {
+    return [ `The version ${version} has the build metadata ${build}. npm drops it. Use X.Y.Z or X.Y.Z-rc.N.` ];
   }
 
   return [];
@@ -135,6 +173,7 @@ function main(argv) {
 
   const blockers = [
     ...checkLicense(read('LICENSE')),
+    ...checkVersionFormat(pkg.version),
     ...checkVersion(pkg, readJson('.release-please-manifest.json')),
     ...checkLockVersion(pkg, existsSync(resolve(ROOT, 'package-lock.json')) ? readJson('package-lock.json') : null)
   ];

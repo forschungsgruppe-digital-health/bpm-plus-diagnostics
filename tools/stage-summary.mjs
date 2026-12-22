@@ -17,11 +17,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const REGISTRY = 'https://registry.npmjs.org';
+import { distTag } from './dist-tag.mjs';
 
-// The output of npm does not name the tag. The command of the job sets none and
-// package.json sets none. npm then takes this one.
-const DEFAULT_TAG = 'latest';
+const REGISTRY = 'https://registry.npmjs.org';
 
 const STAGE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -48,6 +46,22 @@ export function readStaged(output) {
 }
 
 /**
+ * The tag of the staged version. The output of npm does not name it. The job
+ * takes it from the same rule and passes it to npm.
+ *
+ * @param {string | undefined} version
+ *
+ * @return {string | undefined}
+ */
+function readTag(version) {
+  try {
+    return distTag(version);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * The job summary as Markdown.
  *
  * @param {string} output output of `npm stage publish --json`
@@ -56,6 +70,7 @@ export function readStaged(output) {
  */
 export function stageSummary(output) {
   const { name, version, stageId } = readStaged(output);
+  const tag = readTag(version);
 
   const lines = [
     '## Staged on npmjs.com, not public yet',
@@ -64,7 +79,7 @@ export function stageSummary(output) {
     '|---|---|',
     `| Package | ${name ? `\`${name}\`` : 'unknown'} |`,
     `| Version | ${version ? `\`${version}\`` : 'unknown'} |`,
-    `| Tag | \`${DEFAULT_TAG}\` |`,
+    `| Tag | ${tag ? `\`${tag}\`` : 'unknown'} |`,
     `| Stage id | ${stageId ? `\`${stageId}\`` : 'unknown'} |`,
     ''
   ];
