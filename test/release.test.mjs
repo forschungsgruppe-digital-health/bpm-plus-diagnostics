@@ -373,12 +373,14 @@ describe('release preparation', () => {
       assert.deepEqual(rows[15], { step: 16, branches: [ 'feat/48-docker-demo' ], base: 'chore/47-maintainer-decisions' });
       assert.ok(checklist.includes('`feat/45-precedence`') && checklist.includes('`feat/46-host-render-hook`'));
 
-      // The notice of the README and the issues #49 and #50 follow in one line.
+      // The notice of the README and the issues #49, #50 and #57 follow in one
+      // line.
       assert.deepEqual(rows.slice(16), [
         { step: 17, branches: [ 'docs/readme-disclaimer-stack' ], base: 'feat/48-docker-demo' },
         { step: 18, branches: [ 'refactor/49-solid-foundation' ], base: 'docs/readme-disclaimer-stack' },
         { step: 19, branches: [ 'refactor/49-solid-panel-and-lint' ], base: 'refactor/49-solid-foundation' },
-        { step: 20, branches: [ 'test/50-coverage-gate' ], base: 'refactor/49-solid-panel-and-lint' }
+        { step: 20, branches: [ 'test/50-coverage-gate' ], base: 'refactor/49-solid-panel-and-lint' },
+        { step: 21, branches: [ 'refactor/57-dmn-subpath' ], base: 'test/50-coverage-gate' }
       ]);
 
       // A branch is merged after the branch it targets.

@@ -25,14 +25,14 @@ Release Please owns the version, the changelog and the tag.
 
 ### The tarball
 
-At the time of the preparation `npm pack --dry-run` listed 75 files with about
-355 kB unpacked.
+With issue #57 on 2026-12-22 `npm pack --dry-run` listed 93 files with about
+416 kB unpacked.
 
 | Part | Files |
 |---|---|
 | `package.json`, `README.md`, `LICENSE` | 3 |
-| `src/` | 60 JavaScript files and 3 stylesheets |
-| `types/` | 9 declaration files |
+| `src/` | 77 JavaScript files and 3 stylesheets |
+| `types/` | 10 declaration files |
 
 Release Please writes `CHANGELOG.md` with the first release. The file does not
 join the tarball. npm 11 packs only what `files` names, plus `package.json`,
@@ -299,7 +299,8 @@ before its merge.
 | 17 | #56 | `docs/readme-disclaimer-stack` | `feat/48-docker-demo` |
 | 18 | #58 | `refactor/49-solid-foundation` | `docs/readme-disclaimer-stack` |
 | 19 | #59 | `refactor/49-solid-panel-and-lint` | `refactor/49-solid-foundation` |
-| 20 | the pull request of issue #50 | `test/50-coverage-gate` | `refactor/49-solid-panel-and-lint` |
+| 20 | #60 | `test/50-coverage-gate` | `refactor/49-solid-panel-and-lint` |
+| 21 | the pull request of issue #57 | `refactor/57-dmn-subpath` | `test/50-coverage-gate` |
 
 Notes:
 
@@ -324,11 +325,14 @@ Notes:
   stack reaches `main`.
 - `refactor/49-solid-foundation` and `refactor/49-solid-panel-and-lint` are the
   two parts of issue #49. The second part needs the first one.
+- `refactor/57-dmn-subpath` moves the DMN coordinator to the subpath `./dmn`. It
+  removes exports from `./dmnlint`. That is no breaking change for Release
+  Please, because no version was released before. The commits carry no `!`.
 - Blocker 2 changes the hash of every commit in this table. The order stays.
-- A shorter way exists. `test/50-coverage-gate` contains every commit of every
+- A shorter way exists. `refactor/57-dmn-subpath` contains every commit of every
   branch of this table, and those of #52 and #54. Review the pull requests in
-  the order above and merge only `test/50-coverage-gate` into `dev` with a merge
-  commit. The other pull requests of this table and #52 and #54 are then closed
+  the order above and merge only `refactor/57-dmn-subpath` into `dev` with a
+  merge commit. The other pull requests of this table and #52 and #54 are then closed
   by hand. This is a decision of the maintainers.
 
 - [ ] Merge the stack into `dev`.
