@@ -1,8 +1,8 @@
 # ADR-0004: Name, scope and naming conventions
 
-- **Status:** proposed
-- **Date:** 2026-12-21
-- **Deciders:** maintainers (pending)
+- **Status:** accepted
+- **Date:** 2026-12-22, proposed 2026-12-21
+- **Deciders:** the maintainer
 
 ## Context
 
@@ -72,6 +72,8 @@ sources only.
   This ADR is the one for this package.
 - The package stays in the scope `@forschungsgruppe-digital-health` and is
   published to GitHub Packages.
+  [ADR-0008](0008-own-package-and-host-render-hook.md) adds npmjs.com as a
+  second registry.
 - Further packages of this repository, if any, use the name
   `bpm-plus-diagnostics-<part>` in the same scope.
 

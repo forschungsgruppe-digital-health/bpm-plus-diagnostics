@@ -1,8 +1,8 @@
 # ADR-0006: Theme tokens through fallbacks, without a `.bio-theme-parent` block
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
-- **Deciders:** maintainers (pending)
+- **Deciders:** the maintainer
 
 ## Context
 

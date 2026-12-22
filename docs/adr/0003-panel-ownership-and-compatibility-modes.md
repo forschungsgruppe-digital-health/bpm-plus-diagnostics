@@ -1,8 +1,8 @@
 # ADR-0003: Panel ownership and the compatibility modes `owner` and `consumer`
 
-- **Status:** proposed
-- **Date:** 2026-12-21
-- **Deciders:** maintainers (pending)
+- **Status:** accepted
+- **Date:** 2026-12-22, proposed 2026-12-21
+- **Deciders:** the maintainer
 
 ## Context
 

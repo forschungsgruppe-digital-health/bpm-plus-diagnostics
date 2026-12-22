@@ -131,7 +131,8 @@ The ranges are open at the top, for example `>=18.9.1`. The tests cover the
 
 ### Other open decisions
 
-- [ ] Accept or change the proposed ADRs 0002 to 0007. See
+- [x] Accept or change the proposed ADRs 0002 to 0007. The maintainer accepted
+  them on 2026-12-22. See
   [arc42 section 9](arc42/09_architecture_decisions.md).
 - [ ] Go through [open-questions.md](open-questions.md). A decision that
   differs from a default needs a follow-up issue.

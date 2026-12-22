@@ -1,8 +1,8 @@
 # ADR-0002: Finding contract and aggregator service
 
-- **Status:** proposed
-- **Date:** 2026-12-21
-- **Deciders:** maintainers (pending)
+- **Status:** accepted
+- **Date:** 2026-12-22, proposed 2026-12-21
+- **Deciders:** the maintainer
 
 ## Context
 
@@ -45,7 +45,7 @@ The terminology ADR-0005 differs from this ADR in four points.
 
 | Topic | Terminology ADR-0005 | This ADR |
 |---|---|---|
-| Home | An internal module of the terminology extension. A separate package was rejected "for now". | A separate package, built now at the maintainer's request. |
+| Home | An internal module of the terminology extension. A separate package was rejected "for now". | A separate package, built now at the maintainer's request. [ADR-0008](0008-own-package-and-host-render-hook.md) records that decision. |
 | Names | Service `diagnostics`, events `diagnostics.changed` and `diagnostics.notify` (provisional) | Fixed in [ADR-0004](0004-name-scope-and-naming-conventions.md) |
 | Host channels | The extension renders no toast and no banner. | Unchanged in principle. `./host` adds optional renderers that the host must register itself. |
 | Peer ranges | Requires the panel versions with `setDiagnostics` and `getEntryId`. | All peers except diagram-js are optional. Older panels get a fallback. See [ADR-0003](0003-panel-ownership-and-compatibility-modes.md). |
@@ -169,6 +169,8 @@ field.
 - The library renders application findings only through the optional renderers
   in `./host`. The host registers them itself. They are never registered
   automatically.
+- A host changes what these renderers show through their render hook. See
+  [ADR-0008](0008-own-package-and-host-render-hook.md).
 
 ## Consequences
 
@@ -189,7 +191,8 @@ field.
 - A `rule-error` report of a linter has no element id. The bpmnlint source maps
   it to the scope `diagram`.
 - The separate package deviates from the decision of the terminology
-  ADR-0005. The contract is
+  ADR-0005. [ADR-0008](0008-own-package-and-host-render-hook.md) records the
+  decision of the maintainer for it. The contract is
   not yet proven in a consumer. The integration tests with
   `bpmn-extension-medical-terminology` (issue #18) and the migration guide
   (issue #20) carry that proof. Until release 1.0.0 a breaking contract change
