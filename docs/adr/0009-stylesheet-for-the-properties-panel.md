@@ -57,8 +57,9 @@ rule uses fails as well. The rule of ADR-0004 stays for every other stylesheet.
 
 ### Rules of the file
 
-We will change two things at a message. It gets a padding at the left edge and an
-icon in front of the text. Colour, font, order and position stay with the panel.
+We will change two things at a message. It gets a padding in front of the text and an
+icon in it. The front is the right edge in a right-to-left panel. Colour, font, order
+and position stay with the panel.
 
 We will draw the icon with `clip-path: path()` on a pseudo-element. The glyph is a
 hole in the shape. The file loads no image and no font. A content security policy

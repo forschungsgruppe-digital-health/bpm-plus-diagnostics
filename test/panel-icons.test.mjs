@@ -83,7 +83,7 @@ describe('properties panel stylesheet', () => {
   });
 
   it('adds room for the icon to a message and nothing else', () => {
-    assert.deepEqual(declarationsOf(SEVERITIES.map(messageOf)), { 'padding-left': '20px' });
+    assert.deepEqual(declarationsOf(SEVERITIES.map(messageOf)), { 'padding-inline-start': '20px' });
   });
 
   it('hides the icon that the panel draws, for every severity', () => {

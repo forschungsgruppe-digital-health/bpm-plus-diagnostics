@@ -21,13 +21,14 @@
 
 /* Message ---------------------------------------------------------------- */
 
-/* Room for the icon at the left edge. Each line of a long message and an
+/* Room for the icon in front of the text. Each line of a long message and an
    action below it start at the same edge. An element without any content is no
-   message. It gets no icon. */
+   message. It gets no icon. The start is the right edge in a right-to-left
+   panel, as in the displays of the library. */
 .bio-properties-panel-entry .bio-properties-panel-error:not(:empty),
 .bio-properties-panel-entry .bio-properties-panel-warning:not(:empty),
 .bio-properties-panel-entry .bio-properties-panel-info:not(:empty) {
-  padding-left: 20px;
+  padding-inline-start: 20px;
 }
 
 /* The icon of the panel makes room for this one. The current panel has one for
@@ -42,15 +43,18 @@
 
 /* The negative margin moves the icon into the padding. The float then takes no
    width from the text. The message itself gets no `position`, so an absolute
-   child keeps its containing block. */
+   child keeps its containing block. A browser without `inline-start` for a
+   float takes `left`. */
 .bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before,
 .bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)::before,
 .bio-properties-panel-entry .bio-properties-panel-info:not(:empty)::before {
   content: "";
   float: left;
+  float: inline-start;
   width: 16px;
   height: 16px;
-  margin: 2px 4px 0 -20px;
+  margin-top: 2px;
+  margin-inline: -20px 4px;
 }
 
 .bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before {

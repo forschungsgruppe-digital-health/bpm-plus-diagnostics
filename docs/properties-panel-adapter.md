@@ -299,9 +299,9 @@ of the message. They are the icons of the markers and of the findings list.
   mirrored hint, a message of another extension and the result of the validation of a
   field. The severity decides, not the sender.
 - A message has exactly one icon. The stylesheet hides the info icon of the panel.
-- A long message and its action start at the same left edge, next to the icon. A message
+- A long message and its action start at the same edge, next to the icon. A message
   without a text shows the icon and its action. An element without any content gets no
-  icon.
+  icon. In a right-to-left panel the icon stands at the right.
 - The icon stands only at a message inside an entry. The badge of a group, the marked
   field, a tooltip and the FEEL popup stay as they are.
 - The icon is decorative. It has no name for a screen reader. Write the message so that
@@ -320,7 +320,7 @@ limits. An own stylesheet of the host can change an icon with the same selectors
 }
 
 .bio-properties-panel-entry .bio-properties-panel-error:not(:empty) {
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 ```
 

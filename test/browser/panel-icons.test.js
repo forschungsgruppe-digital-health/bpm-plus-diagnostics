@@ -415,6 +415,44 @@ for (const notation of Object.keys(NOTATIONS)) {
         expect(message.scrollWidth).toBeLessThanOrEqual(message.clientWidth);
       });
 
+      // The displays of the library put their icon at the start of the text too.
+      it('stands at the right edge in a right-to-left panel', async () => {
+        const panel = await bootstrap(notation, { adapter: false });
+
+        panel.parent.dir = 'rtl';
+
+        await panel.send({ name: { severity: 'error', message: LONG } });
+
+        const message = panel.messageOf('name');
+        const box = message.getBoundingClientRect();
+        const lines = linesOf(message);
+
+        expect(lines.length).toBeGreaterThan(2);
+
+        for (const line of lines) {
+          expect(line.right).toBeLessThanOrEqual(box.right - 18);
+        }
+
+        // The rest are the pixels of the icon.
+        message.style.color = 'transparent';
+
+        const pixels = await pixelsOf(message);
+        const columns = [];
+
+        for (let x = 0; x < pixels.width; x++) {
+          for (let y = 0; y < pixels.height; y++) {
+            const [ red, green ] = pixels.at(x, y);
+
+            if (red > 200 && green < 60) {
+              columns.push(x);
+            }
+          }
+        }
+
+        expect(columns.length).toBeGreaterThan(60);
+        expect(Math.min(...columns)).toBeGreaterThanOrEqual(pixels.width - 17);
+      });
+
       it('gives a short message no other height than without the icon', async () => {
         const panel = await bootstrap(notation, { icons: false, adapter: false });
 
