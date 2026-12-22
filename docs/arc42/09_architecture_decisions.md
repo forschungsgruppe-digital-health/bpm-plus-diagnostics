@@ -12,6 +12,7 @@ Binding decisions are recorded as Architecture Decision Records under
 | [0003](../adr/0003-panel-ownership-and-compatibility-modes.md) | Panel ownership and the compatibility modes `owner` and `consumer` | proposed | Who sends panel diagnostics. How foreign `setErrors` and `setDiagnostics` events are handled. Loop prevention. The fallback for older panels. |
 | [0004](../adr/0004-name-scope-and-naming-conventions.md) | Name, scope and naming conventions | proposed | The package name. BPM+ without CMMN. Service, event, overlay, CSS, editor action and config names. |
 | [0005](../adr/0005-lint-report-on-findings.md) | Lint findings carry their lint report | proposed | The property `report` on findings of the lint sources. It stays outside the contract. The key of a lint finding. |
+| [0006](../adr/0006-theme-tokens-through-fallbacks.md) | Theme tokens through fallbacks, without a `.bio-theme-parent` block | proposed | How the stylesheets read `--bio-*` tokens. No `bio-theme-parent` class on the roots. No dark values. The own style check. |
 
 The maintainers accept or reject the proposed ADRs.
 [`../open-questions.md`](../open-questions.md) lists the questions that the
@@ -40,4 +41,3 @@ whenever they mean the ADR of `bpmn-extension-medical-terminology`.
 | Topic | Needed before | Remark |
 |---|---|---|
 | How `@camunda/linting` is told apart from bpmn-js-bpmnlint | #8, #11 | Both register the service `linting`. |
-| Token placement for `bpmn-io-theme-validate` | #16 | The upstream convention copies tokens into a `.bio-theme-parent` block. K8 asks for no global selectors. |

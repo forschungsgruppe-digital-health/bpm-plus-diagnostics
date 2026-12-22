@@ -858,9 +858,9 @@ Closing removes the focused button. The focus falls back to the document.
 
 ### 14-7 Fallback values of the theme tokens
 
-`@bpmn-io/theme` is not installed. The CSS fallback values were compared with
-the research notes, not with the package. This is a follow-up for issue #16,
-not a choice.
+The CSS fallback values were first compared with the research notes, not with
+the package. Issue #16 closed this. `@bpmn-io/theme` 0.3.0 is a devDependency
+and `npm run styles` compares every fallback with it. This is not a choice.
 
 ## Issue #15: mirrored hints and panel states
 
@@ -905,6 +905,95 @@ without `setDiagnostics` a hint is not visible at all.
   2. Put it into the tooltip of the action.
   3. A relative time with a periodic refresh.
 - Default taken: option 1. A screen reader reads the time with the message.
+
+## Issue #16: theming and i18n
+
+### 16-1 Where the German example lives
+
+- Options:
+  1. `examples/i18n/de.js` and `examples/i18n/translate.js`. They are in the
+     repository and not in the published package. A host copies them.
+  2. A new subpath export such as `./i18n/de`. A host imports it.
+- Default taken: option 1. The issue calls the translation an example. A new
+  subpath export is public API and needs a maintainer decision. The producer
+  example lives under `examples/` too. See [i18n.md](i18n.md).
+
+### 16-2 Token placement for `bpmn-io-theme-validate`
+
+- Options:
+  1. Inline fallbacks `var(--bio-x, fallback)` and no `.bio-theme-parent`
+     block. The own check compares the fallbacks with the theme and runs the
+     upstream tool on a generated block.
+  2. A `.bio-theme-parent` block in every stylesheet, as `@bpmn-io/theme`
+     describes. The upstream tool runs on the shipped files.
+- Default taken: option 1. The block is a selector without the prefix `bpd-`
+  and acts on roots of other libraries. K8 excludes it.
+  [ADR-0006](adr/0006-theme-tokens-through-fallbacks.md) records the decision.
+
+### 16-3 The class `bio-theme-parent` on the roots
+
+- Options:
+  1. The library sets no foreign class. A display inherits the tokens of its
+     ancestors. A host with a theme for `@bpmn-io/theme` marks the containers
+     of the banner, the toast and the findings list with `bio-theme-parent`.
+  2. Every root of the library carries `bio-theme-parent`, as `@bpmn-io/theme`
+     asks of a library. Such a theme then reaches every display without help of
+     the host. A token on a plain ancestor no longer arrives, because the
+     stylesheet of diagram-js declares the defaults on that class.
+- Default taken: option 1. Option 2 was tried. It broke the tests of the issues
+  #11 and #14 that set a token on a plain ancestor. Option 1 changes no
+  behaviour and keeps the `bpd-` prefix rule. See [theming.md](theming.md).
+
+### 16-4 Dark values
+
+- Options:
+  1. No dark values. `@bpmn-io/theme` 0.3.0 has none. A dark look is the task
+     of the host theme.
+  2. Own dark fallbacks behind `prefers-color-scheme: dark`.
+- Default taken: option 1. The editor stays light without a host theme. A
+  browser test proves that a theme recolours every display.
+
+### 16-5 Plural forms beyond two
+
+- Options:
+  1. Two templates per count. The form for one is used for exactly one. Every
+     call passes `count`, so the `translate` of a host can pick more forms.
+     `createTranslate` of the example does that with `Intl.PluralRules`.
+  2. One template per count with a plural syntax of its own, such as ICU
+     MessageFormat.
+- Default taken: option 1. The `translate` service of diagram-js maps one
+  template to one text. Option 2 would need a parser and a different contract
+  for translations.
+
+### 16-6 Translated technical detail of import warnings
+
+- Options:
+  1. The line `element: {id}` in the detail of an import warning passes through
+     `translate`.
+  2. It stays English as technical detail.
+- Default taken: option 1. The detail is shown to the user in the marker list,
+  the findings list and the toast. It was the only text that bypassed
+  `translate` before issue #16.
+
+### 16-7 Outline of the icons in the findings list
+
+- Options:
+  1. An outline in `--bio-surface` around every list icon. The warning colour
+     of the theme has only 2.55:1 to 2.89:1 on a hovered filter, a pressed
+     filter and the selected row.
+  2. Other background tokens for these three states.
+  3. Accept the lower contrast. The icon has its own shape and a hidden text.
+- Default taken: option 1. It keeps the look of the states and meets 3:1
+  against the outline. [theming.md](theming.md) records the numbers.
+
+### 16-8 Screenshots
+
+- Options:
+  1. Screenshots from the browser test, in German with the default values and
+     with a synthetic dark theme.
+  2. Screenshots from the demo.
+- Default taken: option 1. The demo of issue #19 does not exist yet. This
+  matches question 11-8.
 
 ## Settled during the integration
 

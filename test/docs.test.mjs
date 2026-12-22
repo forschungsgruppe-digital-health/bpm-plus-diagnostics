@@ -1,7 +1,8 @@
 // Guards for the architecture documentation (issue #2).
 //
-// The arc42 skeleton and the ADRs 0002 to 0005 fix the contract, the panel
-// ownership model, the names and the lint report on findings. These tests keep their structure intact.
+// The arc42 skeleton and the ADRs 0002 to 0006 fix the contract, the panel
+// ownership model, the names, the lint report on findings and the theme
+// tokens. These tests keep their structure intact.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -30,7 +31,8 @@ const ADRS = {
   '0002': 'docs/adr/0002-finding-contract.md',
   '0003': 'docs/adr/0003-panel-ownership-and-compatibility-modes.md',
   '0004': 'docs/adr/0004-name-scope-and-naming-conventions.md',
-  '0005': 'docs/adr/0005-lint-report-on-findings.md'
+  '0005': 'docs/adr/0005-lint-report-on-findings.md',
+  '0006': 'docs/adr/0006-theme-tokens-through-fallbacks.md'
 };
 
 const arc42Files = readdirSync(resolve(ROOT, 'docs/arc42')).map((file) => `docs/arc42/${file}`);
@@ -224,7 +226,7 @@ describe('docs', () => {
     it('has one section per issue of the milestones M0 to M3', () => {
       const sections = headings(text, '##');
 
-      for (let issue = 1; issue <= 15; issue++) {
+      for (let issue = 1; issue <= 16; issue++) {
         assert.ok(sections.some((heading) => heading.startsWith(`Issue #${issue}:`)), `missing issue #${issue}`);
       }
     });

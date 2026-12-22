@@ -1,6 +1,8 @@
 import js from '@eslint/js';
 import globals from 'globals';
 
+import bpd from './tools/eslint/translated-text.mjs';
+
 export default [
   {
     ignores: [ '**/node_modules/**', '**/dist/**', '.cache/**', '.claude/**', 'docs/**' ]
@@ -18,6 +20,16 @@ export default [
     files: [ 'src/**/*.js', 'demo/src/**/*.js' ],
     languageOptions: {
       globals: globals.browser
+    }
+  },
+  {
+
+    // A user-facing text of the library must pass through `translate`.
+    // See docs/i18n.md.
+    files: [ 'src/**/*.js' ],
+    plugins: { bpd },
+    rules: {
+      'bpd/translated-text': 'error'
     }
   },
   {
