@@ -30,9 +30,9 @@ compares the file list with an allow-list. Nothing is written or published.
 `test/types-coverage.test.mjs` compares the runtime exports of every subpath
 with its declaration file. [release-checklist.md](release-checklist.md)
 describes both.
-`npm run release:gate` is a step of the gate. It skips the release check while
-the switch `verify` in `tools/release-gate.json` is off. The switch goes on
-with the commit that names the copyright holder in `LICENSE`.
+`npm run release:gate` is a step of the gate. It runs the release check while
+the switch `verify` in `tools/release-gate.json` is on. The switch is on since
+`LICENSE` names the copyright holder.
 [release-checklist.md](release-checklist.md) describes it.
 `npm run test:types` is a step of the gate. It compiles `test/types` and every
 subfolder with a `tsconfig.json`. `test/types` compiles without the DOM

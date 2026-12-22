@@ -13,8 +13,7 @@
 //                           `npm publish`.
 //   npm run release:gate    A step of `npm run verify`. It checks only when the
 //                           switch in tools/release-gate.json is on. The switch
-//                           goes on with the commit that names the copyright
-//                           holder in LICENSE.
+//                           is on since LICENSE names the copyright holder.
 //
 // Usage:
 //   node tools/check-release-blockers.mjs          check
@@ -126,8 +125,8 @@ function main(argv) {
   const readJson = (file) => JSON.parse(read(file));
 
   if (argv.includes('--gate') && !gateEnabled(readJson(GATE_FILE))) {
-    console.log(`Release check skipped. The switch "verify" in ${GATE_FILE} is off.`);
-    console.log('It goes on once LICENSE names the copyright holder. `npm run release:check` always checks.');
+    console.log(`Release check skipped. BPD_RELEASE_CHECK=0 or the switch "verify" in ${GATE_FILE} turns it off.`);
+    console.log('`npm run release:check` always checks.');
     return;
   }
 

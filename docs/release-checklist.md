@@ -54,18 +54,19 @@ that a script can see.
 
 ### 1. Copyright holder in `LICENSE`
 
-`LICENSE` holds the template placeholder `<year> <your name>`. The file ships in
-the package. The maintainers left the holder open on 2026-12-22. See question
-1-1 in [open-questions.md](open-questions.md).
+Settled on 2026-12-22. `LICENSE` names the year 2026 and the holder Technische
+Universität Dresden, Forschungsgruppe Digital Health. The sister package
+`bpmn-extension-medical-terminology` has the same line. The file ships in the
+package. See question 1-1 in [open-questions.md](open-questions.md).
 
-The job `publish` runs `npm run release:check` before it publishes. With the
-placeholder the job fails and no package is published. The tag and the GitHub
-Release exist at that point. Name the holder before the release PR is merged.
+The job `publish` runs `npm run release:check` before it publishes. A
+placeholder in `LICENSE` would fail the job. The tag and the GitHub Release
+exist at that point.
 
-- [ ] Name the year and the copyright holder.
-- [ ] Set `verify` to `true` in `tools/release-gate.json` in the same commit.
-  `npm test` fails if the holder is named and the switch is still off.
-- [ ] Run `npm run release:check`. It must pass.
+- [x] Name the year and the copyright holder.
+- [x] Set `verify` to `true` in `tools/release-gate.json` in the same commit.
+  `npm test` fails if the holder is named and the switch is off.
+- [x] Run `npm run release:check`. It passes.
 
 ### 2. The common history of `main` and `dev`
 
@@ -228,7 +229,7 @@ question I-4 in [open-questions.md](open-questions.md) and
 |---|---|
 | The manual script `npm run release:check` | Always. |
 | The job `publish`, before `npm publish` | Always. |
-| The step `release:gate` of `npm run verify` | Only when `verify` is `true` in `tools/release-gate.json`. The switch is off today. It goes on with the commit that names the copyright holder. |
+| The step `release:gate` of `npm run verify` | Only when `verify` is `true` in `tools/release-gate.json`. The switch is on since `LICENSE` names the copyright holder. |
 
 `BPD_RELEASE_CHECK=1 npm run release:gate` runs the check for one time without
 a change of the switch.

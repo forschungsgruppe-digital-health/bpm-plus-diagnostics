@@ -60,7 +60,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Screenshots | No screenshots in the repository. The guides link the hosted demo. Tests write to a git-ignored folder. CI uploads artifacts. | 11-8, 16-8, 17-9 | issue #47 |
 | Fonts | No extra fonts. The mockup and the demo use the default font stack of bpmn-js. No request to a font host. | 1-4 | issue #47 |
 | Release check | All three options. The manual script stays. The job `publish` runs it. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
-| Copyright holder | Left open on purpose. | 1-1 | nobody yet |
+| Copyright holder | 2026 Technische Universität Dresden, Forschungsgruppe Digital Health. This is the line of `bpmn-extension-medical-terminology`. | 1-1 | a later commit of 2026-12-22 |
 | Registry | GitHub Packages and npmjs.com. The npm step needs the secret `NPM_TOKEN`. | 1-3 | issue #47. The maintainer creates the secret and the scope. |
 | First version | `0.1.0`, through the commit footer `Release-As: 0.1.0`. | 21-1 | issue #47 |
 | Histories of `main` and `dev` | `dev` is set up again on top of `main`. | 21-2, 47-12 | done on 2026-12-22 with the approval of the maintainer. |
@@ -103,7 +103,7 @@ is named below says the same.
 | #46 | The decision "own release package with a configurable hook into the host renderer" | Implemented as the option `render` of `createBanner` and of `createImportToast`. |
 | #47 | I-2, 21-3 | The peer ranges stay open at the top. Option 1. |
 | #47 | I-4 | `package-lock.json` is committed and CI uses `npm ci`. Option 2. |
-| #47 | 1-1 | The holder in `LICENSE` stays open on purpose. It still blocks the release. |
+| #47 | 1-1 | Issue #47 left the holder in `LICENSE` open. The maintainer named it later on the same day. |
 | #47 | 1-2 | GitHub Pages is enabled. `pages.yml` deploys on a push to `main` and on demand. Option 2. |
 | #47 | 1-3 | The job publishes to GitHub Packages and to npmjs.com. The npm step runs only with the secret `NPM_TOKEN`. |
 | #47 | 1-4 | No external font. The mockup and the demo use the default font stack of bpmn-js. Option 2. |
@@ -234,8 +234,8 @@ versions.
 
 ### 1-1 Copyright holder in `LICENSE`
 
-`LICENSE` still holds the template placeholder `<year> <your name>`. The file
-ships in the package.
+`LICENSE` held the template placeholder `<year> <your name>` at the time of
+issue #1. The file ships in the package.
 
 - Options:
   1. `2026 Technische Universität Dresden, Forschungsgruppe Digital Health`, as
@@ -243,9 +243,9 @@ ships in the package.
   2. Another holder.
   3. Keep the placeholder for now.
 - Default taken: option 3.
-- Status: decided on 2026-12-22: option 3 for now. The holder stays open on
-  purpose. It still blocks the release. See
-  [release-checklist.md](release-checklist.md).
+- Status: decided on 2026-12-22: option 1. The maintainer first kept the holder
+  open and named it later on the same day. The switch of the release gate is on
+  since then. See [release-checklist.md](release-checklist.md).
 
 ### 1-2 GitHub Pages workflow
 
@@ -1636,7 +1636,7 @@ A new major of a peer is inside the range before any test ran against it.
 
 ### 21-4 Release blockers in the publish job
 
-`npm run release:check` fails while `LICENSE` holds the placeholder. At the
+`npm run release:check` fails while `LICENSE` holds a placeholder. At the
 time of issue #21 it was not a step of `npm run verify` and not a step of the
 publish job.
 

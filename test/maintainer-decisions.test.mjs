@@ -374,7 +374,7 @@ describe('maintainer decisions of 2026-12-22', () => {
     for (const [ id, expected ] of Object.entries({
       'I-2': /option 1/,
       'I-4': /option 2/,
-      '1-1': /option 3/,
+      '1-1': /option 1/,
       '1-2': /option 2/,
       '1-3': /both registries/,
       '1-4': /option 2/,
