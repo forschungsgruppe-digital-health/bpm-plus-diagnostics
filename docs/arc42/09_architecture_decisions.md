@@ -11,6 +11,7 @@ Binding decisions are recorded as Architecture Decision Records under
 | [0002](../adr/0002-finding-contract.md) | Finding contract and aggregator service | proposed | The typedefs `Finding`, `Scope` and `Severity`. The service API. The rule that contract extensions need an ADR. |
 | [0003](../adr/0003-panel-ownership-and-compatibility-modes.md) | Panel ownership and the compatibility modes `owner` and `consumer` | proposed | Who sends panel diagnostics. How foreign `setErrors` and `setDiagnostics` events are handled. Loop prevention. The fallback for older panels. |
 | [0004](../adr/0004-name-scope-and-naming-conventions.md) | Name, scope and naming conventions | proposed | The package name. BPM+ without CMMN. Service, event, overlay, CSS, editor action and config names. |
+| [0005](../adr/0005-lint-report-on-findings.md) | Lint findings carry their lint report | proposed | The property `report` on findings of the lint sources. It stays outside the contract. The key of a lint finding. |
 
 The maintainers accept or reject the proposed ADRs.
 
@@ -20,6 +21,10 @@ ADR-0002 takes over
 [ADR-0005 (proposed)](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/a7383fd726d367017ef95c3e56b60fcf7441588c/docs/adr/0005-finding-contract-and-diagnostics-aggregator.md)
 of `bpmn-extension-medical-terminology`. That ADR was never accepted there. This
 repository is now the home of these decisions.
+
+That ADR shares its number with ADR-0005 of this repository by coincidence.
+The two are unrelated. The documents of this repository name the repository
+whenever they mean the ADR of `bpmn-extension-medical-terminology`.
 
 ## 9.3 Rules
 
@@ -32,7 +37,5 @@ repository is now the home of these decisions.
 
 | Topic | Needed before | Remark |
 |---|---|---|
-| Where lint data lives (`path`, `propertiesPanel.entryIds`, rule name, documentation link) | #7, #8 | The contract of ADR-0002 has no field for it. See the consequences of ADR-0002. |
-| How the adapter detects the panel capability | #7 | ADR-0003 fixes the rule. Issue #7 fixes the mechanism. |
 | How `@camunda/linting` is told apart from bpmn-js-bpmnlint | #8, #11 | Both register the service `linting`. |
 | Token placement for `bpmn-io-theme-validate` | #16 | The upstream convention copies tokens into a `.bio-theme-parent` block. K8 asks for no global selectors. |

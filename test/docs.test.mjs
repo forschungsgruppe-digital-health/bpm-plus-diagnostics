@@ -1,7 +1,7 @@
 // Guards for the architecture documentation (issue #2).
 //
-// The arc42 skeleton and the ADRs 0002 to 0004 fix the contract, the panel
-// ownership model and the names. These tests keep their structure intact.
+// The arc42 skeleton and the ADRs 0002 to 0005 fix the contract, the panel
+// ownership model, the names and the lint report on findings. These tests keep their structure intact.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -29,7 +29,8 @@ const ARC42_SECTIONS = [
 const ADRS = {
   '0002': 'docs/adr/0002-finding-contract.md',
   '0003': 'docs/adr/0003-panel-ownership-and-compatibility-modes.md',
-  '0004': 'docs/adr/0004-name-scope-and-naming-conventions.md'
+  '0004': 'docs/adr/0004-name-scope-and-naming-conventions.md',
+  '0005': 'docs/adr/0005-lint-report-on-findings.md'
 };
 
 const arc42Files = readdirSync(resolve(ROOT, 'docs/arc42')).map((file) => `docs/arc42/${file}`);
@@ -83,7 +84,7 @@ describe('docs', () => {
       }
     });
 
-    it('lists the ADRs 0001 to 0004 in section 9', () => {
+    it('lists every ADR in section 9', () => {
       const decisions = read('docs/arc42/09_architecture_decisions.md');
 
       for (const file of readdirSync(resolve(ROOT, 'docs/adr')).filter((name) => /^\d{4}-/.test(name))) {

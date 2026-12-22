@@ -203,7 +203,7 @@ no listener and sends no event (K4).
   merge itself. The FGDH extensions would not work together out of the box.
 - **Require `@bpmn-io/properties-panel` 3.56.0 or later.** Rejected. The
   maintainer requires support for versions that are one year old. ADR-0005
-  proposed this floor.
+  of `bpmn-extension-medical-terminology` proposed this floor.
 - **A `Symbol` as the event marker.** Rejected. Two copies of the library would
   treat each other as foreign and could start a loop.
 - **Detect the panel by its version string.** Rejected as the first choice. The

@@ -13,7 +13,8 @@ own messages, and the producers overwrite each other in the properties panel.
 
 [ADR-0005](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/a7383fd726d367017ef95c3e56b60fcf7441588c/docs/adr/0005-finding-contract-and-diagnostics-aggregator.md)
 of `bpmn-extension-medical-terminology` proposed a finding contract and an
-aggregator service. Its status is still `proposed`. It was never accepted and
+aggregator service. This ADR calls it the terminology ADR-0005. It is not
+[ADR-0005](0005-lint-report-on-findings.md) of this repository. Its status is still `proposed`. It was never accepted and
 never implemented there. This ADR takes the contract over and makes this
 repository its home.
 
@@ -40,16 +41,16 @@ Upstream facts, verified in the package source:
   `rule-error`.
 - diagram-js has no service for notifications or a status display.
 
-ADR-0005 differs from this ADR in four points.
+The terminology ADR-0005 differs from this ADR in four points.
 
-| Topic | ADR-0005 | This ADR |
+| Topic | Terminology ADR-0005 | This ADR |
 |---|---|---|
 | Home | An internal module of the terminology extension. A separate package was rejected "for now". | A separate package, built now at the maintainer's request. |
 | Names | Service `diagnostics`, events `diagnostics.changed` and `diagnostics.notify` (provisional) | Fixed in [ADR-0004](0004-name-scope-and-naming-conventions.md) |
 | Host channels | The extension renders no toast and no banner. | Unchanged in principle. `./host` adds optional renderers that the host must register itself. |
 | Peer ranges | Requires the panel versions with `setDiagnostics` and `getEntryId`. | All peers except diagram-js are optional. Older panels get a fallback. See [ADR-0003](0003-panel-ownership-and-compatibility-modes.md). |
 
-ADR-0005 named three criteria for a separate package. Their state is as follows.
+The terminology ADR-0005 named three criteria for a separate package. Their state is as follows.
 
 | Criterion | State |
 |---|---|
@@ -180,22 +181,26 @@ field.
   resolution of the panel adapter needs `path` and `entryIds`. This ADR does not
   add fields for them. Issues #7 and #8 must either resolve the entry when the
   lint result is taken over or propose a contract extension by ADR.
+  [ADR-0005](0005-lint-report-on-findings.md) settles this point. A lint
+  finding carries its report in the property `report`, outside the contract.
 - The identifiers in a scope are plain strings. dmn-js runs one injector per
   view. Issue #17 defines which identifier a finding in a decision table uses.
 - A `rule-error` report of a linter has no element id. The bpmnlint source maps
   it to the scope `diagram`.
-- The separate package deviates from the decision of ADR-0005. The contract is
+- The separate package deviates from the decision of the terminology
+  ADR-0005. The contract is
   not yet proven in a consumer. The integration tests with
   `bpmn-extension-medical-terminology` (issue #18) and the migration guide
   (issue #20) carry that proof. Until release 1.0.0 a breaking contract change
   is still possible through an ADR.
 - The maintainers of `bpmn-extension-medical-terminology` should close or
-  supersede ADR-0005 there. That is a change in another repository and is not
+  supersede the terminology ADR-0005 there. That is a change in another repository and is not
   part of this ADR.
 
 ## Alternatives considered
 
-- **Keep the contract inside the terminology extension (ADR-0005 as written).**
+- **Keep the contract inside the terminology extension (the terminology ADR-0005
+  as written).**
   Rejected. Three FGDH extensions need the same layer. A copy per extension
   would bring back the overwrite problem between them.
 - **Let each producer call `propertiesPanel.setDiagnostics` directly.**
