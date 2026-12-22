@@ -154,17 +154,32 @@ async function bootstrap(notation, { icons = true, adapter = true, config = {} }
       }
 
       await settle();
-      openGroups(parent);
+      await openGroups(parent);
       await settle();
+
+      for (const message of parent.querySelectorAll(MESSAGES)) {
+        expect(message.getBoundingClientRect().width).toBeGreaterThan(100);
+      }
     }
   };
 }
 
-// An entry in a closed group has no box.
-function openGroups(parent) {
-  for (const group of parent.querySelectorAll('.bio-properties-panel-group-entries:not(.open)')) {
-    group.parentNode.querySelector('.bio-properties-panel-group-header').click();
-  }
+/**
+ * Open every group. An entry in a closed group has no box.
+ *
+ * One click per step. The panel 3.35.1 loses a click that follows another one
+ * before it rendered.
+ */
+async function openGroups(parent) {
+  await waitFor(() => {
+    const closed = parent.querySelector('.bio-properties-panel-group-entries:not(.open)');
+
+    if (closed) {
+      closed.parentNode.querySelector('.bio-properties-panel-group-header').click();
+    }
+
+    return !closed;
+  });
 }
 
 /** The boxes of the lines of the text in a message, without the action. */
@@ -285,7 +300,7 @@ for (const notation of Object.keys(NOTATIONS)) {
 
       await waitFor(() => panel.messageOf('name'));
 
-      openGroups(panel.parent);
+      await openGroups(panel.parent);
 
       await settle();
 
@@ -319,7 +334,7 @@ for (const notation of Object.keys(NOTATIONS)) {
 
       await waitFor(() => panel.messageOf('name'));
 
-      openGroups(panel.parent);
+      await openGroups(panel.parent);
 
       await settle();
 
@@ -354,7 +369,7 @@ for (const notation of Object.keys(NOTATIONS)) {
 
       await waitFor(() => panel.messageOf('name'));
 
-      openGroups(panel.parent);
+      await openGroups(panel.parent);
 
       await settle();
 
