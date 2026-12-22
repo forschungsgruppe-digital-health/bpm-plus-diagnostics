@@ -134,7 +134,7 @@ describe('buildPanelMaps', () => {
 
     const maps = build({
       findings: [ entryFinding('name', { severity: 'info', message: 'Own hint.' }) ],
-      hints: new Map([ [ 'name', hint ], [ 'id', hint ] ])
+      collectHints: () => new Map([ [ 'name', hint ], [ 'id', hint ] ])
     });
 
     expect(maps.diagnostics).toEqual({

@@ -30,8 +30,9 @@ import { applyPrecedence, joinDiagnostics } from './precedence.js';
  *   order of the core service. A foreign panel message is one of them.
  * @property {Iterable<Finding>} [foreign]   foreign messages that are not
  *   stored. Each one names its entry. They come first.
- * @property {Map<string, Finding>} [hints]   the mirrored hint of each entry
  * @property {(finding: Finding) => string[]} resolveEntryIds   the entries of a finding
+ * @property {() => Map<string, Finding>} [collectHints]   yields the mirrored
+ *   hint of each entry. It runs after the entries of every finding are resolved.
  * @property {PanelPrecedence} precedence
  * @property {(finding: Finding) => string} describe   the message of an own finding
  * @property {Translate} translate   joins several messages of one entry
@@ -50,7 +51,7 @@ import { applyPrecedence, joinDiagnostics } from './precedence.js';
  * @return {PanelMaps}
  */
 export function buildPanelMaps(input) {
-  const { element = null, findings, foreign = [], hints = new Map(), precedence } = input;
+  const { element = null, findings, foreign = [], collectHints = () => new Map(), precedence } = input;
 
   const diagnostics = {};
   const errors = {};
@@ -79,6 +80,8 @@ export function buildPanelMaps(input) {
       candidatesOf(entryId)[side].push(finding);
     }
   }
+
+  const hints = collectHints();
 
   for (const entryId of hints.keys()) {
     candidatesOf(entryId);

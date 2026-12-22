@@ -364,16 +364,16 @@ export default class PanelAdapter {
 
     // An application finding shows as one hint at each configured entry. The
     // core service has de-duplicated the findings by key already.
-    const hints = shown && this._mirrorRules.length
+    const collectHints = () => (shown && this._mirrorRules.length
       ? collectMirroredHints(this._mirrorRules, this._diagnostics.getAll(), element)
-      : new Map();
+      : new Map());
 
     return buildPanelMaps({
       element: element || null,
       findings,
       foreign,
-      hints,
       resolveEntryIds: (finding) => this.resolveEntryIds(finding, element),
+      collectHints,
       precedence: this._precedence,
       describe: (finding) => this._message(finding),
       translate: this._translate

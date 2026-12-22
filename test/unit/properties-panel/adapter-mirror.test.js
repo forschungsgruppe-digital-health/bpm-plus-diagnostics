@@ -181,6 +181,39 @@ describe('panel adapter, mirror rules (number 7)', () => {
     expect(panelState.diagnostics).toEqual({});
   });
 
+  it('asks the function of a rule after the function fallbackEntryId', () => {
+    const calls = [];
+
+    const { diagnostics, select } = createDiagram({
+      panel: {
+        fallbackEntryId: () => {
+          calls.push('fallbackEntryId');
+
+          return 'name';
+        },
+        mirror: {
+          source: 'synthetic-terminology',
+          entryIds: () => {
+            calls.push('entryIds');
+
+            return 'code';
+          }
+        }
+      }
+    });
+
+    diagnostics.set('synthetic-terminology', [ applicationFinding() ]);
+    diagnostics.set('sample', [ {
+      key: 'element', severity: 'error', scope: { type: 'element', elementId: 'Task_1' }, message: 'Synthetic.'
+    } ]);
+
+    calls.length = 0;
+
+    select('Task_1');
+
+    expect(calls).toEqual([ 'fallbackEntryId', 'entryIds' ]);
+  });
+
   it('ignores findings that match no rule', () => {
     const { diagnostics, panelState, select } = createDiagram({ panel: { mirror } });
 

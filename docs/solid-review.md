@@ -106,10 +106,7 @@ No export was removed or renamed. These changes are visible to a host.
 - `./bpmnlint` ignores the parameters `source` and `peer`. No declaration named
   them.
 
-The fixes of panel-1 and sources-4 move code only. One order differs. The panel
-adapter calls the function `entryIds` of a `mirror` rule before the function
-`fallbackEntryId`. It called them the other way round before. The maps are the
-same.
+The fixes of panel-1 and sources-4 move code only.
 
 ## Declared types that changed
 
