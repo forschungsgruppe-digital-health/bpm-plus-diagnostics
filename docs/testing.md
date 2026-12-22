@@ -434,6 +434,8 @@ later run.
   no test on purpose.
 - The tests under `test/*.test.mjs` run in the Node test runner. They are not
   part of the measurement. The imports without an optional peer are an example.
+- A file that only passes exports on holds no statement. The table shows 0 for
+  it. It does not count.
 - The style sheets and the type declarations are not measured.
 
 The folder `coverage/` holds the report. It is git-ignored. Open
