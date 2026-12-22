@@ -161,6 +161,11 @@ const modeler = new BpmnModeler({
   away.
 - `PANEL_PRECEDENCES` holds the names. `DEFAULT_PANEL_PRECEDENCE` is the
   default. `getPrecedence()` of the service returns the value in use.
+- The subpath also exports the pure functions behind the option.
+  `normalizePrecedence(value)` checks a value. `applyPrecedence(precedence,
+  { entryId, element, foreign, own })` returns the findings that an entry
+  shows, in the order of display. `joinDiagnostics(diagnostics, { translate })`
+  joins several diagnostics to the one that the panel renders.
 - An unknown value throws a `TypeError` when the editor starts.
 
 ### The strategy `merge`
@@ -208,6 +213,8 @@ function precedence({ entryId, foreign, own }) {
 - The object and its lists are frozen. The function must not change them.
 - The function runs with every computation of the map. It must be fast and
   free of side effects.
+- The function is not guarded, like every other callback of the host. An
+  error that it throws is not caught. The panel map is not sent then.
 - A finding that is not in `foreign` or `own` is ignored.
 - [`examples/integration/panel-precedence.js`](../examples/integration/panel-precedence.js)
   holds a tested sample.

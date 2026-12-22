@@ -326,6 +326,46 @@ describe('precedence in the mode owner', () => {
 
       expect(panelState.diagnostics).toEqual({ name: { severity: 'error', message: `${OWN} · ${FOREIGN}` } });
     });
+
+    it('does not catch an error of the rule, and loses no foreign message', () => {
+      let broken = false;
+
+      const { adapter, diagnostics, eventBus, panelState, select } = createDiagram({
+        panel: {
+          precedence() {
+            if (broken) {
+              throw new Error('Synthetic error of the host rule.');
+            }
+          }
+        }
+      });
+
+      select('Task_1');
+
+      diagnostics.set('sample', [ entryFinding('name', { message: OWN }) ]);
+
+      broken = true;
+
+      // diagram-js logs an error of a listener before it throws it again.
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      try {
+        expect(() => eventBus.fire(SET_ERRORS_EVENT, { errors: { name: FOREIGN } }))
+          .toThrow('Synthetic error of the host rule.');
+      } finally {
+        log.mockRestore();
+      }
+
+      // The panel map was not sent. The foreign message is a finding already.
+      expect(panelState.diagnostics).toEqual({ name: { severity: 'error', message: OWN } });
+      expect(diagnostics.getBySource('external')).toMatchObject([ { message: FOREIGN } ]);
+
+      broken = false;
+
+      adapter.refresh();
+
+      expect(panelState.diagnostics).toEqual({ name: { severity: 'error', message: FOREIGN } });
+    });
   });
 
   describe('echoes of a merged message', () => {
