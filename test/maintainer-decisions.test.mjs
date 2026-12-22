@@ -282,9 +282,20 @@ describe('maintainer decisions of 2026-12-22', () => {
     it('is described as enabled', () => {
       assert.match(read('docs/demo.md'), /^## Hosted demo$/m);
       assert.ok(read('docs/demo.md').includes(`<${DEMO_URL}>`));
-      assert.doesNotMatch(read('README.md'), /Pages is not enabled/);
-      assert.doesNotMatch(read('docs/arc42/07_deployment_view.md'), /Pages is not enabled/);
-      assert.doesNotMatch(read('docs/release-checklist.md'), /Pages is not enabled/);
+
+      for (const file of [
+        'README.md',
+        'demo/README.md',
+        'docs/demo.md',
+        'docs/arc42/07_deployment_view.md',
+        'docs/release-checklist.md'
+      ]) {
+        assert.doesNotMatch(
+          read(file).replace(/\s+/g, ' '),
+          /Pages is not enabled|not published through GitHub Pages|Pages workflow stays manual/,
+          `${file} still says that the demo is not hosted`
+        );
+      }
     });
   });
 
@@ -385,8 +396,22 @@ describe('maintainer decisions of 2026-12-22', () => {
       for (const row of rows) {
         assert.equal(row.ids.length, row.count, row.status);
 
+        // "accepted, API shape" names a group. "assigned to issue #45" names an issue.
+        const [ , group ] = /^accepted, (.+)$/.exec(row.status) || [];
+        const [ , issue ] = /^assigned to (issue #\d+)$/.exec(row.status) || [];
+
         for (const id of row.ids) {
-          assert.ok(statusOf(id).startsWith(row.status.split(',')[0].split(' to ')[0]), `question ${id} is not ${row.status}`);
+          const status = statusOf(id);
+
+          assert.ok(status.startsWith(row.status.split(',')[0].split(' to ')[0]), `question ${id} is not ${row.status}`);
+
+          if (group) {
+            assert.ok(status.includes(`(${group})`), `question ${id} does not name the group ${group}`);
+          }
+
+          if (issue) {
+            assert.ok(status.includes(`to ${issue}`), `question ${id} does not name ${issue}`);
+          }
         }
       }
 
