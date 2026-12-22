@@ -129,6 +129,7 @@ Which module belongs to which view:
 | `store` | Required. The same store as in step 1. |
 | `dmnlint` | The options of the dmnlint source, see below. Without them the source adopts the results of dmn-js-dmnlint, if a view runs the plugin. Otherwise it is idle. `false` turns the source off. |
 | `import` | Options of the [import source](import-source.md): `onSummary`, `translate`. `false` turns the source off. |
+| `findingsList` | The defaults of `mountFindingsList` for `collapsible` and `collapsed`. See [below](#findings-list-across-the-views). |
 | `translate` | Translates the texts of both sources. The default is the `translate` service of the active view. |
 
 | Member | Meaning |
@@ -367,9 +368,32 @@ belongs to no view.
   rows of the decision of that view are marked.
 
 `mountFindingsList` takes the options `filter`, `onActivate`, `describeSource`,
-`formatTime` and `translate`. They match the options of
-[the findings list](findings-list.md). `onActivate` runs after the navigation
-with the result.
+`formatTime`, `collapsible`, `collapsed`, `onToggle` and `translate`. They match
+the options of [the findings list](findings-list.md). `onActivate` runs after
+the navigation with the result.
+
+The list can [collapse to its header](findings-list.md#collapsing).
+
+```js
+const diagnostics = createDmnDiagnostics(dmnModeler, {
+  store,
+  findingsList: { collapsible: true, collapsed: true }
+});
+
+diagnostics.mountFindingsList(document.querySelector('#findings'), {
+  onToggle({ collapsed }) {
+    // The host changes its layout.
+  }
+});
+```
+
+- The order is the option of `mountFindingsList`, then the option `findingsList`
+  of the coordinator, then the default.
+- The state survives a change of the view, because the list belongs to no view.
+- The coordinator calls `canvas.resized()` of the DRD after `onToggle`. The
+  other views have no canvas. The DRD reads its size again when it opens.
+- A list that a view mounts itself reads the configuration of that view, such as
+  `drd.bpmPlusDiagnostics.findingsList`. It has a state of its own.
 
 ### Navigation
 

@@ -6,7 +6,7 @@ took the most conservative option where the specification left a choice. This
 page collects those choices. Questions that several reports raised appear once.
 The issues #45 to #48 of the milestone M6 applied the maintainer decisions.
 Issue #49 inspected the structure of `src`. Issue #57 moved the DMN coordinator.
-Their own questions are at the end of the page.
+Issue #62 made the findings list collapsible. Their own questions are at the end of the page.
 
 How to read an entry:
 
@@ -107,8 +107,8 @@ is named below says the same.
 | #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. Issue #57 took 17-1 out of the API shape. |
 | #57 | 17-1 Subpath of the DMN coordinator | Option 2. The coordinator lives in `./dmn`. `./dmnlint` has no alias for it. |
 
-The four issues, issue #49 and issue #57 raised questions of their own. They are
-entries of this page with the status `open`. Two of them are closed already.
+The four issues and the issues #49, #57 and #62 raised questions of their own.
+They are entries of this page with the status `open`. Two of them are closed already.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
 - [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
@@ -116,6 +116,7 @@ entries of this page with the status `open`. Two of them are closed already.
 - [Issue #48](#issue-48-docker-demo-and-option-controls): 48-1 to 48-11
 - [Issue #49](#issue-49-solid-review): 49-1 to 49-4
 - [Issue #57](#issue-57-subpath-dmn): 57-1 and 57-2
+- [Issue #62](#issue-62-collapsible-findings-list): 62-1 to 62-3
 
 ### Status values
 
@@ -133,7 +134,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 57-2 came after the decisions. They belong to no group.
+The entries 45-1 to 62-3 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. There are three
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 47-12.
@@ -147,9 +148,9 @@ exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 62 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2 |
+| open | 65 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3 |
 
-The page has 167 entries.
+The page has 170 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -2253,6 +2254,56 @@ evidence.
 - Default taken: option 1. The fork has one npm maintainer and a release history
   of two weeks. The scope is a decision of the maintainer.
 - Status: open. Issue #57 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #62: collapsible findings list
+
+The maintainer approved the issue on 2026-12-22. The issue fixes the default, the
+header, the storage and the call of `canvas.resized()`. See
+[findings list](findings-list.md#collapsing).
+
+### 62-1 What the header of a collapsed list counts
+
+The header of a collapsed list shows the counts per severity. The filter buttons
+of an expanded list show counts that follow the source filter. The issue does not
+say what a filter does to the header.
+
+- Options:
+  1. The counts include every finding. The total before them follows the filter,
+     such as "1 of 5 findings".
+  2. The counts follow the source filter, like the filter buttons.
+- Default taken: option 1. The filters are hidden while the list is collapsed. A
+  user would not see why an error is missing in the header.
+- Status: open. Issue #62 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 62-2 An exported name for the configuration key
+
+The library exports the configuration keys of the markers, of the panel adapter
+and of the bpmnlint source, such as `MARKERS_CONFIG_KEY`. The new key
+`findingsList` is documented. The issue names no export for it.
+
+- Options:
+  1. The key stays internal. The documentation and the types name it.
+  2. `./findings-list` exports `FINDINGS_LIST_CONFIG_KEY`.
+- Default taken: option 1. A later export is an addition. Taking one back would
+  break a host.
+- Status: open. Issue #62 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 62-3 `collapsed` without `collapsible`
+
+A host can set `collapsed: true` and leave out `collapsible`. The list then has no
+button.
+
+- Options:
+  1. The value has no effect. `setCollapsed` and `toggle` return `false`.
+  2. The value throws an error.
+  3. The list collapses without a button. Only code expands it.
+- Default taken: option 1. Option 3 can hide the findings from a user who has no
+  way to show them. Option 2 stops a host that sets `collapsible: false` for one
+  list and keeps a configuration with `collapsed: true`.
+- Status: open. Issue #62 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration

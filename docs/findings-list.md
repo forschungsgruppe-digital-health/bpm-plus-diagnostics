@@ -78,6 +78,94 @@ list.getFilter(); // { severities: [ 'error', 'warning' ], source: 'bpmnlint' }
 
 A field that `setFilter` leaves out keeps its value.
 
+## Collapsing
+
+The list can collapse to its header. The option `collapsible` turns this on.
+It is off by default. A list without it has the same DOM as before.
+
+```js
+const panel = document.querySelector('#findings');
+
+function layout({ collapsed }) {
+  panel.style.height = collapsed ? 'auto' : '200px';
+}
+
+const list = modeler.get('bpmPlusDiagnosticsFindingsList').mount(panel, {
+  collapsible: true,
+  collapsed: localStorage.getItem('findings-collapsed') === 'true',
+  onToggle(state) {
+    layout(state);
+    localStorage.setItem('findings-collapsed', String(state.collapsed));
+  }
+});
+
+// The start is no change. `onToggle` does not run for it.
+layout({ collapsed: list.isCollapsed() });
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `collapsible` | `false` | The title becomes a button. The user can collapse and expand the list. |
+| `collapsed` | `false` | The state at the start. It has no effect without `collapsible`. |
+| `onToggle({ collapsed })` | none | Called after each change of the state, by the user or by code |
+
+| Member of the list | Meaning |
+|---|---|
+| `isCollapsed()` | Tells whether only the header is shown |
+| `setCollapsed(collapsed)` | Changes the state and returns the new one. A value that is not a boolean throws a `TypeError`. |
+| `toggle()` | Switches the state and returns the new one |
+
+`setCollapsed` and `toggle` do nothing on a list without `collapsible`. They
+return `false` then.
+
+### What a collapsed list shows
+
+The header shows the title, the total and the counts per severity, such as
+"Findings", "5 findings" and "1 error, 2 warnings, 2 infos". The table and the
+filters are hidden.
+
+- The counts per severity include every finding. A filter never hides an error
+  from the header.
+- The total still follows the filter, such as "2 of 5 findings".
+- New findings update the header. They never expand the list. A selection, a
+  navigation and `setFilter` do not expand it either.
+
+### Configuration
+
+The options of the editor hold defaults for `mount`.
+
+```js
+const modeler = new BpmnModeler({
+  container: '#canvas',
+  additionalModules: [ FindingsListModule ],
+  bpmPlusDiagnostics: {
+    findingsList: { collapsible: true, collapsed: true }
+  }
+});
+```
+
+The order is the option of the call, then the configuration, then the default.
+Each of the two values follows this order by itself. `undefined` and `null`
+stand for a missing value. Any other value that is not a boolean throws a
+`TypeError`. The error of a configuration comes when the editor starts.
+
+`createFindingsList` reads no configuration. The DMN coordinator has the option
+`findingsList` for the same two values. See [dmn.md](dmn.md).
+
+### Layout and state belong to the host
+
+- A collapsed list is as high as its header. The host changes the height of its
+  container in `onToggle`.
+- The service calls `canvas.resized()` after `onToggle`. The canvas then has its
+  new size. Without that call a later navigation can leave the element behind
+  the list.
+- A host that changes its layout later calls `canvas.resized()` itself. An
+  animation and a framework that renders in the next frame are examples.
+- An editor without a canvas gets no call. The decision table of dmn-js is one.
+- `createFindingsList` knows no editor. Its host calls `canvas.resized()`.
+- The library stores nothing. The host saves the state in `onToggle`.
+- The height of the list cannot be dragged.
+
 ## Navigation
 
 Activating a row calls `navigate(finding)` of the service.
@@ -167,6 +255,7 @@ The list has one action per row, so a grid adds cost and no benefit.
 | Arrow down, arrow up on a row button | Moves to the next or to the previous row button |
 | Home, End on a row button | Moves to the first or to the last row button |
 | Enter, Space on a filter button | Toggles the filter |
+| Enter, Space on the title of a collapsible list | Collapses or expands the list |
 
 The arrow keys are a shortcut. Every row button stays a tab stop, as the table
 pattern expects.
@@ -186,6 +275,12 @@ pattern expects.
   signal.
 - The rows of the selected element carry `aria-current="true"`. A bar on the
   left marks them, in addition to the background.
+- The title of a collapsible list is a native button. It follows the
+  [disclosure pattern](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/)
+  with `aria-expanded` and `aria-controls`. Its name is the title. The arrow is
+  decorative.
+- The `role="status"` region of a collapsed list stays visible. It announces a
+  new count. The counts per severity are plain text outside of it.
 
 ### Focus
 
@@ -194,15 +289,22 @@ pattern expects.
 - If the focused row goes away, the focus moves to the same finding, else to a
   neighbour row, else to the list itself. It never falls back to the page.
 - Every control has a visible focus ring.
+- The hidden parts of a collapsed list leave the tab order. The title button is
+  its only tab stop.
+- The focus stays on the title button when the user toggles the list. If code
+  collapses the list while the focus is inside, the focus moves to the button.
+  A focus outside the list stays where it is.
 
 ### Contrast and motion
 
 - The browser test `test/browser/findings-list.test.js` measures the contrast
   of every text against its background. All are at least 4.5:1, also in the
   row of the selected element.
-- The stylesheet has no animation and no transition.
+- The stylesheet has no animation and no transition. The arrow of a collapsible
+  list turns at once.
 - A `forced-colors` block keeps the pressed filter, the current row and the
-  icons visible in the high contrast mode.
+  icons visible in the high contrast mode. The arrow takes the colour of its
+  button there.
 
 ## Styles
 
@@ -281,6 +383,7 @@ const list = createFindingsList({
 | `describeElement(elementId, finding)` | The label of an element |
 | `describeSource(source)` | The label of a source |
 | `formatTime(checkedAt)` | Formats `finding.checkedAt`. The default is the local time with hours and minutes. |
+| `collapsible`, `collapsed`, `onToggle({ collapsed })` | See [collapsing](#collapsing) |
 
 The returned list has these members.
 
@@ -292,6 +395,7 @@ The returned list has these members.
 | `getFilter()`, `setFilter(filter)` | Reads and changes the filter |
 | `getVisibleFindings()` | The findings that pass the filter, in the order of the rows |
 | `setCurrentElement(elementId)` | Marks the rows of one element with `aria-current` |
+| `isCollapsed()`, `setCollapsed(collapsed)`, `toggle()` | See [collapsing](#collapsing) |
 | `destroy()` | Removes the list and stops following changes |
 
 ## Service API
@@ -306,7 +410,9 @@ The returned list has these members.
 | `describeElement(elementId)` | The name of an element, or `null` |
 
 The options of `mount` are `filter`, `onActivate(finding, result)`,
-`describeSource` and `formatTime`.
+`describeSource`, `formatTime`, `collapsible`, `collapsed` and
+`onToggle({ collapsed })`. The [configuration](#configuration) holds the
+defaults of `collapsible` and `collapsed`.
 
 The service follows the editor.
 
