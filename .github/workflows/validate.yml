@@ -1,49 +1,134 @@
 name: validate
 
+# PRs are stacked, so the gate runs for every branch and every base.
 on:
   push:
-    branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+# A push to a PR branch triggers both events. Keep one run per ref and event.
+concurrency:
+  group: validate-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  validate:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '24'
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
 
-      - name: Install xmllint
-        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+      - name: Verify (lint, conventions, node tests, unit tests)
+        run: npm run verify
 
-      - name: Lint valid examples (must pass)
-        run: npm run lint:valid
+      # Smoke test: the demo bundles every subpath of the library.
+      - name: Build demo
+        run: npm run demo:build
 
-      - name: Lint invalid examples (negative test, must fail)
-        run: |
-          if npm run lint:invalid; then
-            echo "::error::invalid examples unexpectedly passed lint — a rule is not firing"
-            exit 1
-          else
-            echo "invalid examples correctly rejected"
-          fi
+      - name: Demo data and scenarios (static checks)
+        run: npm --prefix demo test
 
-      - name: Moddle round-trip
-        run: npm run roundtrip
+  # The demo reproduces the states 1 to 9 of the editor sketch. This job opens
+  # every scenario of the built demo in headless Chromium and checks the state.
+  # It writes one screenshot per state to the git-ignored folder
+  # docs/screenshots/demo and uploads the folder as an artifact. The repository
+  # holds no screenshots. The job does not deploy anything.
+  demo:
+    name: demo (states 1 to 9)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
 
-      - name: XSD core conformance
-        run: npm run xsd
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
 
-      - name: Extension XSD up to date (drift guard)
-        run: npm run xsd:gen:check
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
 
-      - name: XSD extension conformance (BPMN core + extension)
-        run: npm run xsd:ext
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
 
-      - name: Package conventions
-        run: npm run conventions
+      - name: Check the demo states and write screenshots (headless Chromium)
+        run: npm --prefix demo run screenshots
+
+      - name: Upload the demo screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-demo
+          path: docs/screenshots/demo
+          if-no-files-found: warn
+
+  # Peer version matrix (K5). test/matrix.json defines the versions of each set.
+  # `lowest` is the one-year compatibility baseline. `latest` is the newest
+  # tested version. Unit and browser tests run against both.
+  # The lock file holds the `latest` set. The job for `lowest` installs the lock
+  # file first and then the pinned versions of its set on top.
+  # The run against `latest` also writes the display screenshots to the
+  # git-ignored folder docs/screenshots and uploads them as an artifact.
+  # `npm run coverage` runs the unit and the browser tests in one go. It takes
+  # the place of the two test steps in the job for `latest`, so no test runs
+  # twice in a job. The job fails if a threshold of vitest.config.js is not met.
+  browser:
+    name: browser (${{ matrix.peers }} peers)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        peers: [ lowest, latest ]
+    env:
+      BPD_PEER_SET: ${{ matrix.peers }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
+
+      - name: Install the peer set
+        run: npm run matrix:install -- ${{ matrix.peers }}
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Unit tests (jsdom)
+        if: ${{ matrix.peers != 'latest' }}
+        run: npm run test:unit
+
+      - name: Browser tests (headless Chromium)
+        if: ${{ matrix.peers != 'latest' }}
+        run: npm run test:browser
+
+      - name: Unit and browser tests with coverage thresholds
+        if: ${{ matrix.peers == 'latest' }}
+        run: npm run coverage
+        env:
+          VITE_BPD_SCREENSHOTS: '1'
+
+      - name: Upload the coverage report
+        if: ${{ always() && matrix.peers == 'latest' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: warn
+
+      - name: Upload the display screenshots
+        if: ${{ always() && matrix.peers == 'latest' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-displays
+          path: docs/screenshots
+          if-no-files-found: warn

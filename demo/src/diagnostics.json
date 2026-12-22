@@ -1,0 +1,14 @@
+{
+  "displays": {
+    "banner": false,
+    "toast": false,
+    "propertiesPanel": true,
+    "markers": true,
+    "findingsList": true,
+    "counter": false
+  },
+  "findingsList": {
+    "collapsible": true,
+    "collapsed": false
+  }
+}

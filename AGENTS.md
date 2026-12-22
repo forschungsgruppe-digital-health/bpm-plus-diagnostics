@@ -1,45 +1,91 @@
 # AGENTS.md
 
 Canonical context for AI coding agents working in this repository. Tool-specific
-files (e.g. `CLAUDE.md`) import this file; point other agents (Cursor, Codex, …)
+files (e.g. `CLAUDE.md`) import this file. Point other agents (Cursor, Codex, …)
 at it too.
 
 ## Project
-A template for a custom BPMN 2.0 / bpmn.io extension with automated conformance
-checks. Node 22, ES modules.
+`@forschungsgruppe-digital-health/bpm-plus-diagnostics` is a findings
+(diagnostics) layer for bpmn.io editors. It covers BPMN and DMN. CMMN is out of
+scope. It collects findings from several sources and shows them in the canvas,
+the properties panel, a findings list and through host channels.
 
-- `extension/` — the custom extension you author (moddle model descriptor, lint plugin, optional bpmn-js modules).
-- `examples/valid/` and `examples/invalid/` — abstract diagrams used as positive and negative validation fixtures.
-- `tools/` — deterministic checkers; their exit code is the source of truth for pass/fail.
-- `skills/` — agent skills that orchestrate the checkers.
-- `demo/` — private (non-published) bpmn-js modeler playground for trying the extension by hand; an npm workspace. NOT a pass/fail gate.
-- `.devcontainer/` + `.github/workflows/pages.yml` — reproducible dev/Codespaces env and the GitHub Pages deploy for `demo/`.
+Node 24, ES modules, no build step. The library has no XML namespace of its own.
+
+- `src/` — library source. One directory per subpath export.
+- `types/` — TypeScript declarations. One file per subpath export.
+- `test/` — `*.test.mjs` run by `node --test`. `unit/` runs in Vitest with jsdom. `browser/` runs in Vitest Browser Mode. `browser/matrix/` holds the integration matrix a–e. `helpers/` and `fixtures/` are shared. `matrix.json` defines the peer versions. See `docs/testing.md`.
+- `tools/` — deterministic checkers. Their exit code is the source of truth for pass/fail.
+- `examples/` — copyable examples. `integration/` holds the hosts of the integration guide. `host/` holds the render hooks of the host renderers guide. `migration/` holds the before and after example of the migration guide. `producers/` holds a producer. `i18n/` holds the German translation. Not published.
+- `skills/` — agent skills.
+- `docs/` — `concepts.md`, ADRs under `docs/adr/`, the editor mockup under `docs/mockups/`.
+- `demo/` — private (non-published) demo playground. An npm workspace. NOT a pass/fail gate. `docs/demo.md` is its guide. `compose.yaml` and `demo/Dockerfile` serve it in a local container.
+- `.devcontainer/` + `.github/workflows/` — dev environment, CI, release and the Pages deploy for `demo/`.
+
+## Layout
+
+| Export | Source | Types | Content |
+|---|---|---|---|
+| `.` | `src/core/` | `types/core.d.ts` | Finding contract, helpers, core module |
+| `./properties-panel` | `src/properties-panel/` | `types/properties-panel.d.ts` | Panel adapter for BPMN and DMN |
+| `./bpmnlint` | `src/bpmnlint/` | `types/bpmnlint.d.ts` | Source: bpmnlint results |
+| `./dmnlint` | `src/dmnlint/` | `types/dmnlint.d.ts` | Source: dmnlint results |
+| `./dmn` | `src/dmn/` | `types/dmn.d.ts` | DMN coordinator: composes the DMN sources and the findings list |
+| `./import` | `src/import/` | `types/import.d.ts` | Source: import warnings |
+| `./canvas` | `src/canvas/` | `types/canvas.d.ts` | Markers, hover list, counter |
+| `./findings-list` | `src/findings-list/` | `types/findings-list.d.ts` | Findings list |
+| `./host` | `src/host/` | `types/host.d.ts` | Optional banner and toast renderers |
+| `./types` | `src/types/` (runtime stub) | `types/index.d.ts` | Shared types |
+
+The entry of every subpath is `src/<dir>/index.js`. A feature branch fills in its
+own directory and its own `.d.ts` file. The `exports` map in `package.json`
+already lists every subpath.
 
 ## Always do
-- Run `npm run validate` before proposing a commit or PR.
-- Keep custom data in its own namespace; never reuse the `bpmn:` prefix for extension data.
-- Treat `tools/` output as the decision. Do not declare conformance from your own reading of a diagram.
+- Run `npm run verify` before proposing a commit or PR. `npm run validate` is an alias.
+- Keep every subpath importable on its own. Only `diagram-js` may be assumed to be installed. Never import an optional peer statically from an entry that must work without it.
+- Route every user-facing text through the diagram-js `translate` service. English is the default. Put the template into the `texts.js` of the module and its German text into `examples/i18n/de.js`. See `docs/i18n.md`.
+- Prefix CSS classes with `bpd-`. Use `--bio-*` tokens with the fallbacks of `@bpmn-io/theme` for colours. No global selectors. The one exception is `src/properties-panel/properties-panel.css` with the selectors that `FOREIGN_SELECTORS` in `tools/check-styles.mjs` lists (ADR-0009). See `docs/theming.md`.
+- Keep the shapes of the severity icons in `src/shared/severity-icon.js` only. After a change run `node tools/panel-icons.mjs` and copy the paths into `src/properties-panel/properties-panel.css`. A test compares the two.
+- Treat `tools/` and test output as the decision. Do not declare conformance from your own reading.
+- Verify upstream API facts in the `node_modules` source before relying on them.
+- Take every code sample of `docs/integration-guide.md` and `docs/migration-guide.md`, and the render hook sample of `docs/host-renderers.md`, from a region of a file under `examples/`. A JSON file is shown as a whole. A test under `test/unit/docs-samples` or `test/browser/docs-samples` runs that file. `test/docs-samples.test.mjs` compares the guide with the file.
 
 ## Ask first
-- Adding a runtime dependency (extensions should rely on `peerDependencies`).
-- Changing the extension's `uri` or `prefix` (this breaks diagrams already in the wild).
-- Editing files under `examples/invalid/` (they must keep failing lint).
+- Adding a runtime dependency. The package has none. Use `peerDependencies` (optional unless it is `diagram-js`) or `devDependencies`.
+- Changing the package name, a subpath export, a service name or an event name. These are public API.
+- Widening a peer range beyond what the tests cover.
+- Adding a name to `ALLOWED_NAMES` in `tools/check-package-conventions.mjs`. This needs an ADR.
 
 ## Never do
-- Never report "XSD passed" as "extension valid" — the XSD does not cover `<extensionElements>`.
-- Never hand-edit the version in `package.json` or `.release-please-manifest.json`; Release Please owns it.
-- Never publish manually or outside the release workflow without an explicit request.
+- Never monkey-patch or add global side effects. Importing a subpath has no side effects besides CSS imports.
+- Never hand-edit the version in `package.json` or `.release-please-manifest.json`. Release Please owns it.
+- Never publish manually or outside the release workflow without an explicit request. Never create a tag, a release or the Release Please PR by hand.
+- Never widen `files` in `package.json` beyond `src` and `types`. Tests, the demo, the examples, the docs and `.cache/` are not published.
+- Never commit `.cache/`. It holds local research drafts.
+
+## Documentation style
+English. Short, standalone sentences. No semicolons between clauses.
 
 ## Commits & releases
 Use [Conventional Commits](https://www.conventionalcommits.org/): `fix:` → patch,
 `feat:` → minor, `feat!:`/`BREAKING CHANGE:` → major. Release Please turns these
-into a release PR and publishes on merge. See `CONTRIBUTING.md`.
+into a release PR. A merge of that PR publishes to GitHub Packages and, with the
+secret `NPM_TOKEN`, to npmjs.com. Feature branches are named
+`<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
 
 ## Commands
-- Full check: `npm run validate`
-- Lint, valid (must pass): `npm run lint:valid`
-- Lint, invalid (must fail): `npm run lint:invalid`
-- Round-trip: `npm run roundtrip`
-- XSD core: `npm run xsd`
-- Extension XSD (optional, structure-only): generate `npm run xsd:gen`, drift-guard `npm run xsd:gen:check`, validate `npm run xsd:ext`
+- Full check: `npm run verify` (lint, conventions, package contents, release gate, styles, contrast, i18n, type tests, tests)
+- Lint: `npm run lint`
 - Conventions: `npm run conventions`
+- Package contents: `npm run pack:check` (`npm pack --dry-run` against the allow-list `src/`, `types/`, README, licence)
+- Release blockers: `npm run release:check` always checks. `npm run release:gate` is the same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. See `docs/release-checklist.md`.
+- Publish targets: GitHub Packages and npmjs.com. Only the release workflow publishes. See `docs/release-checklist.md`.
+- Stylesheets: `npm run styles` (prefix, tokens, fallbacks), `npm run contrast` (WCAG 2.2 AA)
+- Translations: `npm run i18n` (the German example covers every key)
+- Tests: `npm test` (node tests and jsdom unit tests)
+- Browser tests: `npm run test:browser` (needs `npx playwright install chromium`)
+- Coverage: `npm run coverage` (unit and browser tests in one run, thresholds in `vitest.config.js`, needs Chromium, not part of `verify`). See `docs/testing.md`.
+- Peer set: `npm run matrix:install -- lowest`, restore with `npm ci`
+- Demo: `npm run demo`, `npm run demo:build`. Checks: `npm --prefix demo test`, `npm --prefix demo run check`. See `docs/demo.md`.
+- Demo in Docker: `docker compose up --build` in the repository root serves <http://localhost:8080/>. `docker compose down` removes the container. See `docs/demo.md`.

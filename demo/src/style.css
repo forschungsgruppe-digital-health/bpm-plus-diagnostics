@@ -1,67 +1,308 @@
+/*
+ * The host shell of the demo. It follows docs/mockups/editor-mockup.html:
+ * host bar, banner area, canvas, findings list below, properties panel right.
+ *
+ * Colours come from the --bio-* tokens with the fallbacks of @bpmn-io/theme.
+ * The font stack is the bpmn-js default (--bjs-font-family in bpmn-js.css and
+ * the label font of its text renderer). @bpmn-io/theme 0.3.0 has no font
+ * token. The demo loads no font and nothing from another host.
+ */
 html,
 body {
-  margin: 0;
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  margin: 0;
 }
 
 body {
-  display: flex;
-  flex-direction: column;
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.3;
 }
 
-.toolbar {
+.demo-app {
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+  height: 100%;
+  min-width: 960px;
+}
+
+.demo-hostbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 14px;
-  border-bottom: 1px solid #ccc;
-  background: #fafafa;
+  gap: 20px;
+  min-height: 36px;
+  padding: 0 16px;
+  background: var(--bio-surface-medium, hsl(225, 10%, 96%));
+  border-bottom: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+}
+
+.demo-hostbar__title {
+  margin: 0;
   font-size: 13px;
+  font-weight: 600;
 }
 
-.toolbar .hint {
-  color: #555;
+.demo-hostbar__tag {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--bio-border, hsl(225, 10%, 75%));
+  border-radius: 10px;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-size: 11px;
 }
 
-.toolbar code {
-  background: #eee;
-  padding: 1px 4px;
-  border-radius: 3px;
-}
-
-.toolbar .spacer {
-  flex: 1;
-}
-
-.toolbar button {
-  padding: 5px 12px;
-  border: 1px solid #1a5dab;
-  background: #1a5dab;
-  color: #fff;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 13px;
-}
-
-.toolbar button:hover {
-  background: #154a89;
-}
-
-.content {
-  flex: 1;
+.demo-tabs {
   display: flex;
-  min-height: 0;
+  align-self: stretch;
+  gap: 2px;
 }
 
-#canvas {
+.demo-tab {
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-tab[aria-selected="true"] {
+  border-bottom-color: var(--bio-primary, hsl(205, 100%, 40%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  font-weight: 600;
+}
+
+.demo-tab:focus-visible,
+.demo-scenario select:focus-visible,
+.demo-option select:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 50%));
+  outline-offset: -2px;
+}
+
+.demo-scenario,
+.demo-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+.demo-scenario select {
+  min-width: 230px;
+}
+
+.demo-scenario select,
+.demo-option select {
+  padding: 3px 6px;
+  border: 1px solid var(--bio-border-input, hsl(225, 10%, 75%));
+  border-radius: 2px;
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  font: inherit;
+}
+
+/* The option controls of the demo. They are not part of the sketch. */
+.demo-options {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 30px;
+  padding: 0 16px;
+  background: var(--bio-surface-subtle, hsl(225, 10%, 97%));
+  border-bottom: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+}
+
+/* The displays that are switched on. One control per switch of the library. */
+.demo-options__label {
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+.demo-switches {
+  display: flex;
+  gap: 16px;
+}
+
+/* The label belongs to the target. It is 24 pixels high (WCAG 2.2, 2.5.8). */
+.demo-switch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.demo-switch--start {
+  padding-left: 16px;
+  border-left: 1px solid var(--bio-border, hsl(225, 10%, 75%));
+}
+
+.demo-switch input {
+  margin: 0;
+}
+
+.demo-switch input:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 50%));
+  outline-offset: 1px;
+}
+
+/* A switch without an effect: the counter needs the markers. */
+.demo-switch:has(input:disabled) {
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  cursor: default;
+}
+
+.demo-options__note {
+  margin-left: auto;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-size: 11px;
+}
+
+/*
+ * The status line of the host. The render hook of the banner returns it in
+ * place of the default notice (demo/src/host-rendering.js). The severity
+ * shows as text. The border colour only repeats it.
+ */
+.demo-host-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 2px 16px;
+  background: var(--bio-surface-medium, hsl(225, 10%, 96%));
+  border-bottom: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+  border-left: 6px solid var(--bio-border, hsl(225, 10%, 75%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+}
+
+.demo-host-notice--error {
+  border-left-color: var(--bio-danger, hsl(360, 100%, 45%));
+}
+
+.demo-host-notice--warning {
+  border-left-color: var(--bio-warning-marker, hsl(28, 100%, 45%));
+}
+
+.demo-host-notice--info {
+  border-left-color: var(--bio-info, hsl(205, 100%, 40%));
+}
+
+.demo-host-notice__tag {
+  padding: 1px 8px;
+  border: 1px solid var(--bio-border, hsl(225, 10%, 75%));
+  border-radius: 10px;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.demo-host-notice__text {
   flex: 1;
   min-width: 0;
 }
 
-#properties {
-  width: 320px;
-  border-left: 1px solid #ccc;
+.demo-host-notice__action,
+.demo-host-notice__close {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--bio-text-subtle, hsl(225, 10%, 35%));
+  border-radius: 2px;
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-host-notice__action:focus-visible,
+.demo-host-notice__close:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 50%));
+  outline-offset: 1px;
+}
+
+/* The line that the render hook of the toast adds to the default notice. */
+.demo-host-note {
+  margin: 4px 0 0;
+  padding-top: 4px;
+  border-top: 1px dashed var(--bio-border, hsl(225, 10%, 75%));
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-size: 12px;
+}
+
+.demo-content {
+  display: grid;
+  min-height: 0;
+}
+
+.demo-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  min-height: 0;
+}
+
+.demo-editor {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+}
+
+/* The toast of the library needs a positioned container. */
+.demo-canvas {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/*
+ * The palette reaches the lower left corner of this low canvas. The counter
+ * moves to its right. See docs/canvas-counter.md.
+ */
+.demo-canvas .bpd-counter {
+  left: 124px;
+}
+
+/* The list takes its room only while it is open. The canvas gets the rest. */
+.demo-findings {
+  height: 190px;
   overflow: auto;
-  background: #fff;
+  border-top: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+}
+
+.demo-findings--collapsed {
+  height: auto;
+}
+
+.demo-findings:empty {
+  display: none;
+}
+
+.demo-panel {
+  min-height: 0;
+  overflow: auto;
+}
+
+/* dmn-js has a properties panel in the DRD only. */
+.demo-panel--empty::before {
+  content: "The properties panel belongs to the DRD. Use \"View DRD\" to return.";
+  display: block;
+  padding: 16px;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+.demo-footer {
+  padding: 4px 16px;
+  background: var(--bio-surface-subtle, hsl(225, 10%, 97%));
+  border-top: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-size: 12px;
+}
+
+.demo-footer__hint {
+  margin: 0;
 }

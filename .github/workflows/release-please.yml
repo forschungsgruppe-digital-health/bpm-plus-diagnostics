@@ -25,28 +25,62 @@ jobs:
   # Publish runs in the SAME workflow, gated on a release being created.
   # A tag pushed by GITHUB_TOKEN does not trigger a separate workflow, so a
   # tag-triggered publish would never fire.
+  #
+  # The package goes to two registries (maintainer decision of 2026-12-22):
+  # GitHub Packages always, npmjs.com only when the secret NPM_TOKEN exists.
   publish:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write   # required for npm provenance
+      packages: write   # required to publish to GitHub Packages
+      id-token: write   # required for the provenance statement on npmjs.com
+    env:
+      # A step cannot read `secrets` in its `if`. The job copies the fact that
+      # the secret exists, not its value.
+      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
 
+      # The registry matches publishConfig.registry in package.json.
       - uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '24'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@forschungsgruppe-digital-health'
+
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify (lint, conventions, smoke tests)
+        run: npm run verify
+
+      # Fails while a blocker is left, for example the unnamed copyright holder
+      # in LICENSE. The tag and the GitHub Release exist at this point. See
+      # docs/release-checklist.md.
+      - name: Release blockers
+        run: npm run release:check
+
+      - name: Publish to GitHub Packages
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The scope registry of the user configuration wins over --registry.
+      # This step points the scope to npmjs.com for the second publish.
+      - name: Point the scope to npmjs.com
+        if: ${{ env.HAS_NPM_TOKEN == 'true' }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
+          scope: '@forschungsgruppe-digital-health'
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Enforce naming & publishing conventions
-        run: npm run conventions
-
-      - name: Publish to npm
-        run: npm publish --provenance --access public
+      # The command line flag wins over publishConfig.registry. A scoped
+      # package is private on npmjs.com unless --access public is set.
+      - name: Publish to npmjs.com
+        if: ${{ env.HAS_NPM_TOKEN == 'true' }}
+        run: npm publish --registry https://registry.npmjs.org --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
