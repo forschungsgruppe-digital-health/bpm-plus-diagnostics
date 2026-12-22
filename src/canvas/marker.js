@@ -188,12 +188,13 @@ export function createMarker({ document, translate: hostTranslate, getBoundary, 
       list.classList.toggle(LIST_BELOW_CLASS);
     }
 
-    // The edge of the canvas can cut the marker, for example after the zoom
-    // `fit-viewport`. The list lines up with the marker and would be cut too. It
-    // moves back to the inside. It does not follow a marker that is out of sight.
+    // The list lines up with the marker. An edge of the canvas can still cut it,
+    // because the edge cuts the marker or because the canvas is narrow. The list
+    // moves back to the inside. If it is wider than the canvas, its start stays
+    // visible. It does not follow a marker that is out of sight.
     if (anchor.right > boundary.left && anchor.left < boundary.right) {
       const { left, right } = list.getBoundingClientRect();
-      const shift = left < boundary.left ? boundary.left - left : Math.min(boundary.right - right, 0);
+      const shift = Math.max(boundary.left - left, Math.min(boundary.right - right, 0));
 
       // The overlay can be scaled. The boxes are measured after the scaling.
       const scale = root.offsetWidth ? anchor.width / root.offsetWidth : 1;

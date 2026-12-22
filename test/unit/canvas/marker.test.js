@@ -453,6 +453,11 @@ describe('marker list below the marker', () => {
     expect(mountAt({ left: 100, top: 100 }, canvas).list.style.transform).toBe('');
   });
 
+  it('keeps the start of a list that is wider than the canvas', () => {
+    expect(mountAt({ left: 50, top: 100 }, { ...canvas, right: 150 }).list.style.transform).toBe('translateX(-50px)');
+    expect(mountAt({ left: -12, top: 100 }, { ...canvas, right: 150 }).list.style.transform).toBe('translateX(12px)');
+  });
+
   it('does not follow a marker that is out of sight', () => {
     expect(mountAt({ left: -40, top: 100 }, canvas).list.style.transform).toBe('');
     expect(mountAt({ left: 620, top: 100 }, canvas).list.style.transform).toBe('');

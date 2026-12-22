@@ -255,7 +255,8 @@ overlays of the type `linting`. They never remove the markers of this library.
   reads the name first and then every finding with its severity.
 - The list opens on hover and on focus. It opens above the marker. On a bottom
   corner it opens below the marker. Near an edge of the canvas it opens to the other
-  side. If the edge cuts the marker, the list moves back to the inside.
+  side. If the left or the right edge would still cut the list, it moves sideways to
+  the inside. The start of a list that is wider than the canvas stays visible.
 - Escape closes the list. The focus stays on the button. Enter, Space or a click
   opens the list again.
 - With the focus on the marker, Escape does not reach the editor. With the focus

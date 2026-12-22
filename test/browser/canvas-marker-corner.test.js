@@ -341,6 +341,27 @@ describe('the list of a marker on a corner', () => {
     }
   });
 
+  it('keeps the start of a list that is wider than the canvas', async () => {
+    const { diagnostics, buttonOf, listOf, container, get } = await bootstrap('bottom-left');
+
+    container.style.width = '280px';
+    get('canvas').resized();
+
+    diagnostics.set('sample-a', [ finding('a1', 'Task_1', { message: LONG }) ]);
+
+    const task = get('elementRegistry').get('Task_1');
+
+    // The marker lies 100 pixels from the left edge. Only the end of the list is cut.
+    get('canvas').viewbox({ x: task.x - 100, y: task.y - 50, width: 280, height: 600 });
+
+    buttonOf('Task_1').focus({ preventScroll: true });
+
+    const box = boxOf(listOf('Task_1'));
+
+    expect(box.width).toBeGreaterThan(280);
+    expect(box.left).toBeCloseTo(boxOf(get('canvas').getContainer()).left, 0);
+  });
+
   it('lets the pointer move onto a list that opens below the marker', async () => {
     const { diagnostics, markerOf, buttonOf, listOf, container } = await bootstrap('bottom-left');
 
