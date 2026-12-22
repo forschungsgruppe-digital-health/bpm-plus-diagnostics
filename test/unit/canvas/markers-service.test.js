@@ -334,6 +334,19 @@ describe('marker corner (issue #83)', () => {
     expect(get('overlays').get({ element: 'Task_1', type: MARKER_OVERLAY_TYPE })).toEqual([ overlay ]);
   });
 
+  it('comes out of a configuration that several editors share', async () => {
+    const shared = Object.freeze({ markers: Object.freeze({ corner: 'bottom-left' }) });
+
+    for (const result of [
+      await bootstrap({ config: { bpmPlusDiagnostics: shared } }),
+      await bootstrap({ config: { bpmPlusDiagnostics: shared } })
+    ]) {
+      result.diagnostics.set('sample-a', [ finding('a1', 'Task_1') ]);
+
+      expect(positionOf(result, 'Task_1')).toEqual({ bottom: HALF, left: -HALF });
+    }
+  });
+
   it('rejects an unknown corner and names the option', async () => {
     for (const corner of [ 'top', 'left-top', 'Top-Right', 'constructor', '', 0, true, {}, [ 'top-left' ] ]) {
       const error = await withCorner(corner).catch((reason) => reason);
