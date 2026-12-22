@@ -14,26 +14,24 @@
  * where the library changes what other modules observe. It uses the public
  * event bus API. It patches no object and no prototype.
  *
+ * This class connects the parts of arc42 5.4 to one diagram. `map.js` builds the
+ * maps. `channel.js` sends them. `interception.js` holds the foreign messages.
+ * `echo.js` recognises own messages that come back.
+ *
  * This file imports no bpmn.io package.
  */
-import { CHANGED_EVENT, CONFIG_KEY, PANEL_EVENT_MARKER, SOURCES } from '../core/names.js';
+import { CHANGED_EVENT, CONFIG_KEY, PANEL_EVENT_MARKER } from '../core/names.js';
 import { safeTranslate } from '../core/safe-translate.js';
 import { entryIdResolverOf, resolveEntryIds } from '../shared/entries.js';
 
-import {
-  SET_DIAGNOSTICS_EVENT,
-  SET_ERRORS_EVENT,
-  isInterceptedFinding,
-  readPanelPayload
-} from './diagnostics.js';
-
 import { PANEL_CHANNELS, createChannel } from './channel.js';
 import { describeWithCheckedAt } from './checkedAt.js';
+import { SET_DIAGNOSTICS_EVENT, SET_ERRORS_EVENT, isInterceptedFinding } from './diagnostics.js';
 import { createEchoMemory } from './echo.js';
+import { createInterception } from './interception.js';
 import { buildPanelMaps } from './map.js';
 import { collectMirroredHints, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
 import { normalizePrecedence } from './precedence.js';
-import { PANEL_TEXTS } from './texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
@@ -86,14 +84,6 @@ const SELECTION_PRIORITY = 1500;
 // other listeners take the diagram down. The core service closes last.
 const CLEANUP_PRIORITY = 2000;
 
-let owners = 0;
-
-// The name of one adapter inside a shared store. Two copies of this library
-// may write to the same store, so a counter alone is not enough.
-function createOwnerId() {
-  return `panel-${++owners}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
 export default class PanelAdapter {
 
   /**
@@ -120,15 +110,6 @@ export default class PanelAdapter {
 
     this._formatCheckedAt = options.formatCheckedAt;
 
-    /**
-     * Tells the foreign snapshots of this adapter apart from those of another
-     * adapter. Diagrams that share a store also share the source `external`.
-     * dmn-js runs one diagram per view. Empty without a shared store.
-     *
-     * @type {string}
-     */
-    this._ownerId = options.shared ? createOwnerId() : '';
-
     // The panel is an optional peer. Without it the adapter stays inert (K4).
     this._propertiesPanel = injector.get('propertiesPanel', false) || null;
 
@@ -141,7 +122,11 @@ export default class PanelAdapter {
 
     this._echo = createEchoMemory();
 
-    this._storing = false;
+    this._interception = createInterception(bpmPlusDiagnostics, {
+      shared: options.shared,
+      translate: this._translate
+    });
+
     this._destroyed = false;
 
     if (!this._propertiesPanel) {
@@ -169,7 +154,7 @@ export default class PanelAdapter {
     eventBus.on(CHANGED_EVENT, () => {
 
       // The adapter stores foreign messages itself. It sends once, after that.
-      if (!this._storing) {
+      if (!this._interception.isStoring()) {
         this._refresh(false);
       }
     });
@@ -190,7 +175,9 @@ export default class PanelAdapter {
     // The foreign snapshot describes a panel that shows an element of this
     // diagram. It goes with the diagram. A shared store would keep it.
     eventBus.on([ 'diagram.clear', 'diagram.destroy' ], CLEANUP_PRIORITY, () => {
-      this._dropOwnForeign();
+      if (this.isActive()) {
+        this._interception.withdraw();
+      }
     });
 
     eventBus.on('diagram.destroy', () => {
@@ -329,7 +316,7 @@ export default class PanelAdapter {
    * @return {DiagnosticsMap} a new map
    */
   mergeDiagnostics(foreign, element = this.getPanelElement()) {
-    const candidates = this._readForeign(SET_DIAGNOSTICS_EVENT, foreign, element);
+    const candidates = this._interception.read(SET_DIAGNOSTICS_EVENT, foreign, idOf(element));
 
     return { ...this._compute(element, candidates).diagnostics };
   }
@@ -346,7 +333,7 @@ export default class PanelAdapter {
    * @return {ErrorsMap} a new map
    */
   mergeErrors(foreign, element = this.getPanelElement()) {
-    const candidates = this._readForeign(SET_ERRORS_EVENT, foreign, element);
+    const candidates = this._interception.read(SET_ERRORS_EVENT, foreign, idOf(element));
 
     return { ...this._compute(element, candidates).errors };
   }
@@ -368,11 +355,12 @@ export default class PanelAdapter {
    * @return {PanelMaps}
    */
   _compute(element, foreign = []) {
-    const shown = Boolean(element) && typeof element.id === 'string';
+    const elementId = idOf(element);
+    const shown = elementId !== null;
 
     // The snapshot of another panel belongs to that panel only.
-    const findings = (shown ? this._diagnostics.getByElement(element.id) : [])
-      .filter((finding) => !isInterceptedFinding(finding) || this._owns(finding));
+    const findings = (shown ? this._diagnostics.getByElement(elementId) : [])
+      .filter((finding) => !isInterceptedFinding(finding) || this._interception.owns(finding));
 
     // An application finding shows as one hint at each configured entry. The
     // core service has de-duplicated the findings by key already.
@@ -403,7 +391,9 @@ export default class PanelAdapter {
     const element = this.getPanelElement();
     const elementId = element ? element.id : null;
 
-    this._dropForeignOfOtherElements(elementId);
+    // A foreign map belongs to the element that the panel showed when it
+    // arrived. It goes away when the panel shows another element.
+    this._interception.keepOnly(elementId);
 
     const maps = this._compute(element);
 
@@ -440,61 +430,11 @@ export default class PanelAdapter {
     // The panel never renders the partial foreign map.
     event.stopPropagation();
 
-    const findings = this._readForeign(eventName, payload, element, true);
-
-    // One snapshot per foreign event name. The other one stays. So does
-    // everything that another adapter or another producer holds in the source.
-    const others = this._diagnostics.getBySource(SOURCES.EXTERNAL).filter(
-      (finding) => !this._owns(finding) || finding.panelEvent !== eventName
-    );
-
-    this._store([ ...others, ...findings ]);
+    this._interception.take(eventName, payload, element.id, (entryId, diagnostic) => {
+      return this._resolveEcho(eventName, element.id, entryId, diagnostic);
+    });
 
     this._refresh(false);
-  }
-
-  /**
-   * Read a foreign panel map as findings of the source `external`.
-   *
-   * @param {string} eventName   the event that carries the map
-   * @param {unknown} payload   the `errors` or the `diagnostics` map
-   * @param {Object | null | undefined} element   the element that the panel shows
-   * @param {boolean} [withoutEchoes]   leave out what the adapter sent itself
-   *
-   * @return {Finding[]}
-   */
-  _readForeign(eventName, payload, element, withoutEchoes = false) {
-    const elementId = element && typeof element.id === 'string' ? element.id : null;
-
-    const counts = new Map();
-    const findings = [];
-
-    for (const { entryId, diagnostic: read } of readPanelPayload(eventName, payload)) {
-      const echoed = withoutEchoes ? this._resolveEcho(eventName, elementId, entryId, read) : null;
-
-      for (const diagnostic of echoed || [ read ]) {
-        const count = counts.get(entryId) || 0;
-
-        counts.set(entryId, count + 1);
-
-        findings.push({
-          key: `${this._keyPrefix()}${eventName}:${elementId || ''}:${entryId}${count ? `:${count}` : ''}`,
-          source: SOURCES.EXTERNAL,
-          severity: diagnostic.severity,
-          scope: { type: 'entry', elementId: elementId || '', entryId },
-          message: this._describe(diagnostic),
-          ...(isFindingAction(diagnostic.action) ? { action: diagnostic.action } : {}),
-
-          // Not part of the contract. They let the adapter send the diagnostic
-          // back unchanged and tell the two foreign events apart.
-          panelEvent: eventName,
-          panelOwner: this._ownerId,
-          diagnostic
-        });
-      }
-    }
-
-    return findings;
   }
 
   /**
@@ -510,65 +450,6 @@ export default class PanelAdapter {
     return this._echo.resolve(eventName, elementId, entryId, diagnostic);
   }
 
-  /**
-   * A foreign map belongs to the element that the panel showed when it
-   * arrived. It goes away when the panel shows another element.
-   */
-  _dropForeignOfOtherElements(elementId) {
-    const external = this._diagnostics.getBySource(SOURCES.EXTERNAL);
-
-    const kept = external.filter(
-      (finding) => !this._owns(finding) || finding.scope.elementId === elementId
-    );
-
-    if (kept.length !== external.length) {
-      this._store(kept);
-    }
-  }
-
-  /**
-   * Withdraw every foreign snapshot of this adapter.
-   */
-  _dropOwnForeign() {
-    if (!this.isActive()) {
-      return;
-    }
-
-    const external = this._diagnostics.getBySource(SOURCES.EXTERNAL);
-
-    const kept = external.filter((finding) => !this._owns(finding));
-
-    if (kept.length !== external.length) {
-      this._store(kept);
-    }
-  }
-
-  /**
-   * Tell whether this adapter took a finding over from its panel. A snapshot
-   * without an owner comes from a diagram with a store of its own.
-   */
-  _owns(finding) {
-    return isInterceptedFinding(finding) && (finding.panelOwner || '') === this._ownerId;
-  }
-
-  // The owner is part of the key. Two views can show an element with the same
-  // id, and a key occurs once per source.
-  _keyPrefix() {
-    return `${SOURCES.EXTERNAL}:${this._ownerId ? `${this._ownerId}:` : ''}`;
-  }
-
-  _store(findings) {
-
-    // The change event of this call must not start a second send.
-    this._storing = true;
-
-    try {
-      this._diagnostics.set(SOURCES.EXTERNAL, findings);
-    } finally {
-      this._storing = false;
-    }
-  }
-
   // The message of an own finding in the panel. It ends with the check time.
   _message(finding) {
     return describeWithCheckedAt(finding, {
@@ -576,22 +457,12 @@ export default class PanelAdapter {
       formatCheckedAt: this._formatCheckedAt
     });
   }
-
-  // A finding needs a message. A diagnostic may come without one.
-  _describe(diagnostic) {
-    return diagnostic.message
-      || (diagnostic.action && typeof diagnostic.action.label === 'string' && diagnostic.action.label)
-      || this._translate(PANEL_TEXTS.NO_MESSAGE);
-  }
 }
 
 PanelAdapter.$inject = [ 'eventBus', 'injector', 'bpmPlusDiagnostics', 'config' ];
 
-// The contract accepts an action with a label and a handler only.
-function isFindingAction(action) {
-  return typeof action === 'object' && action !== null
-    && typeof action.label === 'string' && action.label !== ''
-    && typeof action.onClick === 'function';
+function idOf(element) {
+  return element && typeof element.id === 'string' ? element.id : null;
 }
 
 function readOptions(config) {
