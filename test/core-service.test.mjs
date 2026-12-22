@@ -14,6 +14,7 @@ const FILES = [
   'src/core/BpmPlusDiagnostics.js',
   'src/core/store.js',
   'src/core/lifecycle.js',
+  'src/core/displays.js',
   'src/core/names.js'
 ];
 
@@ -96,6 +97,31 @@ describe('core service without a DOM', () => {
       .filter((file) => file.endsWith('.js') && codeOf(join('src', file)).includes('viewer.destroy'));
 
     assert.deepEqual(files, [ join('core', 'lifecycle.js') ]);
+  });
+
+  it('reads the display switches in src/core/displays.js only (issue #63)', async () => {
+    const root = await import(specifier('.'));
+
+    // One new export. The function for the modules stays internal.
+    assert.deepEqual(Object.keys(root).filter((name) => /display/i.test(name)), [ 'readDisplays' ]);
+
+    const files = readdirSync(resolve(ROOT, 'src'), { recursive: true })
+      .map((file) => String(file).replaceAll('\\', '/'))
+      .filter((file) => file.endsWith('.js'));
+
+    // No other file reads the option itself. So there is one check.
+    assert.deepEqual(files.filter((file) => /\.displays\b/.test(codeOf(`src/${file}`))), [ 'core/displays.js' ]);
+
+    // The displays that are a service, the core service and the DMN helper ask
+    // it. A display that the host creates asks nothing.
+    assert.deepEqual(files.filter((file) => /\bdisplaysOf\(/.test(codeOf(`src/${file}`))).sort(), [
+      'canvas/BpmPlusDiagnosticsCounter.js',
+      'canvas/BpmPlusDiagnosticsMarkers.js',
+      'core/BpmPlusDiagnostics.js',
+      'core/displays.js',
+      'dmn/DmnDiagnostics.js',
+      'properties-panel/PanelAdapter.js'
+    ]);
   });
 
   it('exposes the module as the default export', async () => {

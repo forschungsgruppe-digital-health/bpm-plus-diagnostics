@@ -63,6 +63,9 @@ export interface WithDmnDiagnosticsOptions {
  * Add the findings layer to the options of dmn-js. Every view type gets the
  * core module, the findings list module and the shared store. The options of
  * the host are not changed.
+ *
+ * @throws {TypeError} for a wrong name or value under `bpmPlusDiagnostics.displays`
+ *   of `common` or of a view
  */
 export function withDmnDiagnostics(
   config: DmnConfig | null | undefined,

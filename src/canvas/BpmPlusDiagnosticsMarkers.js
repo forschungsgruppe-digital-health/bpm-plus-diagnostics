@@ -7,9 +7,14 @@
  * It reads the findings from the core service and redraws on every change.
  * It never touches overlays of another type.
  *
+ * The switch `displays.markers` turns the markers off for good. The service then
+ * draws nothing and listens to nothing. This is not the option `visible`, which
+ * only sets the state at the start.
+ *
  * This file imports no bpmn.io package.
  */
 import { dedupeFindings } from '../core/dedupe.js';
+import { displaysOf } from '../core/displays.js';
 import {
   CHANGED_EVENT,
   CONFIG_KEY,
@@ -144,14 +149,19 @@ export default class BpmPlusDiagnosticsMarkers {
    * @param {{ on: Function, fire: Function }} eventBus
    * @param {{ get: (name: string, strict?: boolean) => any }} injector
    * @param {{ getSources: () => string[], getBySource: (source: string) => Finding[] }} bpmPlusDiagnostics
-   * @param {Object} [config]   the diagram options. The service reads `config.bpmPlusDiagnostics.markers`.
+   * @param {Object} [config]   the diagram options. The service reads
+   *   `config.bpmPlusDiagnostics.markers` and `config.bpmPlusDiagnostics.displays`.
    */
   constructor(eventBus, injector, bpmPlusDiagnostics, config) {
     this._eventBus = eventBus;
     this._injector = injector;
     this._diagnostics = bpmPlusDiagnostics;
 
-    this._visible = readVisible(config);
+    /** Whether the display is switched on. It never changes. */
+    this._enabled = displaysOf(config).markers;
+
+    // A wrong option fails, also while the display is switched off.
+    this._visible = readVisible(config) && this._enabled;
 
     /** @type {'auto' | string[]} */
     this._skipSources = readSkipSources(config);
@@ -166,6 +176,14 @@ export default class BpmPlusDiagnosticsMarkers {
 
     this._lintCompleted = false;
     this._destroyed = false;
+
+    // The action stays registered while the display is switched off. A shortcut
+    // or a button of the host must not fail because of a configuration file.
+    this._registerEditorAction();
+
+    if (!this._enabled) {
+      return;
+    }
 
     const refresh = () => this.refresh();
 
@@ -193,8 +211,6 @@ export default class BpmPlusDiagnosticsMarkers {
       this._destroyed = true;
       this._forgetAll();
     });
-
-    this._registerEditorAction();
   }
 
   /**
@@ -212,6 +228,8 @@ export default class BpmPlusDiagnosticsMarkers {
    *
    * Fires `bpmPlusDiagnostics.markers.toggled` after an effective change.
    *
+   * Changes nothing while the display is switched off. The state stays `false`.
+   *
    * @param {boolean} visible
    *
    * @return {boolean} the new state
@@ -223,7 +241,7 @@ export default class BpmPlusDiagnosticsMarkers {
       throw new TypeError('"visible" must be a boolean.');
     }
 
-    if (visible === this._visible || this._destroyed) {
+    if (visible === this._visible || this._destroyed || !this._enabled) {
       return this._visible;
     }
 

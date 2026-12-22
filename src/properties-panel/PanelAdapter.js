@@ -14,12 +14,18 @@
  * where the library changes what other modules observe. It uses the public
  * event bus API. It patches no object and no prototype.
  *
+ * The switch `displays.propertiesPanel` turns the display off. The adapter then
+ * sends nothing and stops nothing, in both modes. Its maps hold no own finding.
+ * A foreign message passes. The entry resolution still works, because the
+ * navigation of the findings list opens an entry of the panel with it.
+ *
  * This class connects the parts of arc42 5.4 to one diagram. `map.js` builds the
  * maps. `channel.js` sends them. `interception.js` holds the foreign messages.
  * `echo.js` recognises own messages that come back.
  *
  * This file imports no bpmn.io package.
  */
+import { displaysOf } from '../core/displays.js';
 import { CHANGED_EVENT, CONFIG_KEY, PANEL_EVENT_MARKER } from '../core/names.js';
 import { safeTranslate } from '../core/safe-translate.js';
 import { entryIdResolverOf, resolveEntryIds } from '../shared/entries.js';
@@ -90,13 +96,17 @@ export default class PanelAdapter {
    * @param {{ on: Function, fire: Function }} eventBus
    * @param {{ get: (name: string, strict?: boolean) => any }} injector
    * @param {import('../core/BpmPlusDiagnostics.js').default} bpmPlusDiagnostics
-   * @param {Object} [config]   the diagram options. The adapter reads `config.bpmPlusDiagnostics.propertiesPanel`.
+   * @param {Object} [config]   the diagram options. The adapter reads
+   *   `config.bpmPlusDiagnostics.propertiesPanel` and `config.bpmPlusDiagnostics.displays`.
    */
   constructor(eventBus, injector, bpmPlusDiagnostics, config) {
     const options = readOptions(config);
 
     this._injector = injector;
     this._diagnostics = bpmPlusDiagnostics;
+
+    /** Whether the display is switched on. It never changes. */
+    this._enabled = displaysOf(config).propertiesPanel;
 
     /** @type {PanelMode} */
     this._mode = options.mode;
@@ -139,7 +149,7 @@ export default class PanelAdapter {
       this._root = event.element || null;
     });
 
-    if (this._mode !== PANEL_MODES.OWNER) {
+    if (!this._enabled || this._mode !== PANEL_MODES.OWNER) {
       return;
     }
 
@@ -215,12 +225,16 @@ export default class PanelAdapter {
 
   /**
    * Tell whether the adapter sends to the panel. It does so in the mode
-   * `owner` and only if the service `propertiesPanel` exists.
+   * `owner` and only if the service `propertiesPanel` exists. A display that is
+   * switched off never sends.
    *
    * @return {boolean}
    */
   isActive() {
-    return Boolean(this._propertiesPanel) && this._mode === PANEL_MODES.OWNER && !this._destroyed;
+    return this._enabled
+      && Boolean(this._propertiesPanel)
+      && this._mode === PANEL_MODES.OWNER
+      && !this._destroyed;
   }
 
   /**
@@ -293,6 +307,8 @@ export default class PanelAdapter {
    * In the mode `consumer` the adapter holds no foreign message. The owner of
    * the panel map passes its map to `mergeDiagnostics` or `mergeErrors`.
    *
+   * The map is empty while the display is switched off.
+   *
    * @param {Object} [element]   the default is the element that the panel shows
    *
    * @return {DiagnosticsMap} a new map
@@ -308,6 +324,8 @@ export default class PanelAdapter {
    * This is for the mode `consumer`. The owner of the panel map passes the
    * map that it would send and sends the result instead. The call stores
    * nothing and sends nothing.
+   *
+   * While the display is switched off, the result holds the foreign map only.
    *
    * @param {Record<string, Diagnostic | Diagnostic[] | string> | null | undefined} foreign
    *   the payload of a `propertiesPanel.setDiagnostics` event
@@ -356,7 +374,9 @@ export default class PanelAdapter {
    */
   _compute(element, foreign = []) {
     const elementId = idOf(element);
-    const shown = elementId !== null;
+
+    // A display that is switched off adds nothing to a foreign map.
+    const shown = this._enabled && elementId !== null;
 
     // The snapshot of another panel belongs to that panel only.
     const findings = (shown ? this._diagnostics.getByElement(elementId) : [])

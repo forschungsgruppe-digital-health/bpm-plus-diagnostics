@@ -88,6 +88,14 @@ const errors: Record<string, string> = toErrorsMap({ id: diagnostic });
 
 declare const adapter: PanelAdapter;
 
+// The constructor takes the display switches (issue #63).
+type AdapterConfig = ConstructorParameters<typeof PanelAdapter>[3];
+
+const switchedOff: AdapterConfig = { bpmPlusDiagnostics: { propertiesPanel: config, displays: { propertiesPanel: false } } };
+
+// @ts-expect-error unknown display
+const wrongSwitch: AdapterConfig = { bpmPlusDiagnostics: { displays: { panel: false } } };
+
 const map: DiagnosticsMap = adapter.getDiagnostics();
 const active: boolean = adapter.isActive();
 const mirrored: string[] = adapter.getMirrorEntryIds(finding);
@@ -107,9 +115,11 @@ export {
   mirrorConfig,
   mirrorEntryIds,
   mirrored,
+  switchedOff,
   wrongFormatter,
   wrongMode,
-  wrongRule
+  wrongRule,
+  wrongSwitch
 };
 
 // Issue #45: the precedence between own findings and foreign panel messages.

@@ -14,6 +14,7 @@
  *
  * This file imports no bpmn.io package.
  */
+import { displaysOf } from '../core/displays.js';
 import CoreModule from '../core/module.js';
 import { CONFIG_KEY, SERVICES } from '../core/names.js';
 import { isDiagnosticsStore } from '../core/store.js';
@@ -71,6 +72,9 @@ import { findNavigationTarget, sameView } from './navigation.js';
  * dmn-js reads the options when it creates an editor. That is why this step
  * comes before `new DmnModeler(...)`.
  *
+ * dmn-js creates an editor when it opens the view. A wrong name under `displays`
+ * would fail late then. This function checks the option of every view.
+ *
  * @param {Object | null | undefined} config   the options of dmn-js. They are not changed.
  * @param {WithDmnDiagnosticsOptions} options
  *
@@ -89,6 +93,8 @@ export function withDmnDiagnostics(config, options) {
 
   const common = (result.common && result.common[CONFIG_KEY]) || {};
 
+  displaysOf(result.common, 'config.common');
+
   for (const type of DMN_VIEW_TYPES) {
     const view = result[type] || {};
 
@@ -97,6 +103,8 @@ export function withDmnDiagnostics(config, options) {
     if (own.store && own.store !== store) {
       throw new TypeError(`"config.${type}.${CONFIG_KEY}.store" is another store than "options.store".`);
     }
+
+    displaysOf(view, `config.${type}`);
 
     const extra = Array.isArray(modules) ? modules : (modules && modules[type]) || [];
 

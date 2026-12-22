@@ -11,11 +11,16 @@ import BpmPlusDiagnosticsModule, {
   SERVICE_NAME,
   SOURCES,
   createDiagnosticsStore,
-  isDiagnosticsStore
+  isDiagnosticsStore,
+  readDisplays
 } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
 
 import type {
+  BpmPlusDiagnosticsConfig,
   ChangedEvent,
+  DisplayName,
+  Displays,
+  DisplaysConfig,
   Finding,
   NotifyEvent,
   SeverityCounts,
@@ -110,3 +115,43 @@ void [
   init, Service, withoutConfig, changed, byElement, bySource, sources, counts, sameStore,
   unsubscribe, onChanged, onNotify
 ];
+
+// The display switches (issue #63). The argument is the object under
+// `bpmPlusDiagnostics`, the content of the configuration file.
+const file = {
+  displays: { banner: true, toast: true, propertiesPanel: true, markers: true, findingsList: true, counter: false },
+  propertiesPanel: { mirror: [ { source: 'sample-source', entryIds: [ 'name' ] } ] }
+};
+
+const displays: Displays = readDisplays(file);
+const counterOn: boolean = displays.counter;
+const names = Object.keys(displays) as DisplayName[];
+
+readDisplays();
+readDisplays(null);
+readDisplays({});
+readDisplays({ displays: { markers: false } });
+
+// A file without switches and the typed options are fine.
+const withoutSwitches = { propertiesPanel: { mode: 'consumer' } };
+const options: BpmPlusDiagnosticsConfig = { store, displays: { counter: false } };
+
+readDisplays(withoutSwitches);
+readDisplays(options);
+new BpmPlusDiagnostics(eventBus, { bpmPlusDiagnostics: options });
+
+const partial: DisplaysConfig = {};
+
+// @ts-expect-error unknown display
+readDisplays({ displays: { marker: false } });
+
+// @ts-expect-error a switch is a boolean
+readDisplays({ displays: { markers: 'off' } });
+
+// @ts-expect-error a text is no configuration. Parse it first.
+readDisplays('{ "displays": {} }');
+
+// @ts-expect-error the result is read-only
+displays.counter = true;
+
+void [ counterOn, names, partial ];

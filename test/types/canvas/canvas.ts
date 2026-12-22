@@ -30,7 +30,7 @@ import type {
   Translate
 } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
 
-import type { Finding } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/types';
+import type { Finding, SeverityCounts } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/types';
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
@@ -53,6 +53,20 @@ const auto: MarkersConfig = { skipSources: 'auto' };
 const never: MarkersConfig = { skipSources: false };
 const some: MarkersConfig = { skipSources: [ 'bpmnlint' ] };
 const none: MarkersConfig = {};
+
+// The constructors take the display switches (issue #63).
+declare const eventBus: { on(events: string | string[], ...rest: any[]): void, fire(event: string): unknown };
+declare const injector: { get(name: string, strict?: boolean): any };
+declare const core: { getSources(): string[], getBySource(source: string): Finding[], getCounts(): SeverityCounts };
+
+const switchedOff = new BpmPlusDiagnosticsMarkers(eventBus, injector, core, {
+  bpmPlusDiagnostics: { markers: auto, displays: { markers: false } }
+});
+
+new BpmPlusDiagnosticsCounter(eventBus, injector, core, switchedOff);
+new BpmPlusDiagnosticsCounter(eventBus, injector, core, switchedOff, {
+  bpmPlusDiagnostics: { displays: { counter: false } }
+});
 
 // @ts-expect-error `true` is not an option
 const wrong: MarkersConfig = { skipSources: true };

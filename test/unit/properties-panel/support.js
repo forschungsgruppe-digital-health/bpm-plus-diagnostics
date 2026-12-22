@@ -31,11 +31,21 @@ afterEach(() => {
  * @param {Object | false} [options.propertiesPanel]   the stand-in service. `false` leaves it out.
  * @param {Object} [options.panel]   the adapter options
  * @param {'diagnostics' | 'errors'} [options.panelKind]   what the stand-in panel understands
+ * @param {Object} [options.displays]   the display switches
+ * @param {Object[]} [options.modules]   further modules. They come first.
  */
-export function createDiagram({ propertiesPanel = {}, panel, panelKind = 'diagnostics', translate, store } = {}) {
+export function createDiagram({
+  propertiesPanel = {},
+  panel,
+  panelKind = 'diagnostics',
+  translate,
+  store,
+  displays,
+  modules: further = []
+} = {}) {
   const container = createContainer();
 
-  const modules = [ SelectionModule, PanelAdapterModule ];
+  const modules = [ ...further, SelectionModule, PanelAdapterModule ];
 
   if (translate) {
     modules.push({ translate: [ 'value', translate ] });
@@ -48,7 +58,11 @@ export function createDiagram({ propertiesPanel = {}, panel, panelKind = 'diagno
   const diagram = new Diagram({
     canvas: { container },
     modules,
-    bpmPlusDiagnostics: { ...(panel ? { propertiesPanel: panel } : {}), ...(store ? { store } : {}) }
+    bpmPlusDiagnostics: {
+      ...(panel ? { propertiesPanel: panel } : {}),
+      ...(store ? { store } : {}),
+      ...(displays ? { displays } : {})
+    }
   });
 
   let destroyed = false;
