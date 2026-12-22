@@ -192,6 +192,8 @@ holds for each corner, for bpmn-js and for the DRD of dmn-js.
   and the focus leave the marker. Escape closes it too.
 - The box of all overlays moves as a whole. So the overlays of other elements also lie
   in front of the context pad while a list is open.
+- Two lists can be open at once. The focus keeps the one, for example after a click. The
+  pointer opens the other. The list under the pointer lies in front.
 - A badge of bpmn-js-bpmnlint shows its own list under the pointer. That list lies in front
   of an open list of a marker. Below the zoom 0.7 it lies behind, because diagram-js scales
   the badge there.

@@ -55,15 +55,15 @@ of `--bio-danger`.
 
   | Class | Role | `z-index` while a list is open |
   |---|---|---|
-  | `djs-overlay` | the box of one overlay | 600, inside of the box of all overlays |
+  | `djs-overlay` | the box of one overlay | 600, under the pointer 700. Both only count inside of the box of all overlays. |
   | `djs-overlay-container` | the box of all overlays | 2 |
   | `djs-container` | the canvas. It only scopes the rules of the next two. | none |
   | `djs-context-pad` | the context pad | 1 instead of 100 |
   | `djs-direct-editing-parent` | the box for direct editing | 3 |
 
   The values 1 to 3 stay below the search pad (10), the logo of bpmn.io (100) and a popup
-  menu (200). The value 600 only counts between overlays. It lies above a badge of
-  bpmn-js-bpmnlint (500) and below a badge under the pointer (1000). See
+  menu (200). The values 600 and 700 only count between overlays. They lie above a
+  badge of bpmn-js-bpmnlint (500) and below a badge under the pointer (1000). See
   [What an open list covers](canvas-markers.md#what-an-open-list-covers).
 - **One stylesheet for foreign elements.** `properties-panel/properties-panel.css`
   draws an icon at the messages that the panel renders. They have no `bpd-` class.

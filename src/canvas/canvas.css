@@ -39,6 +39,13 @@
   z-index: 600;
 }
 
+/* Two lists can be open at once. The focus keeps the one, the pointer opens the
+   other. The one under the pointer lies in front. */
+.bpd-marker--open:hover,
+.djs-overlay:has(> .bpd-marker--open:hover) {
+  z-index: 700;
+}
+
 /* diagram-js moves the box of all overlays with a transform. So a z-index inside of
    the box never reaches what lies next to it in the canvas. While a list is open, the
    box itself takes a place: in front of the context pad, the palette, the counter and

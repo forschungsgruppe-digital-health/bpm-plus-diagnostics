@@ -40,6 +40,7 @@ const EDITORS = [
   {
     name: 'bpmn-js',
     elementId: 'Task_1',
+    neighbourId: 'EndEvent_1',
     replaceMenu: 'bpmn-replace',
     start: (config) => bootstrapBpmnModeler({
       modules: [ CanvasModule ],
@@ -50,6 +51,7 @@ const EDITORS = [
   {
     name: 'the DRD of dmn-js',
     elementId: 'Decision_Table',
+    neighbourId: 'Decision_Literal',
     replaceMenu: 'dmn-replace',
     start: (config) => bootstrapDmnModeler({
       modules: [ CanvasModule ],
@@ -352,6 +354,32 @@ describe.each(EDITORS)('the open list of a marker in $name', (editor) => {
     for (const shared of sharedEntries(host)) {
       expect(shareOnTop(host.list, shared)).toBe(1);
     }
+  });
+
+  // The focus keeps one list open, for example after a click. The pointer opens a
+  // second one. The marker with the focus comes later in the document.
+  it.each(CORNERS)('lies in front of the list of another marker that has the focus (%s)', async (corner) => {
+    const host = await open(editor, corner);
+
+    host.get('bpmPlusDiagnostics').set('sample-b', [ 'b1', 'b2' ].map((key) => ({
+      key,
+      severity: 'warning',
+      scope: { type: 'element', elementId: editor.neighbourId },
+      message: `${LONG} ${key}`
+    })));
+
+    await host.placeForList(corner.startsWith('top') ? 'above' : 'below');
+
+    const other = host.get(SERVICES.MARKERS).getMarker(editor.neighbourId);
+    const otherList = other.querySelector('.bpd-marker__list');
+
+    other.querySelector('button').focus({ preventScroll: true });
+
+    await host.hover();
+
+    expect(otherList.hidden).toBe(false);
+    expect(sharedBox(otherList, host.list)).not.toBe(null);
+    expect(shareOnTop(host.list, boxOf(host.list))).toBe(1);
   });
 
   it('lies behind the search pad', async () => {
