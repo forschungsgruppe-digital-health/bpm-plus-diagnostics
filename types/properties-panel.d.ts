@@ -107,6 +107,13 @@ export interface MirrorRule {
 
   /** The entries that show the hint. */
   entryIds: MirrorEntryIds;
+
+  /**
+   * The text of the hint, a non-empty string. It names the effect at the
+   * entry. The default is the message of the finding. The finding keeps its
+   * message everywhere else. The host translates the text itself.
+   */
+  message?: string;
 }
 
 /** A checked mirror rule. The result of `normalizeMirrorRules`. */
@@ -114,6 +121,9 @@ export interface NormalizedMirrorRule {
   sources: string[] | null;
   key: string | RegExp | null;
   entryIds: MirrorEntryIds;
+
+  /** Missing if the rule has no text of its own. */
+  message?: string;
 }
 
 /** The severity of every mirrored hint. */
