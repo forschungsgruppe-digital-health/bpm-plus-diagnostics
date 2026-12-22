@@ -1,9 +1,11 @@
 # Open questions for the maintainers
 
-This page is the decision list of the milestones M0 to M5. The issues #1 to #21
+This page is the decision list of the milestones M0 to M6. The issues #1 to #21
 were implemented as stacked pull requests (#23 to #44). Each implementation
 took the most conservative option where the specification left a choice. This
 page collects those choices. Questions that several reports raised appear once.
+The issues #45 to #48 of the milestone M6 applied the maintainer decisions.
+Their own questions are at the end of the page.
 
 How to read an entry:
 
@@ -31,6 +33,10 @@ These ADRs are part of the list. The maintainer accepted them on 2026-12-22. See
 - [ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md): DMN coordinator on
   manager level
 
+Issue #46 added
+[ADR-0008](adr/0008-own-package-and-host-render-hook.md). It records the
+package boundary, the two registries and the hook into the host renderers.
+
 ## Maintainer decisions of 2026-12-22
 
 The maintainers went through this page on 2026-12-22. Issue #47 recorded the
@@ -56,10 +62,53 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Visible behaviour | The defaults are accepted. | see the groups below | already the case |
 | API shape | The defaults are accepted. | see the groups below | already the case |
 | Interplay with foreign findings | A configurable precedence rule in the API. By default the library adopts foreign results, for example lint results. | 7-1, 17-7, 18-3 and the group below | issue #45 |
-| Architecture next to the terminology extension | The library stays a release package of its own. A configurable hook into the host renderers follows. | 2-1, 2-5, 10-1 | issue #46 |
+| Architecture next to the terminology extension | The library stays a release package of its own. The host renderers take a configurable hook, the option `render`. | 2-1, 2-5, 10-1 | issue #46 |
 
 The maintainers look at the visible behaviour and the API shape again in the
-local demo of issue #48. A change after that needs a follow-up issue.
+local demo of issue #48. A change after that needs a follow-up issue. The demo
+runs with `docker compose up --build` in the repository root. It then answers
+at `http://localhost:8080/`. See [demo.md](demo.md#run-it-in-docker).
+
+### Outcome of the issues #45, #46 and #47
+
+The three issues applied the decisions. Issue #48 merged their branches and
+recorded here what each of them settled. The status line of a question that
+is named below says the same.
+
+| Issue | Question | Outcome |
+|---|---|---|
+| #45 | 7-1 Tie between an own and a foreign finding at one entry | Replaced by the option `precedence`. The default is `foreign-first`. The value `most-severe` keeps the old rule. |
+| #45 | 17-7 Results of the editor plugin dmn-js-dmnlint | Option 2. The dmnlint source adopts them through the modes `auto` and `adopt`. |
+| #45 | 18-3 Foreign panel messages as markers and list rows | Option 1 is confirmed. A foreign message stays a finding of the source `external` with every precedence. |
+| #45 | 11-3 Sources that are skipped next to an active lint plugin | Option 1 is confirmed. The detection now also reads `drdLinting` of dmn-js-dmnlint. |
+| #45 | 7-5, 15-1 to 15-5, 18-1, 18-4 | Not touched. Each keeps the status of its entry. |
+| #46 | 2-1 Acceptance of the ADRs | ADR-0002 to ADR-0007 are accepted with the date 2026-12-22. ADR-0004 was accepted with one change, the second registry. ADR-0008 records that change. |
+| #46 | 1-3 Registry of the publish job | ADR-0008 records the decision for both registries, GitHub Packages and npmjs.com. The change of the workflow was left to issue #47. |
+| #46 | 2-5 The proposed ADR-0005 in `bpmn-extension-medical-terminology` | ADR-0008 records that it is superseded in substance and that the library stays a package of its own. The other repository was not changed. Option 2 stays. |
+| #46 | 11-9 Which decisions need an ADR | The part about the host renderers is covered. ADR-0008 and section 8 of ADR-0002 describe the host renderers and their render hook. The other two parts are untouched. |
+| #46 | The decision "own release package with a configurable hook into the host renderer" | Implemented as the option `render` of `createBanner` and of `createImportToast`. |
+| #47 | I-2, 21-3 | The peer ranges stay open at the top. Option 1. |
+| #47 | I-4 | `package-lock.json` is committed and CI uses `npm ci`. Option 2. |
+| #47 | 1-1 | The holder in `LICENSE` stays open on purpose. It still blocks the release. |
+| #47 | 1-2 | GitHub Pages is enabled. `pages.yml` deploys on a push to `main` and on demand. Option 2. |
+| #47 | 1-3 | The job publishes to GitHub Packages and to npmjs.com. The npm step runs only with the secret `NPM_TOKEN`. |
+| #47 | 1-4 | No external font. The mockup and the demo use the default font stack of bpmn-js. Option 2. |
+| #47 | 11-8, 16-8, 17-9 | No screenshots in the repository. The guides link the hosted demo and CI uploads artifacts. |
+| #47 | 16-1 | English is the default language. The German translation stays a copyable example. Option 1. |
+| #47 | 18-1 | The test double of the medical terminology extension stays in CI. Option 1. |
+| #47 | 21-1 | The first version is 0.1.0, through the commit footer `Release-As: 0.1.0`. Option 2. |
+| #47 | 21-2 | `dev` is to be set up again on top of `main`. Option 2. It is decided but not executed. It needs a maintainer. |
+| #47 | 21-4 | All three options of the release check are available: the manual script, the job `publish` and `npm run verify` behind a switch. |
+| #47 | 7-1, 17-7, 18-3 | The precedence between own and foreign findings becomes a configurable option of the API. Its default adopts foreign results. Issue #47 recorded it. Issue #45 implemented it. |
+| #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. |
+
+The four issues raised questions of their own. They are entries of this page
+with the status `open`. Two of them are closed already.
+
+- [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
+- [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
+- [Issue #47](#issue-47-maintainer-decisions): 47-1 to 47-12
+- [Issue #48](#issue-48-docker-demo-and-option-controls): 48-1 to 48-11
 
 ### Status values
 
@@ -70,12 +119,16 @@ Every entry of this page ends with a status line.
 | `decided on <date>` | The maintainers decided this question by itself. The line names the option. |
 | `accepted on <date>` | The default was accepted with its group. The line names the group. |
 | `assigned on <date>` | The decision of the group is implemented in another issue. The line names the issue. That issue may change the default. |
-| `settled earlier` | A later issue of the stack closed the question before 2026-12-22. |
+| `settled earlier` | An issue of the stack closed the question itself. No decision of the maintainers was needed. The line says how. |
 | `open` | No decision covers the question. The default stays in effect. |
 
 The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
+
+The entries 45-1 to 48-11 came after the decisions. They belong to no group.
+They are `open` until the maintainers go through them. The two exceptions are
+46-11 and 47-9. The stack closed them itself.
 
 | Status | Count | Questions |
 |---|---|---|
@@ -85,10 +138,10 @@ pass, not a decision.
 | accepted, architecture | 1 | 10-1 |
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
-| settled earlier | 3 | 7-6, 13-2, 14-7 |
-| open | 16 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 13-1, 18-2, 18-4, 20-4, 21-5 |
+| settled earlier | 5 | 7-6, 13-2, 14-7, 46-11, 47-9 |
+| open | 58 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 13-1, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 47-12, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11 |
 
-The page has 117 entries.
+The page has 161 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -186,7 +239,7 @@ Pages was not enabled for the repository at the time of issue #1.
   Packages as before. It also publishes to npmjs.com when the secret
   `NPM_TOKEN` exists, with `--access public` and a provenance statement. Issue
   #47 did this. The maintainer creates the secret and the organisation scope on
-  npmjs.com.
+  npmjs.com. ADR-0008 of issue #46 records the decision.
 
 ### 1-4 External font in the editor mockup
 
@@ -227,8 +280,9 @@ ADR-0002 (contract), ADR-0003 (panel ownership), ADR-0004 (names) and ADR-0005
   1. Accept them as written.
   2. Accept them with the changes that follow from this page.
 - Default taken: none. The status stays `proposed`.
-- Status: assigned on 2026-12-22 to issue #46. The ADRs 0002 to 0007 become
-  accepted there.
+- Status: assigned on 2026-12-22 to issue #46. Issue #46 accepted ADR-0002 to
+  ADR-0007 with the date 2026-12-22. ADR-0004 was accepted with one change,
+  the second registry. ADR-0008 records that change.
 
 ### 2-2 Stop or observe foreign panel events in the mode `owner`
 
@@ -278,8 +332,9 @@ It is superseded by ADR-0002 of this repository but still proposed there.
   2. Leave it as it is.
 - Default taken: nothing was changed in another repository.
 - Status: assigned on 2026-12-22 to issue #46 (architecture). The library stays
-  a package of its own. Issue #46 records that in the ADR of the package
-  boundary. Nothing changes in the other repository.
+  a package of its own. ADR-0008 of issue #46 records that, and that the
+  foreign ADR is superseded in substance. Nothing changed in the other
+  repository. Option 2 stays.
 
 ## Issue #3: upstream verification
 
@@ -487,7 +542,9 @@ compete.
 - Default taken: option 1. The review changed it from option 3. It needs
   confirmation, because an own error is then hidden in the panel.
 - Status: decided on 2026-12-22: the precedence becomes an option of the API.
-  By default the library adopts the foreign result. Issue #45 implements it.
+  By default the library adopts the foreign result. Issue #45 implemented it
+  as the option `precedence`. The default is `foreign-first`. The value
+  `most-severe` keeps the old rule of this question.
 
 ### 7-2 Foreign findings after the panel shows another element
 
@@ -538,8 +595,8 @@ most severe diagnostic shown.
   1. Keep one diagnostic per entry.
   2. Follow-up issue to send lists where the panel supports them.
 - Default taken: option 1.
-- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
-  until that issue changes it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). Issue #45 did not
+  touch it. The default stays in effect.
 
 ### 7-6 The source `external` in a shared store
 
@@ -774,8 +831,8 @@ Also raised in the issues #13 and #14.
   1. Skip `bpmnlint` and `dmnlint`.
   2. Skip only `bpmnlint` and decide `dmnlint` in issue #17.
 - Default taken: option 1.
-- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
-  until that issue changes it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). Issue #45 confirmed
+  option 1. The detection now also reads `drdLinting` of dmn-js-dmnlint.
 
 ### 11-4 `@camunda/linting/modeler`
 
@@ -862,7 +919,9 @@ guides only.
   3. Amend ADR-0002 and ADR-0003.
 - Default taken: option 1.
 - Status: open. No decision of 2026-12-22 covers it. The default stays in
-  effect. Issue #46 accepts the existing ADRs.
+  effect. Issue #46 covered the part about the host renderers. ADR-0008 and
+  section 8 of ADR-0002 describe the host renderers and their render hook. The
+  other two parts are untouched.
 
 ### 11-10 Accessibility checks that were not done by hand
 
@@ -1292,7 +1351,8 @@ The issue says that a row opens the view of the affected decision.
   verified. The canvas markers skip the source `dmnlint` while a lint plugin
   shows its own markers (question 11-3).
 - Status: decided on 2026-12-22: option 2. The results of the plugin are
-  adopted when the plugin is present. Issue #45 implements it.
+  adopted when the plugin is present. Issue #45 implemented it. The dmnlint
+  source adopts them through the modes `auto` and `adopt`.
 
 ### 17-8 Custom view types of dmn-js
 
@@ -1360,8 +1420,8 @@ marker with two errors of the same text.
   3. Count foreign messages with the same text at one element once.
 - Default taken: option 1. The matrix asserts this behaviour in case c.
 - Status: decided on 2026-12-22: option 1. A foreign panel message stays
-  visible as a marker and as a list row. Issue #45 keeps this under the default
-  precedence.
+  visible as a marker and as a list row. Issue #45 confirmed it. A foreign
+  message stays a finding of the source `external` with every precedence.
 
 ### 18-4 Two senders that run the hook
 
@@ -1373,7 +1433,8 @@ The unmerged branches of `bpmn-extension-fhir-mapping` copy the hook
      installed or checked out.
   2. Add a second double now.
 - Default taken: option 1. A double of unmerged code would prove nothing.
-- Status: open. It is a follow-up. The branches are still not merged.
+- Status: open. It is a follow-up. The branches are still not merged. Issue
+  #45 did not touch it.
 
 ### 18-5 A foreign map that arrives while a diagram is imported
 
@@ -1548,6 +1609,520 @@ Older npm versions packed it on their own.
   check tolerates the file in both cases.
 - Status: open. No decision of 2026-12-22 covers it. The default stays in
   effect.
+
+## Issue #45: precedence and adopted lint results
+
+Issue #45 implemented the decision about the interplay with foreign findings.
+These questions came up in it.
+
+### 45-1 Default of the option `precedence`
+
+The option decides what a panel entry shows that an own finding and a foreign
+message claim.
+
+- Options:
+  1. `foreign-first` without exception.
+  2. `most-severe`, the old rule of question 7-1.
+  3. `merge`.
+- Default taken: option 1. The request was to adopt foreign results by default.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 45-2 Text of a merged message
+
+- Options:
+  1. `{first} · {second}`.
+  2. A line break between the messages.
+  3. A template with words.
+- Default taken: option 1. The template is translatable through
+  `PANEL_TEXTS.MERGED`.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 45-3 A rule function that returns nothing usable
+
+- Options:
+  1. Fall back to the default precedence.
+  2. Throw a `TypeError`.
+- Default taken: option 1.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 45-4 Decision for the legacy map of `propertiesPanel.setErrors`
+
+- Options:
+  1. Decide it among the errors of an entry only.
+  2. Derive it from the full diagnostics map.
+- Default taken: option 1. An own error is then never hidden on an old panel.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 45-5 The mode `auto` while dmn-js-dmnlint is installed but switched off
+
+- Options:
+  1. Mirror the plugin and report nothing until the user switches it on.
+  2. Lint through the service `linting.lint` of the plugin.
+  3. Lint with the linter of the host while the plugin is off.
+- Default taken: option 1.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 45-6 Adopted findings after the user switches the plugin off
+
+- Options:
+  1. Drop them.
+  2. Keep the last results.
+- Default taken: option 1. Kept findings would be stale after the next change.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 45-7 The real dmn-js-dmnlint in CI
+
+- Options:
+  1. A test double only, plus a local opt-in run.
+  2. An extra CI job on the `latest` set with the real plugin.
+  3. Declare dmn-js-dmnlint as an optional peer.
+- Default taken: option 1. The double runs on both peer sets.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 45-8 `bindDmnlint` without a linter
+
+- Options:
+  1. It is idle until a view with the plugin shows up.
+  2. It throws as before unless the mode is `adopt`.
+- Default taken: option 1.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 45-9 `createDmnDiagnostics` without the option `dmnlint`
+
+- Options:
+  1. Bind the dmnlint source and adopt by default. `dmnlint: false` turns it
+     off.
+  2. Bind nothing without the option, as before.
+- Default taken: option 1.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 45-10 `own-first` and `merge` next to the hook `usePropertiesPanelErrors`
+
+The hook withdraws its error only while the panel shows exactly its text.
+
+- Options:
+  1. Document the limit and recommend `foreign-first` or `most-severe` for such
+     hosts.
+  2. Reject or downgrade these values while such a sender is seen.
+- Default taken: option 1.
+  [properties-panel-adapter.md](properties-panel-adapter.md#known-limits)
+  describes the limit.
+- Status: open. Issue #45 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #46: render hook and accepted ADRs
+
+Issue #46 implemented the render hook of the host renderers and accepted the
+ADRs. These questions came up in it.
+
+### 46-1 Report of a failing render hook
+
+The library had no error channel.
+
+- Options:
+  1. `console.error`, like diagram-js for a failing listener.
+  2. A new option such as `onError`.
+  3. Rethrow after the default notice is shown.
+- Default taken: option 1. A rethrow would break the import or the producer,
+  because the renderers run inside their listeners.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-2 Guard for the other host callbacks
+
+The callbacks are `onClose`, `action.onClick` and `onSummary`. The questions
+7-7 and 9-6 keep a callback that throws as a bug of the host.
+
+- Options:
+  1. Leave them as they are.
+  2. Guard them like the render hook.
+- Default taken: option 1. Only the render hook is guarded.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-3 Meaning of suppress in the banner
+
+- Options:
+  1. The suppressed finding makes room. The banner asks for the next finding in
+     its order.
+  2. The banner stays empty while the most severe finding is suppressed.
+- Default taken: option 1.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-4 Lifetime of a suppress decision of the banner hook
+
+- Options:
+  1. It holds while the finding looks the same: key, severity, message, detail
+     and action.
+  2. The hook is asked on every change of the findings.
+  3. A method such as `banner.refresh()` asks again on demand.
+- Default taken: option 1. A key that goes away and returns is asked again.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-5 A hook without a return value
+
+- Options:
+  1. It means the default notice, with every change that the hook made to it.
+  2. It is an error.
+- Default taken: option 1. A hook can handle a few findings and ignore the
+  rest.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-6 Class names of the default notice as public API
+
+A hook that adjusts the notice relies on them.
+
+- Options:
+  1. Yes. The eight classes that the guide lists are stable. A change is
+     breaking.
+  2. No guarantee. A hook may only add to the root element.
+- Default taken: option 1.
+  [host-renderers.md](host-renderers.md#the-parts-of-the-default-notice) and
+  ADR-0008 state it.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-7 `hideAfter` for a replacement element
+
+- Options:
+  1. It applies by the same rule as for the default notice. The options decide.
+  2. It never applies. The host hides its own element.
+- Default taken: option 1.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-8 Record of the package boundary decision
+
+- Options:
+  1. A new ADR-0008 that ADR-0002 and ADR-0004 link.
+  2. An amendment of ADR-0002 and ADR-0004 alone.
+- Default taken: option 1, with cross references.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-9 Date of the accepted ADRs
+
+- Options:
+  1. `2026-12-22, proposed 2026-12-21` where the proposal was a day earlier.
+  2. `2026-12-22` alone.
+- Default taken: option 1 for ADR-0002 to ADR-0004. ADR-0005 to ADR-0008 carry
+  `2026-12-22` alone.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-10 Status of ADR-0005 in `bpmn-extension-medical-terminology`
+
+The ADR is superseded in substance. It is still `proposed` in its repository.
+See question 2-5.
+
+- Options:
+  1. Leave the other repository alone.
+  2. Mark the ADR as superseded there.
+- Default taken: option 1. Nothing was changed in another repository. ADR-0008
+  records the supersession here.
+- Status: open. Issue #46 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 46-11 Texts that still named proposed ADRs and one registry
+
+At the time of issue #46 the introduction of this page called the ADRs
+proposed. `publishConfig` and the publish workflow named GitHub Packages alone.
+
+- Options:
+  1. Issue #47 updates both.
+  2. Update them in the pull request of issue #46.
+- Default taken: option 1. The task of issue #46 excluded this page, and the
+  publish step was in the scope of issue #47.
+- Status: settled earlier. A later commit of issue #46 corrected the
+  introduction of this page. Issue #47 added the publish to npmjs.com to the
+  workflow. `publishConfig` still names GitHub Packages. That is the registry
+  of the first publish step.
+
+## Issue #47: maintainer decisions
+
+Issue #47 applied the decisions about the repository, the release and the
+documentation. These questions came up in it.
+
+### 47-1 Home of the switch of the release gate in `npm run verify`
+
+- Options:
+  1. A committed file, `tools/release-gate.json`, with the override
+     `BPD_RELEASE_CHECK`.
+  2. A repository variable that the workflow passes on. This needs a setting.
+  3. Automatic. The gate checks as soon as `LICENSE` has no placeholder. It can
+     then never report the placeholder.
+- Default taken: option 1. The file holds `verify: false`. The override is
+  `BPD_RELEASE_CHECK=1|0`. A test fails if `LICENSE` names a holder while the
+  switch is off.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-2 One job or two for the two registries
+
+- Options:
+  1. Two steps in the existing job `publish`.
+  2. A separate job for npmjs.com that can run again alone.
+- Default taken: option 1, as the issue says. If the npm step fails, a second
+  run fails at the publish to GitHub Packages, because the version exists
+  there. The checklist documents this.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-3 Token or trusted publishing for npmjs.com
+
+- Options:
+  1. The secret `NPM_TOKEN`.
+  2. Trusted publishing through OIDC without a long-lived token.
+- Default taken: option 1, as decided. The maintainer creates the organisation
+  scope and the token on npmjs.com and stores the secret.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-4 Folder of the screenshots that tests write
+
+- Options:
+  1. `docs/screenshots/` stays the folder and is git-ignored.
+  2. A folder outside `docs/`, for example `.screenshots/`. This needs a change
+     in `demo/`.
+- Default taken: option 1. In issue #47 `demo/` could only change for the font.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-5 Font stack from a `--bio-*` token
+
+- Options:
+  1. Set `Arial, sans-serif` directly.
+  2. Read `var(--bio-font-family, Arial, sans-serif)`.
+- Default taken: option 1. `--bio-font-family` exists in no installed package.
+  `@bpmn-io/theme` 0.3.0 has no font token. The name would be invented.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-6 Group assignment of the entries of this page
+
+- Options:
+  1. Keep the assignment.
+  2. Move single entries. Candidates are 3-1 and 17-3 (lower bound of dmnlint,
+     marked as API shape) and 10-1 (home of the producer example, marked as
+     architecture).
+- Default taken: option 1. The table of the status values lists the assignment.
+  It is the classification of issue #47, not a decision of the maintainers.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-7 The 16 entries that no decision of 2026-12-22 covers
+
+They are I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 13-1, 18-2,
+18-4, 20-4 and 21-5.
+
+- Options:
+  1. The defaults stay in effect with the status `open`.
+  2. Decide them one by one.
+- Default taken: option 1.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-8 `AGENTS.md` and the new workflow
+
+The file does not yet name the second registry, the step `release:gate` and
+`npm ci`. It has no rule about screenshots and none about a font host.
+
+- Options:
+  1. Leave the instruction file for agents to the maintainer.
+  2. Update the three incomplete lines and add the two rules.
+- Default taken: option 1. The pull request of issue #47 names the three lines.
+  Issue #48 only added the lines about the demo guide and Docker.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-9 The Pages sentence in `demo/README.md`
+
+The file said that the demo is not published through GitHub Pages.
+
+- Options:
+  1. Issue #48 fixes it, because it owns `demo/` on this stack.
+  2. Fix the sentence in the pull request of issue #47.
+- Default taken: option 1 at first.
+- Status: settled earlier. A later commit of issue #47 corrected the sentence.
+  A test guards it.
+
+### 47-10 Screenshots in every CI run
+
+- Options:
+  1. Every run of the job `demo` and of the `latest` run of the job `browser`
+     writes and uploads them.
+  2. Only on demand or on `main`.
+- Default taken: option 1.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-11 `npm ci` in `.devcontainer`
+
+- Options:
+  1. Leave `npm install`. It is a development environment.
+  2. Switch to `npm ci`.
+- Default taken: option 1.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 47-12 How `dev` is set up again on top of `main`
+
+Question 21-2 is decided but not executed.
+
+- Options:
+  1. Graft the first commit of the stack onto `main` and rewrite the stack
+     branches. This was tried in a throwaway local clone. `main` stays
+     unchanged. All 22 branches keep their trees. The hashes change and the
+     signatures are lost.
+  2. `git rebase --rebase-merges`. It stops at the merges of `integration/m3`
+     that resolve conflicts.
+  3. Another way that the maintainer chooses.
+- Default taken: nothing was executed.
+  [release-checklist.md](release-checklist.md) documents the graft as a way
+  that was tried locally. The forced pushes are left to the maintainer.
+- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #48: Docker demo and option controls
+
+Issue #48 added the Docker setup of the demo and the two option controls. These
+questions came up in it.
+
+### 48-1 Host port of the demo container
+
+- Options:
+  1. Always 8080.
+  2. 8080 by default. The variable `DEMO_PORT` sets another port.
+  3. Another default port that is taken less often.
+- Default taken: option 2. The issue names the port 8080. On the computer of
+  the check another container already used 8080. The container of the demo was
+  therefore checked on the port 8088.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-2 Who can reach the demo container
+
+- Options:
+  1. This computer only. The port is bound to `127.0.0.1`.
+  2. Every computer of the network. The port is bound to all interfaces.
+- Default taken: option 1. The demo is a local preview.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-3 Web server image of the demo container
+
+- Options:
+  1. `nginxinc/nginx-unprivileged` with a tag of its minor version, for example
+     `1.29-alpine`.
+  2. The same image, pinned by its digest.
+  3. A smaller static server, for example the `httpd` of BusyBox.
+- Default taken: option 1. The image runs as the user 101 without a change. A
+  digest would need an update with every patch release of nginx.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-4 Place of the Docker files
+
+- Options:
+  1. `compose.yaml` and `.dockerignore` in the repository root, `Dockerfile`
+     and `nginx.conf` under `demo/`.
+  2. Everything under `demo/`. The command is then `docker compose -f
+     demo/compose.yaml up --build`.
+- Default taken: option 1. The plain command `docker compose up --build` then
+  works in the repository root. The files are not part of the published
+  package.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-5 The Docker image in CI
+
+- Options:
+  1. No job builds the image. Static tests guard the Docker files.
+  2. A job builds the image and runs the browser check against the container.
+- Default taken: option 1. The issue asks for a local container. The check
+  against the container ran by hand. See [demo.md](demo.md#checks).
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-6 Content security policy of the demo container
+
+- Options:
+  1. The server sends a policy that allows the own origin, data URLs and inline
+     styles only.
+  2. No policy. The browser check alone watches for foreign requests.
+- Default taken: option 1. The browser then enforces that the demo loads
+  nothing from another host. GitHub Pages cannot send the header, so the hosted
+  demo has no such policy.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-7 Scenario of the control "Precedence"
+
+- Options:
+  1. Two shared entries with opposite severities, and a function of the host as
+     a fifth value.
+  2. One shared entry and the four named strategies only.
+- Default taken: option 1. With one entry `most-severe` always looks like one
+  of the other strategies. A function shows that the rule is configurable
+  through the API.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-8 What the control "Host rendering" shows
+
+- Options:
+  1. Two values. The hook replaces the banner and adjusts the toast.
+  2. A third value that suppresses the notices.
+- Default taken: option 1. Replace and adjust are visible. A suppressed notice
+  would look like a missing one.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-9 Place of the two option controls
+
+- Options:
+  1. A second bar below the host bar.
+  2. Inside the host bar, next to the "Scenario" control.
+- Default taken: option 1. The host bar stays as the sketch shows it. The
+  canvas is 31 pixels lower than before because of the second bar.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-10 The scenario "Precedence" on an old panel
+
+The foreign plugin of the demo sends a warning. A panel older than
+`@bpmn-io/properties-panel` 3.56.0 cannot show one.
+
+- Options:
+  1. Accept it. The lock file installs a panel that knows
+     `propertiesPanel.setDiagnostics`.
+  2. Add a second scenario with errors only for a panel without that event.
+- Default taken: option 1. The demo runs on the `latest` set only. The browser
+  tests of the library cover the old panel.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 48-11 Status of a question that the stack closed itself
+
+- Options:
+  1. Reuse `settled earlier` for 46-11 and 47-9 and widen its meaning.
+  2. Add a new status value.
+- Default taken: option 1. The table of the status values says what the value
+  means now.
+- Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
 
 ## Settled during the integration
 

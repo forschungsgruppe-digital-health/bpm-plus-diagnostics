@@ -354,7 +354,7 @@ describe('release preparation', () => {
       }
     });
 
-    it('merges the stack from the bottom to the top, this branch after the release preparation', () => {
+    it('merges the stack from the bottom to the top, the milestone M6 after the release preparation', () => {
       const rows = [ ...checklist.matchAll(/^\| (\d+) \| ([^|]+) \| ([^|]+) \| `([^`]+)` \|$/gm) ]
         .map(([ , step, , branches, base ]) => ({
           step: Number(step),
@@ -366,7 +366,12 @@ describe('release preparation', () => {
       assert.deepEqual(rows.map((row) => row.step), rows.map((_, index) => index + 1));
       assert.deepEqual(rows[0], { step: 1, branches: [ 'chore/1-convert-template' ], base: 'dev' });
       assert.deepEqual(rows[13].branches, [ 'chore/21-release-prep' ]);
-      assert.deepEqual(rows.at(-1), { step: 15, branches: [ 'chore/47-maintainer-decisions' ], base: 'chore/21-release-prep' });
+      assert.deepEqual(rows[14], { step: 15, branches: [ 'chore/47-maintainer-decisions' ], base: 'chore/21-release-prep' });
+
+      // Issue #48 joins the milestone M6. Its branch holds the merges of the
+      // branches of the issues #45 and #46.
+      assert.deepEqual(rows.at(-1), { step: 16, branches: [ 'feat/48-docker-demo' ], base: 'chore/47-maintainer-decisions' });
+      assert.ok(checklist.includes('`feat/45-precedence`') && checklist.includes('`feat/46-host-render-hook`'));
 
       // A branch is merged after the branch it targets.
       const merged = new Set([ 'dev' ]);

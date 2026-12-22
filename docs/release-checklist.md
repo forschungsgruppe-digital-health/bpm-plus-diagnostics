@@ -295,6 +295,7 @@ before its merge.
 | 13 | #43 | `docs/20-integration-guide` | `test/18-integration-matrix` |
 | 14 | the pull request of issue #21 | `chore/21-release-prep` | `docs/20-integration-guide` |
 | 15 | the pull request of issue #47 | `chore/47-maintainer-decisions` | `chore/21-release-prep` |
+| 16 | the pull request of issue #48 | `feat/48-docker-demo` | `chore/47-maintainer-decisions` |
 
 Notes:
 
@@ -306,8 +307,13 @@ Notes:
   `docs/20-integration-guide`.
 - `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. See
   blocker 3. Do not squash it without the footer.
-- The other pull requests of the milestone M6 stack on `chore/21-release-prep`
+- The pull requests #52 (`feat/46-host-render-hook`) and #54
+  (`feat/45-precedence`) of the milestone M6 stack on `chore/21-release-prep`
   as well. They are not part of this table.
+- `feat/48-docker-demo` joins the milestone M6. It contains one merge commit
+  for `feat/45-precedence` and one for `feat/46-host-render-hook`. Step 16
+  therefore brings the commits of #52 and #54 along. Those two pull requests
+  are then closed by hand, unless they were merged before.
 - Blocker 2 changes the hash of every commit in this table. The order stays.
 - A shorter way exists. Review the pull requests in the order above and merge
   only `chore/21-release-prep` into `dev` with a merge commit. The other pull
