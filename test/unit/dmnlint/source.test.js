@@ -249,6 +249,94 @@ describe('bindDmnlint', () => {
     expect(store.getBySource(DMNLINT_SOURCE)).toEqual([]);
   });
 
+  it('drops the result of a run that a newer run overtook', async () => {
+    const store = createDiagnosticsStore();
+
+    const { modeler } = await bootstrapDmnModeler({ modules, config: sharedConfig(store) });
+
+    const pending = [];
+
+    const linter = {
+      lint: () => new Promise((resolve, reject) => pending.push({ resolve, reject }))
+    };
+
+    const binding = bindDmnlint(modeler, { linter, store });
+
+    await modeler.importXML(simpleDmn);
+    await waitFor(() => pending.length === 1);
+
+    const second = binding.lint();
+    const third = binding.lint();
+
+    await waitFor(() => pending.length === 3);
+
+    pending[2].resolve({ 'rule-new': [ { id: 'Decision_Table', message: 'new', category: 'warn' } ] });
+
+    expect((await third).map((finding) => finding.key)).toEqual([ 'rule-new:Decision_Table:new' ]);
+
+    // An older run ends later. Neither its result nor its failure counts. The
+    // caller still learns that the linter failed.
+    pending[0].resolve({ 'rule-old': [ { id: 'Decision_Table', message: 'old', category: 'error' } ] });
+    pending[1].reject(new Error('Synthetic linter failure'));
+
+    await expect(second).rejects.toThrow('Synthetic linter failure');
+    await pause(20);
+
+    expect(store.getBySource(DMNLINT_SOURCE).map((finding) => finding.key)).toEqual([ 'rule-new:Decision_Table:new' ]);
+    expect(binding.getFindings()).toEqual(await third);
+  });
+
+  it('causes no change when a run yields the same findings', async () => {
+    const store = createDiagnosticsStore();
+
+    const { modeler } = await bootstrapDmnModeler({ modules, config: sharedConfig(store) });
+
+    const binding = bindDmnlint(modeler, { ...linterOptions, store });
+
+    await modeler.importXML(simpleDmn);
+    await waitFor(() => store.getBySource(DMNLINT_SOURCE).length === 4);
+
+    const listener = vi.fn();
+
+    store.subscribe(listener);
+
+    await expect(binding.lint()).resolves.toHaveLength(4);
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('creates the linter once, and again if the creation failed', async () => {
+    const store = createDiagnosticsStore();
+
+    const { modeler } = await bootstrapDmnModeler({ modules, config: sharedConfig(store), xml: simpleDmn });
+
+    let created = 0;
+
+    class SyntheticLinter {
+      constructor() {
+        if (++created === 1) {
+          throw new Error('Synthetic constructor failure');
+        }
+      }
+
+      async lint() {
+        return {};
+      }
+    }
+
+    const binding = bindDmnlint(modeler, { ...linterOptions, Linter: SyntheticLinter, store });
+
+    await expect(binding.lint()).rejects.toThrow('Synthetic constructor failure');
+
+    expect(store.getBySource(DMNLINT_SOURCE)).toMatchObject([ { key: DMNLINT_FAILED_KEY } ]);
+
+    await expect(binding.lint()).resolves.toEqual([]);
+    await expect(binding.lint()).resolves.toEqual([]);
+
+    expect(created).toBe(2);
+    expect(store.getBySource(DMNLINT_SOURCE)).toEqual([]);
+  });
+
   it('passes the messages through translate', async () => {
     const store = createDiagnosticsStore();
 
@@ -311,6 +399,13 @@ describe('bindDmnlint', () => {
     await pause(30);
 
     expect(store.getBySource(DMNLINT_SOURCE)).toHaveLength(4);
+
+    // A lint run on demand writes nothing either.
+    store.clear(DMNLINT_SOURCE);
+
+    await expect(binding.lint()).resolves.toHaveLength(4);
+
+    expect(store.getBySource(DMNLINT_SOURCE)).toEqual([]);
   });
 
   it('writes nothing after unbind, also without a model', async () => {
