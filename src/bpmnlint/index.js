@@ -28,3 +28,5 @@ export {
 } from './findings.js';
 
 export { createLinter } from './linter.js';
+
+export { BPMNLINT_TEXTS } from './texts.js';

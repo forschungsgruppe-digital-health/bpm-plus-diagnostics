@@ -118,3 +118,16 @@ void [
   init, Service, adopt, packed, broken, mode, current, next, brokenReport, key, reports, shownAt,
   findings, failed, created
 ];
+
+// The templates for a translation (issue #16).
+import { BPMNLINT_TEXTS } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/bpmnlint';
+
+const lintTemplate: string = BPMNLINT_TEXTS.RULE_FAILED;
+
+// @ts-expect-error the catalogue is read-only
+BPMNLINT_TEXTS.LINT_FAILED = 'x';
+
+// @ts-expect-error an unknown template
+void BPMNLINT_TEXTS.NO_SUCH_TEXT;
+
+void lintTemplate;

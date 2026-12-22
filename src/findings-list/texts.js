@@ -31,6 +31,7 @@ export const TEXTS = Object.freeze({
   ALL_SEVERITIES: 'All',
   ALL_SOURCES: 'All sources',
 
+  // The forms of a count come in pairs. Each one gets the replacement `count`.
   COUNT_NONE: 'No findings',
   COUNT_ONE: '{count} finding',
   COUNT_MANY: '{count} findings',
@@ -145,7 +146,7 @@ export function describeStatus(shown, total, translate = fallbackTranslate) {
 
   return translate(
     total === 1 ? TEXTS.COUNT_FILTERED_ONE : TEXTS.COUNT_FILTERED_MANY,
-    { shown: String(shown), total: String(total) }
+    { shown: String(shown), total: String(total), count: String(total) }
   );
 }
 

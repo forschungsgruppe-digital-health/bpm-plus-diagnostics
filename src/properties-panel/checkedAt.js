@@ -8,6 +8,8 @@
  * Pure functions. This file imports no bpmn.io package.
  */
 
+import { PANEL_TEXTS } from './texts.js';
+
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
  *
@@ -17,7 +19,7 @@
 /**
  * The message template. It runs through the `translate` service.
  */
-export const CHECKED_AT_TEMPLATE = '{message} (checked at {time})';
+export const CHECKED_AT_TEMPLATE = PANEL_TEXTS.CHECKED_AT;
 
 /**
  * Format a check time for the reader. The same day yields the time only.

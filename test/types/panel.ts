@@ -111,3 +111,17 @@ export {
   wrongMode,
   wrongRule
 };
+
+// The templates for a translation (issue #16).
+import { PANEL_TEXTS } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+
+const panelTemplate: string = PANEL_TEXTS.NO_MESSAGE;
+const checkedAtTemplate: '{message} (checked at {time})' = PANEL_TEXTS.CHECKED_AT;
+
+// @ts-expect-error the catalogue is read-only
+PANEL_TEXTS.NO_MESSAGE = 'x';
+
+// @ts-expect-error an unknown template
+void PANEL_TEXTS.NO_SUCH_TEXT;
+
+void [ panelTemplate, checkedAtTemplate ];

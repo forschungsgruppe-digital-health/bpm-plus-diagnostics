@@ -181,3 +181,10 @@ declare const BpmnlintSourceModule: {
 };
 
 export default BpmnlintSourceModule;
+
+/** Every template of the bpmnlint source. A translation needs these keys. */
+export const BPMNLINT_TEXTS: Readonly<{
+  RULE_FAILED: string,
+  RULE_PROBLEM: string,
+  LINT_FAILED: string
+}>;

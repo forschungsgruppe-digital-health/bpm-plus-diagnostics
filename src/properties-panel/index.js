@@ -21,6 +21,8 @@ export { MIRROR_SEVERITY, normalizeMirrorRules, resolveMirrorEntryIds } from './
 
 export { CHECKED_AT_TEMPLATE, formatCheckedAt } from './checkedAt.js';
 
+export { PANEL_TEXTS } from './texts.js';
+
 export {
   SET_DIAGNOSTICS_EVENT,
   SET_ERRORS_EVENT,

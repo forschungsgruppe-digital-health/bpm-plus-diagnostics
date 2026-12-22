@@ -7,6 +7,8 @@
 import { SOURCES } from '../core/names.js';
 import { severityFromLintCategory } from '../core/severity.js';
 
+import { BPMNLINT_TEXTS } from './texts.js';
+
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
  * @typedef {import('../core/severity.js').LintCategory} LintCategory
@@ -151,7 +153,7 @@ export function findingFromReport(report, options) {
   // The message of a failed rule is the message of a JavaScript error. It is
   // technical detail.
   if (report.category === RULE_ERROR) {
-    finding.message = translate('The lint rule "{rule}" failed.', { rule });
+    finding.message = translate(BPMNLINT_TEXTS.RULE_FAILED, { rule });
 
     if (reported) {
       finding.detail = reported;
@@ -159,7 +161,7 @@ export function findingFromReport(report, options) {
   }
 
   if (!finding.message) {
-    finding.message = translate('The lint rule "{rule}" reported a problem.', { rule });
+    finding.message = translate(BPMNLINT_TEXTS.RULE_PROBLEM, { rule });
   }
 
   return finding;
@@ -207,7 +209,7 @@ export function lintFailedFinding(error, options) {
     source: SOURCES.BPMNLINT,
     severity: 'error',
     scope: { type: 'diagram' },
-    message: translate('The diagram could not be linted.')
+    message: translate(BPMNLINT_TEXTS.LINT_FAILED)
   };
 
   if (detail) {

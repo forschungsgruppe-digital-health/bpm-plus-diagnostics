@@ -96,3 +96,16 @@ function onSummaryEvent(event: ImportSummaryEvent): void {
 }
 
 void [ init, Service, count, first, failed, elementId, last, bound, onSummaryEvent ];
+
+// The templates for a translation (issue #16).
+import { IMPORT_TEXTS } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/import';
+
+const importTemplate: string = IMPORT_TEXTS.FINISHED_MANY;
+
+// @ts-expect-error the catalogue is read-only
+IMPORT_TEXTS.FAILED = 'x';
+
+// @ts-expect-error an unknown template
+void IMPORT_TEXTS.NO_SUCH_TEXT;
+
+void importTemplate;

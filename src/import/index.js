@@ -19,6 +19,8 @@ export {
   resolveElementId
 } from './findings.js';
 
+export { IMPORT_TEXTS } from './texts.js';
+
 export {
   IMPORT_ERROR_KEY,
   IMPORT_SOURCE,

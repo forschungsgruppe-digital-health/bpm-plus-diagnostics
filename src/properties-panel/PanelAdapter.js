@@ -32,6 +32,7 @@ import {
 import { describeWithCheckedAt, interpolate } from './checkedAt.js';
 import { resolveEntryIds } from './entries.js';
 import { collectMirroredHints, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
+import { PANEL_TEXTS } from './texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
@@ -605,7 +606,7 @@ export default class PanelAdapter {
   _describe(diagnostic) {
     return diagnostic.message
       || (diagnostic.action && typeof diagnostic.action.label === 'string' && diagnostic.action.label)
-      || this._translate('Issue without a message');
+      || this._translate(PANEL_TEXTS.NO_MESSAGE);
   }
 }
 

@@ -141,6 +141,12 @@ export type CheckedAtFormatter = (checkedAt: number, finding: Readonly<Finding>)
 /** The message template of a finding with a check time. It runs through `translate`. */
 export const CHECKED_AT_TEMPLATE: '{message} (checked at {time})';
 
+/** Every template of the panel adapter. A translation needs these keys. */
+export const PANEL_TEXTS: Readonly<{
+  CHECKED_AT: '{message} (checked at {time})',
+  NO_MESSAGE: string
+}>;
+
 /**
  * The default format of a check time. The same day yields the time only.
  * Another day yields the date and the time.

@@ -159,3 +159,17 @@ declare const BpmPlusDiagnosticsImportModule: {
 };
 
 export default BpmPlusDiagnosticsImportModule;
+
+/**
+ * Every template of the import source. A translation needs these keys.
+ * `FINISHED_ONE` and `FINISHED_MANY` are the two forms of one count.
+ */
+export const IMPORT_TEXTS: Readonly<{
+  FAILED: string,
+  FAILED_WITH_MESSAGE: string,
+  UNKNOWN_WARNING: string,
+  FINISHED_CLEAN: string,
+  FINISHED_ONE: string,
+  FINISHED_MANY: string,
+  ELEMENT_DETAIL: string
+}>;

@@ -13,6 +13,7 @@
 import { normalizeFinding } from '../core/contract.js';
 
 import { IMPORT_ERROR_KEY, IMPORT_SOURCE, IMPORT_SUMMARY_KEY } from './names.js';
+import { IMPORT_TEXTS } from './texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
@@ -88,8 +89,8 @@ export function createImportFindings(result, options) {
       severity: 'error',
       scope: { type: 'diagram' },
       message: summary
-        ? translate('Import failed: {message}', { message: translate(summary) })
-        : translate('Import failed')
+        ? translate(IMPORT_TEXTS.FAILED_WITH_MESSAGE, { message: translate(summary) })
+        : translate(IMPORT_TEXTS.FAILED)
     }, rest));
   }
 
@@ -108,7 +109,7 @@ export function createImportFindings(result, options) {
 
     // The scope does not name the element itself. The detail keeps its ID.
     if (ownId && ownId !== elementId) {
-      detail.push(`element: ${ownId}`);
+      detail.push(translate(IMPORT_TEXTS.ELEMENT_DETAIL, { id: ownId }));
     }
 
     // The same cause yields the same key. Repeats get a counter, so no warning
@@ -122,7 +123,7 @@ export function createImportFindings(result, options) {
       key: count === 1 ? base : `${base}#${count}`,
       severity: 'warning',
       scope: elementId ? { type: 'element', elementId } : { type: 'diagram' },
-      message: summary ? translate(summary) : translate('Unknown import warning')
+      message: summary ? translate(summary) : translate(IMPORT_TEXTS.UNKNOWN_WARNING)
     }, detail));
   }
 
@@ -153,28 +154,28 @@ export function createImportSummary(result, options) {
   const firstLine = warningCount ? splitMessage(messageOf(warnings[0])).summary : '';
 
   const firstWarning = warningCount
-    ? (firstLine ? translate(firstLine) : translate('Unknown import warning'))
+    ? (firstLine ? translate(firstLine) : translate(IMPORT_TEXTS.UNKNOWN_WARNING))
     : null;
 
   const errorLine = error ? splitMessage(messageOf(error)).summary : '';
 
   const errorMessage = error
-    ? (errorLine ? translate(errorLine) : translate('Import failed'))
+    ? (errorLine ? translate(errorLine) : translate(IMPORT_TEXTS.FAILED))
     : null;
 
   let severity = 'info';
-  let message = translate('Import finished without warnings');
+  let message = translate(IMPORT_TEXTS.FINISHED_CLEAN);
   let detail;
 
   if (error) {
     severity = 'error';
-    message = translate('Import failed');
+    message = translate(IMPORT_TEXTS.FAILED);
     detail = errorLine ? errorMessage : undefined;
   } else if (warningCount) {
     severity = 'warning';
     message = warningCount === 1
-      ? translate('Import finished with {count} warning', { count: '1' })
-      : translate('Import finished with {count} warnings', { count: String(warningCount) });
+      ? translate(IMPORT_TEXTS.FINISHED_ONE, { count: '1' })
+      : translate(IMPORT_TEXTS.FINISHED_MANY, { count: String(warningCount) });
     detail = firstWarning;
   }
 
