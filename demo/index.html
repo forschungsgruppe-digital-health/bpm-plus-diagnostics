@@ -3,20 +3,78 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BPMN Extension Demo — myext</title>
+    <title>bpm-plus-diagnostics demo (synthetic data)</title>
   </head>
   <body>
-    <header class="toolbar">
-      <strong>myext</strong>
-      <span class="hint">Select the task → edit the <code>Annotation (myext)</code> group → Download to see the XML.</span>
-      <span class="spacer"></span>
-      <button id="load-example" type="button">Load example</button>
-      <button id="download" type="button">Download .bpmn</button>
-    </header>
-    <main class="content">
-      <div id="canvas"></div>
-      <div id="properties"></div>
-    </main>
+    <div class="demo-app">
+      <header class="demo-hostbar">
+        <h1 class="demo-hostbar__title">Synthetic Process Editor</h1>
+
+        <div class="demo-tabs" role="tablist" aria-label="Notation">
+          <button type="button" class="demo-tab" role="tab" id="demo-tab-bpmn" data-demo-tab="bpmn" aria-controls="demo-main">BPMN</button>
+          <button type="button" class="demo-tab" role="tab" id="demo-tab-dmn" data-demo-tab="dmn" aria-controls="demo-main">DMN</button>
+        </div>
+
+        <label class="demo-scenario">
+          <span>Scenario</span>
+          <select id="demo-scenario"></select>
+        </label>
+
+        <span class="demo-hostbar__tag">Host application, synthetic data</span>
+      </header>
+
+      <!-- The options of the library that the demo switches. A change starts a fresh editor. -->
+      <div class="demo-options" role="group" aria-label="Library options">
+        <label class="demo-option">
+          <span>Precedence</span>
+          <select id="demo-precedence"></select>
+        </label>
+
+        <label class="demo-option">
+          <span>Host rendering</span>
+          <select id="demo-render"></select>
+        </label>
+
+        <span class="demo-options__note">"Precedence" shows in the scenario "Precedence". "Host rendering" shows in every scenario with a banner or a toast.</span>
+      </div>
+
+      <!-- The displays of the library. The numbers are those of the sketch. `main.js` adds the six switches. -->
+      <div class="demo-options" role="group" aria-labelledby="demo-displays-label">
+        <span id="demo-displays-label" class="demo-options__label">Displays</span>
+
+        <span id="demo-displays" class="demo-switches"></span>
+
+        <label class="demo-switch demo-switch--start">
+          <input type="checkbox" id="demo-list-collapsed" />
+          <span>List starts collapsed</span>
+        </label>
+
+        <span class="demo-options__note">"Recommended set" loads diagnostics.json: markers, panel and list.</span>
+      </div>
+
+      <!-- Sketch number 1. The host owns this slot. The banner renderer fills it. -->
+      <div id="demo-banner" class="demo-banner"></div>
+
+      <main class="demo-content">
+        <div id="demo-main" class="demo-main" role="tabpanel">
+          <div class="demo-editor">
+            <!-- Sketch numbers 2, 3 and 9: markers, counter and toast live in the canvas. -->
+            <div id="demo-canvas" class="demo-canvas"></div>
+
+            <!-- Sketch number 8. -->
+            <div id="demo-findings" class="demo-findings"></div>
+          </div>
+
+          <!-- Sketch numbers 4 to 7. -->
+          <aside id="demo-panel" class="demo-panel" aria-label="Properties"></aside>
+        </div>
+      </main>
+
+      <footer class="demo-footer">
+        <p id="demo-hint" class="demo-footer__hint"></p>
+      </footer>
+    </div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

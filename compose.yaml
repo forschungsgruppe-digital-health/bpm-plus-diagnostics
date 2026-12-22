@@ -1,0 +1,30 @@
+# The demo of bpm-plus-diagnostics as a local container. See docs/demo.md.
+#
+#   docker compose up --build    # builds the image and serves http://localhost:8080/
+#   docker compose down          # stops and removes the container
+#
+# The demo is reachable from this computer only. DEMO_PORT changes the host
+# port, for example: DEMO_PORT=8081 docker compose up --build
+name: bpm-plus-diagnostics
+
+services:
+  demo:
+
+    # The image has no fixed name. Compose names it after the project. A second
+    # copy with `docker compose -p <name>` then never replaces the image of the
+    # first one.
+    build:
+      context: .
+      dockerfile: demo/Dockerfile
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8080}:8080"
+
+    # The container needs no write access and no privilege. nginx keeps its
+    # process file and its temporary files under /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

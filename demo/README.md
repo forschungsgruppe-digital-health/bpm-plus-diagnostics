@@ -1,55 +1,48 @@
-# Modeling playground (demo)
+# Demo
 
-An interactive [bpmn-js](https://bpmn.io) modeler for **trying your extension by
-hand** — open a diagram, select the task, edit the `Annotation (myext)` group in
-the properties panel, and download the resulting XML to see your custom data.
+A host application with a BPMN tab and a DMN tab. It wires every module of the library. A "Scenario" control reproduces the states 1 to 9 of the editor sketch. The controls "Precedence" and "Host rendering" switch two options of the library. The checkboxes "Displays" switch each display on and off. The scenario "Recommended set" starts with the displays of `src/diagnostics.json`. They are the defaults of the library: markers, panel and findings list. The checkboxes turn on the banner, the counter and the toast.
 
-This is a **private, non-published** workspace (it is not in the npm package's
-`files`). It exists to demonstrate and manually test the extension; the
-deterministic checks in the repo root (`npm run validate`, `npm run xsd:ext`)
-remain the source of truth for pass/fail.
+The guide is [`../docs/demo.md`](../docs/demo.md). The sketch is [`../docs/mockups/editor-mockup.html`](../docs/mockups/editor-mockup.html).
 
-## What it wires up
-
-It instantiates a bpmn-js `Modeler` with the **real** repo artifacts — no copies:
-
-- `moddleExtensions: { myext: <descriptor> }` — `../extension/model/myExtension.json`
-- `additionalModules: [ …, myExtModule ]` — `../extension/src/index.js` (the sample properties-panel provider)
-- seed diagram — `../examples/valid/minimal-valid.bpmn` (imported via `?raw`)
-
-So whatever you change in `extension/` is reflected here on the next reload.
-
-The two slots are the whole mental model: **`moddleExtensions` is the data layer**
-(parse/serialise — required, or your `myext:` data is dropped on save) and
-**`additionalModules` is the UI layer** (the editing controls — optional). See
-[`../docs/concepts.md`](../docs/concepts.md).
-
-> The sample panel edits `category` and `reviewed` only. The descriptor's `note`
-> child is present in the seed XML as a richer example but has no panel entry yet
-> — adding one is a good first exercise.
+The workspace is private. It is not part of the published package. The workflow `pages.yml` deploys the built demo to GitHub Pages on a push to `main` and on demand. The guide names the address.
 
 ## Run it
 
-From the repo root (deps are installed once via the workspace):
+From the repository root:
 
 ```bash
-npm install        # installs this demo too (it is an npm workspace)
-npm run demo       # vite dev server → http://localhost:5173
+npm install     # installs this workspace too
+npm run demo    # Vite dev server on http://localhost:5173
 ```
 
-Or from here: `npm run dev` / `npm run build` / `npm run preview`.
+`npm run demo:build` creates a static build in `demo/dist`.
 
-## Where it can run
+## Run it in Docker
 
-- **Locally** — `npm run demo`.
-- **Dev container / GitHub Codespaces** — `.devcontainer/` installs everything
-  and auto-starts this server on a forwarded port (zero local setup). The preview
-  opens on port 5173 once `npm install` finishes; on a cold first boot it may be
-  briefly unavailable while dependencies install.
-- **GitHub Pages** — `.github/workflows/pages.yml` builds this app
-  (`vite build`) and publishes it as a static site. Enable it under
-  **Settings → Pages → Source: GitHub Actions**.
+From the repository root. The compose file is `compose.yaml` in the repository root.
 
-> Static hosting is enough because bpmn-js runs entirely in the browser. The
-> published bundle is public, so keep only abstract/synthetic diagrams here —
-> never real data.
+```bash
+docker compose up --build    # serves http://localhost:8080/
+docker compose down          # stops and removes the container
+```
+
+`DEMO_PORT=8081 docker compose up --build` uses another host port. The guide describes the image.
+
+## Check it
+
+```bash
+npm --prefix demo test                # static checks, no browser
+npx playwright install chromium       # once
+npm --prefix demo run check           # every state in headless Chromium
+npm --prefix demo run check -- --url http://localhost:8080/   # the same against a served demo
+npm --prefix demo run screenshots     # the same, and writes docs/screenshots/demo/*.png
+```
+
+## Rules
+
+- Demo data is recognisably synthetic. Codes start with `DEMO-`. The server is `tx.example.org`. Names carry the word "synthetic". Never use real data.
+- The demo imports the library from `../src`. It never copies library code.
+- `src/diagnostics.json` and `src/import-toast.js` are the samples of [`../examples/integration`](../examples/integration). Change both places. The static check compares them.
+- The demo loads nothing from another host. Fonts and styles are bundled. The container sends a content security policy that forbids it.
+- The foreign plugin in `src/foreign-sender.js` imports nothing from the library.
+- Dependencies of the demo belong in `demo/package.json`.

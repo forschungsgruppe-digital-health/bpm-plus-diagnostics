@@ -1,0 +1,150 @@
+<html>
+<head>
+<!-- No font is loaded. The font stack is the bpmn-js default, Arial with sans-serif. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1280px;height:720px;overflow:hidden;position:relative;background:#ffffff;color:#22242a;font-family:Arial,sans-serif;font-size:13px;line-height:1.3}
+.a{position:absolute}
+.hostbar{left:0;top:0;width:1280px;height:36px;background:#f3f4f6;border-bottom:1px solid #d9dbe1;display:flex;align-items:center;gap:22px;padding:0 16px}
+.hostbar b{font-weight:600}
+.hostbar span{color:#5b5f6b}
+.hostbar .tag{margin-left:auto;font-size:11px;color:#5b5f6b;border:1px solid #b9bcc6;border-radius:10px;padding:1px 8px}
+.banner{left:0;top:36px;width:1280px;height:44px;background:#fff8eb;border-bottom:1px solid #efac4d;display:flex;align-items:center;gap:10px;padding:0 16px 0 52px}
+.banner .btn{margin-left:auto;border:1px solid #a86d00;color:#a86d00;border-radius:4px;padding:3px 12px;font-weight:500;background:#ffffff}
+.banner .x{color:#5b5f6b;font-size:16px;margin-left:8px}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;color:#ffffff;font-size:11px;font-weight:700;flex:none;line-height:1}
+.ic.err{background:#e60000}
+.ic.info{background:#0077cc}
+.ic.warn{background:#e66b00;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);padding-top:4px;font-size:10px}
+.canvas{left:0;top:80px;width:880px;height:450px;border-right:1px solid #d9dbe1}
+.lintbtn{left:16px;top:402px;height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid #e60000;background:#fff0f0;border-radius:4px;font-weight:500;color:#22242a}
+.toast{left:544px;top:374px;width:320px;height:60px;background:#ffffff;border:1px solid #b9bcc6;border-radius:4px;display:flex;align-items:flex-start;gap:10px;padding:10px 12px}
+.toast .t1{font-weight:600}
+.toast .t2{font-size:12px;color:#5b5f6b}
+.toast .lnk{margin-left:auto;color:#0077cc;font-weight:500;white-space:nowrap}
+.findings{left:0;top:530px;width:880px;height:190px;border-top:1px solid #d9dbe1;border-right:1px solid #d9dbe1;background:#ffffff}
+.fhead{height:34px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid #eceef2;background:#fafbfc}
+.fhead b{font-weight:600}
+.pill{border:1px solid #b9bcc6;border-radius:10px;padding:0 8px;font-size:11px;color:#22242a;background:#ffffff}
+.pill.on{background:#22242a;color:#ffffff;border-color:#22242a}
+.fhead .note{margin-left:auto;font-size:11px;color:#5b5f6b}
+.row{height:30px;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #f0f1f4;font-size:12px}
+.row.sel{background:#e6f5ff}
+.row .c0{width:28px}
+.row .c1{flex:1}
+.row .c2{width:190px;color:#22242a}
+.row .c3{width:170px;color:#5b5f6b}
+.panel{left:880px;top:80px;width:400px;height:640px;background:#ffffff}
+.pph{left:0;top:0;width:400px;height:60px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid #eceef2}
+.pph .icon{width:28px;height:24px;border:2px solid #22242a;border-radius:5px}
+.pph .n{font-weight:600;font-size:14px}
+.pph .ty{font-size:12px;color:#5b5f6b}
+.grp{left:0;width:400px;height:36px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #eceef2;font-weight:500}
+.grp .chev{margin-left:auto;color:#5b5f6b}
+.dot{width:8px;height:8px;border-radius:50%;background:#e60000}
+.cnt{font-size:11px;color:#ffffff;background:#e60000;border-radius:8px;padding:0 6px;font-weight:600}
+.tg{left:16px;width:368px;height:22px;display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.sw{width:28px;height:16px;border-radius:8px;background:#0077cc;position:relative}
+.sw:after{content:'';position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#ffffff}
+.lbl{left:16px;font-size:12px;font-weight:500;color:#22242a}
+.item{left:16px;width:368px;height:40px;border:1px solid #d9dbe1;border-radius:4px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px}
+.item.act{border-color:#0077cc;background:#f7fbfe}
+.chip{font-size:10px;font-weight:600;background:#eceef2;border-radius:3px;padding:1px 5px}
+.chip.w{background:#fff8eb;color:#a86d00}
+.code{font-family:monospace;font-weight:600}
+.code.w{color:#a86d00}
+.disp{color:#5b5f6b}
+.inp{left:16px;width:368px;height:30px;border:1px solid #b9bcc6;border-radius:2px;display:flex;align-items:center;padding:0 8px;font-size:12px;color:#8a8f9c}
+.inp.err{border-color:#e60000;background:#fff0f0}
+.inp.warn{border-color:#efac4d;background:#fff8eb;color:#22242a;gap:6px}
+.msg{left:16px;width:368px;display:flex;align-items:center;gap:6px;font-size:12px}
+.msg.err{color:#e60000}
+.msg.warn{color:#a86d00}
+.action{left:16px;height:24px;border:1px solid #a86d00;color:#a86d00;border-radius:11px;padding:0 12px;display:flex;align-items:center;font-size:12px;font-weight:500;background:#ffffff}
+.hs{position:absolute;width:24px;height:24px;border-radius:50%;background:#1a1a1a;border:2px solid #ffffff;color:#ffffff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;z-index:20}
+</style>
+</head>
+<body>
+
+<div class="a hostbar"><b>Clinical Process Editor</b><span>File</span><span>Edit</span><span>View</span><div class="tag">Host application</div></div>
+
+<div class="a banner" role="status"><span class="ic warn">!</span><span>Terminology server <b>tx.example.org</b> is unreachable. Search is limited to bundled code systems.</span><span class="btn">Retry</span><span class="x">&times;</span></div>
+
+<div class="a canvas">
+<svg width="880" height="450" viewBox="0 0 880 450">
+<defs><marker id="arr" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#22242a"/></marker></defs>
+<circle cx="80" cy="200" r="18" fill="#ffffff" stroke="#22242a" stroke-width="2"/>
+<line x1="98" y1="200" x2="166" y2="200" stroke="#22242a" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="164" y="154" width="162" height="92" rx="14" fill="none" stroke="#0086e6" stroke-width="1.5"/>
+<rect x="170" y="160" width="150" height="80" rx="10" fill="#ffffff" stroke="#22242a" stroke-width="2"/>
+<text x="245" y="196" text-anchor="middle" font-size="13" fill="#22242a">Record clinical</text>
+<text x="245" y="213" text-anchor="middle" font-size="13" fill="#22242a">staging</text>
+<line x1="320" y1="200" x2="396" y2="200" stroke="#22242a" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="400" y="160" width="150" height="80" rx="10" fill="#ffffff" stroke="#22242a" stroke-width="2"/>
+<text x="475" y="205" text-anchor="middle" font-size="13" fill="#22242a">Code histology</text>
+<line x1="550" y1="200" x2="618" y2="200" stroke="#22242a" stroke-width="2" marker-end="url(#arr)"/>
+<circle cx="640" cy="200" r="18" fill="#ffffff" stroke="#22242a" stroke-width="4"/>
+<circle cx="318" cy="162" r="11" fill="#e60000" stroke="#ffffff" stroke-width="2"/>
+<text x="318" y="167" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">!</text>
+<circle cx="548" cy="162" r="11" fill="#0077cc" stroke="#ffffff" stroke-width="2"/>
+<text x="548" y="167" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">i</text>
+<rect x="334" y="56" width="300" height="82" rx="6" fill="#ffffff" stroke="#b9bcc6" stroke-width="1"/>
+<circle cx="352" cy="80" r="7" fill="#e60000"/>
+<text x="352" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">!</text>
+<text x="366" y="84" font-size="12" fill="#22242a">mt:Annotation requires a valid id</text>
+<text x="366" y="99" font-size="11" fill="#5b5f6b">annotation-requires-id</text>
+<polygon points="352,111 359,124 345,124" fill="#e66b00"/>
+<text x="366" y="123" font-size="12" fill="#22242a">Code DEMO-042 is inactive</text>
+<path d="M182,300 L170,300 L170,352 L182,352" fill="none" stroke="#22242a" stroke-width="1.5"/>
+<line x1="230" y1="240" x2="190" y2="300" stroke="#22242a" stroke-width="1.5" stroke-dasharray="2,3"/>
+<text x="180" y="320" font-size="12" fill="#22242a">Clinical stage: DEMO-001</text>
+<text x="180" y="337" font-size="12" fill="#22242a">Stage IIIA (synthetic)</text>
+<circle cx="170" cy="300" r="10" fill="#5b5f6b"/>
+<text x="170" y="303" text-anchor="middle" font-size="8" font-weight="700" fill="#ffffff">MT</text>
+</svg>
+<div class="a lintbtn"><span class="ic err">!</span>1 error, 2 warnings, 2 infos</div>
+<div class="a toast"><span class="ic warn">!</span><div><div class="t1">Import finished with 1 warning</div><div class="t2">Unparsable mt: content in line 42</div></div><span class="lnk">Show</span></div>
+</div>
+
+<div class="a findings">
+<div class="fhead"><b>Findings</b><span class="pill">5</span><span class="pill on">All</span><span class="pill">1 error</span><span class="pill">2 warnings</span><span class="pill">2 infos</span><span class="note">Click a row to select the element and open the field</span></div>
+<div class="row sel"><span class="c0"><span class="ic err">!</span></span><span class="c1">mt:Annotation requires a non-empty valid "id" attribute</span><span class="c2">Record clinical staging</span><span class="c3">bpmnlint</span></div>
+<div class="row"><span class="c0"><span class="ic warn">!</span></span><span class="c1">Code DEMO-042 is inactive on tx.example.org</span><span class="c2">Record clinical staging</span><span class="c3">terminology check, 10:42</span></div>
+<div class="row"><span class="c0"><span class="ic warn">!</span></span><span class="c1">Unparsable content &lt;mt:Foo&gt; detected, line 42</span><span class="c2">Diagram</span><span class="c3">import</span></div>
+<div class="row"><span class="c0"><span class="ic info">i</span></span><span class="c1">Code system version 2025 not available, using 2024</span><span class="c2">Code histology</span><span class="c3">terminology check</span></div>
+<div class="row"><span class="c0"><span class="ic info">i</span></span><span class="c1">Terminology server tx.example.org unreachable</span><span class="c2">Application</span><span class="c3">terminology request</span></div>
+</div>
+
+<div class="a panel">
+<div class="a pph"><div class="icon"></div><div><div class="n">Record clinical staging</div><div class="ty">Task</div></div></div>
+<div class="a grp" style="top:60px">General<span class="chev">&rsaquo;</span></div>
+<div class="a grp" style="top:96px">Medical terminology<span class="dot"></span><span class="cnt">2</span><span class="chev">&#8964;</span></div>
+<div class="a tg" style="top:142px">Show badges<span class="sw"></span></div>
+<div class="a tg" style="top:168px">Show as comment<span class="sw"></span></div>
+<div class="a lbl" style="top:200px">Annotations (2)</div>
+<div class="a item" style="top:220px"><span class="chip">SCT</span><span class="code">DEMO-001</span><span class="disp">Stage IIIA (synthetic)</span></div>
+<div class="a item act" style="top:266px"><span class="chip w">SCT</span><span class="code w">DEMO-042</span><span class="disp">Squamous cell carcinoma (synthetic)</span></div>
+<div class="a lbl" style="top:318px">Annotation ID</div>
+<div class="a inp err" style="top:336px">e.g. histology-1</div>
+<div class="a msg err" style="top:370px"><span class="ic err">!</span>Annotation ID is required (letters, digits, . _ -).</div>
+<div class="a lbl" style="top:398px">Coding</div>
+<div class="a inp warn" style="top:416px"><span class="chip w">SCT</span><span class="code w">DEMO-042</span><span class="disp">Squamous cell carcinoma (synthetic)</span></div>
+<div class="a msg warn" style="top:452px"><span class="ic warn">!</span>Inactive on tx.example.org (checked 10:42).</div>
+<div class="a action" style="top:474px">Use successor DEMO-043</div>
+<div class="a lbl" style="top:512px">Search concept</div>
+<div class="a inp" style="top:530px">Search SNOMED CT</div>
+<div class="a msg" style="top:566px"><span class="ic info">i</span>Server unreachable. Bundled code systems only.</div>
+</div>
+
+<div class="hs" style="left:16px;top:46px">1</div>
+<div class="hs" style="left:276px;top:212px">2</div>
+<div class="hs" style="left:258px;top:486px">3</div>
+<div class="hs" style="left:1100px;top:182px">4</div>
+<div class="hs" style="left:1250px;top:446px">5</div>
+<div class="hs" style="left:1250px;top:552px">6</div>
+<div class="hs" style="left:1250px;top:642px">7</div>
+<div class="hs" style="left:362px;top:535px">8</div>
+<div class="hs" style="left:512px;top:472px">9</div>
+
+</body>
+</html>

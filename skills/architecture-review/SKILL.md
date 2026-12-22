@@ -1,19 +1,19 @@
 ---
 name: architecture-review
-description: Multi-axis review of code and architecture quality — correctness, readability, architecture, security, performance — before merge. Use when reviewing non-trivial changes under extension/src/ or tools/, code produced by another agent or human, or before merging any change.
+description: Multi-axis review of code and architecture quality — correctness, readability, architecture, security, performance — before merge. Use when reviewing non-trivial changes under src/ or tools/, code produced by another agent or human, or before merging any change.
 ---
 
 <!--
 Vendored from addyosmani/agent-skills (skill: code-review-and-quality).
 MIT License, Copyright (c) 2025 Addy Osmani. Full text in ./LICENSE.
-Adapted for this template: named "architecture-review" (this slot/dir); three
+Adapted for this repository: named "architecture-review" (this slot/dir); three
 cross-references to companion skills not vendored here are annotated inline.
 -->
 
 > **Vendored skill.** Faithful copy of the `code-review-and-quality` skill from
 > [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills), MIT
 > (Copyright (c) 2025 Addy Osmani — see [`LICENSE`](LICENSE)). It fills this
-> template's `architecture-review` slot. The companion `security-and-hardening`
+> repository's `architecture-review` slot. The companion `security-and-hardening`
 > and `performance-optimization` skills it references are **not** vendored here.
 > Record non-obvious architectural decisions as an ADR under `docs/adr/`.
 
@@ -78,7 +78,7 @@ Does the change fit the system's design?
 
 ### 4. Security
 
-For detailed security guidance, see the `security-and-hardening` skill in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) — a companion skill not vendored in this template. Does the change introduce vulnerabilities?
+For detailed security guidance, see the `security-and-hardening` skill in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) — a companion skill not vendored in this repository. Does the change introduce vulnerabilities?
 
 - Is user input validated and sanitized?
 - Are secrets kept out of code, logs, and version control?
@@ -91,7 +91,7 @@ For detailed security guidance, see the `security-and-hardening` skill in [addyo
 
 ### 5. Performance
 
-For detailed profiling and optimization, see the `performance-optimization` skill in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) — a companion skill not vendored in this template. Does the change introduce performance problems?
+For detailed profiling and optimization, see the `performance-optimization` skill in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) — a companion skill not vendored in this repository. Does the change introduce performance problems?
 
 - Any N+1 query patterns?
 - Any unbounded loops or unconstrained data fetching?
@@ -353,7 +353,7 @@ Part of code review is dependency review:
 ```
 ## See Also
 
-These live in the companion `security-and-hardening` / `performance-optimization` skills in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) and are **not** vendored in this template:
+These live in the companion `security-and-hardening` / `performance-optimization` skills in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) and are **not** vendored in this repository:
 
 - security review guidance — `references/security-checklist.md`
 - performance review checks — `references/performance-checklist.md`

@@ -1,110 +1,192 @@
-# BPMN Extension Template
+# bpm-plus-diagnostics: a findings layer for bpmn.io editors. Scope: BPMN and DMN, no CMMN.
 
-A GitHub template repository for building, validating, and publishing your own
-**custom BPMN 2.0 / [bpmn.io](https://bpmn.io) extension**. It ships a working
-example extension, positive and negative validation fixtures, deterministic
-check tools, agent skills, and CI workflows so that conformance is enforced
-automatically from the first commit.
+> [!WARNING]
+> **Not for production use.** This extension is experimental. It was created by
+> AI through vibe coding, not augmented coding. AI agents generated the code,
+> the tests and the documentation. No human developer has written or reviewed
+> them line by line. The repository serves as a working basis and as an
+> internal test. Interfaces and behaviour can change at any time. There is no
+> warranty and no support.
 
-> Use this repo as a GitHub template (green **Use this template** button), then
-> rename the placeholder extension (`myext` / `MyExtension`) to your own.
->
-> **New to bpmn.io?** Read [`docs/concepts.md`](docs/concepts.md) first — it
-> explains what a BPMN extension *is*, what each library (bpmn-js, bpmn-moddle,
-> bpmnlint, diagram-js) does, and how the XSD and the moddle descriptor divide
-> the work. The rest of this README assumes those terms.
+`@forschungsgruppe-digital-health/bpm-plus-diagnostics` collects findings
+(errors, warnings and hints) from several sources. It shows them in the canvas,
+in the properties panel, in a findings list and through host channels. It works
+alongside other extensions and never overwrites their messages.
 
-**Where to start:** [`docs/concepts.md`](docs/concepts.md) (what a BPMN extension
-*is* & how the libraries fit) → [Using the template](#using-the-template) (how to
-build one) → [Modeling playground](#modeling-playground-demo) (see it run) →
-[`extension/`](extension/) (where your code goes).
+> **Status: early development.** Every subpath export is implemented: the core,
+> the panel adapter, the bpmnlint, dmnlint and import sources, the DMN
+> coordinator, the canvas displays, the findings list and the host renderers.
+> Theming and the translation of every text are checked. The integration matrix
+> runs next to other extensions on two peer sets. The [demo](docs/demo.md)
+> reproduces the states 1 to 9 of the editor mockup. It is hosted at
+> <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/> once `main` holds it. Nothing is published yet. The
+> [release checklist](docs/release-checklist.md) lists what is left before the
+> first release.
+
+CMMN is out of scope. cmmn-js has been dormant since 2020 and there is no
+cmmnlint.
+
+**Where to start:** [`docs/concepts.md`](docs/concepts.md) explains the idea.
+[`docs/mockups/editor-mockup.html`](docs/mockups/editor-mockup.html) shows the
+target editor with the numbered display spots 1 to 9.
+A host author reads the [integration guide](docs/integration-guide.md). An
+extension author reads the [migration guide](docs/migration-guide.md).
+[Documentation](#documentation) lists every page.
 
 ---
 
-## Anatomy of a BPMN extension
+## What it does
 
-A bpmn.io extension is made of a few independent parts. Only the first is
-strictly required; the rest are added as your use case needs them.
+| No. | Display | Export |
+|---|---|---|
+| 1 | Banner for the system status | `./host` |
+| 2 | Marker on the element with a hover list | `./canvas` |
+| 3 | Counter in the canvas | `./canvas` |
+| 4 | Badge on the panel group | native properties panel |
+| 5 | Error on the field | native properties panel |
+| 6 | Warning with an action | native properties panel |
+| 7 | Hint on an entry | `./properties-panel` |
+| 8 | Findings list. It collapses to its header with the counts. | `./findings-list` |
+| 9 | Toast after the import | `./host` and `./import` |
 
-| Part | Required? | Location | What it does |
-|------|-----------|----------|--------------|
-| **Moddle model descriptor** | Yes | `extension/model/*.json` | Declares the data your extension stores in the BPMN XML (a namespace, prefix, and typed properties). This is what makes your custom data readable and writable. |
-| **Lint plugin** | Recommended | `extension/lint/bpmnlint-plugin-myext/` | Custom [bpmnlint](https://github.com/bpmn-io/bpmnlint) rules that enforce the *semantics* of your data — constraints the XSD cannot express. |
-| **bpmn-js modules** | Optional | `extension/src/` | Editor/viewer behaviour: custom renderer, palette entries, context-pad actions, modeling rules, properties-panel groups. Injected via `additionalModules`. Ships a sample properties-panel provider you can run in the [demo](#modeling-playground-demo). |
-| **Examples** | Recommended | `examples/` | Abstract diagrams that exercise the extension, used as test fixtures. |
+The numbers match the editor mockup.
 
-### How the pieces fit together
+- **Display switches.** A host switches each display on and off with one JSON file.
+  A switch hides a display and never switches off a source. By default the markers
+  (2), the properties panel (4 to 7) and the findings list (8) are on. The banner (1),
+  the counter (3) and the toast (9) are off. See [display switches](docs/displays.md).
+- **Collapsible list.** The findings list can collapse to one line. The start state
+  comes from the same file. See [findings list](docs/findings-list.md#collapsing).
+- **Recommended set.** All nine displays at once repeat each other. The recommended set
+  is the default of the library. The integration guide
+  [says when to turn on the others](docs/integration-guide.md#choosing-displays) and has
+  the file to copy.
 
-Your three authored parts each teach a different layer of the toolchain about
-your data, and the validation tools each cover a different slice of the file.
-The crux: the **moddle descriptor** defines the *shape* of your data, the
-**lint plugin** enforces its *semantics*, and the **BPMN20.xsd never touches it
-at all** (it validates the `bpmn:` core only). For the per-library background
-behind this picture, see [`docs/concepts.md`](docs/concepts.md).
+## Package
 
-```mermaid
-flowchart TB
-  subgraph AUTHOR["What you author — extension/"]
-    M["Moddle descriptor<br/>model/*.json (required)"]
-    L["bpmnlint plugin<br/>lint/ (recommended)"]
-    S["bpmn-js modules<br/>src/ (optional)"]
-  end
+- ES modules without a build step.
+- Node 24 or newer for development and tooling.
+- `diagram-js` is the only required peer. All other peers are optional.
+- No runtime dependencies.
+- Published to GitHub Packages and to npmjs.com through the release workflow.
+  The tarball holds `src/`, `types/`, the README and the licence.
+- English is the default language of every text. The German translation is a
+  copyable example under `examples/i18n/`.
 
-  subgraph FILE["A .bpmn diagram"]
-    C["BPMN core elements<br/>bpmn: namespace"]
-    E["Your data under extensionElements<br/>myext: namespace"]
-  end
+### Subpath exports
 
-  M -->|"defines the shape of"| E
-  L -->|"validates semantics of"| E
-  S -->|"renders / edits"| E
+| Export | Content | Status | Guide |
+|---|---|---|---|
+| `.` | Finding contract, helpers, core module | implemented | [finding contract](docs/finding-contract.md), [diagnostics service](docs/diagnostics-service.md), [display switches](docs/displays.md), [producer API](docs/producer-api.md) |
+| `./properties-panel` | Panel adapter for BPMN and DMN | implemented | [properties panel adapter](docs/properties-panel-adapter.md), [DMN](docs/dmn.md) |
+| `./bpmnlint` | Source: bpmnlint results | implemented | [bpmnlint source](docs/bpmnlint-source.md) |
+| `./dmnlint` | Source: dmnlint results | implemented | [DMN](docs/dmn.md) |
+| `./dmn` | Coordinator for the views of dmn-js. It connects the DMN sources and the findings list. | implemented | [DMN](docs/dmn.md) |
+| `./import` | Source: import warnings of bpmn-js and dmn-js | implemented | [import source](docs/import-source.md) |
+| `./canvas` | Markers, hover list, counter | implemented | [canvas markers](docs/canvas-markers.md), [canvas counter](docs/canvas-counter.md) |
+| `./findings-list` | Findings list | implemented | [findings list](docs/findings-list.md) |
+| `./host` | Optional default renderers for banner and toast, with a render hook | implemented | [host renderers](docs/host-renderers.md) |
+| `./types` | TypeScript declarations | implemented | [finding contract](docs/finding-contract.md) |
 
-  C -->|"checked by"| XSD["BPMN20.xsd<br/>(core only)"]
-  E -.->|"NOT covered — processContents=lax"| XSD
-  E -->|"checked by"| RT["moddle round-trip"]
-```
+Every subpath can be imported on its own. Importing a subpath has no side
+effects. The [integration guide](docs/integration-guide.md) shows a complete
+host for bpmn-js and one for dmn-js.
 
-### How the data lives in the XML
+Each display module ships one stylesheet. The host imports the ones it needs. The
+JavaScript of the library imports no stylesheet. The properties panel renders its
+messages itself, so its stylesheet only adds the severity icons.
 
-Custom data is attached under the standard `bpmn:extensionElements` of any
-element, in **your own namespace** — never the `bpmn:` namespace. The example
-descriptor defines an `Annotation` element with a `category` attribute and
-nested `note` children:
+| Stylesheet export | For |
+|---|---|
+| `./canvas/canvas.css` | Markers, hover list and counter |
+| `./findings-list/findings-list.css` | Findings list |
+| `./host/host.css` | Banner and toast |
+| `./properties-panel/properties-panel.css` | One icon per severity at the messages in the properties panel, also at those of other extensions |
 
-```xml
-<bpmn:task id="Task_1" name="Reviewed task">
-  <bpmn:extensionElements>
-    <myext:annotation category="quality" reviewed="true">
-      <myext:note author="example">Looks good.</myext:note>
-    </myext:annotation>
-  </bpmn:extensionElements>
-</bpmn:task>
-```
+### Lint sources
 
-The matching moddle descriptor (`extension/model/myExtension.json`):
+A lint source adopts the results of a lint plugin, or it runs the linter of the
+host. The library ships no rules.
 
-```json
-{
-  "name": "MyExtension",
-  "uri": "http://example.com/schema/my-extension/1.0",
-  "prefix": "myext",
-  "types": [
-    {
-      "name": "Annotation",
-      "superClass": ["Element"],
-      "properties": [
-        { "name": "category", "type": "String", "isAttr": true },
-        { "name": "reviewed", "type": "Boolean", "isAttr": true, "default": false },
-        { "name": "note", "type": "Note", "isMany": true }
-      ]
-    }
-  ]
-}
-```
+| Notation | Subpath | Adopted plugin | Standalone linter | Optional peer |
+|---|---|---|---|---|
+| BPMN | `./bpmnlint` | bpmn-js-bpmnlint | bpmnlint | `bpmn-js-bpmnlint`, `bpmnlint` |
+| DMN | `./dmnlint` | dmn-js-dmnlint | dmnlint | `dmnlint`. The plugin is found by its behaviour and is no peer. |
 
-Key descriptor conventions: types that hang off `extensionElements` use
-`"superClass": ["Element"]`; XML attributes use `"isAttr": true`; repeatable
-children use `"isMany": true`; element text uses `"isBody": true`.
+- There is no lint source for CMMN, because no CMMN linter exists. The
+  [upstream verification](docs/upstream-verification.md#10-cmmn-linters) records
+  the check of 2026-12-22.
+- `./bpmnlint` does not adopt `@camunda/linting`. The messages that it sends to
+  the properties panel arrive as foreign findings of the source `external`. The
+  [panel adapter](docs/properties-panel-adapter.md) takes them over in the mode
+  `owner`.
+
+### Peer dependencies
+
+| Peer | Range | Required |
+|---|---|---|
+| `diagram-js` | `>=15.4.0` | yes |
+| `bpmn-js` | `>=18.9.1` | optional |
+| `dmn-js` | `>=17.5.0` | optional |
+| `@bpmn-io/properties-panel` | `>=3.35.1` | optional |
+| `bpmn-js-properties-panel` | `>=5.45.0` | optional |
+| `dmn-js-properties-panel` | `>=3.9.0` | optional |
+| `bpmn-js-bpmnlint` | `>=0.23.0` | optional |
+| `bpmnlint` | `>=11.7.2` | optional |
+| `dmnlint` | `>=0.2.0` | optional |
+
+The ranges start at the one-year compatibility baseline. These are the versions
+that were published on or before 2025-12-21. `test/matrix.json` defines the
+tested versions in one place. CI runs the tests against the `lowest` and the
+`latest` set. A range only stays as wide as the tests cover it. See
+[docs/testing.md](docs/testing.md).
+
+---
+
+## Documentation
+
+### For hosts and extension authors
+
+| Page | Content |
+|---|---|
+| [Concepts](docs/concepts.md) | What a finding is and how the parts fit |
+| [Integration guide](docs/integration-guide.md) | A complete BPMN host and a DMN host. The recommended set of displays and its configuration file. Every subpath, the modes `owner` and `consumer`, the option `precedence`, the compatibility baseline |
+| [Display switches](docs/displays.md) | How a host switches the six displays on and off with a configuration file |
+| [Migration guide](docs/migration-guide.md) | From `usePropertiesPanelErrors` and `propertiesPanel.setErrors` to findings, with a before and after example |
+| [Producer API](docs/producer-api.md) | How an extension reports findings. The example for `medicalTerminology.error` |
+| [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
+| [Translation](docs/i18n.md) | Every translation key and the German example |
+| [Demo](docs/demo.md) | The demo host with a BPMN and a DMN tab. The states 1 to 9 with links into the hosted demo. The recommended set of displays. The controls for the displays, the precedence and the render hook. The Docker command |
+
+### Building blocks
+
+| Page | Export | Sketch number |
+|---|---|---|
+| [Finding contract](docs/finding-contract.md) | `.`, `./types` | |
+| [Diagnostics service](docs/diagnostics-service.md) | `.` | |
+| [Properties panel adapter](docs/properties-panel-adapter.md) | `./properties-panel` | 4 to 7 |
+| [bpmnlint source](docs/bpmnlint-source.md) | `./bpmnlint` | |
+| [DMN](docs/dmn.md) | `./dmn`, `./dmnlint` | 2, 4 to 8 in dmn-js |
+| [Import source](docs/import-source.md) | `./import` | 9 |
+| [Canvas markers](docs/canvas-markers.md) | `./canvas` | 2 |
+| [Canvas counter](docs/canvas-counter.md) | `./canvas` | 3 |
+| [Findings list](docs/findings-list.md) | `./findings-list` | 8 |
+| [Host renderers](docs/host-renderers.md) | `./host` | 1 and 9 |
+
+### Architecture and project
+
+| Page | Content |
+|---|---|
+| [arc42](docs/arc42/README.md) | The architecture documentation |
+| [ADRs](docs/adr/) | The architecture decisions |
+| [SOLID review](docs/solid-review.md) | The inspection of `src/` against the SOLID principles, with the outcome of every finding |
+| [Editor mockup](docs/mockups/editor-mockup.html) | The target editor with the display spots 1 to 9 |
+| [Testing](docs/testing.md) | The test projects, the peer matrix and the integration matrix a to e |
+| [Upstream verification](docs/upstream-verification.md) | The checked facts about the bpmn.io packages and the FGDH extensions |
+| [Collision scan](docs/collision-scan.md) | The scan for name collisions (K1) |
+| [Open questions](docs/open-questions.md) | The decisions that are left to the maintainers |
+| [Release checklist](docs/release-checklist.md) | The package contents and what the maintainers decide and do before the first release |
+| [Contributing](CONTRIBUTING.md) | The workflow, Conventional Commits and releases |
 
 ---
 
@@ -112,219 +194,133 @@ children use `"isMany": true`; element text uses `"isBody": true`.
 
 ```
 .
-├── AGENTS.md                  # canonical agent context (read by 30+ tools)
+├── AGENTS.md                  # canonical agent context
 ├── CLAUDE.md                  # imports AGENTS.md
-├── CONTRIBUTING.md            # dev workflow + Conventional Commits + releases
+├── CONTRIBUTING.md            # dev workflow, Conventional Commits, releases
 ├── LICENSE                    # MIT
-├── .bpmnlintrc                # lint config: recommended + your plugin + moddle ext
-├── package.json               # validation scripts + conventions
+├── package.json               # exports, peers, scripts
+├── package-lock.json          # committed lock file, CI installs it with `npm ci`
+├── eslint.config.js           # ESLint flat config
 ├── release-please-config.json # SemVer release automation (Release Please v4)
 ├── .release-please-manifest.json
+├── src/                       # library source, one directory per subpath export and the internal ones
+│   ├── core/                  # "."
+│   ├── properties-panel/      # "./properties-panel"
+│   ├── bpmnlint/              # "./bpmnlint"
+│   ├── dmnlint/               # "./dmnlint"
+│   ├── dmn/                   # "./dmn", the DMN coordinator
+│   ├── import/                # "./import"
+│   ├── canvas/                # "./canvas"
+│   ├── findings-list/         # "./findings-list"
+│   ├── host/                  # "./host"
+│   ├── lint/                  # internal, code that both lint sources need
+│   ├── shared/                # internal, code that several displays need
+│   └── types/                 # runtime stub of "./types"
+├── types/                     # TypeScript declarations, one file per export
+├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
+├── examples/                  # copyable examples: hosts, render hooks, the migration, a producer, the German translation. Not published
+├── tools/                     # conventions, package contents, style, contrast and translation checks, peer matrix, type tests
 ├── docs/
-│   ├── concepts.md            # primer: what an extension is + how the libs fit
-│   └── adr/                   # architecture decision records (TEMPLATE.md)
-├── extension/                 # >>> YOUR extension goes here <<<
-│   ├── model/
-│   │   ├── myExtension.json    # moddle descriptor (rename me) — source of truth
-│   │   └── myExtension.xsd     # generated from the descriptor (npm run xsd:gen)
-│   ├── lint/
-│   │   └── bpmnlint-plugin-myext/
-│   │       ├── index.js
-│   │       └── rules/annotation-requires-category.js
-│   └── src/                    # optional bpmn-js modules
-│       ├── index.js            # the additionalModules entry
-│       └── MyExtPropertiesProvider.js  # sample properties-panel group
-├── demo/                       # interactive modeler playground (private, not published)
-│   ├── index.html
-│   ├── vite.config.js          # base path comes from $BASE_PATH (for Pages)
-│   └── src/main.js             # Modeler wired to the descriptor + src module
-├── examples/
-│   ├── valid/                  # positive fixtures — must pass lint
-│   └── invalid/                # negative fixtures — must fail lint
-├── tools/
-│   ├── validate-xsd.sh         # BPMN-core XSD validation (xmllint)
-│   ├── moddle-roundtrip.mjs    # fromXML -> toXML with extension registered
-│   ├── moddle-to-xsd.mjs       # generate extension XSD from the descriptor
-│   ├── validate-xsd-ext.mjs    # validate examples vs BPMN core + extension XSD
-│   └── check-package-conventions.mjs
-├── skills/                     # agent skills (vendor-neutral)
-│   ├── bpmn-conformance/
-│   ├── moddle-extension-review/
-│   ├── bpmn-naming-publishing/
-│   └── architecture-review/
-├── .devcontainer/             # reproducible dev env / Codespaces (modeler preinstalled)
+│   ├── concepts.md            # what a finding is and how the parts fit
+│   ├── *.md                   # one guide per building block, see the export table
+│   ├── open-questions.md      # decisions that are left to the maintainers
+│   ├── release-checklist.md   # what is left before the first release
+│   ├── solid-review.md        # the SOLID review of src/ and its outcome
+│   ├── theming.md, i18n.md    # tokens, contrast numbers, translation keys
+│   ├── upstream-verification.md, collision-scan.md, testing.md
+│   ├── arc42/                 # architecture documentation
+│   ├── adr/                   # architecture decision records (TEMPLATE.md)
+│   ├── screenshots/           # git-ignored output of the screenshot tests, never committed
+│   └── mockups/               # editor mockup with the display spots 1 to 9
+├── demo/                      # demo playground (private, not published), with its Dockerfile
+├── compose.yaml               # serves the demo in a local container, see docs/demo.md
+├── skills/                    # agent skills
+├── .devcontainer/             # reproducible dev environment / Codespaces
 └── .github/workflows/
-    ├── validate.yml            # runs all checks on push / PR
-    ├── pages.yml               # builds demo/ → GitHub Pages
-    └── release-please.yml      # SemVer release PR + npm publish on merge
+    ├── validate.yml           # runs `npm run verify` on every push and PR
+    ├── pages.yml              # deploys demo/ to GitHub Pages on a push to main and on demand
+    └── release-please.yml     # release PR and publish on merge
 ```
 
 ---
 
-## Using the template
-
-1. **Create your repo** from this template and clone it.
-2. **Install dependencies:** `npm install` (Node 22+; an `engines` field enforces
-   this). It also pulls the bpmn-js UI stack and Vite via the `demo/` workspace —
-   that is expected, not bloat (the published package ships only `extension/`).
-3. **Rename the placeholder** everywhere: `myext` → your prefix,
-   `MyExtension` → your name, and rename
-   `extension/lint/bpmnlint-plugin-myext/` accordingly. Set a stable, owned
-   `uri` in the descriptor.
-4. **Model your data** in `extension/model/<your>.json`.
-5. **Write rules** in the lint plugin for any constraint the XSD cannot check.
-6. **Add fixtures:** a positive diagram in `examples/valid/` and a deliberately
-   broken one in `examples/invalid/` for every rule you add.
-7. **Run the full check:** `npm run validate`.
-8. *(Optional)* add bpmn-js modules under `extension/src/` for editor behaviour.
-9. *(Optional)* `npm run xsd:gen` to emit `extension/model/<name>.xsd` for
-   XSD-native consumers, and `npm run xsd:ext` to validate the examples against
-   BPMN core **and** that extension XSD.
-
----
-
-## Modeling playground (demo)
-
-`demo/` is an interactive bpmn-js modeler for trying the extension **by hand**:
-open a diagram, select the task, edit the `Annotation (myext)` group in the
-properties panel, and download the XML to see your custom data. It wires the
-**real** descriptor (`moddleExtensions` — the *data* layer) and the sample
-`extension/src/` module (`additionalModules` — the *UI* layer), so it exercises
-your actual artifacts, not copies. See [`docs/concepts.md`](docs/concepts.md) for
-what each slot does.
+## Development
 
 ```bash
-npm install     # installs the demo too (it is a workspace)
-npm run demo    # vite dev server → http://localhost:5173
+npm ci             # Node 24+. Installs the committed lock file. `npm install` works too.
+npm run verify     # lint, package conventions, package contents, style and text checks, type tests, tests
 ```
 
-Three surfaces, one `demo/` build:
+| Command | What it proves |
+|---|---|
+| `npm run lint` | The code passes ESLint. |
+| `npm run conventions` | `package.json` follows the packaging rules. |
+| `npm run pack:check` | `npm pack --dry-run` lists only intended files: `src/`, `types/`, the README and the licence. Part of `verify`. |
+| `npm test` | Every subpath export can be imported on its own. The conventions check works. The repository holds no template artefacts. |
+| `npm run test:unit` | Unit tests pass in jsdom (Vitest). Part of `npm test`. |
+| `npm run test:types` | The declarations compile in a TypeScript consumer. Part of `verify`. |
+| `npm run test:browser` | Canvas and integration tests pass in headless Chromium (Vitest Browser Mode). Needs `npx playwright install chromium` once. Not part of `verify`. |
+| `npm run coverage` | The unit and the browser tests in one run cover at least 80 percent of `src`, and 75 percent of its branches. Needs Chromium. Not part of `verify`. See [docs/testing.md](docs/testing.md#coverage). |
+| `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
+| `npm run verify` | All of the above. This is the quality gate. |
+| `npm run validate` | Alias of `verify`. |
+| `npm run release:check` | No known release blocker is left, for example the unnamed copyright holder in `LICENSE`. The job `publish` runs it before it publishes. See the [release checklist](docs/release-checklist.md). |
+| `npm run release:gate` | The same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. The switch is off until `LICENSE` names the copyright holder. |
+| `npm run demo` | Starts the demo playground. Not a gate. |
+| `docker compose up --build` | Builds the demo and serves it on <http://localhost:8080/> in a local container. Not a gate. See the [demo guide](docs/demo.md#run-it-in-docker). |
 
-| Surface | How | Good for |
-|---------|-----|----------|
-| **Local** | `npm run demo` | day-to-day authoring |
-| **Dev container / Codespaces** | open in a container — `.devcontainer/` installs deps and auto-starts the modeler on a forwarded port | zero-setup contribution / live walkthrough |
-| **GitHub Pages** | `.github/workflows/pages.yml` builds `demo/` and publishes a static site; enable **Settings → Pages → Source: GitHub Actions** | a permanent public "try it" link |
+The tools are the source of truth. Their exit code decides pass or fail.
 
-The playground is a **private, non-published** workspace (excluded from the npm
-package) and is **not** a pass/fail gate — the deterministic checks remain the
-source of truth. Its bundle is public when deployed, so keep only
-abstract/synthetic diagrams in `examples/`.
+### Package naming
 
----
-
-## Validation pipeline
-
-| Stage | Command | What it proves |
-|-------|---------|----------------|
-| Lint (positive) | `npm run lint:valid` | Valid diagrams satisfy `bpmnlint:recommended` + your rules. |
-| Lint (negative) | `npm run lint:invalid` | Broken diagrams **are** rejected — proves your rules fire. CI inverts the exit code. |
-| Round-trip | `npm run roundtrip` | Custom extension data parses and serialises through `bpmn-moddle` without warnings or loss. |
-| XSD core | `npm run xsd` | The standard BPMN structure validates against the official `BPMN20.xsd`. |
-| Conventions | `npm run conventions` | `package.json` follows bpmn.io naming/publishing rules. |
-| XSD extension *(opt-in)* | `npm run xsd:ext` | Example diagrams validate against `BPMN20.xsd` **and** a generated extension XSD — the **structure** of your custom data. |
-
-`npm run validate` chains the common subset. `xsd:ext` is **not** in that chain
-(it needs the generated XSD and only checks structure); run it on its own when
-you want XSD-level validation of the extension data.
-
-> **Important scope boundary.** Out of the box the XSD step validates the **BPMN
-> core only**. Elements under `<extensionElements>` are parsed with
-> `processContents="lax"`, so a stock validator does **not** check your custom
-> data, and there is no official, freely runnable OMG conformance CLI. Your
-> extension's correctness is established by the **round-trip** and the **lint
-> plugin** — never read "XSD core passed" as "extension valid".
->
-> **Optional extension XSD.** If you (or your consumers) want XSD-native
-> validation of the custom data too, `npm run xsd:gen` derives an XSD from the
-> moddle descriptor (`extension/model/<name>.xsd`) and `npm run xsd:ext`
-> validates the examples against `BPMN20.xsd` + that XSD in one pass (via a
-> driver schema; `BPMN20.xsd` is never patched). It is **generated from the
-> descriptor** — the single source of truth — so the two cannot drift, and a
-> built-in self-check fails loudly if the `lax` wildcard ever skips your schema.
-> It still only covers **structure**; required attributes and cross-element
-> rules stay in the lint plugin. See [`docs/concepts.md`](docs/concepts.md).
-
-The tools are the source of truth: the pass/fail decision is deterministic and
-made by `bpmnlint`, `bpmn-moddle`, and `xmllint` — not by a language model. The
-agent skills only orchestrate and explain them, which keeps the workflow
-reliable and independent of any particular agent or model.
-
----
+bpmn.io packages are usually named `bpmn-js-*` or `bpmnlint-plugin-*`. This
+library covers BPMN and DMN, so it is named `bpm-plus-diagnostics`. The
+conventions check accepts exactly this name through an explicit allow-list. It
+still rejects any other name outside the bpmn.io prefixes.
+[ADR-0004](docs/adr/0004-name-scope-and-naming-conventions.md) records the
+decision.
 
 ## Continuous integration
 
-- **`validate.yml`** runs on every push to `main` and every pull request:
-  installs deps and `xmllint`, then runs the positive lint, the negative lint
-  (asserting failure), the round-trip, the XSD core check, the extension-XSD
-  drift guard (`xsd:gen:check`) and dual conformance (`xsd:ext`), and the
-  conventions check.
-- **`pages.yml`** builds the `demo/` playground (`vite build`) and deploys it to
-  GitHub Pages on every push to `main`. Enable it once under
-  **Settings → Pages → Source: GitHub Actions**; it is independent of the
-  validation and release workflows.
-- **`release-please.yml`** runs on every push to `main`: it maintains a release
-  PR from your Conventional Commits and, once that PR is merged, tags the
-  release and publishes to npm with provenance. Add an `NPM_TOKEN` secret first.
+- **`validate.yml`** runs `npm run verify` on Node 24 for every push and every
+  pull request. PRs are stacked, so there is no branch filter. A second
+  job runs the unit and the browser tests against the peer sets `lowest` and
+  `latest`. The run against `latest` also checks the coverage thresholds. A
+  third job checks the states of the demo. The jobs upload their screenshots
+  and the coverage report as artifacts. The repository holds none.
+- **`release-please.yml`** runs on every push to `main`. It maintains a release
+  PR from the Conventional Commits. After a maintainer merges that PR, it tags
+  the release and publishes to GitHub Packages. It also publishes to npmjs.com
+  when the secret `NPM_TOKEN` exists.
+- **`pages.yml`** deploys the `demo/` playground to GitHub Pages. It runs on
+  every push to `main` and on demand.
 
----
+Every workflow installs with `npm ci` from the committed `package-lock.json`.
 
-## Versioning & publishing
+## Versioning
 
 Versioning follows [SemVer](https://semver.org/) and is automated by
-[Release Please](https://github.com/googleapis/release-please) (manifest config
-in `release-please-config.json` + `.release-please-manifest.json`). You do not
-bump versions by hand — your **commit types** drive the next version:
+[Release Please](https://github.com/googleapis/release-please). Nobody bumps
+versions by hand. The commit types drive the next version.
 
 | Commit | Release effect |
 |--------|----------------|
 | `fix:` | PATCH |
-| `feat:` | MINOR |
+| `feat:` | MINOR (PATCH while pre-1.0) |
 | `feat!:` / `BREAKING CHANGE:` | MAJOR (MINOR while pre-1.0) |
 
-The flow: merge Conventional Commits → Release Please opens a release PR
-(bumping `package.json` + manifest, writing `CHANGELOG.md`) → merge it → the
-release is tagged and published. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for
-the commit convention and the rationale behind in-workflow publishing.
-
-One release bumps **all** of the extension's artifacts to the same version — via
-`extra-files` in `release-please-config.json` it updates the lint-plugin
-`package.json`, the moddle descriptor's `version`, and the generated XSD,
-alongside the root `package.json`. The namespace `uri` (`…/1.0`) is **not**
-bumped: it is the *data-format contract* version, changed by hand only when you
-intentionally break the format. See
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) and
 [ADR-0001](docs/adr/0001-versioning-and-release-please.md).
-
-Follow bpmn.io naming conventions so the ecosystem can discover your package
-(enforced by `npm run conventions`):
-
-- bpmn-js modules: name starts with **`bpmn-js-`**.
-- lint plugins: name starts with **`bpmnlint-plugin-`**.
-- Declare `bpmn-js` / `diagram-js` as **`peerDependencies`**, never hard deps.
-- If `extension/src/` uses the properties panel, also declare
-  `@bpmn-io/properties-panel` and `bpmn-js-properties-panel` as **optional**
-  peers (this template's `package.json` shows the pattern).
-- Ship **ES modules** (`"type": "module"`), set a `license`.
-
----
 
 ## Agent skills
 
-The `skills/` directory contains portable `SKILL.md` capabilities that work
-across compatible coding agents (Claude Code, Codex, Cursor, and others). Each
-skill wraps the deterministic tools above:
+`AGENTS.md` is the single source of project context. `CLAUDE.md` imports it.
+The `skills/` directory contains portable `SKILL.md` capabilities.
 
-- **bpmn-conformance** — run the full conformance pipeline and report per stage.
-- **moddle-extension-review** — review a model descriptor for structure and namespace hygiene.
-- **bpmn-naming-publishing** — check packaging/naming before release.
-- **architecture-review** — multi-axis code & architecture review (correctness, readability, architecture, security, performance), vendored from [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT).
-
-`AGENTS.md` is the single source of project context; `CLAUDE.md` imports it (and
-other agents — Cursor, Codex — can be pointed at the same file), so you maintain
-guidance once.
-
----
+- **bpmn-naming-publishing** checks packaging and naming before a release.
+- **architecture-review** is a multi-axis code and architecture review. It is
+  vendored from [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT).
 
 ## License
 
-MIT. Replace the placeholder in `LICENSE` with your name and year.
+MIT. See [`LICENSE`](LICENSE).

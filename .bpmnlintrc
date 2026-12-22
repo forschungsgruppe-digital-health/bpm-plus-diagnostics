@@ -1,9 +1,0 @@
-{
-  "extends": [
-    "bpmnlint:recommended",
-    "plugin:myext/recommended"
-  ],
-  "moddleExtensions": {
-    "myext": "./extension/model/myExtension.json"
-  }
-}

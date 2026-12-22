@@ -1,8 +1,10 @@
 name: deploy-demo
 
-# Build the demo/ modeler playground and publish it to GitHub Pages.
-# Enable once under Settings -> Pages -> Source: "GitHub Actions".
-# Independent of validate.yml and release-please.yml — a demo deploy is not a
+# Build the demo/ playground and publish it to GitHub Pages.
+# Pages is enabled for this repository with the source "GitHub Actions"
+# (maintainer decision of 2026-12-22). The deploy runs on every push to main
+# and on demand.
+# Independent of validate.yml and release-please.yml. A demo deploy is not a
 # package gate and is not coupled to releases.
 
 on:
@@ -16,7 +18,7 @@ permissions:
   pages: write
   id-token: write
 
-# Never run two Pages deploys at once; let an in-progress run finish.
+# Never run two Pages deploys at once. Let an in-progress run finish.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -29,10 +31,10 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '24'
 
-      - name: Install dependencies (workspaces incl. demo)
-        run: npm install --no-audit --no-fund
+      - name: Install dependencies (lock file, workspaces incl. demo)
+        run: npm ci --no-audit --no-fund
 
       - name: Build demo
         # Project Pages serve from https://<owner>.github.io/<repo>/, so assets

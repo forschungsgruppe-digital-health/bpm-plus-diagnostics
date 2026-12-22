@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic test diagram. It holds no real decision data. -->
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" id="Definitions_Synthetic" name="Synthetic DRD" namespace="http://example.test/bpd/synthetic">
+  <decision id="Decision_Table" name="Synthetic table decision">
+    <informationRequirement id="InformationRequirement_1">
+      <requiredInput href="#InputData_1" />
+    </informationRequirement>
+    <decisionTable id="DecisionTable_1" hitPolicy="FIRST">
+      <input id="Input_1" label="Synthetic input">
+        <inputExpression id="InputExpression_1" typeRef="number">
+          <text>syntheticValue</text>
+        </inputExpression>
+      </input>
+      <output id="Output_1" label="Synthetic output" name="syntheticResult" typeRef="string" />
+      <rule id="Rule_1">
+        <inputEntry id="InputEntry_1">
+          <text>&lt; 10</text>
+        </inputEntry>
+        <outputEntry id="OutputEntry_1">
+          <text>"low"</text>
+        </outputEntry>
+      </rule>
+      <rule id="Rule_2">
+        <inputEntry id="InputEntry_2">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="OutputEntry_2">
+          <text>"high"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="Decision_Literal" name="Synthetic literal decision">
+    <variable id="Variable_1" name="syntheticSum" typeRef="number" />
+    <literalExpression id="LiteralExpression_1">
+      <text>1 + 1</text>
+    </literalExpression>
+  </decision>
+  <inputData id="InputData_1" name="Synthetic input data" />
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_1">
+      <dmndi:DMNShape id="Decision_Table_di" dmnElementRef="Decision_Table">
+        <dc:Bounds x="160" y="80" width="180" height="80" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Decision_Literal_di" dmnElementRef="Decision_Literal">
+        <dc:Bounds x="420" y="80" width="180" height="80" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="InputData_1_di" dmnElementRef="InputData_1">
+        <dc:Bounds x="188" y="240" width="125" height="45" />
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="InformationRequirement_1_di" dmnElementRef="InformationRequirement_1">
+        <di:waypoint x="250" y="240" />
+        <di:waypoint x="250" y="160" />
+      </dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
