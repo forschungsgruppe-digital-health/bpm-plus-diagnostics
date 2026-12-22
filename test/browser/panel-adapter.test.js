@@ -478,8 +478,8 @@ describe('panel adapter in bpmn-js, mode consumer', () => {
 
 describe('panel adapter in the DRD of dmn-js', () => {
 
-  // DMN specifics follow in issue #17. This proves that the adapter works
-  // with dmn-js-properties-panel as it is.
+  // This proves that the adapter works with dmn-js-properties-panel as it is.
+  // test/browser/dmn.test.js covers the views and the shared store.
   it('renders an error next to a foreign error', async () => {
     const parent = document.createElement('div');
 
