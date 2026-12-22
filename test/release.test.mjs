@@ -705,6 +705,18 @@ describe('release preparation', () => {
       assert.deepEqual(places, [ ...places ].sort((a, b) => a - b));
     });
 
+    it('changes the status note of the README before the stable version', () => {
+      const text = checklist.slice(checklist.indexOf('### The way to 0.1.0\n'), checklist.indexOf('## Versions\n')).replace(/\s+/g, ' ');
+      const [ , note ] = /- \[ \] Change the status note at the top of the \[README\]\(\.\.\/README\.md\) in the same pull request\. It says "([^"]+)"/.exec(text) || [];
+
+      assert.equal(note, 'No stable version is published yet.');
+
+      // The README is part of the package. The step names the note as it is there.
+      if (!existsSync(resolve(ROOT, 'CHANGELOG.md'))) {
+        assert.ok(read('README.md').replace(/\n> /g, ' ').includes(note));
+      }
+    });
+
     it('uses the staged 0.1.0-rc.1 for the setup and keeps it until the next candidate is approved', () => {
       const text = checklist.replace(/\s+/g, ' ');
 

@@ -25,20 +25,20 @@ Release Please owns the version, the changelog and the tag.
 
 ### The way to the candidate 0.1.0-rc.2
 
-1. Prepare the accounts and the environment `npm`. They are the first list of
-   the [setup of npmjs.com](#one-time-setup-of-npmjscom). They have no time
-   limit.
+1. Prepare the accounts and the environment `npm`. The list "Prepare these
+   points" of the [setup of npmjs.com](#one-time-setup-of-npmjscom) names them.
+   They have no time limit.
 2. Bring the changes to `main`. Use merge commits only. After a squash merge
    Release Please does not read the footer that sets the version. See
    [blocker 3](#3-the-next-version-number).
    - [x] The whole library reached `main` on 2026-12-22 with #78.
-   - [ ] Merge the pull request of issue #86 into `dev` with a merge commit. It
-     contains the commits of #81 and #82.
+   - [ ] Merge #90, the pull request of issue #86, into `dev` with a merge
+     commit. It contains the commits of #81 and #82. Those two need no merge.
    - [ ] Decide which other open pull requests belong to the candidate. Merge
      them into `dev` now. A later merge belongs to the next version. See
      [A branch from before the last release](#a-branch-from-before-the-last-release).
-   - [ ] Merge `dev` into `main` with a merge commit. `pages.yml` then deploys
-     the demo.
+   - [ ] Open a pull request from `dev` to `main`. Merge it with a merge commit.
+     `pages.yml` then deploys the demo.
    - [ ] Check the footer. This command must print `Release-As: 0.1.0-rc.2`.
 
      ```sh
@@ -57,7 +57,9 @@ Release Please owns the version, the changelog and the tag.
    - [ ] It changes `package.json`, `package-lock.json`,
      `.release-please-manifest.json` and `CHANGELOG.md`, and no other file.
    - [ ] `CHANGELOG.md` lists features, fixes and documentation.
-4. Run the checks on the branch of the release PR.
+4. Run the checks on the branch of the release PR. `gh pr checkout 79` gets the
+   branch. You can also close and reopen the pull request. GitHub then runs the
+   workflow `validate`, which covers the first four points.
    - [ ] `npm ci`
    - [ ] `npm run verify`
    - [ ] `npm run test:browser` with both peer sets, see [testing.md](testing.md)
@@ -111,14 +113,18 @@ Release Please owns the version, the changelog and the tag.
 2. Write a commit with the footer `Release-As: 0.1.0`. Write it after the
    release PR of the last candidate was merged. Release Please reads the commits
    since the last release only. The older footers with `0.1.0` do not count any
-   more. The commit can also update the status note at the top of the
-   [README](../README.md). The README is part of the package.
+   more.
 
    ```
    chore: set the next release version to 0.1.0
 
    Release-As: 0.1.0
    ```
+
+   - [ ] Change the status note at the top of the [README](../README.md) in the
+     same pull request. It says "No stable version is published yet." The README
+     is part of the package. No script finds the old note, and a published
+     version is never replaced.
 
 3. Do the steps 2, 3, 4, 6, 7 and 8 above for `0.1.0`. These points differ.
 
@@ -491,7 +497,7 @@ The npm docs leave more points open.
 - They do not say what happens to a new package when its only staged version is
   rejected. So keep the staged `0.1.0-rc.1` until `0.1.0-rc.2` is approved.
 
-Prepare these points. They have no time limit.
+**Prepare these points.** They have no time limit.
 
 - [ ] Turn on 2FA for your account on npmjs.com.
 - [ ] Check that your account belongs to the organisation
