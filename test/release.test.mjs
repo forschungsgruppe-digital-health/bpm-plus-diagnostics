@@ -1,5 +1,6 @@
 // Guards for the release preparation (issue #21) and for the maintainer
-// decisions of 2026-12-22 about the release (issue #47).
+// decisions of 2026-12-22 about the release (issue #47) and about trusted and
+// staged publishing on npmjs.com (issue #80).
 //
 // Release Please owns the version, the changelog and the tag. These tests are a
 // dry check of its files and of the publish workflow. They read files only.
@@ -95,80 +96,161 @@ describe('release preparation', () => {
       assert.ok(existsSync(resolve(ROOT, '.release-please-manifest.json')));
     });
 
+    // The workflow without comments and without empty lines.
+    const code = workflow.split('\n')
+      .map((line) => line.replace(/(^|\s+)#.*$/, ''))
+      .filter((line) => line.trim())
+      .join('\n') + '\n';
+
+    // The text of each job by its id. A job id has two spaces of indentation.
+    const jobs = new Map(
+      code.slice(code.indexOf('\njobs:\n') + '\njobs:\n'.length)
+        .split(/^(?= {2}\S)/m)
+        .map((text) => [ /^ {2}([\w-]+):\n/.exec(text)[1], text ])
+    );
+
+    const GITHUB_JOB = 'publish-github-packages';
+    const NPM_JOB = 'stage-npmjs';
+
+    const github = jobs.get(GITHUB_JOB) || '';
+    const npm = jobs.get(NPM_JOB) || '';
+
+    const STAGE = 'npm stage publish --registry https://registry.npmjs.org --access public --provenance';
+
+    // The value of a key of the job itself, for example `needs`.
+    const jobKey = (job, key) => new RegExp(`^ {4}${key}: (.+)$`, 'm').exec(job)?.[1];
+
+    // The entries of a block with the given indentation of its key.
+    const block = (text, key, indent) => {
+      const pattern = new RegExp(`^ {${indent}}${key}:\\n((?: {${indent + 2}}[\\w-]+: [^\\n]+\\n)+)`, 'm');
+
+      return Object.fromEntries(
+        pattern.exec(text)[1].trim().split('\n').map((line) => line.trim().split(': '))
+      );
+    };
+
+    const commands = (job) => [ ...job.matchAll(/^\s+(?:- )?run: (.+)$/gm) ].map((match) => match[1]);
+
+    // The inputs of the one setup-node step of a job.
+    const setupNode = (job) => {
+      const steps = [ ...job.matchAll(/- uses: actions\/setup-node@v\d+\n {8}with:\n((?: {10}[^\n]+\n)+)/g) ];
+
+      assert.equal(steps.length, 1);
+
+      return Object.fromEntries(steps[0][1].trim().split('\n').map((line) => line.trim().split(': ')));
+    };
+
+    it('has one job per registry, and their names say which', () => {
+      assert.deepEqual([ ...jobs.keys() ], [ 'release-please', GITHUB_JOB, NPM_JOB ]);
+    });
+
+    it('needs Release Please only, so that a failed publish job can run again alone', () => {
+      assert.equal(jobKey(github, 'needs'), 'release-please');
+      assert.equal(jobKey(npm, 'needs'), 'release-please');
+      assert.equal(jobKey(jobs.get('release-please'), 'needs'), undefined);
+    });
+
     it('publishes only after Release Please created a release', () => {
-      assert.match(workflow, /publish:\n\s+needs: release-please\n\s+if: \$\{\{ needs\.release-please\.outputs\.release_created == 'true' \}\}/);
+      assert.equal(jobKey(github, 'if'), "${{ needs.release-please.outputs.release_created == 'true' }}");
+      assert.match(jobs.get('release-please'), /release_created: \$\{\{ steps\.release\.outputs\.release_created \}\}/);
+    });
+
+    it('stages on npmjs.com only when the repository variable NPM_STAGED_PUBLISH is true, too', () => {
+
+      // A missing variable is an empty string. The condition is then false.
+      assert.equal(
+        jobKey(npm, 'if'),
+        "${{ needs.release-please.outputs.release_created == 'true' && vars.NPM_STAGED_PUBLISH == 'true' }}"
+      );
+    });
+
+    it('has no other condition and hides no failure', () => {
+      assert.equal(code.match(/\bif: /g).length, 2);
+      assert.doesNotMatch(code, /continue-on-error|\|\| true/);
+    });
+
+    it('gives each publish job only the permission of its registry', () => {
+      assert.deepEqual(block(github, 'permissions', 4), { contents: 'read', packages: 'write' });
+      assert.deepEqual(block(npm, 'permissions', 4), { contents: 'read', 'id-token': 'write' });
+
+      // The workflow itself hands neither of the two to the job of Release Please.
+      assert.deepEqual(block(code, 'permissions', 0), { contents: 'write', 'pull-requests': 'write' });
+      assert.doesNotMatch(jobs.get('release-please'), /permissions:/);
+    });
+
+    it('uses the environment npm in the npm job only', () => {
+      assert.equal(jobKey(npm, 'environment'), 'npm');
+      assert.equal(code.match(/environment:/g).length, 1);
     });
 
     it('installs the lock file, then runs the quality gate and the release check before it publishes', () => {
-      const install = workflow.indexOf('run: npm ci');
-      const verify = workflow.indexOf('run: npm run verify');
-      const check = workflow.indexOf('run: npm run release:check');
-      const publish = workflow.indexOf('run: npm publish');
+      const before = [ 'npm ci --no-audit --no-fund', 'npm run verify', 'npm run release:check' ];
 
-      assert.ok(install > -1 && verify > install, 'verify does not follow the install');
-      assert.ok(check > verify, 'the release check does not follow verify');
-      assert.ok(publish > check, 'a publish step precedes the release check');
+      assert.deepEqual(commands(github), [ ...before, 'npm publish' ]);
+      assert.deepEqual(commands(npm), [ ...before, STAGE ]);
+      assert.deepEqual(commands(jobs.get('release-please')), []);
       assert.doesNotMatch(workflow, /\bnpm (install|i)\b/);
     });
 
-    it('publishes to GitHub Packages first, as before', () => {
-      const steps = [ ...workflow.matchAll(/run: (npm publish[^\n]*)\n\s+env:\n\s+NODE_AUTH_TOKEN: \$\{\{ secrets\.(\w+) \}\}/g) ]
-        .map(([ , command, secret ]) => ({ command, secret }));
-
-      assert.deepEqual(steps, [
-        { command: 'npm publish', secret: 'GITHUB_TOKEN' },
-        {
-          command: 'npm publish --registry https://registry.npmjs.org --access public --provenance',
-          secret: 'NPM_TOKEN'
-        }
-      ]);
-      assert.equal(workflow.match(/npm publish/g).length, 2);
-    });
-
-    it('publishes to npmjs.com only when the secret NPM_TOKEN exists', () => {
-
-      // A step cannot read `secrets` in its `if`. The job copies the fact into its environment.
-      assert.match(workflow, /\n {4}env:\n(?: {6}#[^\n]*\n)* {6}HAS_NPM_TOKEN: \$\{\{ secrets\.NPM_TOKEN != '' \}\}\n/);
-
-      const guard = "        if: ${{ env.HAS_NPM_TOKEN == 'true' }}\n";
-      const setup = workflow.indexOf("          registry-url: 'https://registry.npmjs.org'");
-      const publish = workflow.indexOf('run: npm publish --registry https://registry.npmjs.org');
-      const first = workflow.indexOf('run: npm publish\n');
-
-      assert.ok(first > -1 && setup > first && publish > setup, 'the npm steps do not follow the first publish');
-
-      // Both npm steps carry the guard: the one that points the scope to npmjs.com and the publish.
-      assert.equal(workflow.split(guard).length - 1, 2);
-      assert.ok(workflow.slice(first).split(guard).length - 1 === 2, 'a guard precedes the first publish');
-      assert.match(workflow, /- name: Publish to npmjs\.com\n {8}if: \$\{\{ env\.HAS_NPM_TOKEN == 'true' \}\}\n {8}run: npm publish --registry/);
-      assert.match(workflow, /- name: Point the scope to npmjs\.com\n {8}if: \$\{\{ env\.HAS_NPM_TOKEN == 'true' \}\}\n {8}uses: actions\/setup-node@/);
-    });
-
-    it('may write the provenance statement and holds no token', () => {
-      assert.match(workflow, /packages: write/);
-      assert.match(workflow, /id-token: write/);
-
-      // Tokens only come from the secrets context.
-      assert.doesNotMatch(workflow, /npm_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|_authToken/);
-
-      for (const [ , value ] of workflow.matchAll(/NODE_AUTH_TOKEN: ([^\n]+)/g)) {
-        assert.match(value, /^\$\{\{ secrets\.(GITHUB_TOKEN|NPM_TOKEN) \}\}$/);
-      }
-    });
-
-    it('publishes to the registry and the scope of package.json', () => {
+    it('points the scope of package.json to the registry of the job', () => {
       const scope = pkg.name.split('/')[0];
 
-      assert.ok(workflow.includes(`registry-url: '${pkg.publishConfig.registry}'`));
-      assert.ok(workflow.includes(`scope: '${scope}'`));
+      assert.deepEqual(setupNode(github), {
+        'node-version': "'24'",
+        'registry-url': `'${pkg.publishConfig.registry}'`,
+        scope: `'${scope}'`
+      });
+
+      // The scope registry of the user configuration wins over --registry. A
+      // release build uses no package manager cache.
+      assert.deepEqual(setupNode(npm), {
+        'node-version': "'24'",
+        'registry-url': "'https://registry.npmjs.org'",
+        scope: `'${scope}'`,
+        'package-manager-cache': 'false'
+      });
+
       assert.ok(pkg.repository.url.includes(`github.com/${scope.slice(1)}/`));
+    });
+
+    it('stores no npm token', () => {
+
+      // The npm job signs in with OIDC. It reads no secret and sets no token.
+      assert.doesNotMatch(npm, /secrets\.|github\.token|TOKEN/);
+      assert.match(github, /run: npm publish\n {8}env:\n {10}NODE_AUTH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n/);
+
+      const secrets = [ ...workflow.matchAll(/secrets\.(\w+)/g) ].map((match) => match[1]);
+
+      assert.deepEqual([ ...new Set(secrets) ], [ 'GITHUB_TOKEN' ]);
+      assert.doesNotMatch(workflow, /npm_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|_authToken/);
+    });
+
+    it('asks nowhere for the secret NPM_TOKEN', () => {
+      for (const file of [
+        ...readdirSync(resolve(ROOT, WORKFLOWS)).map((name) => `${WORKFLOWS}/${name}`),
+        'README.md',
+        'CONTRIBUTING.md',
+        'AGENTS.md',
+        'docs/arc42/07_deployment_view.md'
+      ]) {
+        assert.doesNotMatch(read(file), /NPM_TOKEN/, file);
+      }
+
+      // The checklist only says that the secret is replaced.
+      const sentences = read('docs/release-checklist.md').replace(/\s+/g, ' ')
+        .split(/(?<=\.) /)
+        .filter((sentence) => sentence.includes('NPM_TOKEN'));
+
+      for (const sentence of sentences) {
+        assert.match(sentence, /\breplaced\b/, sentence);
+      }
     });
 
     it('no other workflow and no script publishes, tags or releases', () => {
       for (const file of readdirSync(resolve(ROOT, WORKFLOWS)).filter((name) => name !== 'release-please.yml')) {
         const text = read(`${WORKFLOWS}/${file}`);
 
-        assert.doesNotMatch(text, /npm publish|packages: write|contents: write|gh release|git tag/, file);
+        assert.doesNotMatch(text, /npm (stage )?publish|npm stage|packages: write|contents: write|gh release|git tag/, file);
       }
 
       for (const [ name, script ] of Object.entries(pkg.scripts)) {
@@ -198,8 +280,10 @@ describe('release preparation', () => {
       assert.equal(result.status, placeholder ? 1 : 0, result.stdout + result.stderr);
     });
 
-    it('runs in the job publish', () => {
-      assert.match(read(`${WORKFLOWS}/release-please.yml`), /- name: Release blockers\n {8}run: npm run release:check\n/);
+    it('runs in both publish jobs', () => {
+      const steps = read(`${WORKFLOWS}/release-please.yml`).match(/- name: Release blockers\n {8}run: npm run release:check\n/g);
+
+      assert.equal(steps.length, 2);
     });
 
     it('is a step of verify behind a switch', () => {
@@ -293,6 +377,8 @@ describe('release preparation', () => {
       'The common history of `main` and `dev`',
       'The first version number',
       'Registry and package visibility',
+      'One-time setup of npmjs.com',
+      'Steps on npmjs.com for each release',
       'GitHub Pages',
       'Repository settings for Release Please',
       'Peer ranges',
@@ -314,18 +400,87 @@ describe('release preparation', () => {
       }
     });
 
-    it('describes the registries, the secret and what the maintainer creates', () => {
+    it('describes the registries and what the maintainer creates', () => {
       for (const text of [
         'GitHub Packages',
         'npmjs.com',
-        '`NPM_TOKEN`',
         '--access public',
         '--provenance',
-        'Create the organisation `forschungsgruppe-digital-health` on npmjs.com',
-        'Store the token as the repository secret `NPM_TOKEN`'
+        'No npm token is stored anywhere.',
+        'Turn on 2FA for your account on npmjs.com.',
+        'Create the organisation `forschungsgruppe-digital-health` on npmjs.com.',
+        'Create the environment `npm` on GitHub',
+        'Create the repository variable `NPM_STAGED_PUBLISH` with the value `true`',
+        'The sign-in of GitHub Actions at npmjs.com is not tested.',
+        '"Require two-factor authentication and disallow tokens" under "Publishing access"'
       ]) {
         assert.ok(checklist.replace(/\s+/g, ' ').includes(text), text);
       }
+    });
+
+    it('names the fields of the trusted publisher as the workflow has them', () => {
+      const [ , owner, repository ] = /github\.com\/([^/]+)\/([^/]+?)\.git$/.exec(pkg.repository.url);
+      const environment = /^ {4}environment: (\S+)$/m.exec(read(`${WORKFLOWS}/release-please.yml`))[1];
+
+      for (const [ field, value ] of Object.entries({
+        'Organization or user': owner,
+        'Repository': repository,
+        'Workflow filename': 'release-please.yml',
+        'Environment name': environment
+      })) {
+        assert.match(checklist, new RegExp(`^ +\\| ${field} \\| \`${value.replace('.', '\\.')}\` \\|$`, 'm'), field);
+      }
+
+      assert.ok(checklist.includes('Leave `npm publish` off.'));
+    });
+
+    it('creates the package with a placeholder that is never approved', () => {
+      const [ , json ] = /```json\n([\s\S]*?)```/.exec(checklist);
+      const placeholder = JSON.parse(json);
+
+      assert.deepEqual(Object.keys(placeholder), [ 'name', 'version', 'description', 'repository' ]);
+      assert.equal(placeholder.name, pkg.name);
+      assert.equal(placeholder.version, '0.0.0-bootstrap.0');
+      assert.deepEqual(placeholder.repository, pkg.repository);
+
+      for (const text of [
+        'npm login --registry https://registry.npmjs.org\n',
+        'npm stage publish --access public --tag bootstrap --registry https://registry.npmjs.org\n',
+        'Never approve the staged version `0.0.0-bootstrap.0`.'
+      ]) {
+        assert.ok(checklist.includes(text), text);
+      }
+    });
+
+    it('keeps the order of the first release inside the 2 days of the trusted publisher', () => {
+      const setup = checklist.slice(
+        checklist.indexOf('### One-time setup of npmjs.com'),
+        checklist.indexOf('### Steps on npmjs.com for each release')
+      );
+      const steps = [ ...setup.matchAll(/^(\d)\. ([^.]+)/gm) ].map(([ , step, text ]) => [ Number(step), text ]);
+
+      assert.deepEqual(steps.map(([ step ]) => step), [ 1, 2, 3, 4, 5, 6 ]);
+
+      [
+        /^Stage the placeholder package/,
+        /^Create the trusted publisher/,
+        /^Create the repository variable/,
+        /^Merge the release PR/,
+        /^Approve the staged version/
+      ].forEach((pattern, index) => assert.match(steps[index][1], pattern));
+
+      const text = setup.replace(/\s+/g, ' ');
+
+      assert.ok(text.includes('Finish the steps 3 to 5 inside the 2 days after step 2.'));
+      assert.ok(text.includes('The npm docs do not say whether staging counts.'));
+    });
+
+    it('says how a failed publish job runs again', () => {
+      const text = checklist.replace(/\s+/g, ' ');
+
+      assert.ok(text.includes('The two publish jobs do not depend on each other.'));
+      assert.ok(text.includes('"Re-run failed jobs"'));
+      assert.ok(text.includes('Do not choose "Re-run all jobs".'));
     });
 
     it('never tells anybody to publish by hand', () => {
@@ -349,7 +504,7 @@ describe('release preparation', () => {
     });
 
     it('names the three places of the release check', () => {
-      for (const text of [ 'The manual script `npm run release:check`', 'The job `publish`', 'The step `release:gate` of `npm run verify`' ]) {
+      for (const text of [ 'The manual script `npm run release:check`', 'The jobs `publish-github-packages` and `stage-npmjs`', 'The step `release:gate` of `npm run verify`' ]) {
         assert.ok(checklist.includes(text), text);
       }
     });

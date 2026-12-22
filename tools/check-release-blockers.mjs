@@ -9,8 +9,9 @@
 // The check runs in three places (question 21-4 in docs/open-questions.md):
 //
 //   npm run release:check   The manual script. It always checks.
-//   job `publish`           The release workflow runs the manual script before
-//                           `npm publish`.
+//   the publish jobs        The jobs `publish-github-packages` and `stage-npmjs`
+//                           of the release workflow run the manual script
+//                           before they publish.
 //   npm run release:gate    A step of `npm run verify`. It checks only when the
 //                           switch in tools/release-gate.json is on. The switch
 //                           goes on with the commit that names the copyright

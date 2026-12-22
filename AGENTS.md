@@ -70,8 +70,9 @@ English. Short, standalone sentences. No semicolons between clauses.
 ## Commits & releases
 Use [Conventional Commits](https://www.conventionalcommits.org/): `fix:` → patch,
 `feat:` → minor, `feat!:`/`BREAKING CHANGE:` → major. Release Please turns these
-into a release PR. A merge of that PR publishes to GitHub Packages and, with the
-secret `NPM_TOKEN`, to npmjs.com. Feature branches are named
+into a release PR. A merge of that PR publishes to GitHub Packages. With the
+repository variable `NPM_STAGED_PUBLISH` it also stages the version on npmjs.com.
+A maintainer approves it there with 2FA. Feature branches are named
 `<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
 
 ## Commands
@@ -80,7 +81,7 @@ secret `NPM_TOKEN`, to npmjs.com. Feature branches are named
 - Conventions: `npm run conventions`
 - Package contents: `npm run pack:check` (`npm pack --dry-run` against the allow-list `src/`, `types/`, README, licence)
 - Release blockers: `npm run release:check` always checks. `npm run release:gate` is the same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. See `docs/release-checklist.md`.
-- Publish targets: GitHub Packages and npmjs.com. Only the release workflow publishes. See `docs/release-checklist.md`.
+- Publish targets: GitHub Packages (job `publish-github-packages`) and npmjs.com (job `stage-npmjs`, trusted and staged publishing, no npm token). Only the release workflow publishes. See `docs/release-checklist.md`.
 - Stylesheets: `npm run styles` (prefix, tokens, fallbacks), `npm run contrast` (WCAG 2.2 AA)
 - Translations: `npm run i18n` (the German example covers every key)
 - Tests: `npm test` (node tests and jsdom unit tests)

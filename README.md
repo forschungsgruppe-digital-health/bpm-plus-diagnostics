@@ -19,7 +19,7 @@ alongside other extensions and never overwrites their messages.
 > Theming and the translation of every text are checked. The integration matrix
 > runs next to other extensions on two peer sets. The [demo](docs/demo.md)
 > reproduces the states 1 to 9 of the editor mockup. It is hosted at
-> <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/> once `main` holds it. Nothing is published yet. The
+> <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/>. Nothing is published yet. The
 > [release checklist](docs/release-checklist.md) lists what is left before the
 > first release.
 
@@ -264,7 +264,7 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | All of the above. This is the quality gate. |
 | `npm run validate` | Alias of `verify`. |
-| `npm run release:check` | No known release blocker is left, for example the unnamed copyright holder in `LICENSE`. The job `publish` runs it before it publishes. See the [release checklist](docs/release-checklist.md). |
+| `npm run release:check` | No known release blocker is left, for example the unnamed copyright holder in `LICENSE`. Both publish jobs run it before they publish. See the [release checklist](docs/release-checklist.md). |
 | `npm run release:gate` | The same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. The switch is off until `LICENSE` names the copyright holder. |
 | `npm run demo` | Starts the demo playground. Not a gate. |
 | `docker compose up --build` | Builds the demo and serves it on <http://localhost:8080/> in a local container. Not a gate. See the [demo guide](docs/demo.md#run-it-in-docker). |
@@ -290,8 +290,9 @@ decision.
   and the coverage report as artifacts. The repository holds none.
 - **`release-please.yml`** runs on every push to `main`. It maintains a release
   PR from the Conventional Commits. After a maintainer merges that PR, it tags
-  the release and publishes to GitHub Packages. It also publishes to npmjs.com
-  when the secret `NPM_TOKEN` exists.
+  the release and publishes to GitHub Packages. It also stages the version on
+  npmjs.com when the repository variable `NPM_STAGED_PUBLISH` is `true`. A
+  maintainer approves the staged version with 2FA. No npm token is stored.
 - **`pages.yml`** deploys the `demo/` playground to GitHub Pages. It runs on
   every push to `main` and on demand.
 

@@ -56,7 +56,7 @@ describe('package contents', () => {
     ].sort();
 
     // Whether npm packs an existing CHANGELOG.md depends on the npm version.
-    // The publish job runs this test after Release Please wrote the file.
+    // The publish jobs run this test after Release Please wrote the file.
     assert.deepEqual(pack.files.filter((file) => !OPTIONAL_TOP_LEVEL.includes(file)), expected);
   });
 

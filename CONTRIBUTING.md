@@ -103,9 +103,13 @@ Release-As: 1.0.0
    `CHANGELOG.md`.
 3. When a maintainer merges that release PR, Release Please tags the commit and
    creates a GitHub Release.
-4. The same workflow then runs `npm run verify` and `npm run release:check`
-   and publishes to GitHub Packages (gated on `release_created`). It also
-   publishes to npmjs.com when the secret `NPM_TOKEN` exists.
+4. Two jobs of the same workflow then run `npm run verify` and
+   `npm run release:check` (gated on `release_created`). The job
+   `publish-github-packages` publishes to GitHub Packages. The job `stage-npmjs`
+   stages the version on npmjs.com when the repository variable
+   `NPM_STAGED_PUBLISH` is `true`. It signs in with OIDC. No npm token is stored.
+5. A maintainer reviews the staged version on npmjs.com and approves it with
+   2FA. npmjs.com has the version only after that.
 
 > Publishing runs inside `release-please.yml`, not on a tag trigger. A tag
 > pushed by `GITHUB_TOKEN` does not start a second workflow, so a tag-triggered
@@ -116,6 +120,6 @@ owns it. Never publish by hand.
 
 [docs/release-checklist.md](docs/release-checklist.md) lists what the
 maintainers decide and do before the first release. `npm run release:check`
-reports the blockers that a script can see. The job `publish` runs it. The
+reports the blockers that a script can see. Both publish jobs run it. The
 step `release:gate` of `npm run verify` runs it too, once the switch in
 `tools/release-gate.json` is on.
