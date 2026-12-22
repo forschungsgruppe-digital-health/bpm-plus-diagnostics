@@ -766,6 +766,25 @@ describe('release preparation', () => {
       assert.deepEqual(text.match(/_authToken=.*/g), [ '_authToken=${GITHUB_PACKAGES_TOKEN}' ]);
     });
 
+    it('asks each registry for the tags, also when the scope points to the other one', () => {
+      const commands = [ ...checklist.matchAll(/^ *npm view (.+)$/gm) ].map((match) => match[1]);
+      const scope = pkg.name.split('/')[0];
+
+      // The registry of a scope in the user configuration wins over --registry.
+      assert.deepEqual(commands, [ 'https://registry.npmjs.org', pkg.publishConfig.registry ].map(
+        (registry) => `${pkg.name} dist-tags --${scope}:registry=${registry}`
+      ));
+
+      const text = checklist.replace(/\s+/g, ' ');
+
+      for (const sentence of [
+        'An approved candidate does not take `latest`.',
+        'The GitHub docs do not say whether the first version of a package also gets `latest`.'
+      ]) {
+        assert.ok(text.includes(sentence), sentence);
+      }
+    });
+
     it('says which version follows with and without a footer', () => {
       const rows = [ ...checklist.matchAll(/^\| (none|`[^`]+`) \| ([^|]+) \| `([^`]+)`(?:, which nobody wants)? \|$/gm) ]
         .map(([ , last, commits, next ]) => [ last.replaceAll('`', ''), commits, next ]);

@@ -84,11 +84,18 @@ Release Please owns the version, the changelog and the tag.
    - [ ] The package page on npmjs.com shows the version, the README and the
      provenance statement. Without the variable `NPM_STAGED_PUBLISH` the
      workflow run shows the job `stage-npmjs` as skipped.
-   - [ ] The tag `rc` names `0.1.0-rc.2`. This command shows it.
+   - [ ] The tag `rc` names `0.1.0-rc.2` on both registries. On npmjs.com
+     `latest` names another version. These commands show the tags. The first one
+     asks npmjs.com. The second one asks GitHub Packages and needs the token of
+     [Install a candidate](#install-a-candidate).
 
      ```sh
-     npm view @forschungsgruppe-digital-health/bpm-plus-diagnostics dist-tags --registry https://registry.npmjs.org
+     npm view @forschungsgruppe-digital-health/bpm-plus-diagnostics dist-tags --@forschungsgruppe-digital-health:registry=https://registry.npmjs.org
+     npm view @forschungsgruppe-digital-health/bpm-plus-diagnostics dist-tags --@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
      ```
+
+     The commands name the registry of the scope. Your own `.npmrc` may point the
+     scope to GitHub Packages. That entry wins over `--registry`.
 
    - [ ] The numbered steps 5 and 6 of the setup are done.
    - [ ] A host can install the candidate from each registry. See
@@ -197,7 +204,13 @@ npm install --save-exact @forschungsgruppe-digital-health/bpm-plus-diagnostics@0
   `0.1.0` itself and `0.1.1`.
 - Do not leave out the tag before `0.1.0` is approved. npm then takes `latest`.
   On 2026-12-22 `latest` names `0.0.0-stage`, an empty placeholder. npm created
-  it together with the first staged version.
+  it together with the first staged version. An approved candidate does not take
+  `latest`. The package `bpmn-extension-medical-terminology` shows this. It has
+  two approved candidates, and its `latest` still names `0.0.0-stage`.
+- GitHub Packages holds no placeholder. The candidate is the first version there.
+  The job asks for the tag `rc` only. The GitHub docs do not say whether the
+  first version of a package also gets `latest`. In both cases `latest` names
+  `0.1.0` after its release.
 
 From GitHub Packages a host needs a token, also for a public package. It is a
 personal access token (classic) with the scope `read:packages`. The host adds
