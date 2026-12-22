@@ -34,7 +34,9 @@ default. See [Display switches](displays.md).
 
 The banner and the toast are off by default. The list is then the only display that
 shows a finding about the whole application or about the whole diagram, such as a
-server that is not reachable or an import warning without an element. See
+server that is not reachable or an import warning without an element. A
+[mirror rule](properties-panel-adapter.md#mirrored-hints-number-7) can add a hint in
+the panel. The hint has no action. See
 [Without the banner](integration-guide.md#without-the-banner).
 
 The JavaScript never imports the stylesheet. The host imports it itself. The

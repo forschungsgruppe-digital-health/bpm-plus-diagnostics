@@ -137,7 +137,7 @@ What each line adds:
 - The toast container needs a CSS position. diagram-js positions its own inner
   element, not the element of the host. Give the canvas element
   `position: relative`.
-- A finding now reaches every display. The host renders nothing itself.
+- A finding now reaches every display that is on. The host renders nothing itself.
 
 The banner and the import toast need no properties panel and no lint plugin. They
 work with every supported version of the peers. A host without a findings list

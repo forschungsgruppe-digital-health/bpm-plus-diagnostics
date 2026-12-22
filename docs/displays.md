@@ -207,7 +207,8 @@ if (displays.findingsList) {
 | Error | A `TypeError` for an unknown name, for a value that is not a boolean, for `displays` that is no object, and for a text that nobody parsed. |
 
 The result holds the state that applies. A missing name has its default.
-`counter` is `false` when `markers` is `false`. Other keys of the argument are neither read nor checked.
+`counter` is `false` when `markers` is `false`. Other keys of the argument are
+neither read nor checked.
 
 The types `DisplayName`, `DisplaysConfig` and `Displays` describe the names, the
 option and the result.

@@ -221,8 +221,9 @@ control sets the start state of the findings list.
   It is a copy of the file in the integration guide. It equals the defaults of the
   library. The markers, the panel and the expanded list show. The banner, the counter
   and the toast are off. Their controls turn them on.
-- Only the list then shows the unreachable server with "Retry" and the warning of the
-  import. The row of the server lies below the visible rows. The user scrolls to it.
+- Only the list then shows the warning of the import and "Retry" for the unreachable
+  server. The panel shows the hint at "Search concept" without an action. The row of
+  the server lies below the visible rows. The user scrolls to it.
 - The canvas gets the room of the banner. At 1280 by 720 pixels it is 390 pixels high
   next to the expanded list. The whole diagram fits.
 - Every other scenario names all six displays and starts with an expanded list. The
