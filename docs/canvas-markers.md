@@ -225,7 +225,7 @@ covers an old diagram-js that does not set the class.
 | `bpd-marker__item` | one finding. Modifiers per severity. The attributes `data-severity` and `data-source`. |
 | `bpd-marker__message`, `bpd-marker__detail`, `bpd-marker__source` | the parts of a finding |
 | `bpd-icon` | a severity icon. Modifiers per severity. Parts `__shape` and `__glyph`. |
-| `bpd-visually-hidden` | text for assistive technology only |
+| `bpd-visually-hidden` | text for assistive technology only. The box around it has a CSS position. A long list then never enlarges the canvas or the page. |
 
 ## API
 
