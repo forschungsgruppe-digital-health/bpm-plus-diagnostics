@@ -301,6 +301,7 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 | 9 | A "Show" link, no close control. | The button "Show in findings list" and a close button. A toast with an action never hides by itself. |
 | 9 | "Unparsable mt: content in line 42". | The warning of the import as the editor reports it. |
 | Shell | "File", "Edit", "View" in the host bar. | The tabs, the "Scenario" control and a footer line. |
+| Shell | No options bar. | A second bar with the controls "Precedence" and "Host rendering". The canvas is 31 pixels lower because of it. |
 | Shell | The font stack `Arial, sans-serif`. | The same. This is the default of bpmn-js. Neither the mockup nor the demo loads a font. The demo loads nothing from another host. |
 | Shell | A text annotation with an "MT" badge at the task. The toggles and the annotation list in the panel. | Not shown. They belong to the terminology extension. |
 
