@@ -5,5 +5,6 @@
 import simpleBpmn from './simple.bpmn?raw';
 import importWarningBpmn from './import-warning.bpmn?raw';
 import simpleDmn from './simple.dmn?raw';
+import collapsedSubprocessBpmn from './collapsed-subprocess.bpmn?raw';
 
-export { simpleBpmn, importWarningBpmn, simpleDmn };
+export { simpleBpmn, importWarningBpmn, simpleDmn, collapsedSubprocessBpmn };
