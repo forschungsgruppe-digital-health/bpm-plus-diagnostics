@@ -35,5 +35,7 @@ other sections name what they will hold and which issue fills them.
 ## Related documents
 
 - [`../concepts.md`](../concepts.md) explains the idea for newcomers.
+- [`../solid-review.md`](../solid-review.md) holds the inspection of `src/`
+  against the SOLID principles. It backs the dependency rules of section 5.2.
 - [`../mockups/editor-mockup.html`](../mockups/editor-mockup.html) shows the
   target editor with the display spots 1 to 9.

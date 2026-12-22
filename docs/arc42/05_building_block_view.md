@@ -91,7 +91,8 @@ See the exception in 5.2.
 `test/layering.test.mjs` enforces these rules. It reads the imports of every
 file under `src/`. A short allow-list names the exceptions. A new edge between
 two building blocks fails the test. So does an entry of the list that no import
-needs any more.
+needs any more. The [SOLID review](../solid-review.md) explains how the rules
+came about.
 
 ## 5.3 Level 2: the core
 
@@ -101,12 +102,13 @@ needs any more.
 | Helpers | Validation and normalisation, severity order, mapping of lint categories, de-duplication by `key`, counting. Pure functions without bpmn.io imports. |
 | Service `bpmPlusDiagnostics` | `set(source, findings)`, `clear(source)`, `getAll()`, `getByElement(id)`. Fires `bpmPlusDiagnostics.changed` and `bpmPlusDiagnostics.notify`. |
 | Module | The diagram-js module that registers the service. It works in bpmn-js and in each dmn-js view. |
+| Internal parts | `safe-translate.js` wraps the `translate` of a host for every building block. `lifecycle.js` names the events of a destroyed editor. No export names them. |
 
 ## 5.4 Level 2: the panel adapter
 
 | Part | Responsibility |
 |---|---|
-| Entry resolution | Finds the panel entry of a finding. The order is fixed in the spec and implemented in issue #7. |
+| Entry resolution | Finds the panel entry of a finding. The order is fixed in the spec and implemented in issue #7. The function lives in `src/shared`, because the findings list needs it too. |
 | Map builder | Builds the diagnostics map for the selected element. Several findings on one entry collapse to the most severe one. The option `precedence` decides an entry that a foreign sender claims as well. |
 | Channel | Sends the map with `propertiesPanel.setDiagnostics`, or with `propertiesPanel.setErrors` on older panels. |
 | Interception | Takes over foreign set events in the mode `owner` ([ADR-0003](../adr/0003-panel-ownership-and-compatibility-modes.md)). |

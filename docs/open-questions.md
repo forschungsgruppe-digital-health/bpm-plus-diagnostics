@@ -5,7 +5,8 @@ were implemented as stacked pull requests (#23 to #44). Each implementation
 took the most conservative option where the specification left a choice. This
 page collects those choices. Questions that several reports raised appear once.
 The issues #45 to #48 of the milestone M6 applied the maintainer decisions.
-Their own questions are at the end of the page.
+Issue #49 inspected the structure of `src`. Their own questions are at the end
+of the page.
 
 How to read an entry:
 
@@ -103,13 +104,14 @@ is named below says the same.
 | #47 | 7-1, 17-7, 18-3 | The precedence between own and foreign findings becomes a configurable option of the API. Its default adopts foreign results. Issue #47 recorded it. Issue #45 implemented it. |
 | #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. |
 
-The four issues raised questions of their own. They are entries of this page
-with the status `open`. Two of them are closed already.
+The four issues and issue #49 raised questions of their own. They are entries of
+this page with the status `open`. Two of them are closed already.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
 - [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
 - [Issue #47](#issue-47-maintainer-decisions): 47-1 to 47-12
 - [Issue #48](#issue-48-docker-demo-and-option-controls): 48-1 to 48-11
+- [Issue #49](#issue-49-solid-review): 49-1 to 49-3
 
 ### Status values
 
@@ -127,7 +129,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 48-11 came after the decisions. They belong to no group.
+The entries 45-1 to 49-3 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. The two exceptions are
 46-11 and 47-9. The stack closed them itself.
 
@@ -139,10 +141,10 @@ They are `open` until the maintainers go through them. The two exceptions are
 | accepted, architecture | 1 | 10-1 |
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
-| settled earlier | 5 | 7-6, 13-2, 14-7, 46-11, 47-9 |
-| open | 58 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 13-1, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 47-12, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11 |
+| settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
+| open | 60 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 47-12, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3 |
 
-The page has 161 entries.
+The page has 164 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -1030,9 +1032,12 @@ their own severity icons.
 - Options:
   1. Keep the copies until issue #16 (theming and i18n) merges them.
   2. Move them to the core now.
-- Default taken: option 1.
-- Status: open. No decision of 2026-12-22 covers it. The default stays in
-  effect. Issue #49 inspects the structure of `src`.
+- Default taken: option 1 at first. Issue #16 left the copies in place. They
+  had come to differ. Issue #49 merged them. `src/core/safe-translate.js` holds
+  the helper. The icons went to `src/shared`, an internal folder of the
+  displays, because the core has no DOM code. The [SOLID review](solid-review.md)
+  gives the reasons.
+- Status: settled earlier by issue #49. No export changed.
 
 ### 13-2 Test with a second plane
 
@@ -1277,6 +1282,22 @@ of this issue. [dmn.md](dmn.md) is the guide.
 ### 17-1 Subpath of the DMN coordinator
 
 `withDmnDiagnostics` and `createDmnDiagnostics` are not specific to dmnlint.
+
+Issue #49 added evidence. It did not change the default.
+
+- The coordinator is one file, `src/dmnlint/DmnDiagnostics.js`. It imports two
+  files of `./findings-list` and one file of `./import`. No other file of `src`
+  crosses the rules of [arc42 section 5.2](arc42/05_building_block_view.md).
+  `test/layering.test.mjs` allows exactly this file.
+- A host that only calls `bindDmnlint` loads the coordinator too. The static
+  imports of `./dmnlint` reach 33 files of `src` in six folders. Without the
+  coordinator they reach 17 files in three folders. A bundler that removes
+  unused code hides the difference. An unbundled host sees it.
+- With option 2 only `DmnDiagnostics.js` moves. `watch.js` and `model.js` stay,
+  because the dmnlint source uses them. The subpath `./dmnlint` loses
+  `DmnDiagnostics`, `createDmnDiagnostics` and `withDmnDiagnostics`.
+- The findings cross-1 and sources-1 of the [SOLID review](solid-review.md)
+  confirm the point. They are deferred until the maintainer decides otherwise.
 
 - Options:
   1. Export them from `./dmnlint`. The specification lists no other DMN
@@ -1927,7 +1948,7 @@ documentation. These questions came up in it.
 ### 47-7 The 16 entries that no decision of 2026-12-22 covers
 
 They are I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 13-1, 18-2,
-18-4, 20-4 and 21-5.
+18-4, 20-4 and 21-5. Issue #49 closed 13-1 since then.
 
 - Options:
   1. The defaults stay in effect with the status `open`.
@@ -2125,6 +2146,53 @@ The foreign plugin of the demo sends a warning. A panel older than
 - Default taken: option 1. The table of the status values says what the value
   means now.
 - Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #49: SOLID review
+
+Issue #49 inspected `src` against the SOLID principles. The
+[SOLID review](solid-review.md) lists every finding. These questions came up in
+the fixes.
+
+### 49-1 `AGENTS.md` and the internal folders
+
+The file says "One directory per subpath export". `src/lint` and `src/shared`
+belong to no export.
+
+- Options:
+  1. Leave the instruction file for agents to the maintainer. Question 47-8
+     took the same default.
+  2. Add the internal folders to that line. The pull request of issue #49
+     proposes the wording.
+- Default taken: option 1. The README and arc42 5.1 name the folders.
+- Status: open. Issue #49 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 49-2 A blank translation
+
+A host can map a text to an empty text on purpose, for example to hide it.
+
+- Options:
+  1. A blank result of `translate` yields the English text in every building
+     block. No control loses its accessible name.
+  2. A blank result stays blank.
+- Default taken: option 1. The import source and the host renderers did so
+  before. `./canvas` and `./findings-list` showed the blank text before.
+- Status: open. Issue #49 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 49-3 An event bus without priorities
+
+The core service listens to the destroy events with a priority. An event bus
+that knows `on(event, listener)` only does not work any more. The panel adapter
+needed priorities before.
+
+- Options:
+  1. Require the signature of diagram-js. The type `EventBusLike` declares it.
+  2. Detect an event bus without priorities.
+- Default taken: option 1. Every documented host passes the event bus of
+  diagram-js.
+- Status: open. Issue #49 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration

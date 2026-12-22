@@ -146,6 +146,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 |---|---|
 | [arc42](docs/arc42/README.md) | The architecture documentation |
 | [ADRs](docs/adr/) | The architecture decisions |
+| [SOLID review](docs/solid-review.md) | The inspection of `src/` against the SOLID principles, with the outcome of every finding |
 | [Editor mockup](docs/mockups/editor-mockup.html) | The target editor with the display spots 1 to 9 |
 | [Testing](docs/testing.md) | The test projects, the peer matrix and the integration matrix a to e |
 | [Upstream verification](docs/upstream-verification.md) | The checked facts about the bpmn.io packages and the FGDH extensions |
@@ -190,6 +191,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   ├── *.md                   # one guide per building block, see the export table
 │   ├── open-questions.md      # decisions that are left to the maintainers
 │   ├── release-checklist.md   # what is left before the first release
+│   ├── solid-review.md        # the SOLID review of src/ and its outcome
 │   ├── theming.md, i18n.md    # tokens, contrast numbers, translation keys
 │   ├── upstream-verification.md, collision-scan.md, testing.md
 │   ├── arc42/                 # architecture documentation
