@@ -25,12 +25,14 @@
  * @property {(results: Record<string, Object[]>, root: Object) => Finding[]} toFindings
  * @property {(error: unknown) => Finding} toFailure   the finding for a linter that failed
  * @property {(findings: Finding[]) => void} publish   replaces the findings of the source
+ * @property {() => Readonly<Finding>[]} getFindings   the findings that the source holds right now
  * @property {number} debounce   the delay between a change and its run, in milliseconds
  *
  * @typedef {Object} LintRunner
- * @property {() => Promise<boolean>} lint   lints now. A scheduled run is
- *   dropped. Resolves with `false` if there was no model to lint. Rejects if
- *   the linter fails.
+ * @property {() => Promise<Readonly<Finding>[]>} lint   lints now. A scheduled
+ *   run is dropped. Resolves with the findings of the source at the end of the
+ *   run, or with an empty list if there was no model to lint. Rejects if the
+ *   linter fails.
  * @property {() => void} lintInBackground   lints now. A failure shows as a finding only.
  * @property {() => void} schedule   lints after the delay. A new call starts the delay again.
  * @property {() => void} reset   drops every run and publishes an empty list
@@ -71,7 +73,7 @@ export function resolveDebounce(debounce, path) {
  *
  * @return {LintRunner}
  */
-export function createLintRunner({ getRoot, createLinter, toFindings, toFailure, publish, debounce }) {
+export function createLintRunner({ getRoot, createLinter, toFindings, toFailure, publish, getFindings, debounce }) {
 
   // Every run gets a number. A result of an older run is dropped.
   let run = 0;
@@ -102,7 +104,7 @@ export function createLintRunner({ getRoot, createLinter, toFindings, toFailure,
         publish([]);
       }
 
-      return false;
+      return [];
     }
 
     let results;
@@ -123,7 +125,9 @@ export function createLintRunner({ getRoot, createLinter, toFindings, toFailure,
       publish(toFindings(results, root));
     }
 
-    return true;
+    // Read here and not by the caller. A newer run can end before the caller
+    // goes on.
+    return getFindings();
   };
 
   // The result of a background run is visible as findings. So is a failure.

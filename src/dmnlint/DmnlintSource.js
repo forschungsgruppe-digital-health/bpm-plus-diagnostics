@@ -181,6 +181,8 @@ export function bindDmnlint(dmnModeler, options) {
     return findingsFromReports(entries, { translate: getTranslate(), source: DMNLINT_SOURCE });
   };
 
+  const getFindings = () => (findings ? [ ...findings ] : []);
+
   // It runs the linter of the host in the mode `standalone`. The other modes
   // use it to drop the findings only. After `unbind` it publishes nothing.
   const runner = createLintRunner({
@@ -189,20 +191,11 @@ export function bindDmnlint(dmnModeler, options) {
     toFindings: (results, definitions) => convert(reportsFromLintResults(results), definitions),
     toFailure: (error) => lintFailedFinding(error, { translate: getTranslate(), source: DMNLINT_SOURCE }),
     publish,
+    getFindings,
     debounce
   });
 
-  const getFindings = () => (findings ? [ ...findings ] : []);
-
-  const lint = async () => {
-    if (mode !== 'standalone') {
-      return getFindings();
-    }
-
-    const linted = await runner.lint();
-
-    return linted ? getFindings() : [];
-  };
+  const lint = async () => (mode === 'standalone' ? runner.lint() : getFindings());
 
   // No return value. A value would replace the XML that dmn-js parses.
   const onImportStart = () => {

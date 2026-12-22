@@ -116,13 +116,7 @@ export default class BpmnlintSource {
    *   finding with the key `bpmnlint:failed`.
    */
   async lint() {
-    if (!this._runner) {
-      return this.getFindings();
-    }
-
-    const linted = await this._runner.lint();
-
-    return linted ? this.getFindings() : [];
+    return this._runner ? this._runner.lint() : this.getFindings();
   }
 
   _adopt(eventBus) {
@@ -177,6 +171,7 @@ export default class BpmnlintSource {
       publish: (findings) => {
         this._diagnostics.set(SOURCES.BPMNLINT, findings);
       },
+      getFindings: () => this.getFindings(),
       debounce
     });
 

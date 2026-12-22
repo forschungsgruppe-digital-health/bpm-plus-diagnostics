@@ -31,6 +31,7 @@ describe('lint runner', () => {
       toFindings: (results, model) => Object.keys(results).map((rule) => `${model.id}:${rule}`),
       toFailure: (error) => `failed: ${error.message}`,
       publish: (findings) => published.push(findings),
+      getFindings: () => published.at(-1) || [ 'none' ],
       debounce: 100
     });
   });
@@ -52,7 +53,7 @@ describe('lint runner', () => {
 
     pending[0].resolve({ 'rule-a': [] });
 
-    await expect(done).resolves.toBe(true);
+    await expect(done).resolves.toEqual([ 'Definitions_1:rule-a' ]);
 
     expect(published).toEqual([ [ 'Definitions_1:rule-a' ] ]);
   });
@@ -60,7 +61,7 @@ describe('lint runner', () => {
   it('publishes an empty list without a model and creates no linter', async () => {
     root = undefined;
 
-    await expect(runner.lint()).resolves.toBe(false);
+    await expect(runner.lint()).resolves.toEqual([]);
 
     expect(published).toEqual([ [] ]);
     expect(createLinter).not.toHaveBeenCalled();
@@ -110,10 +111,32 @@ describe('lint runner', () => {
     pending[0].resolve({ old: [] });
     pending[1].reject(new Error('old failure'));
 
-    await expect(first).resolves.toBe(true);
+    await expect(first).resolves.toEqual([ 'Definitions_1:new' ]);
     await expect(second).rejects.toThrow('old failure');
 
     expect(published).toEqual([ [ 'Definitions_1:new' ] ]);
+  });
+
+  it('resolves with the findings at the end of the run, also if a newer run ends right after it', async () => {
+    const first = runner.lint();
+
+    await settle();
+
+    pending[0].resolve({ a: [] });
+
+    await first;
+
+    const second = runner.lint();
+    const third = runner.lint();
+
+    await settle();
+
+    // Both runs end in the same task, the overtaken one first.
+    pending[1].resolve({ b: [] });
+    pending[2].resolve({ c: [] });
+
+    await expect(second).resolves.toEqual([ 'Definitions_1:a' ]);
+    await expect(third).resolves.toEqual([ 'Definitions_1:c' ]);
   });
 
   it('starts one run for a burst of changes, after the last one', async () => {
@@ -208,7 +231,8 @@ describe('lint runner', () => {
 
     root = undefined;
 
-    await expect(runner.lint()).resolves.toBe(false);
+    // Not what the source holds. There is no model.
+    await expect(runner.lint()).resolves.toEqual([]);
 
     expect(published).toEqual([]);
   });
