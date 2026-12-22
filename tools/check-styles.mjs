@@ -38,9 +38,19 @@ export const FOREIGN_CLASSES = Object.freeze({
   // raise the box, not only the marker inside it. See docs/theming.md.
   'djs-overlay': 'the overlay box of diagram-js',
 
-  // The box of all overlays. A list that opens below its marker must lie in front
-  // of the controls at the lower edge of the canvas. See docs/theming.md.
-  'djs-overlay-container': 'the box of all overlays of diagram-js'
+  // The box of all overlays. An open marker list must lie in front of the context pad
+  // and of the controls at the edge of the canvas. See docs/theming.md.
+  'djs-overlay-container': 'the box of all overlays of diagram-js',
+
+  // The canvas. It holds the next two, and the box of all overlays.
+  'djs-container': 'the canvas of diagram-js',
+
+  // It steps back while a marker list is open. The list then needs no place in front
+  // of the logo of bpmn.io, which has the same z-index.
+  'djs-context-pad': 'the context pad of diagram-js',
+
+  // It has no z-index of its own. An open marker list must not cover it.
+  'djs-direct-editing-parent': 'the box of diagram-js-direct-editing'
 });
 
 /**

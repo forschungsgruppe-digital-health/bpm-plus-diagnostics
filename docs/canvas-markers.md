@@ -108,9 +108,8 @@ new BpmnModeler({
   below a marker on a bottom corner. So an open list hides neither the shape nor a
   badge on it. Near an edge of the canvas it opens to the other side and can cover
   both until it closes.
-- A list that opens below lies in front of the [counter](canvas-counter.md), the button
-  of bpmn-js-bpmnlint and the palette until it closes. The logo of bpmn.io stays
-  in front.
+- An open list lies in front of the context pad on every corner. See
+  [What an open list covers](#what-an-open-list-covers).
 
 ### Which corner is free
 
@@ -172,6 +171,28 @@ new BpmnModeler({
 
 `top-left` also frees the badge of a task. It is the second choice, because the
 extension puts the badge of its generated comments on the top left corner.
+
+## What an open list covers
+
+An open list can be read and used as a whole, also while its element is selected. This
+holds for each corner, for bpmn-js and for the DRD of dmn-js.
+
+| The open list lies in front of | The open list lies behind |
+|---|---|
+| the context pad | the box for direct editing |
+| the palette | the search pad |
+| the [counter](canvas-counter.md) | the logo of bpmn.io |
+| the button of bpmn-js-bpmnlint | a popup menu |
+
+- The order only changes while a list is open. The stylesheet does it. A closed marker
+  lies behind the context pad, so every entry of the pad stays usable.
+- An open list can cover entries of the context pad. The list closes when the pointer
+  and the focus leave the marker. Escape closes it too.
+- The box of all overlays moves as a whole. So the overlays of other elements also lie
+  in front of the context pad while a list is open.
+- The licence of bpmn.io asks for a logo that nothing covers. The logo has the same
+  `z-index` as the context pad. So the context pad steps back while a list is open. The
+  list does not rise above the logo.
 
 ## Next to a lint plugin (K3)
 
@@ -320,7 +341,7 @@ covers an old diagram-js that does not set the class.
 
 | Class | Element |
 |---|---|
-| `bpd-marker` | the root of a marker. Modifiers `--error`, `--warning`, `--info`, `--open` and `--below`. A marker on a bottom corner has `--below`. The attribute `data-severity` holds the same severity. |
+| `bpd-marker` | the root of a marker. Modifiers `--error`, `--warning`, `--info` and `--open`. The attribute `data-severity` holds the same severity. |
 | `bpd-marker__button` | the button |
 | `bpd-marker__list` | the box of the list. Modifiers `--end` and `--below` near an edge of the canvas. A marker on a bottom corner has `--below` as its normal state. |
 | `bpd-marker__items` | the `<ul>` |

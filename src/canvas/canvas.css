@@ -37,11 +37,25 @@
   z-index: 10;
 }
 
-/* The counter and the button of a lint plugin sit at the lower edge of the canvas,
-   after the overlays. A list that opens below its marker can reach them. The box of
-   all overlays is raised while such a list is open. */
-.djs-overlay-container:has(.bpd-marker--below.bpd-marker--open) {
+/* diagram-js moves the box of all overlays with a transform. So a z-index inside of
+   the box never reaches what lies next to it in the canvas. While a list is open, the
+   box itself takes a place: in front of the context pad, the palette, the counter and
+   the button of a lint plugin, and behind the box for direct editing.
+
+   The context pad has the z-index 100, like the logo of bpmn.io. The licence of bpmn.io
+   asks for a logo that nothing covers. So the box is not raised above 100. The context
+   pad steps back instead. The search pad (10), the logo (100) and a popup menu (200)
+   stay in front. */
+.djs-container:has(.bpd-marker--open) .djs-context-pad {
   z-index: 1;
+}
+
+.djs-overlay-container:has(.bpd-marker--open) {
+  z-index: 2;
+}
+
+.djs-container:has(.bpd-marker--open) .djs-direct-editing-parent {
+  z-index: 3;
 }
 
 .bpd-marker__button {

@@ -128,10 +128,17 @@ describe('canvas stylesheet', () => {
   it('uses the prefix bpd- for every class', () => {
     const classes = new Set([ ...css.replace(/\{[^{}]*\}/g, '{}').matchAll(/\.([A-Za-z_][\w-]*)/g) ].map((match) => match[1]));
 
-    // The wrappers that diagram-js puts around an overlay and around all of them.
-    // They are only used together with a class of this library.
-    classes.delete('djs-overlay');
-    classes.delete('djs-overlay-container');
+    // Classes of the canvas that an open list needs for the stacking order. They are
+    // only used together with a class of this library.
+    for (const name of [
+      'djs-overlay',
+      'djs-overlay-container',
+      'djs-container',
+      'djs-context-pad',
+      'djs-direct-editing-parent'
+    ]) {
+      assert.ok(classes.delete(name), name);
+    }
 
     assert.ok(classes.size > 10);
     assert.deepEqual([ ...classes ].filter((name) => !name.startsWith('bpd-')), []);

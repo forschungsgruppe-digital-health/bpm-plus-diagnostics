@@ -458,16 +458,6 @@ describe('marker list below the marker', () => {
     expect(mountAt({ left: -12, top: 100 }, { ...canvas, right: 150 }).list.style.transform).toBe('translateX(12px)');
   });
 
-  // The stylesheet needs the class. It lifts such a list above the counter.
-  it('marks its root, and only then', () => {
-    const { root, update } = mountAt({ left: 100, top: 100 }, canvas);
-
-    update([ warning ]);
-
-    expect(root.classList.contains('bpd-marker--below')).toBe(true);
-    expect(mountAt({ left: 100, top: 10 }, canvas, {}).root.classList.contains('bpd-marker--below')).toBe(false);
-  });
-
   it('does not follow a marker that is out of sight', () => {
     expect(mountAt({ left: -40, top: 100 }, canvas).list.style.transform).toBe('');
     expect(mountAt({ left: 620, top: 100 }, canvas).list.style.transform).toBe('');

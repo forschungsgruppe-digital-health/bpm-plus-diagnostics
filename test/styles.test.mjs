@@ -121,7 +121,13 @@ describe('style check', () => {
     });
 
     it('name no foreign class besides the documented ones', () => {
-      assert.deepEqual(Object.keys(FOREIGN_CLASSES), [ 'djs-overlay', 'djs-overlay-container' ]);
+      assert.deepEqual(Object.keys(FOREIGN_CLASSES), [
+        'djs-overlay',
+        'djs-overlay-container',
+        'djs-container',
+        'djs-context-pad',
+        'djs-direct-editing-parent'
+      ]);
     });
   });
 
@@ -253,6 +259,8 @@ describe('style check', () => {
       assert.match(messagesOf('.djs-overlay { z-index: 10; }').join('\n'), /is global/);
       assert.deepEqual(messagesOf('.djs-overlay-container:has(.bpd-marker--open) { z-index: 1; }'), []);
       assert.match(messagesOf('.djs-overlay-container { z-index: 1; }').join('\n'), /is global/);
+      assert.deepEqual(messagesOf('.djs-container:has(.bpd-marker--open) .djs-context-pad { z-index: 1; }'), []);
+      assert.match(messagesOf('.djs-container .djs-context-pad { z-index: 1; }').join('\n'), /is global/);
     });
 
     it('accepts own classes in pseudo-functions and next to sibling combinators', () => {

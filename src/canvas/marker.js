@@ -55,7 +55,6 @@ import { describeCounts, safeTranslate, severityName } from './texts.js';
 
 const ROOT_CLASS = 'bpd-marker';
 const OPEN_CLASS = 'bpd-marker--open';
-const BELOW_CLASS = 'bpd-marker--below';
 const LIST_END_CLASS = 'bpd-marker__list--end';
 const LIST_BELOW_CLASS = 'bpd-marker__list--below';
 
@@ -125,9 +124,6 @@ export function createMarker({ document, translate: hostTranslate, getBoundary, 
   const button = createElement(document, 'button', 'bpd-marker__button');
   const list = createElement(document, 'div', 'bpd-marker__list');
   const items = createElement(document, 'ul', 'bpd-marker__items');
-
-  // The stylesheet raises such a list above the controls at the lower edge.
-  root.classList.toggle(BELOW_CLASS, listSide === 'below');
 
   button.type = 'button';
 
