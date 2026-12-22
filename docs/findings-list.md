@@ -213,6 +213,10 @@ Details:
 
 - The canvas comes first. `scrollToElement` switches to the plane of the
   element. `selection.select` accepts elements of the visible plane only.
+- An element that comes back into view keeps 100 pixels to the edge of the canvas. This is
+  the default of diagram-js. A palette with two columns at the left edge is wider than
+  that. The element then keeps 30 pixels to the palette. So the palette covers neither the
+  element nor its marker.
 - The entry is resolved through the panel adapter
   (`bpmPlusDiagnosticsPanelAdapter.resolveEntryIds`), if the editor has it. The
   fallback entry of the adapter applies then. Without the adapter the same

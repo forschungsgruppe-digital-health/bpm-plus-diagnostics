@@ -110,6 +110,9 @@ new BpmnModeler({
   both until it closes.
 - An open list lies in front of the context pad on every corner. See
   [What an open list covers](#what-an-open-list-covers).
+- A closed marker lies behind the palette. A click on a row of the
+  [findings list](findings-list.md#navigation) brings the element and its marker out from
+  behind it.
 
 ### Which corner is free
 
