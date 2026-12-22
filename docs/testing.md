@@ -302,7 +302,7 @@ builds it.
 |---|---|---|---|
 | a | `case-a-library-alone.test.js` | nothing | The basic function in every display. The import toast. Navigation to a second plane. Each diagram-js module of a subpath alone in bpmn-js (K9). No panel and no lint plugin (K4). |
 | b | `case-b-bpmn-js-bpmnlint.test.js` | the real bpmn-js-bpmnlint and bpmnlint | The adoption of the lint results. No second marker (K3). The lint error at its panel entry. |
-| c | `case-c-medical-terminology.test.js` | a test double of bpmn-extension-medical-terminology | Foreign `setErrors` messages survive (K2). The banner from `medicalTerminology.error`. The mirrored hint. |
+| c | `case-c-medical-terminology.test.js` | a test double of bpmn-extension-medical-terminology | Foreign `setErrors` messages survive (K2). The error of the extension at two entries is one row (issue #84). The banner from `medicalTerminology.error`. The mirrored hint. |
 | c, opt-in | `case-c-medical-terminology.real.test.js` | the real bpmn-extension-medical-terminology | The same checks as the double. |
 | d | `case-d-camunda-linting.test.js` | the real `@camunda/linting/modeler` | A foreign sender that tracks the selection survives (K2). The modes `owner` and `consumer`. |
 | e | `case-e-dmn.test.js` | dmn-js with the real dmn-js-properties-panel and dmnlint | The DRD, the decision table and the import through the manager. |

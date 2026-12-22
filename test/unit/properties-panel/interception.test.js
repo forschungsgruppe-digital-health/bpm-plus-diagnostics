@@ -51,7 +51,8 @@ describe('interception', () => {
         message: 'Second.',
         panelEvent: SET_DIAGNOSTICS_EVENT,
         panelOwner: '',
-        diagnostic: { severity: 'error', message: 'Second.' }
+        diagnostic: { severity: 'error', message: 'Second.' },
+        panelIndex: 1
       }
     ]);
     expect(findings.every(isInterceptedFinding)).toBe(true);
@@ -105,6 +106,48 @@ describe('interception', () => {
     interception.take(SET_DIAGNOSTICS_EVENT, {}, 'Task_1');
 
     expect(messages()).toEqual([ 'Third.' ]);
+  });
+
+  it('stores one message of several entries once and keeps its entries (issue #84)', () => {
+    interception.take(SET_ERRORS_EVENT, { group: 'No answer.', search: 'No answer.', id: 'Not valid.' }, 'Task_1');
+
+    const [ merged, other, ...rest ] = store.getBySource('external');
+
+    expect(rest).toEqual([]);
+    expect(merged.panelEntries.map((part) => part.scope.entryId)).toEqual([ 'group', 'search' ]);
+    expect(interception.owns(merged)).toBe(true);
+
+    // A message of one entry looks like before.
+    expect(other).toEqual({
+      key: 'external:propertiesPanel.setErrors:Task_1:id',
+      source: 'external',
+      severity: 'error',
+      scope: { type: 'entry', elementId: 'Task_1', entryId: 'id' },
+      message: 'Not valid.',
+      panelEvent: SET_ERRORS_EVENT,
+      panelOwner: '',
+      diagnostic: { severity: 'error', message: 'Not valid.' }
+    });
+
+    interception.keepOnly('Task_2');
+
+    expect(messages()).toEqual([]);
+  });
+
+  it('merges nothing across two events, two panels and the findings of a producer (issue #84)', () => {
+    const TEXT = 'No answer.';
+
+    const other = createInterception(store, { shared: true, translate });
+
+    store.set('external', [
+      { key: 'host', severity: 'error', scope: { type: 'entry', elementId: 'Task_1', entryId: 'name' }, message: TEXT }
+    ]);
+
+    interception.take(SET_ERRORS_EVENT, { name: TEXT }, 'Task_1');
+    interception.take(SET_DIAGNOSTICS_EVENT, { name: TEXT }, 'Task_1');
+    other.take(SET_ERRORS_EVENT, { name: TEXT }, 'Task_1');
+
+    expect(messages()).toEqual([ TEXT, TEXT, TEXT, TEXT ]);
   });
 
   it('drops the snapshots of other elements and keeps the findings of a producer', () => {

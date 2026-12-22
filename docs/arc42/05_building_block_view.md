@@ -124,10 +124,11 @@ The folder is `src/properties-panel`. Each part is one file.
 | Map builder | `map.js` | Builds the diagnostics map for the selected element. Several findings on one entry collapse to the most severe one. The option `precedence` decides an entry that a foreign sender claims as well. |
 | Channel | `channel.js` | Sends the map with `propertiesPanel.setDiagnostics`, or with `propertiesPanel.setErrors` on older panels. It remembers the last map. It skips an unchanged map unless the panel renders anew. |
 | Interception | `interception.js` | Takes over foreign set events in the mode `owner` ([ADR-0003](../adr/0003-panel-ownership-and-compatibility-modes.md)). It holds one snapshot per foreign event. In a shared store it touches the snapshots of its own panel only ([ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md)). |
+| Duplicates | `duplicates.js` | Merges a foreign message that its sender reports for several entries of one element into one finding. Gives the panel the message of every entry back. Finds the entry that a row leads to. Issue #84. |
 | Stylesheet | `properties-panel.css` | Draws the severity icon at a message that the panel renders. No other part loads it. The host imports it. |
 | Echo memory | `echo.js` | Remembers the last maps that the adapter sent. A foreign sender can merge such a map into its own. The memory tells the own messages from the foreign ones. |
 
-The map builder, the channel, the interception and the echo memory know no
+The map builder, the channel, the interception, the duplicates and the echo memory know no
 editor. They get what they need as arguments. Each one has its own tests.
 `adapter.test.js` checks them together. The other files of the folder hold pure
 functions for one topic each: the payloads of the panel events, the precedence,

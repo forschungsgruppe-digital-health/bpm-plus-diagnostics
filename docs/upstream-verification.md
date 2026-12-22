@@ -221,6 +221,10 @@ eventBus.fire('propertiesPanel.showEntry', { id: entryId });
 
 The handler compares `event.id === id`, calls `onShow()` (opens the group) and then focuses and selects the input. The JSDoc mentions `context.focus`, but the handler does not read it. `@camunda/linting` fires it inside a `setTimeout` after changing the selection (`lib/modeler/Linting.js:52-56`), with a TODO that names a panel timing issue.
 
+Only a component that calls `useShowEntryEvent(id)` reacts. The input entries of the package do. A component of an extension has to call it itself.
+
+Every entry type of the package puts its id into the attribute `data-entry-id` of its element. The package looks entries up by it in the whole document, for example in `Group` and in `ListItem` (3.62.0 `:1237` and `:1896`, 3.35.1 `:797` and `:1392`). A closed group or a closed list item keeps its entries in the DOM. A stylesheet rule hides the element around them: `bio-properties-panel-group-entries`, `bio-properties-panel-list` or `bio-properties-panel-collapsible-entry-entries`. Issue #84 checked both versions.
+
 ### 4.4 `getEntryId` (`bpmn-js-properties-panel` ≥ 5.63.0)
 
 Provider contract, 5.65.4 `dist/index.esm.js:1579-1584`:
