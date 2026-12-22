@@ -335,7 +335,8 @@ pattern expects. The arrow keys skip the action of a finding.
   first control of the list.
 - If the finding stays and changes, the focus stays on its action. Without an
   action it moves to the row button, else to the list itself.
-- Every control has a visible focus ring.
+- Every control has a visible focus ring. The table header stays in view while
+  the rows scroll. It never covers the control that has the focus.
 - The hidden parts of a collapsed list leave the tab order. The title button is
   its only tab stop.
 - The focus stays on the title button when the user toggles the list. If code

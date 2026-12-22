@@ -184,6 +184,39 @@ describe('action of an application finding in the list', () => {
     expect(document.activeElement).toBe(list.element.querySelector('.bpd-list__filter'));
   });
 
+  // The table header is sticky. Without a scroll padding the browser scrolls a
+  // control to the top edge of the content. The header covers it there.
+  it('is not covered by the table header when the focus moves up, and neither is a row button', async () => {
+    const findings = Array.from({ length: 12 }, (_, index) => (
+      server({ label: 'Retry', onClick() {} }, { key: `server-${index}` })
+    ));
+
+    const { host } = standalone(findings);
+
+    const controls = [ ...host.querySelectorAll('tbody button') ].reverse();
+    const covered = [];
+
+    controls[0].focus();
+
+    // The rows do not fit. The way up has to scroll.
+    expect(host.querySelector('.bpd-list__body').scrollTop).toBeGreaterThan(0);
+
+    for (const control of controls.slice(1)) {
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+      expect(document.activeElement).toBe(control);
+
+      const { outlineOffset, outlineWidth } = getComputedStyle(control);
+      const ring = parseFloat(outlineOffset) + parseFloat(outlineWidth);
+
+      if (control.getBoundingClientRect().top - ring < host.querySelector('thead th').getBoundingClientRect().bottom) {
+        covered.push(control.className);
+      }
+    }
+
+    expect(controls).toHaveLength(24);
+    expect(covered).toEqual([]);
+  });
+
   it('has the label as its name and the finding as its description', async () => {
     const { host } = standalone([
       server({ label: 'Retry', onClick() {} }),

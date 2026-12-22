@@ -168,10 +168,13 @@
 
 /* Table ------------------------------------------------------------------ */
 
+/* The table header stays in view and covers the top of the content. A control
+   that gets the focus scrolls clear of it, with its focus ring. */
 .bpd-list__body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  scroll-padding-top: 30px;
 }
 
 .bpd-list__table {
