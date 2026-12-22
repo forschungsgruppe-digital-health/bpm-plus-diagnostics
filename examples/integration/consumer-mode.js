@@ -24,13 +24,14 @@ export function createConsumerModeler({ canvas, panel, getOwnDiagnostics }) {
   const eventBus = modeler.get('eventBus');
   const adapter = modeler.get('bpmPlusDiagnosticsPanelAdapter');
 
-  // The owner sends the one map of the panel. It merges the findings into it.
+  // The owner sends the one map of the panel. The adapter merges the findings
+  // into it. The option `precedence` decides an entry that both sides claim.
   function sendPanelMap() {
-    const diagnostics = { ...adapter.getDiagnostics(), ...getOwnDiagnostics() };
+    const own = getOwnDiagnostics();
 
     // A panel without `setDiagnostics` takes the first event only.
-    eventBus.fire('propertiesPanel.setErrors', { errors: toErrorsMap(diagnostics) });
-    eventBus.fire('propertiesPanel.setDiagnostics', { diagnostics });
+    eventBus.fire('propertiesPanel.setErrors', { errors: adapter.mergeErrors(toErrorsMap(own)) });
+    eventBus.fire('propertiesPanel.setDiagnostics', { diagnostics: adapter.mergeDiagnostics(own) });
   }
 
   // The panel subscribes when it renders. It misses every earlier event.

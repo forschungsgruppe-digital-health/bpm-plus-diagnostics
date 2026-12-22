@@ -254,6 +254,74 @@ runs in this mode.
 - An extension that was not migrated keeps working. See the
   [migration guide](migration-guide.md).
 
+### Who wins an entry: `precedence`
+
+The panel renders one message per entry. Another sender and this library can
+claim the same entry. The option `precedence` decides what the entry shows.
+
+| Value | The entry shows |
+|---|---|
+| `foreign-first` (default) | the message of the other sender |
+| `own-first` | the finding of this library |
+| `most-severe` | the more severe one. A tie goes to the other sender. |
+| `merge` | both as one message. The message of the other sender comes first. |
+| a function | what the function returns for this entry |
+
+- The default adopts foreign results. A message of another sender keeps its
+  entry. This is safe next to every sender that is known today.
+- Nothing is lost in any case. Both messages stay findings. The canvas marker
+  counts both and the findings list has a row for each.
+- The rule runs only for an entry that both sides claim.
+- A function returns the name of a strategy, one finding, or a list of
+  findings. A list shows as one message. No result means the default.
+
+<!-- sample: examples/integration/panel-precedence.js#precedence -->
+```js
+import BpmnModeler from 'bpmn-js/lib/Modeler';
+import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js-properties-panel';
+
+import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+
+// A rule of the host. It runs only for an entry that both sides claim.
+// `foreign` holds the messages of other senders. `own` holds the findings.
+function hostPrecedence({ entryId, foreign, own }) {
+  // The documentation shows both messages as one.
+  if (entryId === 'documentation') {
+    return 'merge';
+  }
+
+  // An error of this library must not hide behind a foreign hint.
+  if (own[0].severity === 'error' && foreign[0].severity !== 'error') {
+    return own[0];
+  }
+
+  // No answer means the default: the foreign message keeps its entry.
+}
+
+export function createPrecedenceModeler({ canvas, panel, precedence = hostPrecedence }) {
+  return new BpmnModeler({
+    container: canvas,
+    propertiesPanel: { parent: panel },
+    additionalModules: [ BpmnPropertiesPanelModule, BpmnPropertiesProviderModule, PanelAdapterModule ],
+    bpmPlusDiagnostics: {
+
+      // A name: 'foreign-first' (default), 'own-first', 'most-severe', 'merge'.
+      // Or a function.
+      propertiesPanel: { precedence }
+    }
+  });
+}
+```
+
+- The option works in both modes and on both panel events.
+- A sender that reads the panel map back can depend on its own text. Hosts
+  that run `usePropertiesPanelErrors` of an extension that was not migrated
+  keep `foreign-first` or `most-severe`. See
+  [the limits](properties-panel-adapter.md#known-limits).
+
+[properties-panel-adapter.md](properties-panel-adapter.md#precedence-between-own-findings-and-foreign-messages)
+describes every rule.
+
 ### Mode `consumer`
 
 The adapter sends nothing and intercepts nothing. The owner asks it for the map
@@ -281,13 +349,14 @@ export function createConsumerModeler({ canvas, panel, getOwnDiagnostics }) {
   const eventBus = modeler.get('eventBus');
   const adapter = modeler.get('bpmPlusDiagnosticsPanelAdapter');
 
-  // The owner sends the one map of the panel. It merges the findings into it.
+  // The owner sends the one map of the panel. The adapter merges the findings
+  // into it. The option `precedence` decides an entry that both sides claim.
   function sendPanelMap() {
-    const diagnostics = { ...adapter.getDiagnostics(), ...getOwnDiagnostics() };
+    const own = getOwnDiagnostics();
 
     // A panel without `setDiagnostics` takes the first event only.
-    eventBus.fire('propertiesPanel.setErrors', { errors: toErrorsMap(diagnostics) });
-    eventBus.fire('propertiesPanel.setDiagnostics', { diagnostics });
+    eventBus.fire('propertiesPanel.setErrors', { errors: adapter.mergeErrors(toErrorsMap(own)) });
+    eventBus.fire('propertiesPanel.setDiagnostics', { diagnostics: adapter.mergeDiagnostics(own) });
   }
 
   // The panel subscribes when it renders. It misses every earlier event.
@@ -304,8 +373,12 @@ export function createConsumerModeler({ canvas, panel, getOwnDiagnostics }) {
 }
 ```
 
-- `getDiagnostics()` returns the map for the element that the panel shows. It
-  is keyed by entry id.
+- `mergeDiagnostics(map)` merges the map of the owner with the findings of
+  the element that the panel shows. `mergeErrors(map)` does the same for the
+  legacy error map. Both apply the option `precedence`. They store nothing
+  and send nothing.
+- `getDiagnostics()` returns the map of the findings alone. It is keyed by
+  entry id.
 - The owner sends again on `selection.changed` and on
   `bpmPlusDiagnostics.changed`. It also sends when the panel attaches and
   renders, because the panel misses every event before that.
@@ -379,8 +452,11 @@ export function createDmnHost({ canvas, panel, bannerSlot, findings, dmnlint }) 
   panel only. Nothing is highlighted in a table cell in v0.1.
 - `mountFindingsList` mounts a list that belongs to no view. It stays when the
   view changes. A row opens the view of its finding.
-- The dmnlint source is optional. Without the option `dmnlint` nothing is
-  linted.
+- With the option `dmnlint` the host passes its linter. Without it the
+  library lints nothing itself.
+- A host that runs the editor plugin dmn-js-dmnlint in the DRD needs no
+  linter option. The dmnlint source adopts the results of the plugin. The
+  plugin lints only while the DRD is open and its overlays are switched on.
 - Each view has its own `translate` service. A host registers the same
   translation in every view.
 
@@ -446,6 +522,7 @@ The names of the library are fixed and collision free (K1).
 | bpmn-extension-medical-terminology | Its panel errors survive (K2). Its event `medicalTerminology.error` becomes a banner through the [producer example](producer-api.md). | matrix case c |
 | `@camunda/linting/modeler` | Its panel messages survive in the mode `owner`. It owns the map in the mode `consumer`. | matrix case d |
 | dmn-js-properties-panel and dmnlint | DRD, decision table and the import through the manager | matrix case e |
+| dmn-js-dmnlint | Lint results become findings. No second marker (K3). | `test/browser/dmn-lint-plugin.test.js`, against a test double. See [testing.md](testing.md#dmn-js-dmnlint). |
 | no panel, no lint plugin | Every module loads and stays quiet (K4). | matrix case a |
 
 [testing.md](testing.md#integration-matrix-a-to-e) describes the matrix.
@@ -470,6 +547,7 @@ The names of the library are fixed and collision free (K1).
 | [`bpmnlint-adopt.js`](../examples/integration/bpmnlint-adopt.js) | `test/browser/docs-samples/integration.test.js` |
 | [`bpmnlint-standalone.js`](../examples/integration/bpmnlint-standalone.js) | `test/browser/docs-samples/integration.test.js` |
 | [`consumer-mode.js`](../examples/integration/consumer-mode.js) | `test/browser/docs-samples/integration.test.js` |
+| [`panel-precedence.js`](../examples/integration/panel-precedence.js) | `test/browser/docs-samples/integration.test.js` |
 | [`dmn-host.js`](../examples/integration/dmn-host.js) | `test/browser/docs-samples/integration.test.js` |
 
 `test/docs-samples.test.mjs` compares every code block of this page with its

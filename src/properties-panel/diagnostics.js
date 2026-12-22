@@ -241,6 +241,21 @@ export function sameDiagnosticsMap(a, b) {
     && keys.every((key) => Object.hasOwn(b, key) && sameDiagnostic(a[key], b[key]));
 }
 
+/**
+ * Compare two error maps.
+ *
+ * @param {ErrorsMap} a
+ * @param {ErrorsMap} b
+ *
+ * @return {boolean}
+ */
+export function sameErrorsMap(a, b) {
+  const keys = Object.keys(a);
+
+  return keys.length === Object.keys(b).length
+    && keys.every((key) => Object.hasOwn(b, key) && a[key] === b[key]);
+}
+
 function isObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

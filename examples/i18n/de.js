@@ -70,5 +70,6 @@ export default Object.freeze({
 
   // Properties panel
   '{message} (checked at {time})': '{message} (geprüft: {time})',
-  'Issue without a message': 'Befund ohne Meldung'
+  'Issue without a message': 'Befund ohne Meldung',
+  '{first} · {second}': '{first} · {second}'
 });

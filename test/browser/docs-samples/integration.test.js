@@ -1,6 +1,6 @@
 // Runs the samples of docs/integration-guide.md that need a real browser:
-// the complete BPMN host, the lint sources, the mode `consumer` and the DMN
-// host. test/unit/docs-samples/integration.test.js runs the rest.
+// the complete BPMN host, the lint sources, the mode `consumer`, the option
+// `precedence` and the DMN host. test/unit/docs-samples/integration.test.js runs the rest.
 //
 // The samples import the library by its package name, as a host does. The
 // tests run against both peer sets. An assertion that needs a newer panel
@@ -14,6 +14,7 @@ import { createLintingModeler } from '../../../examples/integration/bpmnlint-ado
 import { createStandaloneLintModeler } from '../../../examples/integration/bpmnlint-standalone.js';
 import { createConsumerModeler } from '../../../examples/integration/consumer-mode.js';
 import { createDmnHost } from '../../../examples/integration/dmn-host.js';
+import { createPrecedenceModeler } from '../../../examples/integration/panel-precedence.js';
 
 import { PANEL_EVENT_MARKER } from '../../../src/core/index.js';
 
@@ -241,6 +242,94 @@ describe('docs samples: integration guide (browser)', () => {
       // Every panel event came from the owner. The adapter sent none.
       expect(panelEvents.length).toBeGreaterThan(0);
       expect(panelEvents.some((event) => event.own)).toBe(false);
+
+      // Both claim the entry `id` now. The default keeps the message of the
+      // owner. The finding still counts for the canvas and the list.
+      modeler.get('bpmPlusDiagnostics').set('sample-source', [ {
+        key: 'sample:Task_1:id',
+        severity: 'error',
+        scope: { type: 'entry', elementId: 'Task_1', entryId: 'id' },
+        message: 'Synthetic error at the id.'
+      } ]);
+
+      await waitFor(() => panelMessage(app, 'name') === null);
+
+      expect(panelMessage(app, 'id')).toBe('Synthetic error of the owner.');
+    });
+  });
+
+  describe('panel-precedence.js', () => {
+
+    const finding = (entryId, message) => ({
+      key: `sample:Task_1:${entryId}`,
+      severity: 'error',
+      scope: { type: 'entry', elementId: 'Task_1', entryId },
+      message
+    });
+
+    async function bootstrap(options = {}) {
+      const app = createApp();
+
+      const modeler = createPrecedenceModeler({ ...app, ...options });
+
+      cleanups.push(() => modeler.destroy());
+
+      await modeler.importXML(simpleBpmn);
+
+      modeler.get('bpmPlusDiagnostics').set('sample-source', [
+        finding('name', 'Own error at the name.'),
+        finding('documentation', 'Own error at the documentation.')
+      ]);
+
+      await select(app, modeler, 'Task_1', 'Synthetic task');
+
+      return { app, modeler, eventBus: modeler.get('eventBus') };
+    }
+
+    it('applies the rule of the host per entry', async () => {
+      const { app, modeler, eventBus } = await bootstrap();
+
+      expect(typeof modeler.get('bpmPlusDiagnosticsPanelAdapter').getPrecedence()).toBe('function');
+
+      // Another sender reports an error at both entries.
+      eventBus.fire(SET_ERRORS_EVENT, {
+        errors: { name: 'Foreign error at the name.', documentation: 'Foreign error at the documentation.' }
+      });
+
+      // The documentation shows both. The name falls to the default.
+      await waitFor(() => {
+        return panelMessage(app, 'documentation')
+          === 'Foreign error at the documentation. · Own error at the documentation.';
+      });
+
+      expect(panelMessage(app, 'name')).toBe('Foreign error at the name.');
+
+      // Nothing is lost. Both sides are findings.
+      expect(modeler.get('bpmPlusDiagnostics').getByElement('Task_1').map(({ source }) => source))
+        .toEqual([ 'external', 'external', 'sample-source', 'sample-source' ]);
+
+      // A foreign hint does not hide an error of the library.
+      eventBus.fire(SET_ERRORS_EVENT, { errors: {} });
+      eventBus.fire(SET_DIAGNOSTICS_EVENT, {
+        diagnostics: { name: { severity: 'info', message: 'Foreign hint at the name.' } }
+      });
+
+      await waitFor(() => panelMessage(app, 'name') === 'Own error at the name.');
+    });
+
+    it.each([
+      [ 'foreign-first', 'Foreign error at the name.' ],
+      [ 'own-first', 'Own error at the name.' ],
+      [ 'most-severe', 'Foreign error at the name.' ],
+      [ 'merge', 'Foreign error at the name. · Own error at the name.' ]
+    ])('takes the named strategy %s', async (precedence, expected) => {
+      const { app, modeler, eventBus } = await bootstrap({ precedence });
+
+      expect(modeler.get('bpmPlusDiagnosticsPanelAdapter').getPrecedence()).toBe(precedence);
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { name: 'Foreign error at the name.' } });
+
+      await waitFor(() => panelMessage(app, 'name') === expected);
     });
   });
 

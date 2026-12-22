@@ -6,7 +6,8 @@
  * `propertiesPanel.setErrors` replace the whole map. Several senders overwrite
  * each other. In the mode `owner` the adapter is the only sender that reaches
  * the panel. It takes foreign events over as findings of the source `external`
- * and sends the merged map.
+ * and sends the merged map. The option `precedence` decides what an entry
+ * shows that a foreign sender and this library both claim.
  *
  * Exception to K7: in the mode `owner` the adapter listens to both panel
  * events with a high priority and stops foreign ones. This is the only place
@@ -21,24 +22,32 @@ import {
   SET_DIAGNOSTICS_EVENT,
   SET_ERRORS_EVENT,
   isInterceptedFinding,
-  pickMostSevere,
   readPanelPayload,
   sameDiagnostic,
   sameDiagnosticsMap,
-  toDiagnostic,
-  toErrorsMap
+  sameErrorsMap,
+  toDiagnostic
 } from './diagnostics.js';
 
 import { describeWithCheckedAt, interpolate } from './checkedAt.js';
 import { resolveEntryIds } from './entries.js';
 import { collectMirroredHints, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
+import { applyPrecedence, joinDiagnostics, normalizePrecedence } from './precedence.js';
 import { PANEL_TEXTS } from './texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
  * @typedef {import('./diagnostics.js').Diagnostic} Diagnostic
  * @typedef {import('./diagnostics.js').DiagnosticsMap} DiagnosticsMap
+ * @typedef {import('./diagnostics.js').ErrorsMap} ErrorsMap
+ * @typedef {import('./precedence.js').PanelPrecedence} PanelPrecedence
  * @typedef {import('./entries.js').FallbackEntryId} FallbackEntryId
+ *
+ * @typedef {Object} PanelMaps   what the panel shows for one element
+ * @property {DiagnosticsMap} diagnostics   the payload of `setDiagnostics`
+ * @property {ErrorsMap} errors   the payload of `setErrors`
+ * @property {Record<string, Finding[]>} parts   the findings behind each diagnostic
+ * @property {Record<string, Finding[]>} errorParts   the findings behind each error text
  *
  * @typedef {'owner' | 'consumer'} PanelMode
  * @typedef {'auto' | 'diagnostics' | 'errors'} PanelChannel
@@ -46,6 +55,8 @@ import { PANEL_TEXTS } from './texts.js';
  * @typedef {Object} PanelAdapterConfig
  * @property {PanelMode} [mode]   the default is `owner`
  * @property {PanelChannel} [channel]   the default is `auto`
+ * @property {PanelPrecedence} [precedence]   what an entry shows that a foreign
+ *   sender and this library both claim. The default is `foreign-first`.
  * @property {FallbackEntryId} [fallbackEntryId]   the entry of findings that resolve to none
  * @property {import('./mirror.js').MirrorRule | import('./mirror.js').MirrorRule[]} [mirror]
  *   the entries that show application findings as hints
@@ -127,6 +138,9 @@ export default class PanelAdapter {
     /** @type {PanelChannel} */
     this._channel = options.channel;
 
+    /** @type {PanelPrecedence} */
+    this._precedence = options.precedence;
+
     this._fallbackEntryId = options.fallbackEntryId;
 
     this._mirrorRules = options.mirror;
@@ -151,19 +165,23 @@ export default class PanelAdapter {
     this._root = null;
 
     /**
-     * What the panel holds: the map that was sent last, the element it was
-     * computed for and the finding behind each entry.
+     * What the panel holds: the maps that were sent last, the element they
+     * were computed for and the findings behind each entry.
      *
-     * @type {{ elementId: string | null, diagnostics: DiagnosticsMap, winners: Record<string, Finding> } | null}
+     * @type {(PanelMaps & { elementId: string | null }) | null}
      */
     this._sent = null;
 
     /**
      * What a sender of each foreign event may have read from the panel while
-     * it shows the current element: every diagnostic that the adapter sent
-     * and that did not come from that sender itself. See `_isEcho`.
+     * it shows the current element: every message that the adapter sent,
+     * unless it was the message of that sender alone. `keep` is the part of
+     * the message that came from that sender. See `_resolveEcho`.
      *
-     * @type {{ elementId: string | null, byEvent: Record<string, Map<string, Diagnostic[]>> }}
+     * @type {{
+     *   elementId: string | null,
+     *   byEvent: Record<string, Map<string, Array<{ shown: Diagnostic, keep: Diagnostic[] }>>>
+     * }}
      */
     this._echoable = { elementId: null, byEvent: {} };
 
@@ -240,6 +258,16 @@ export default class PanelAdapter {
    */
   getChannel() {
     return this._channel;
+  }
+
+  /**
+   * The precedence between foreign panel messages and own findings. It is the
+   * name of a strategy or the rule function of the host.
+   *
+   * @return {PanelPrecedence}
+   */
+  getPrecedence() {
+    return this._precedence;
   }
 
   /**
@@ -322,10 +350,12 @@ export default class PanelAdapter {
 
   /**
    * The diagnostics map of an element. It holds one diagnostic per entry. The
-   * most severe finding of an entry wins. Among findings of the same severity
-   * a foreign panel message wins. A mirrored hint comes last.
+   * most severe finding of an entry wins. The option `precedence` decides
+   * between a foreign panel message and an own finding. A mirrored hint comes
+   * last.
    *
-   * In the mode `consumer` the owner of the panel map merges this into its map.
+   * In the mode `consumer` the adapter holds no foreign message. The owner of
+   * the panel map passes its map to `mergeDiagnostics` or `mergeErrors`.
    *
    * @param {Object} [element]   the default is the element that the panel shows
    *
@@ -333,6 +363,43 @@ export default class PanelAdapter {
    */
   getDiagnostics(element = this.getPanelElement()) {
     return { ...this._compute(element).diagnostics };
+  }
+
+  /**
+   * Merge a foreign diagnostics map with the findings of an element. The
+   * option `precedence` decides what an entry shows that both sides claim.
+   *
+   * This is for the mode `consumer`. The owner of the panel map passes the
+   * map that it would send and sends the result instead. The call stores
+   * nothing and sends nothing.
+   *
+   * @param {Record<string, Diagnostic | Diagnostic[] | string> | null | undefined} foreign
+   *   the payload of a `propertiesPanel.setDiagnostics` event
+   * @param {Object} [element]   the default is the element that the panel shows
+   *
+   * @return {DiagnosticsMap} a new map
+   */
+  mergeDiagnostics(foreign, element = this.getPanelElement()) {
+    const candidates = this._readForeign(SET_DIAGNOSTICS_EVENT, foreign, element);
+
+    return { ...this._compute(element, candidates).diagnostics };
+  }
+
+  /**
+   * Merge a foreign error map with the error findings of an element. This is
+   * `mergeDiagnostics` for the legacy event `propertiesPanel.setErrors`. That
+   * event carries errors only, so the precedence is decided among the errors.
+   *
+   * @param {Record<string, string> | null | undefined} foreign
+   *   the payload of a `propertiesPanel.setErrors` event
+   * @param {Object} [element]   the default is the element that the panel shows
+   *
+   * @return {ErrorsMap} a new map
+   */
+  mergeErrors(foreign, element = this.getPanelElement()) {
+    const candidates = this._readForeign(SET_ERRORS_EVENT, foreign, element);
+
+    return { ...this._compute(element, candidates).errors };
   }
 
   /**
@@ -344,71 +411,100 @@ export default class PanelAdapter {
   }
 
   /**
-   * @param {Object | null | undefined} element
+   * Compute what the panel shows for an element.
    *
-   * @return {{ diagnostics: DiagnosticsMap, winners: Record<string, Finding> }}
+   * The legacy event `propertiesPanel.setErrors` carries errors only. Its map
+   * is therefore decided among the errors of an entry. An entry whose winner
+   * is a foreign warning still shows an own error on a panel that renders
+   * errors only.
+   *
+   * @param {Object | null | undefined} element
+   * @param {Finding[]} [foreign]   foreign messages that are not stored. See `mergeDiagnostics`.
+   *
+   * @return {PanelMaps}
    */
-  _compute(element) {
+  _compute(element, foreign = []) {
     const diagnostics = {};
-    const winners = {};
+    const errors = {};
+    const parts = {};
+    const errorParts = {};
 
-    if (!element || typeof element.id !== 'string') {
-      return { diagnostics, winners };
-    }
-
-    /** @type {Map<string, Finding[]>} */
+    /** @type {Map<string, { foreign: Finding[], own: Finding[] }>} */
     const byEntry = new Map();
 
-    for (const finding of this._diagnostics.getByElement(element.id)) {
+    const candidatesOf = (entryId) => {
+      if (!byEntry.has(entryId)) {
+        byEntry.set(entryId, { foreign: [], own: [] });
+      }
+
+      return byEntry.get(entryId);
+    };
+
+    for (const finding of foreign) {
+      candidatesOf(finding.scope.entryId).foreign.push(finding);
+    }
+
+    const shown = Boolean(element) && typeof element.id === 'string';
+
+    for (const finding of shown ? this._diagnostics.getByElement(element.id) : []) {
+      const intercepted = isInterceptedFinding(finding);
 
       // The snapshot of another panel belongs to that panel only.
-      if (isInterceptedFinding(finding) && !this._owns(finding)) {
+      if (intercepted && !this._owns(finding)) {
         continue;
       }
 
       for (const entryId of this.resolveEntryIds(finding, element)) {
-        if (!byEntry.has(entryId)) {
-          byEntry.set(entryId, []);
-        }
-
-        byEntry.get(entryId).push(finding);
+        candidatesOf(entryId)[intercepted ? 'foreign' : 'own'].push(finding);
       }
     }
 
     // An application finding shows as one hint at each configured entry. The
     // core service has de-duplicated the findings by key already.
-    const hints = this._mirrorRules.length
+    const hints = shown && this._mirrorRules.length
       ? collectMirroredHints(this._mirrorRules, this._diagnostics.getAll(), element)
       : new Map();
 
     for (const entryId of hints.keys()) {
-      if (!byEntry.has(entryId)) {
-        byEntry.set(entryId, []);
-      }
+      candidatesOf(entryId);
     }
 
     const options = { describe: (finding) => this._message(finding) };
 
-    for (const [ entryId, findings ] of byEntry) {
+    const merge = (findings) => joinDiagnostics(
+      findings.map((finding) => toDiagnostic(finding, options)),
+      { translate: this._translate }
+    );
 
-      // Among findings of the same severity a foreign panel message wins. Its
-      // sender then sees its own message in the panel. Senders like the hook
-      // of bpmn-extension-medical-terminology withdraw a message only as long
-      // as the panel still shows it.
-      const winner = pickMostSevere([
-        ...findings.filter(isInterceptedFinding),
-        ...findings.filter((finding) => !isInterceptedFinding(finding)),
+    for (const [ entryId, candidates ] of byEntry) {
+      const context = { entryId, element: element || null };
 
-        // The hint is the weakest candidate. A finding of the entry itself
-        // covers it, also one with the severity `info`.
-        ...(hints.has(entryId) ? [ hints.get(entryId) ] : [])
-      ]);
+      const winners = applyPrecedence(this._precedence, { ...context, ...candidates });
 
-      winners[entryId] = winner;
-      diagnostics[entryId] = toDiagnostic(winner, options);
+      // The hint is the weakest candidate. A finding of the entry itself
+      // covers it, also one with the severity `info`.
+      if (!winners.length && hints.has(entryId)) {
+        winners.push(hints.get(entryId));
+      }
+
+      if (winners.length) {
+        parts[entryId] = winners;
+        diagnostics[entryId] = merge(winners);
+      }
+
+      const errorWinners = applyPrecedence(this._precedence, {
+        ...context,
+        foreign: candidates.foreign.filter(isLegacyError),
+        own: candidates.own.filter(isLegacyError)
+      });
+
+      if (errorWinners.length) {
+        errorParts[entryId] = errorWinners;
+        errors[entryId] = merge(errorWinners).message;
+      }
     }
 
-    return { diagnostics, winners };
+    return { diagnostics, errors, parts, errorParts };
   }
 
   /**
@@ -424,31 +520,34 @@ export default class PanelAdapter {
 
     this._dropForeignOfOtherElements(elementId);
 
-    const { diagnostics, winners } = this._compute(element);
+    const maps = this._compute(element);
+
+    const { diagnostics, errors } = maps;
 
     const sent = this._sent;
 
-    if (!force && sent && sameDiagnosticsMap(sent.diagnostics, diagnostics)) {
+    if (!force && sent
+        && sameDiagnosticsMap(sent.diagnostics, diagnostics)
+        && sameErrorsMap(sent.errors, errors)) {
 
-      // The panel holds this map already. Only the bookkeeping moves on. The
-      // object stays the same, a running send relies on that.
-      sent.elementId = elementId;
-      sent.winners = winners;
+      // The panel holds these maps already. Only the bookkeeping moves on.
+      // The object stays the same, a running send relies on that.
+      Object.assign(sent, maps, { elementId });
 
-      this._remember(elementId, diagnostics, winners);
+      this._remember(elementId, maps);
 
       return;
     }
 
-    const state = this._sent = { elementId, diagnostics, winners };
+    const state = this._sent = { ...maps, elementId };
 
-    this._remember(elementId, diagnostics, winners);
+    this._remember(elementId, maps);
 
     // Every own event carries the marker. The adapter ignores marked events,
     // so its own events never come back as foreign ones.
     if (this._channel !== PANEL_CHANNELS.DIAGNOSTICS) {
       this._eventBus.fire(SET_ERRORS_EVENT, {
-        errors: toErrorsMap(diagnostics),
+        errors: { ...errors },
         [PANEL_EVENT_MARKER]: true
       });
     }
@@ -490,37 +589,10 @@ export default class PanelAdapter {
       return;
     }
 
-    const elementId = element.id;
-
     // The panel never renders the partial foreign map.
     event.stopPropagation();
 
-    const counts = new Map();
-    const findings = [];
-
-    for (const { entryId, diagnostic } of readPanelPayload(eventName, payload)) {
-      if (this._isEcho(eventName, elementId, entryId, diagnostic)) {
-        continue;
-      }
-
-      const count = counts.get(entryId) || 0;
-
-      counts.set(entryId, count + 1);
-
-      findings.push({
-        key: `${this._keyPrefix()}${eventName}:${elementId}:${entryId}${count ? `:${count}` : ''}`,
-        severity: diagnostic.severity,
-        scope: { type: 'entry', elementId, entryId },
-        message: this._describe(diagnostic),
-        ...(isFindingAction(diagnostic.action) ? { action: diagnostic.action } : {}),
-
-        // Not part of the contract. They let the adapter send the diagnostic
-        // back unchanged and tell the two foreign events apart.
-        panelEvent: eventName,
-        panelOwner: this._ownerId,
-        diagnostic
-      });
-    }
+    const findings = this._readForeign(eventName, payload, element, true);
 
     // One snapshot per foreign event name. The other one stays. So does
     // everything that another adapter or another producer holds in the source.
@@ -534,14 +606,57 @@ export default class PanelAdapter {
   }
 
   /**
+   * Read a foreign panel map as findings of the source `external`.
+   *
+   * @param {string} eventName   the event that carries the map
+   * @param {unknown} payload   the `errors` or the `diagnostics` map
+   * @param {Object | null | undefined} element   the element that the panel shows
+   * @param {boolean} [withoutEchoes]   leave out what the adapter sent itself
+   *
+   * @return {Finding[]}
+   */
+  _readForeign(eventName, payload, element, withoutEchoes = false) {
+    const elementId = element && typeof element.id === 'string' ? element.id : null;
+
+    const counts = new Map();
+    const findings = [];
+
+    for (const { entryId, diagnostic: read } of readPanelPayload(eventName, payload)) {
+      const echoed = withoutEchoes ? this._resolveEcho(eventName, elementId, entryId, read) : null;
+
+      for (const diagnostic of echoed || [ read ]) {
+        const count = counts.get(entryId) || 0;
+
+        counts.set(entryId, count + 1);
+
+        findings.push({
+          key: `${this._keyPrefix()}${eventName}:${elementId || ''}:${entryId}${count ? `:${count}` : ''}`,
+          source: SOURCES.EXTERNAL,
+          severity: diagnostic.severity,
+          scope: { type: 'entry', elementId: elementId || '', entryId },
+          message: this._describe(diagnostic),
+          ...(isFindingAction(diagnostic.action) ? { action: diagnostic.action } : {}),
+
+          // Not part of the contract. They let the adapter send the diagnostic
+          // back unchanged and tell the two foreign events apart.
+          panelEvent: eventName,
+          panelOwner: this._ownerId,
+          diagnostic
+        });
+      }
+    }
+
+    return findings;
+  }
+
+  /**
    * Remember what the senders of foreign events can read from the panel. The
    * memory covers the time in which the panel shows one element.
    *
    * @param {string | null} elementId
-   * @param {DiagnosticsMap} diagnostics
-   * @param {Record<string, Finding>} winners
+   * @param {PanelMaps} maps
    */
-  _remember(elementId, diagnostics, winners) {
+  _remember(elementId, { diagnostics, errors, parts, errorParts }) {
     if (this._echoable.elementId !== elementId) {
       this._echoable = { elementId, byEvent: {} };
     }
@@ -551,22 +666,31 @@ export default class PanelAdapter {
     for (const eventName of [ SET_ERRORS_EVENT, SET_DIAGNOSTICS_EVENT ]) {
       const byEntry = byEvent[eventName] || (byEvent[eventName] = new Map());
 
-      for (const [ entryId, diagnostic ] of Object.entries(diagnostics)) {
-        const winner = winners[entryId];
+      const note = (entryId, shown, findings) => {
+
+        // What the sender of this event gets back if it repeats the message.
+        const keep = findings
+          .filter((finding) => isInterceptedFinding(finding) && finding.panelEvent === eventName)
+          .map((finding) => finding.diagnostic);
 
         // The message of the sender itself is no echo. The sender repeats it
         // to keep it and omits it to remove it.
-        if (isInterceptedFinding(winner) && winner.panelEvent === eventName) {
-          continue;
+        if (findings.length === 1 && keep.length === 1) {
+          return;
         }
 
-        const known = byEntry.get(entryId) || [];
+        const known = (byEntry.get(entryId) || []).filter((other) => !sameDiagnostic(other.shown, shown));
 
-        if (known.some((other) => sameDiagnostic(other, diagnostic))) {
-          continue;
-        }
+        byEntry.set(entryId, [ ...known, { shown, keep } ].slice(-ECHO_MEMORY));
+      };
 
-        byEntry.set(entryId, [ ...known, diagnostic ].slice(-ECHO_MEMORY));
+      for (const [ entryId, diagnostic ] of Object.entries(diagnostics)) {
+        note(entryId, diagnostic, parts[entryId]);
+      }
+
+      // A panel without `setDiagnostics` holds the error map instead.
+      for (const [ entryId, message ] of Object.entries(errors)) {
+        note(entryId, { severity: 'error', message }, errorParts[entryId]);
       }
     }
   }
@@ -579,26 +703,29 @@ export default class PanelAdapter {
    * bpmn-extension-medical-terminology keeps the message that it displaced at
    * an entry and restores it when its own error goes away. So every message
    * counts that the adapter sent for the entry since the panel shows the
-   * element, unless it came from the same foreign event.
+   * element, unless it was the message of the same foreign event alone.
+   *
+   * With the precedence `merge` a sent message can hold a part of the sender.
+   * The sender gets that part back. The rest is the echo.
+   *
+   * @return {Diagnostic[] | null} what remains of the entry. `null` if it is no echo.
    */
-  _isEcho(eventName, elementId, entryId, diagnostic) {
+  _resolveEcho(eventName, elementId, entryId, diagnostic) {
     const echoable = this._echoable;
 
     if (!this._sent || this._sent.elementId !== elementId || echoable.elementId !== elementId) {
-      return false;
+      return null;
     }
 
     const byEntry = echoable.byEvent[eventName];
     const known = (byEntry && byEntry.get(entryId)) || [];
 
     // `setErrors` carries the message only.
-    if (eventName === SET_ERRORS_EVENT) {
-      return known.some(
-        (shown) => shown.severity === 'error' && (shown.message || '') === diagnostic.message
-      );
-    }
+    const echo = eventName === SET_ERRORS_EVENT
+      ? known.findLast(({ shown }) => shown.severity === 'error' && (shown.message || '') === diagnostic.message)
+      : known.findLast(({ shown }) => sameDiagnostic(shown, diagnostic));
 
-    return known.some((shown) => sameDiagnostic(shown, diagnostic));
+    return echo ? echo.keep : null;
   }
 
   /**
@@ -678,6 +805,13 @@ export default class PanelAdapter {
 
 PanelAdapter.$inject = [ 'eventBus', 'injector', 'bpmPlusDiagnostics', 'config' ];
 
+// What `propertiesPanel.setErrors` can carry: an error with a text.
+function isLegacyError(finding) {
+  const diagnostic = isInterceptedFinding(finding) ? finding.diagnostic : finding;
+
+  return diagnostic.severity === 'error' && Boolean(diagnostic.message);
+}
+
 // The contract accepts an action with a label and a handler only.
 function isFindingAction(action) {
   return typeof action === 'object' && action !== null
@@ -707,6 +841,8 @@ function readOptions(config) {
     );
   }
 
+  const precedence = normalizePrecedence(options.precedence, `${path}.precedence`);
+
   const fallbackEntryId = options.fallbackEntryId === null ? undefined : options.fallbackEntryId;
 
   if (fallbackEntryId !== undefined
@@ -726,5 +862,5 @@ function readOptions(config) {
   // The core service validates the store.
   const shared = Boolean(core.store);
 
-  return { mode, channel, fallbackEntryId, mirror, formatCheckedAt, shared };
+  return { mode, channel, precedence, fallbackEntryId, mirror, formatCheckedAt, shared };
 }

@@ -225,8 +225,9 @@ describe('i18n', () => {
     it('translates every text', () => {
       const same = KEYS.filter((key) => de[key] === key);
 
-      // "Element" is the same word in both languages.
-      assert.deepEqual(same, [ 'Element' ]);
+      // "Element" is the same word in both languages. The template that
+      // joins two messages holds no word at all.
+      assert.deepEqual(same, [ 'Element', '{first} · {second}' ]);
     });
 
     for (const key of KEYS) {
