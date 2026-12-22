@@ -5,6 +5,7 @@
  * the same shape, because both linters build on `@bpmn-io/lint-core`.
  */
 import { SOURCES } from '../core/names.js';
+import { safeTranslate } from '../core/safe-translate.js';
 import { severityFromLintCategory } from '../core/severity.js';
 
 import { BPMNLINT_TEXTS } from './texts.js';
@@ -24,7 +25,7 @@ import { BPMNLINT_TEXTS } from './texts.js';
  *
  * @typedef {Finding & { report: Readonly<LintReport> }} LintFinding
  *
- * @typedef {(template: string, replacements?: Record<string, string>) => string} Translate
+ * @typedef {import('../core/safe-translate.js').Translate} Translate
  *
  * @typedef {Object} FindingFromReportOptions
  * @property {string | null} [elementId]   the element that shows the finding.
@@ -132,7 +133,9 @@ export function reportsFromLintingIssues(issues) {
  * @return {LintFinding | null} `null` for a report with an unknown category
  */
 export function findingFromReport(report, options) {
-  const { elementId = null, translate = replacePlaceholders, source = SOURCES.BPMNLINT } = options || {};
+  const { elementId = null, source = SOURCES.BPMNLINT } = options || {};
+
+  const translate = safeTranslate(options && options.translate);
 
   const severity = severityFromLintCategory(report.category);
 
@@ -148,7 +151,7 @@ export function findingFromReport(report, options) {
     source,
     severity,
     scope: hasText(elementId) ? { type: 'element', elementId } : { type: 'diagram' },
-    message: translate(reported) || reported,
+    message: translate(reported),
     report: Object.freeze({ ...report, rule })
   };
 
@@ -203,7 +206,9 @@ export function findingsFromReports(entries, options) {
  * @return {Finding}
  */
 export function lintFailedFinding(error, options) {
-  const { translate = replacePlaceholders, source = SOURCES.BPMNLINT } = options || {};
+  const { source = SOURCES.BPMNLINT } = options || {};
+
+  const translate = safeTranslate(options && options.translate);
 
   const detail = error instanceof Error ? error.message : String(error);
 
@@ -220,19 +225,6 @@ export function lintFailedFinding(error, options) {
   }
 
   return finding;
-}
-
-/**
- * The fallback for a diagram without the `translate` service.
- *
- * @type {Translate}
- */
-export function replacePlaceholders(template, replacements) {
-  replacements = replacements || {};
-
-  return template.replace(/{([^}]+)}/g, (match, key) => {
-    return Object.hasOwn(replacements, key) ? replacements[key] : match;
-  });
 }
 
 function asList(value) {

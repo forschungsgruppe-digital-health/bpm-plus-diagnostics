@@ -8,11 +8,12 @@
  * This file imports no bpmn.io package.
  */
 import { IMPORT_SUMMARY_EVENT } from '../core/names.js';
+import { safeTranslate } from '../core/safe-translate.js';
 import { isSeverity } from '../core/severity.js';
 
 import { createElement, createNotice, isAction, requireContainer, roleOf } from './notice.js';
 import { requireRenderHook, resolveNotice } from './render.js';
-import { HOST_TEXTS, safeTranslate } from './translate.js';
+import { HOST_TEXTS } from './translate.js';
 
 /**
  * @typedef {import('./translate.js').Translate} Translate

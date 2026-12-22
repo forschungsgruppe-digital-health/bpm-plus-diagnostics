@@ -11,11 +11,11 @@
  * This file imports no bpmn.io package.
  */
 import { CONFIG_KEY, SERVICE_NAME, SOURCES } from '../core/names.js';
+import { safeTranslate } from '../core/safe-translate.js';
 
 import {
   findingsFromReports,
   lintFailedFinding,
-  replacePlaceholders,
   reportsFromLintResults,
   reportsFromLintingIssues
 } from './findings.js';
@@ -66,7 +66,7 @@ export default class BpmnlintSource {
     this._injector = injector;
     this._diagnostics = bpmPlusDiagnostics;
     this._options = options;
-    this._translate = injector.get('translate', false) || replacePlaceholders;
+    this._translate = safeTranslate(injector.get('translate', false));
 
     /** @type {BpmnlintSourceMode | null} */
     this._mode = resolveMode(options, injector);

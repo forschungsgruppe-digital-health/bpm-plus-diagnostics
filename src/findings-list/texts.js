@@ -6,12 +6,14 @@
  *
  * Pure functions. This file imports no bpmn.io package.
  */
+import { fallbackTranslate, safeTranslate } from '../core/safe-translate.js';
 
 /**
  * @typedef {import('../core/severity.js').Severity} Severity
- *
- * @typedef {(template: string, replacements?: Record<string, unknown>) => string} Translate
+ * @typedef {import('../core/safe-translate.js').Translate} Translate
  */
+
+export { fallbackTranslate, safeTranslate };
 
 /**
  * Every template of the findings list. A translation needs these keys.
@@ -65,53 +67,6 @@ export const SEVERITY_NAMES = Object.freeze({
   warning: 'Warning',
   info: 'Info'
 });
-
-/**
- * Replace `{name}` placeholders. It behaves like the `translate` service of
- * diagram-js without a translation.
- *
- * @type {Translate}
- */
-export function fallbackTranslate(template, replacements) {
-  const values = replacements || {};
-
-  return String(template).replace(/{([^}]+)}/g, (match, name) => {
-    return Object.hasOwn(values, name) ? String(values[name]) : match;
-  });
-}
-
-/**
- * Return a translate function that never throws and always returns a string.
- *
- * The `translate` service of diagram-js skips a replacement that is falsy. The
- * number `0` would stay as `{count}`. So every replacement is passed as a
- * string.
- *
- * @param {unknown} [translate]   the `translate` service, if the editor has one
- *
- * @return {Translate}
- */
-export function safeTranslate(translate) {
-  if (typeof translate !== 'function') {
-    return fallbackTranslate;
-  }
-
-  return (template, replacements) => {
-    const values = {};
-
-    for (const [ name, value ] of Object.entries(replacements || {})) {
-      values[name] = String(value);
-    }
-
-    try {
-      const text = translate(template, values);
-
-      return typeof text === 'string' ? text : fallbackTranslate(template, values);
-    } catch {
-      return fallbackTranslate(template, values);
-    }
-  };
-}
 
 /**
  * Count findings of one severity, such as "2 warnings".

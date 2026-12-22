@@ -3,7 +3,9 @@
  * Source for bpmnlint results.
  */
 import type { BpmPlusDiagnostics, EventBusLike } from './core.js';
-import type { Finding, LintCategory } from './index.js';
+import type { Finding, LintCategory, Translate } from './index.js';
+
+export type { Translate };
 
 /** One report of a lint rule, with the name of the rule. */
 export interface LintReport {
@@ -44,9 +46,6 @@ export interface LintFinding extends Finding {
   /** A frozen copy of the lint report. */
   report: Readonly<LintReport>;
 }
-
-/** Translates a template and replaces its `{placeholders}`. */
-export type Translate = (template: string, replacements?: Record<string, string>) => string;
 
 /** The lint results per rule name, as `Linter#lint` returns them. */
 export type LintResults = Record<string, object[]>;

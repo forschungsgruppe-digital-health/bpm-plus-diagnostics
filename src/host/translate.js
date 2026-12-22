@@ -1,12 +1,13 @@
 /**
- * The texts of the host renderers and their translation.
+ * The texts of the host renderers.
  *
  * Every text goes through the diagram-js `translate` service that the host
- * passes in. The English text is the key. This file imports nothing.
+ * passes in. The English text is the key. The policy for that function is in
+ * `src/core/safe-translate.js`. This file imports nothing.
  */
 
 /**
- * @typedef {(template: string, replacements?: Record<string, string>) => string} Translate
+ * @typedef {import('../core/safe-translate.js').Translate} Translate
  */
 
 /**
@@ -21,37 +22,6 @@ export const HOST_TEXTS = Object.freeze({
   WARNING_PREFIX: 'Warning:',
   INFO_PREFIX: 'Information:'
 });
-
-/**
- * The fallback for the `translate` service. It only fills in the placeholders.
- *
- * @type {Translate}
- */
-export function defaultTranslate(template, replacements = {}) {
-  return template.replace(/{([^}]+)}/g, (match, key) => (
-    Object.hasOwn(replacements, key) ? String(replacements[key]) : match
-  ));
-}
-
-/**
- * Wrap a `translate` function. A translation that returns no text falls back
- * to English, so no control ever loses its name.
- *
- * @param {Translate} [translate]
- *
- * @return {Translate}
- */
-export function safeTranslate(translate) {
-  if (typeof translate !== 'function') {
-    return defaultTranslate;
-  }
-
-  return (template, replacements) => {
-    const text = translate(template, replacements);
-
-    return typeof text === 'string' && text.trim() ? text : defaultTranslate(template, replacements);
-  };
-}
 
 /**
  * The text that names a severity in front of a message.

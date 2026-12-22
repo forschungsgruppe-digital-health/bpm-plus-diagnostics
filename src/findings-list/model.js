@@ -5,7 +5,7 @@
  */
 import { SEVERITIES, compareSeverity, isSeverity } from '../core/severity.js';
 
-import { TEXTS, fallbackTranslate } from './texts.js';
+import { TEXTS, safeTranslate } from './texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
@@ -135,7 +135,9 @@ export function applyFilter(findings, filter) {
  * @return {string}
  */
 export function describeScope(finding, options) {
-  const { describeElement, translate = fallbackTranslate } = options || {};
+  const { describeElement } = options || {};
+
+  const translate = safeTranslate(options && options.translate);
 
   const scope = (finding && finding.scope) || {};
 

@@ -17,6 +17,7 @@
  * This file imports no bpmn.io package.
  */
 import { CHANGED_EVENT, CONFIG_KEY, PANEL_EVENT_MARKER, SOURCES } from '../core/names.js';
+import { safeTranslate } from '../core/safe-translate.js';
 
 import {
   SET_DIAGNOSTICS_EVENT,
@@ -29,7 +30,7 @@ import {
   toDiagnostic
 } from './diagnostics.js';
 
-import { describeWithCheckedAt, interpolate } from './checkedAt.js';
+import { describeWithCheckedAt } from './checkedAt.js';
 import { resolveEntryIds } from './entries.js';
 import { collectMirroredHints, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
 import { applyPrecedence, joinDiagnostics, normalizePrecedence } from './precedence.js';
@@ -159,7 +160,7 @@ export default class PanelAdapter {
     // The panel is an optional peer. Without it the adapter stays inert (K4).
     this._propertiesPanel = injector.get('propertiesPanel', false) || null;
 
-    this._translate = injector.get('translate', false) || interpolate;
+    this._translate = safeTranslate(injector.get('translate', false));
 
     /** The root element that the canvas shows. */
     this._root = null;

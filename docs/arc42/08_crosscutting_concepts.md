@@ -37,6 +37,10 @@ catalogue. A count has two templates and passes `count`, so a `translate` can
 choose more plural forms. A German translation ships as an example under
 `examples/i18n/`.
 
+One internal helper, `src/core/safe-translate.js`, wraps the function of the
+host. Every building block uses it. A `translate` that throws or returns no text
+yields the English text.
+
 The lint rule `bpd/translated-text` and a rendering test fail when a text
 bypasses `translate`. `npm run i18n` fails when the German example misses a
 key. [i18n.md](../i18n.md) is the guide.

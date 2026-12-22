@@ -75,6 +75,10 @@ declare const document: Document;
 const translate: Translate = safeTranslate(undefined);
 const label: string = describeCounts(findings, translate);
 const name: string = severityName('warning', fallbackTranslate);
+
+// The wrapped function and the fallback take a number too. A host receives strings.
+const wrappedCount: string = safeTranslate((template: string) => template)('{count} errors', { count: 2 });
+const fallbackCount: string = fallbackTranslate('{count} errors', { count: 2 });
 const sorted: Finding[] = sortFindings(findings);
 
 // @ts-expect-error `warn` is a lint category, not a severity

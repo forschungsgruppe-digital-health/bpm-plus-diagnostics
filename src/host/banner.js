@@ -9,12 +9,12 @@
  */
 import { dedupeFindings } from '../core/dedupe.js';
 import { CHANGED_EVENT } from '../core/names.js';
+import { safeTranslate } from '../core/safe-translate.js';
 import { compareSeverity, isSeverity } from '../core/severity.js';
 import { isDiagnosticsStore } from '../core/store.js';
 
 import { createNotice, isAction, requireContainer, roleOf } from './notice.js';
 import { requireRenderHook, resolveNotice } from './render.js';
-import { safeTranslate } from './translate.js';
 
 /**
  * @typedef {import('./translate.js').Translate} Translate

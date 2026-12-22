@@ -6,6 +6,7 @@
  *
  * Pure functions. This file imports no bpmn.io package.
  */
+import { fallbackTranslate, safeTranslate } from '../core/safe-translate.js';
 import { SEVERITIES, countBySeverity } from '../core/severity.js';
 
 /**
@@ -13,8 +14,10 @@ import { SEVERITIES, countBySeverity } from '../core/severity.js';
  * @typedef {import('../core/severity.js').Severity} Severity
  * @typedef {import('../core/severity.js').SeverityCounts} SeverityCounts
  *
- * @typedef {(template: string, replacements?: Record<string, unknown>) => string} Translate
+ * @typedef {import('../core/safe-translate.js').Translate} Translate
  */
+
+export { fallbackTranslate, safeTranslate };
 
 /**
  * The templates that count findings. Index 0 is the singular form.
@@ -52,43 +55,6 @@ export const COUNTER_TEXTS = Object.freeze({
 });
 
 /**
- * Replace `{name}` placeholders. It behaves like the `translate` service of
- * diagram-js without a translation.
- *
- * @type {Translate}
- */
-export function fallbackTranslate(template, replacements) {
-  const values = replacements || {};
-
-  return String(template).replace(/{([^}]+)}/g, (match, name) => {
-    return Object.hasOwn(values, name) ? String(values[name]) : match;
-  });
-}
-
-/**
- * Return a translate function that never throws and always returns a string.
- *
- * @param {unknown} [translate]   the `translate` service, if the editor has one
- *
- * @return {Translate}
- */
-export function safeTranslate(translate) {
-  if (typeof translate !== 'function') {
-    return fallbackTranslate;
-  }
-
-  return (template, replacements) => {
-    try {
-      const text = translate(template, replacements);
-
-      return typeof text === 'string' ? text : fallbackTranslate(template, replacements);
-    } catch {
-      return fallbackTranslate(template, replacements);
-    }
-  };
-}
-
-/**
  * Describe counts per severity, such as "1 error, 2 warnings, 2 infos".
  * Severities with a count of zero are left out. The most severe comes first.
  *
@@ -103,7 +69,7 @@ export function describeSeverityCounts(counts, translate = fallbackTranslate) {
     .map((severity) => {
       const count = counts[severity];
 
-      return translate(COUNT_TEMPLATES[severity][count === 1 ? 0 : 1], { count });
+      return translate(COUNT_TEMPLATES[severity][count === 1 ? 0 : 1], { count: String(count) });
     })
     .join(', ');
 }

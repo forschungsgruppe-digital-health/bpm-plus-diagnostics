@@ -83,3 +83,12 @@ export interface SeverityCounts {
   warning: number;
   info: number;
 }
+
+/**
+ * The signature of the diagram-js `translate` service. A host passes such a
+ * function to a source or to a display. Every replacement arrives as a string.
+ *
+ * The library falls back to the English text if the function throws or returns
+ * no text.
+ */
+export type Translate = (template: string, replacements?: Record<string, string>) => string;

@@ -29,6 +29,12 @@ import type { DmnModelerLike } from '@forschungsgruppe-digital-health/bpm-plus-d
 
 import type { Finding } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/types';
 
+import type { Translate as SharedTranslate } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/types';
+import type { Translate as BpmnlintTranslate } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/bpmnlint';
+import type { Translate as CanvasTranslate } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
+import type { Translate as FindingsListTranslate } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list';
+import type { Translate as ImportTranslate } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/import';
+
 declare const container: HTMLElement;
 declare const service: BpmPlusDiagnostics;
 declare const eventBus: { on(event: string, callback: Function): void, off(event: string, callback: Function): void };
@@ -184,3 +190,20 @@ createBanner({ container, render: 'default' });
 const close: 'Close' = HOST_TEXTS.CLOSE;
 
 export { close, info, region, shared1, shared2, shown, warningCount };
+
+// Every building block names the same type for the `translate` of a host.
+type Same<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+
+const oneTranslate: [
+  Same<Translate, SharedTranslate>,
+  Same<Translate, BpmnlintTranslate>,
+  Same<Translate, CanvasTranslate>,
+  Same<Translate, FindingsListTranslate>,
+  Same<Translate, ImportTranslate>
+] = [ true, true, true, true, true ];
+
+// The service of diagram-js and a function with a wider parameter both fit.
+const wide: Translate = (template: string, replacements?: Record<string, unknown>) => template;
+
+void [ oneTranslate, wide ];

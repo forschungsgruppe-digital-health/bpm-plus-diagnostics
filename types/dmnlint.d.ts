@@ -3,10 +3,10 @@
  * The dmnlint source and the coordinator for dmn-js.
  */
 import type { DiagnosticsStore } from './core.js';
-import type { LintReport, LinterLike, LinterOptions, Translate } from './bpmnlint.js';
+import type { LintReport, LinterLike, LinterOptions } from './bpmnlint.js';
 import type { FindingsFilter, FindingsList } from './findings-list.js';
 import type { DmnImportBinding, DmnImportOptions } from './import.js';
-import type { Finding } from './index.js';
+import type { Finding, Translate } from './index.js';
 
 export type { LintReport, LinterLike, LinterOptions };
 

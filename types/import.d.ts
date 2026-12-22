@@ -3,10 +3,9 @@
  * Source for import warnings of bpmn-js and dmn-js.
  */
 import type { BpmPlusDiagnostics, DiagnosticsStore, EventBusLike } from './core.js';
-import type { Finding } from './index.js';
+import type { Finding, Translate } from './index.js';
 
-/** The signature of the diagram-js `translate` service. */
-export type Translate = (template: string, replacements?: Record<string, string>) => string;
+export type { Translate };
 
 /** The payload of `import.done` in bpmn-js and in dmn-js. */
 export interface ImportResult {

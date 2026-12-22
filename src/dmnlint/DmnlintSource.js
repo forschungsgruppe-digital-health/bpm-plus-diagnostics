@@ -17,12 +17,12 @@
  * This file imports no bpmn.io package.
  */
 import { SERVICE_NAME } from '../core/names.js';
+import { safeTranslate } from '../core/safe-translate.js';
 import { isDiagnosticsStore } from '../core/store.js';
 
 import {
   findingsFromReports,
   lintFailedFinding,
-  replacePlaceholders,
   reportsFromLintResults
 } from '../bpmnlint/findings.js';
 
@@ -157,7 +157,7 @@ export function bindDmnlint(dmnModeler, options) {
     return viewer && typeof viewer.get === 'function' ? viewer.get(name, false) || null : null;
   };
 
-  const getTranslate = () => translate || viewService('translate') || replacePlaceholders;
+  const getTranslate = () => safeTranslate(translate || viewService('translate'));
 
   const deliver = () => {
     if (findings === null) {

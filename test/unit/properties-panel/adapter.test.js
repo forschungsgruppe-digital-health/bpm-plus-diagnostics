@@ -422,6 +422,22 @@ describe('panel adapter, mode owner', () => {
       expect(translate).toHaveBeenCalledWith(PANEL_TEXTS.NO_MESSAGE);
     });
 
+    it.each([
+      [ 'returns an empty text', () => '' ],
+      [ 'returns no text', () => undefined ],
+      [ 'throws', () => { throw new Error('synthetic'); } ]
+    ])('keeps the message of every entry if translate %s', (label, translate) => {
+      const { diagnostics, eventBus, panelErrors, select } = createDiagram({ translate, panelKind: 'errors' });
+
+      select('Task_1');
+      diagnostics.set('sample', [ entryFinding('id', { checkedAt: 1 }) ]);
+
+      eventBus.fire(SET_DIAGNOSTICS_EVENT, { diagnostics: { name: [ { severity: 'info' } ] } });
+
+      expect(diagnostics.getBySource('external')).toMatchObject([ { message: 'Issue without a message' } ]);
+      expect(panelErrors().id).toMatch(/^Synthetic finding at id\. \(checked at .+\)$/);
+    });
+
     it('stops the foreign event and sends the merged map instead', () => {
       const { diagnostics, eventBus, events, select } = createDiagram();
 

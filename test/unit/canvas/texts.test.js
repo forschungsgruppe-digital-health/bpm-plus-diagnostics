@@ -45,8 +45,8 @@ describe('describeCounts', () => {
 
     expect(describeCounts(findings('error', 'error', 'warning'), translate)).toBe('2 Fehler, 1 Warnung');
     expect(translate.mock.calls).toEqual([
-      [ '{count} errors', { count: 2 } ],
-      [ '{count} warning', { count: 1 } ]
+      [ '{count} errors', { count: '2' } ],
+      [ '{count} warning', { count: '1' } ]
     ]);
   });
 

@@ -3,10 +3,9 @@
  * Canvas markers with a findings list (sketch number 2) and the counter that
  * toggles them (sketch number 3).
  */
-import type { Finding, Severity, SeverityCounts } from './index.js';
+import type { Finding, Severity, SeverityCounts, Translate } from './index.js';
 
-/** The `translate` service of diagram-js, or a stand-in for it. */
-export type Translate = (template: string, replacements?: Record<string, unknown>) => string;
+export type { Translate };
 
 /** The options under `config.bpmPlusDiagnostics.markers`. */
 export interface MarkersConfig {
@@ -215,7 +214,12 @@ export function describeSeverityCounts(counts: Partial<SeverityCounts>, translat
 export function severityName(severity: Severity, translate?: Translate): string;
 
 /** Replace `{name}` placeholders without a translation. */
-export const fallbackTranslate: Translate;
+export function fallbackTranslate(template: string, replacements?: Record<string, unknown> | null): string;
 
-/** Wrap a `translate` service so that it never throws. Without a service it falls back. */
-export function safeTranslate(translate?: unknown): Translate;
+/**
+ * Wrap a `translate` service so that it never throws and always returns a text.
+ *
+ * The English text stands in if the service is missing, throws, or returns no
+ * string or only blanks. Every replacement is passed to the service as a string.
+ */
+export function safeTranslate(translate?: unknown): typeof fallbackTranslate;

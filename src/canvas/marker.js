@@ -27,7 +27,7 @@
  */
 import { compareSeverity, maxSeverity, SEVERITIES } from '../core/severity.js';
 import { createSeverityIcon } from './icons.js';
-import { describeCounts, fallbackTranslate, severityName } from './texts.js';
+import { describeCounts, safeTranslate, severityName } from './texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
@@ -114,7 +114,9 @@ function createItem(document, finding, translate) {
  *
  * @return {Marker}
  */
-export function createMarker({ document, translate = fallbackTranslate, getBoundary }) {
+export function createMarker({ document, translate: hostTranslate, getBoundary }) {
+  const translate = safeTranslate(hostTranslate);
+
   const root = createElement(document, 'div', ROOT_CLASS);
   const button = createElement(document, 'button', 'bpd-marker__button');
   const list = createElement(document, 'div', 'bpd-marker__list');

@@ -7,9 +7,9 @@
  *
  * Pure functions. This file imports no bpmn.io package.
  */
+import { safeTranslate } from '../core/safe-translate.js';
 import { compareSeverity } from '../core/severity.js';
 
-import { interpolate } from './checkedAt.js';
 import { pickMostSevere, sameDiagnostic } from './diagnostics.js';
 import { PANEL_TEXTS } from './texts.js';
 
@@ -175,7 +175,7 @@ export function applyPrecedence(precedence, context) {
  *
  * @param {Diagnostic[]} diagnostics
  * @param {Object} [options]
- * @param {(template: string, replacements?: Record<string, string>) => string} [options.translate]
+ * @param {import('../core/safe-translate.js').Translate} [options.translate]
  *
  * @return {Diagnostic | null} `null` for an empty list
  */
@@ -186,7 +186,7 @@ export function joinDiagnostics(diagnostics, options) {
     return parts[0] || null;
   }
 
-  const translate = (options && options.translate) || interpolate;
+  const translate = safeTranslate(options && options.translate);
 
   const messages = [];
 

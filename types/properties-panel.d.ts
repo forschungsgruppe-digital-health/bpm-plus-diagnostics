@@ -3,7 +3,7 @@
  * Properties panel adapter for BPMN and DMN (ADR-0003).
  */
 import type { BpmPlusDiagnostics, EventBusLike } from './core.js';
-import type { Finding, Severity } from './index.js';
+import type { Finding, Severity, Translate } from './index.js';
 
 /** The action of a panel diagnostic. */
 export interface DiagnosticAction {
@@ -267,7 +267,7 @@ export function applyPrecedence(
  */
 export function joinDiagnostics(
   diagnostics: ReadonlyArray<Diagnostic>,
-  options?: { translate?: (template: string, replacements?: Record<string, any>) => string }
+  options?: { translate?: Translate }
 ): Diagnostic | null;
 
 /** The options under `config.bpmPlusDiagnostics.propertiesPanel`. */

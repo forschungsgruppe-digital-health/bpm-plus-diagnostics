@@ -7,10 +7,9 @@
  */
 import type { BpmPlusDiagnostics, DiagnosticsStore } from './core.js';
 import type { ImportSummary } from './import.js';
-import type { FindingAction, Severity } from './index.js';
+import type { FindingAction, Severity, Translate } from './index.js';
 
-/** The signature of the diagram-js `translate` service. */
-export type Translate = (template: string, replacements?: Record<string, string>) => string;
+export type { Translate };
 
 /** The part of an event bus that the renderers need. */
 export interface HostEventBus {

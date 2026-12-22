@@ -19,7 +19,7 @@
  */
 import { SEVERITIES } from '../core/severity.js';
 import { createSeverityIcon } from './icons.js';
-import { COUNTER_TEXTS, describeSeverityCounts, fallbackTranslate } from './texts.js';
+import { COUNTER_TEXTS, describeSeverityCounts, safeTranslate } from './texts.js';
 
 /**
  * @typedef {import('../core/severity.js').Severity} Severity
@@ -54,7 +54,9 @@ const OFF_CLASS = 'bpd-counter--off';
  *
  * @return {Counter}
  */
-export function createCounter({ document, translate = fallbackTranslate, onToggle }) {
+export function createCounter({ document, translate: hostTranslate, onToggle }) {
+  const translate = safeTranslate(hostTranslate);
+
   const root = document.createElement('div');
   const button = document.createElement('button');
   const text = document.createElement('span');

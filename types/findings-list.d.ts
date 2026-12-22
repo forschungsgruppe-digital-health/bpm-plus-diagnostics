@@ -3,10 +3,9 @@
  * Accessible findings list with filters and navigation (sketch number 8).
  */
 import type { BpmPlusDiagnostics, EventBusLike } from './core.js';
-import type { Finding, Severity, SeverityCounts } from './index.js';
+import type { Finding, Severity, SeverityCounts, Translate } from './index.js';
 
-/** The `translate` service of diagram-js. */
-export type Translate = (template: string, replacements?: Record<string, unknown>) => string;
+export type { Translate };
 
 /** The filter of a findings list. The two fields combine with AND. */
 export interface FindingsFilter {
@@ -158,10 +157,15 @@ export const COUNT_TEMPLATES: Readonly<Record<Severity, ReadonlyArray<string>>>;
 export const SEVERITY_NAMES: Readonly<Record<Severity, string>>;
 
 /** Replace `{name}` placeholders, like `translate` without a translation. */
-export const fallbackTranslate: Translate;
+export function fallbackTranslate(template: string, replacements?: Record<string, unknown> | null): string;
 
-/** Return a translate function that never throws and always returns a string. */
-export function safeTranslate(translate?: unknown): Translate;
+/**
+ * Wrap a `translate` service so that it never throws and always returns a text.
+ *
+ * The English text stands in if the service is missing, throws, or returns no
+ * string or only blanks. Every replacement is passed to the service as a string.
+ */
+export function safeTranslate(translate?: unknown): typeof fallbackTranslate;
 
 /** Count findings of one severity, such as "2 warnings". */
 export function describeSeverityCount(severity: Severity, count: number, translate?: Translate): string;

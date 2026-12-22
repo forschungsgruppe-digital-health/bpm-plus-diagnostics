@@ -266,6 +266,28 @@ describe('bindDmnlint', () => {
     expect(findings.every((finding) => !finding.key.includes('['))).toBe(true);
   });
 
+  it('reports a failed linter in English if translate returns no text', async () => {
+    const store = createDiagnosticsStore();
+
+    const { modeler } = await bootstrapDmnModeler({ modules, config: sharedConfig(store), xml: simpleDmn });
+
+    const binding = bindDmnlint(modeler, {
+      linter: {
+        async lint() {
+          throw new Error('Synthetic linter failure');
+        }
+      },
+      store,
+      translate: () => undefined
+    });
+
+    await expect(binding.lint()).rejects.toThrow('Synthetic linter failure');
+
+    expect(store.getBySource(DMNLINT_SOURCE)).toMatchObject([
+      { key: DMNLINT_FAILED_KEY, message: 'The diagram could not be linted.' }
+    ]);
+  });
+
   it('stops after unbind and keeps the findings', async () => {
     const store = createDiagnosticsStore();
 

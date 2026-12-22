@@ -75,8 +75,8 @@ describe('describeSeverityCounts', () => {
       .replace('{count} warning', `${count} Warnung`));
 
     expect(describeSeverityCounts({ error: 2, warning: 1 }, translate)).toBe('2 Fehler, 1 Warnung');
-    expect(translate).toHaveBeenCalledWith('{count} errors', { count: 2 });
-    expect(translate).toHaveBeenCalledWith('{count} warning', { count: 1 });
+    expect(translate).toHaveBeenCalledWith('{count} errors', { count: '2' });
+    expect(translate).toHaveBeenCalledWith('{count} warning', { count: '1' });
   });
 });
 

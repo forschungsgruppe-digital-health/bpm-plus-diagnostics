@@ -7,11 +7,13 @@
  *
  * Pure functions. This file imports no bpmn.io package.
  */
+import { safeTranslate } from '../core/safe-translate.js';
 
 import { PANEL_TEXTS } from './texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
+ * @typedef {import('../core/safe-translate.js').Translate} Translate
  *
  * @typedef {(checkedAt: number, finding: Finding) => string | null | undefined} CheckedAtFormatter
  */
@@ -61,7 +63,7 @@ export function formatCheckedAt(checkedAt, options = {}) {
  *
  * @param {Finding} finding
  * @param {Object} [options]
- * @param {(template: string, replacements?: Record<string, string>) => string} [options.translate]
+ * @param {Translate} [options.translate]
  * @param {CheckedAtFormatter | false} [options.formatCheckedAt]   `false` hides the check time
  *
  * @return {string}
@@ -81,7 +83,7 @@ export function describeWithCheckedAt(finding, options = {}) {
     return message;
   }
 
-  const translate = options.translate || interpolate;
+  const translate = safeTranslate(options.translate);
 
   return translate(CHECKED_AT_TEMPLATE, { message, time });
 }
@@ -90,17 +92,4 @@ export function describeWithCheckedAt(finding, options = {}) {
 // parameter of `formatCheckedAt` holds options. The finding must not end there.
 function formatDefault(checkedAt) {
   return formatCheckedAt(checkedAt);
-}
-
-/**
- * What the default `translate` of diagram-js does. It stands in where a
- * diagram has no `translate` service.
- *
- * @param {string} template
- * @param {Record<string, string>} [replacements]
- *
- * @return {string}
- */
-export function interpolate(template, replacements) {
-  return template.replace(/{([^}]+)}/g, (match, key) => (replacements && replacements[key]) || match);
 }

@@ -11,6 +11,7 @@
  * - Importer: `{ message, context: { element, error } }`.
  */
 import { normalizeFinding } from '../core/contract.js';
+import { safeTranslate } from '../core/safe-translate.js';
 
 import { IMPORT_ERROR_KEY, IMPORT_SOURCE, IMPORT_SUMMARY_KEY } from './names.js';
 import { IMPORT_TEXTS } from './texts.js';
@@ -18,7 +19,7 @@ import { IMPORT_TEXTS } from './texts.js';
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
  *
- * @typedef {(template: string, replacements?: Record<string, string>) => string} Translate
+ * @typedef {import('../core/safe-translate.js').Translate} Translate
  *
  * @typedef {Object} ImportResult
  * @property {Error | { message?: string } | string | null} [error]   set if the import failed
@@ -43,18 +44,6 @@ import { IMPORT_TEXTS } from './texts.js';
  * @property {string | null} error   the first line of the error message
  * @property {ReadonlyArray<Readonly<Finding>>} findings   the findings of this import
  */
-
-/**
- * The fallback for the diagram-js `translate` service. It only fills in the
- * placeholders.
- *
- * @type {Translate}
- */
-export function defaultTranslate(template, replacements = {}) {
-  return template.replace(/{([^}]+)}/g, (match, key) => (
-    Object.hasOwn(replacements, key) ? String(replacements[key]) : match
-  ));
-}
 
 /**
  * Create the findings of one import.
@@ -224,20 +213,6 @@ export function resolveElementId(element, isKnownElement) {
   }
 
   return null;
-}
-
-// A finding needs a message. A host translation that returns no text must not
-// break the import, so the English text is used then.
-function safeTranslate(translate) {
-  if (typeof translate !== 'function') {
-    return defaultTranslate;
-  }
-
-  return (template, replacements) => {
-    const text = translate(template, replacements);
-
-    return typeof text === 'string' && text.trim() ? text : defaultTranslate(template, replacements);
-  };
 }
 
 function normalizeResult(result) {
