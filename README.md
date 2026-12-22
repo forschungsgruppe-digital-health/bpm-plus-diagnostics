@@ -1,5 +1,13 @@
 # BPMN Extension Template
 
+> [!WARNING]
+> **Not for production use.** This extension is experimental. It was created by
+> AI through vibe coding, not augmented coding. AI agents generated the code,
+> the tests and the documentation. No human developer has written or reviewed
+> them line by line. The repository serves as a working basis and as an
+> internal test. Interfaces and behaviour can change at any time. There is no
+> warranty and no support.
+
 A GitHub template repository for building, validating, and publishing your own
 **custom BPMN 2.0 / [bpmn.io](https://bpmn.io) extension**. It ships a working
 example extension, positive and negative validation fixtures, deterministic
