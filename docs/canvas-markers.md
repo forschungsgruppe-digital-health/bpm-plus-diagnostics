@@ -182,7 +182,9 @@ holds for each corner, for bpmn-js and for the DRD of dmn-js.
 | the context pad | the box for direct editing |
 | the palette | the search pad |
 | the [counter](canvas-counter.md) | the logo of bpmn.io |
-| the button of bpmn-js-bpmnlint | a popup menu |
+| the button and the badges of bpmn-js-bpmnlint | a popup menu |
+| the breadcrumbs of a sub-process | |
+| the name and the ID of a DRD | |
 
 - The order only changes while a list is open. The stylesheet does it. A closed marker
   lies behind the context pad, so every entry of the pad stays usable.
@@ -190,6 +192,9 @@ holds for each corner, for bpmn-js and for the DRD of dmn-js.
   and the focus leave the marker. Escape closes it too.
 - The box of all overlays moves as a whole. So the overlays of other elements also lie
   in front of the context pad while a list is open.
+- A badge of bpmn-js-bpmnlint shows its own list under the pointer. That list lies in front
+  of an open list of a marker. Below the zoom 0.7 it lies behind, because diagram-js scales
+  the badge there.
 - The licence of bpmn.io asks for a logo that nothing covers. The logo has the same
   `z-index` as the context pad. So the context pad steps back while a list is open. The
   list does not rise above the logo.

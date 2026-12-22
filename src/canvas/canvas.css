@@ -26,15 +26,17 @@
   box-sizing: border-box;
 }
 
-/* An open list lies above the markers of other elements. */
+/* An open list lies above the markers of other elements and above the badges of a
+   lint plugin. A badge has the z-index 500. A badge under the pointer has 1000. So its
+   own list stays in front, as long as diagram-js does not scale the badge. */
 .bpd-marker--open {
-  z-index: 10;
+  z-index: 600;
 }
 
 /* diagram-js wraps a scaled overlay in a transformed box. That box needs the
    stacking order too. */
 .djs-overlay:has(> .bpd-marker--open) {
-  z-index: 10;
+  z-index: 600;
 }
 
 /* diagram-js moves the box of all overlays with a transform. So a z-index inside of

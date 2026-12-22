@@ -7,8 +7,11 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
+import LintModule from 'bpmn-js-bpmnlint';
+
 import 'bpmn-js/dist/assets/bpmn-js.css';
 import 'bpmn-js/dist/assets/diagram-js.css';
+import 'bpmn-js-bpmnlint/dist/assets/css/bpmn-js-bpmnlint.css';
 import 'dmn-js/dist/assets/diagram-js.css';
 import 'dmn-js/dist/assets/dmn-js-shared.css';
 import 'dmn-js/dist/assets/dmn-js-drd.css';
@@ -16,6 +19,8 @@ import '../../src/canvas/canvas.css';
 
 import CanvasModule from '../../src/canvas/index.js';
 import { SERVICES } from '../../src/core/index.js';
+
+import { lintResolver } from '../fixtures/bpmnlint.js';
 
 import {
   bootstrapBpmnModeler,
@@ -53,6 +58,31 @@ const EDITORS = [
     })
   }
 ];
+
+// The BPMN editor with the badges of bpmn-js-bpmnlint. The task and the end event
+// have one each.
+const LINTED = {
+  elementId: 'Task_1',
+  start: async (config) => {
+    const result = await bootstrapBpmnModeler({
+      modules: [ CanvasModule, LintModule ],
+      xml: simpleBpmn,
+      config: {
+        bpmPlusDiagnostics: config,
+        linting: {
+          active: true,
+          bpmnlint: { config: { rules: { 'bpd-unchecked': 'error', 'bpd-hint': 'warn' } }, resolver: lintResolver }
+        }
+      }
+    });
+
+    result.get('linting').update();
+
+    await waitFor(() => result.container.querySelectorAll('.bjsl-overlay').length === 2);
+
+    return result;
+  }
+};
 
 // A real pointer can only reach what lies inside the page.
 beforeAll(async () => {
@@ -422,5 +452,40 @@ describe('the open list of a marker on a top corner', () => {
     host.button.blur();
 
     expect(shareOnTop(palette, box)).toBe(1);
+  });
+});
+
+describe('the open list of a marker next to bpmn-js-bpmnlint', () => {
+
+  const badgesOf = (host) => [ ...host.container.querySelectorAll('.bjsl-overlay') ];
+
+  it.each(CORNERS)('lies in front of the badges (%s)', async (corner) => {
+    const host = await open(LINTED, corner);
+
+    await host.placeForList(corner.startsWith('top') ? 'below' : 'above');
+
+    host.button.focus({ preventScroll: true });
+
+    expect(badgesOf(host).filter((badge) => sharedBox(badge, host.list)).length).toBeGreaterThan(0);
+    expect(shareOnTop(host.list, boxOf(host.list))).toBe(1);
+  });
+
+  // The list of the badge is what the user points at.
+  it('lies behind the list of a badge under the pointer', async () => {
+    const host = await open(LINTED, 'top-right');
+
+    await host.placeForList('above');
+
+    host.button.focus({ preventScroll: true });
+
+    const badge = badgesOf(host).find((node) => !sharedBox(node, host.list));
+
+    await userEvent.hover(badge.querySelector('.bjsl-icon'));
+
+    const issues = badge.querySelector('.bjsl-issues');
+
+    expect(host.list.hidden).toBe(false);
+    expect(sharedBox(issues, host.list)).not.toBe(null);
+    expect(shareOnTop(issues, sharedBox(issues, host.list))).toBe(1);
   });
 });
