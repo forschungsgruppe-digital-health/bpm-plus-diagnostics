@@ -373,7 +373,8 @@ export function plainNotice({ severity, translate, close }, text) {
   itself or an element around it.
 - **Calls into the renderer.** A hook may call `set()`, `show()`, `close()` or
   `destroy()` of its renderer. The banner renders such a change after the
-  running pass.
+  running pass. No toast shows while the hook of the toast runs. `close()` of
+  the toast does nothing then and `getSummary()` returns `null`.
 
 ### What a replacement must keep
 

@@ -1281,6 +1281,40 @@ describe('render hook', () => {
         expect(textOf(created)).toBe('Import finished with 3 warnings');
       });
 
+      it('has nothing to close and reports no summary while the hook runs', () => {
+        const onClose = vi.fn();
+
+        let created = null;
+        let inside;
+
+        created = toast({
+          onClose,
+          render({ createDefault }) {
+            inside = created.getSummary();
+
+            created.close();
+
+            return createDefault();
+          }
+        });
+
+        const summary = summaryOf(2);
+
+        created.show(summary);
+
+        // The summary was not shown yet. `onClose` is for a toast that the user saw.
+        expect(inside).toBeNull();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(created.element.childElementCount).toBe(1);
+        expect(created.getSummary()).toBe(summary);
+
+        created.close();
+
+        expect(created.element.childElementCount).toBe(0);
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledWith(summary);
+      });
+
       it('shows nothing after the hook destroyed the toast', () => {
         const container = host();
 

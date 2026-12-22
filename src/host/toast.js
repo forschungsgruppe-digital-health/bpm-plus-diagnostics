@@ -138,7 +138,10 @@ export function createImportToast(options) {
   };
 
   function close() {
-    if (destroyed || !shown) {
+
+    // A summary counts as shown once its notice is in the live region. While
+    // the render hook runs there is nothing to close.
+    if (destroyed || !shown || !mounted) {
       return;
     }
 
@@ -358,7 +361,7 @@ export function createImportToast(options) {
   return {
     element,
 
-    getSummary: () => shown,
+    getSummary: () => (mounted ? shown : null),
 
     show,
 
