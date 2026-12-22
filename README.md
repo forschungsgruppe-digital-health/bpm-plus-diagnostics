@@ -5,9 +5,10 @@
 in the properties panel, in a findings list and through host channels. It works
 alongside other extensions and never overwrites their messages.
 
-> **Status: early development.** The repository layout, the package metadata and
-> the quality gate exist. Every subpath export is a placeholder. The features
-> arrive issue by issue. Nothing is published yet.
+> **Status: early development.** The core, the panel adapter, the bpmnlint and
+> import sources, the canvas displays, the findings list and the host renderers
+> exist. The dmnlint source, theming, the demo and the integration matrix are
+> still open. Nothing is published yet.
 
 CMMN is out of scope. cmmn-js has been dormant since 2020 and there is no
 cmmnlint.
@@ -16,6 +17,10 @@ cmmnlint.
 [`docs/mockups/editor-mockup.html`](docs/mockups/editor-mockup.html) shows the
 target editor with the numbered display spots 1 to 9.
 [`CONTRIBUTING.md`](CONTRIBUTING.md) describes the workflow.
+[`docs/arc42/`](docs/arc42/README.md) and [`docs/adr/`](docs/adr/) hold the
+architecture and its decisions.
+[`docs/open-questions.md`](docs/open-questions.md) lists the decisions that are
+left to the maintainers.
 
 ---
 
@@ -45,20 +50,29 @@ The numbers match the editor mockup.
 
 ### Subpath exports
 
-| Export | Content | Status |
-|---|---|---|
-| `.` | Finding contract, helpers, core module | placeholder |
-| `./properties-panel` | Panel adapter for BPMN and DMN | placeholder |
-| `./bpmnlint` | Source: bpmnlint results | placeholder |
-| `./dmnlint` | Source: dmnlint results | placeholder |
-| `./import` | Source: import warnings of bpmn-js and dmn-js | placeholder |
-| `./canvas` | Markers, hover list, counter | placeholder |
-| `./findings-list` | Findings list | placeholder |
-| `./host` | Optional default renderers for banner and toast | placeholder |
-| `./types` | TypeScript declarations | placeholder |
+| Export | Content | Status | Guide |
+|---|---|---|---|
+| `.` | Finding contract, helpers, core module | implemented | [finding contract](docs/finding-contract.md), [diagnostics service](docs/diagnostics-service.md), [producer API](docs/producer-api.md) |
+| `./properties-panel` | Panel adapter | implemented for BPMN. DMN follows in #17. | [properties panel adapter](docs/properties-panel-adapter.md) |
+| `./bpmnlint` | Source: bpmnlint results | implemented | [bpmnlint source](docs/bpmnlint-source.md) |
+| `./dmnlint` | Source: dmnlint results | placeholder until #17 | none yet |
+| `./import` | Source: import warnings of bpmn-js and dmn-js | implemented | [import source](docs/import-source.md) |
+| `./canvas` | Markers, hover list, counter | implemented | [canvas markers](docs/canvas-markers.md), [canvas counter](docs/canvas-counter.md) |
+| `./findings-list` | Findings list | implemented | [findings list](docs/findings-list.md) |
+| `./host` | Optional default renderers for banner and toast | implemented | [host renderers](docs/host-renderers.md) |
+| `./types` | TypeScript declarations | implemented | [finding contract](docs/finding-contract.md) |
 
 Every subpath can be imported on its own. Importing a subpath has no side
-effects besides CSS imports.
+effects.
+
+The display modules ship one stylesheet each. The host imports the ones it
+needs. The JavaScript of the library imports no stylesheet.
+
+| Stylesheet export | For |
+|---|---|
+| `./canvas/canvas.css` | Markers, hover list and counter |
+| `./findings-list/findings-list.css` | Findings list |
+| `./host/host.css` | Banner and toast |
 
 ### Peer dependencies
 
@@ -106,11 +120,16 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   └── types/                 # runtime stub of "./types"
 ├── types/                     # TypeScript declarations, one file per export
 ├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
-├── tools/
-│   └── check-package-conventions.mjs
+├── examples/                  # copyable producer examples, not published
+├── tools/                     # conventions check, peer matrix, type tests
 ├── docs/
 │   ├── concepts.md            # what a finding is and how the parts fit
+│   ├── *.md                   # one guide per building block, see the export table
+│   ├── open-questions.md      # decisions that are left to the maintainers
+│   ├── upstream-verification.md, collision-scan.md, testing.md
+│   ├── arc42/                 # architecture documentation
 │   ├── adr/                   # architecture decision records (TEMPLATE.md)
+│   ├── screenshots/           # display screenshots from the browser tests
 │   └── mockups/               # editor mockup with the display spots 1 to 9
 ├── demo/                      # demo playground (private, not published)
 ├── skills/                    # agent skills
@@ -150,7 +169,8 @@ The tools are the source of truth. Their exit code decides pass or fail.
 bpmn.io packages are usually named `bpmn-js-*` or `bpmnlint-plugin-*`. This
 library covers BPMN and DMN, so it is named `bpm-plus-diagnostics`. The
 conventions check accepts exactly this name through an explicit allow-list. It
-still rejects any other name outside the bpmn.io prefixes. ADR-0004 records the
+still rejects any other name outside the bpmn.io prefixes.
+[ADR-0004](docs/adr/0004-name-scope-and-naming-conventions.md) records the
 decision.
 
 ## Continuous integration

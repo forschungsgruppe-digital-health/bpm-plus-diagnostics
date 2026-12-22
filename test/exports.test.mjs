@@ -4,7 +4,7 @@
 // needed for that.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -53,6 +53,49 @@ describe('subpath exports', () => {
       assert.ok(pkg.files.some((entry) => file.startsWith(`./${entry}/`)), `${file} is not covered by "files"`);
     });
   }
+
+  describe('README', () => {
+    const readme = readFileSync(resolve(ROOT, 'README.md'), 'utf8');
+
+    // The rows of the export table: export, content, status, guide.
+    const rows = new Map(
+      [ ...readme.matchAll(/^\| `(\.[^`]*)` \| ([^|]+) \| ([^|]+) \| ([^|]*) \|$/gm) ]
+        .map(([ , subpath, , status, guide ]) => [ subpath, { status: status.trim(), guide: guide.trim() } ])
+    );
+
+    // A subpath without an implementation says so in its entry file.
+    const isPlaceholder = (subpath) => /^ \* Placeholder\./m.test(
+      readFileSync(resolve(ROOT, pkg.exports[subpath].default), 'utf8')
+    );
+
+    it('lists every subpath in the export table', () => {
+      assert.deepEqual([ ...rows.keys() ].sort(), [ ...EXPECTED_SUBPATHS ].sort());
+    });
+
+    for (const subpath of EXPECTED_SUBPATHS) {
+
+      it(`states whether "${subpath}" is implemented`, () => {
+        const { status, guide } = rows.get(subpath);
+
+        if (isPlaceholder(subpath)) {
+          assert.match(status, /^placeholder/);
+        } else {
+          assert.match(status, /^implemented/);
+          assert.match(guide, /\]\(docs\/[a-z-]+\.md\)/, 'an implemented subpath links its guide');
+        }
+
+        for (const [ , target ] of guide.matchAll(/\]\(([^)]+)\)/g)) {
+          assert.ok(existsSync(resolve(ROOT, target)), `${target} does not exist`);
+        }
+      });
+    }
+
+    it('lists every stylesheet export', () => {
+      for (const stylesheet of Object.keys(EXPECTED_STYLESHEETS)) {
+        assert.ok(readme.includes(`| \`${stylesheet}\` |`), `README does not list ${stylesheet}`);
+      }
+    });
+  });
 
   for (const subpath of EXPECTED_SUBPATHS) {
 
