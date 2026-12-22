@@ -24,11 +24,10 @@ import {
   SET_DIAGNOSTICS_EVENT,
   SET_ERRORS_EVENT,
   isInterceptedFinding,
-  readPanelPayload,
-  sameDiagnosticsMap,
-  sameErrorsMap
+  readPanelPayload
 } from './diagnostics.js';
 
+import { PANEL_CHANNELS, createChannel } from './channel.js';
 import { describeWithCheckedAt } from './checkedAt.js';
 import { createEchoMemory } from './echo.js';
 import { buildPanelMaps } from './map.js';
@@ -38,6 +37,7 @@ import { PANEL_TEXTS } from './texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
+ * @typedef {import('./channel.js').PanelChannel} PanelChannel
  * @typedef {import('./diagnostics.js').Diagnostic} Diagnostic
  * @typedef {import('./diagnostics.js').DiagnosticsMap} DiagnosticsMap
  * @typedef {import('./diagnostics.js').ErrorsMap} ErrorsMap
@@ -46,7 +46,6 @@ import { PANEL_TEXTS } from './texts.js';
  * @typedef {import('../shared/entries.js').FallbackEntryId} FallbackEntryId
  *
  * @typedef {'owner' | 'consumer'} PanelMode
- * @typedef {'auto' | 'diagnostics' | 'errors'} PanelChannel
  *
  * @typedef {Object} PanelAdapterConfig
  * @property {PanelMode} [mode]   the default is `owner`
@@ -71,21 +70,6 @@ export const PANEL_CONFIG_KEY = 'propertiesPanel';
 export const PANEL_MODES = Object.freeze({
   OWNER: 'owner',
   CONSUMER: 'consumer'
-});
-
-/**
- * The channels to the panel.
- *
- * - `auto` sends `setErrors` first and `setDiagnostics` second. A panel with
- *   `setDiagnostics` ends with the full map. A panel without it ignores the
- *   second event and shows the errors. No detection is needed.
- * - `diagnostics` sends `setDiagnostics` only.
- * - `errors` sends `setErrors` only.
- */
-export const PANEL_CHANNELS = Object.freeze({
-  AUTO: 'auto',
-  DIAGNOSTICS: 'diagnostics',
-  ERRORS: 'errors'
 });
 
 /**
@@ -121,15 +105,11 @@ export default class PanelAdapter {
   constructor(eventBus, injector, bpmPlusDiagnostics, config) {
     const options = readOptions(config);
 
-    this._eventBus = eventBus;
     this._injector = injector;
     this._diagnostics = bpmPlusDiagnostics;
 
     /** @type {PanelMode} */
     this._mode = options.mode;
-
-    /** @type {PanelChannel} */
-    this._channel = options.channel;
 
     /** @type {PanelPrecedence} */
     this._precedence = options.precedence;
@@ -157,13 +137,7 @@ export default class PanelAdapter {
     /** The root element that the canvas shows. */
     this._root = null;
 
-    /**
-     * What the panel holds: the maps that were sent last, the element they
-     * were computed for and the findings behind each entry.
-     *
-     * @type {(PanelMaps & { elementId: string | null }) | null}
-     */
-    this._sent = null;
+    this._channel = createChannel(eventBus, options.channel);
 
     this._echo = createEchoMemory();
 
@@ -239,7 +213,7 @@ export default class PanelAdapter {
    * @return {PanelChannel}
    */
   getChannel() {
-    return this._channel;
+    return this._channel.name;
   }
 
   /**
@@ -433,47 +407,10 @@ export default class PanelAdapter {
 
     const maps = this._compute(element);
 
-    const { diagnostics, errors } = maps;
-
-    const sent = this._sent;
-
-    if (!force && sent
-        && sameDiagnosticsMap(sent.diagnostics, diagnostics)
-        && sameErrorsMap(sent.errors, errors)) {
-
-      // The panel holds these maps already. Only the bookkeeping moves on.
-      // The object stays the same, a running send relies on that.
-      Object.assign(sent, maps, { elementId });
-
-      this._echo.remember(elementId, maps);
-
-      return;
-    }
-
-    const state = this._sent = { ...maps, elementId };
-
+    // A sender may echo the first event right away. The memory comes first.
     this._echo.remember(elementId, maps);
 
-    // Every own event carries the marker. The adapter ignores marked events,
-    // so its own events never come back as foreign ones.
-    if (this._channel !== PANEL_CHANNELS.DIAGNOSTICS) {
-      this._eventBus.fire(SET_ERRORS_EVENT, {
-        errors: { ...errors },
-        [PANEL_EVENT_MARKER]: true
-      });
-    }
-
-    // A listener of the first event may have caused a newer map.
-    if (this._sent !== state) {
-      return;
-    }
-
-    if (this._channel !== PANEL_CHANNELS.ERRORS) {
-      this._eventBus.fire(SET_DIAGNOSTICS_EVENT, {
-        diagnostics: { ...diagnostics },
-        [PANEL_EVENT_MARKER]: true
-      });
-    }
+    this._channel.send(elementId, maps, force);
   }
 
   /**
@@ -494,7 +431,7 @@ export default class PanelAdapter {
 
       // The panel shows no single element, so the map cannot be bound to one.
       // The event passes. The next own event replaces it.
-      this._sent = null;
+      this._channel.reset();
       this._echo.reset();
 
       return;
@@ -566,7 +503,7 @@ export default class PanelAdapter {
    * @return {Diagnostic[] | null} what remains of the entry. `null` if it is no echo.
    */
   _resolveEcho(eventName, elementId, entryId, diagnostic) {
-    if (!this._sent || this._sent.elementId !== elementId) {
+    if (!this._channel.shows(elementId)) {
       return null;
     }
 

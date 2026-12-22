@@ -10,10 +10,11 @@ export { default } from './module.js';
 export {
   default as PanelAdapter,
   INTERCEPT_PRIORITY,
-  PANEL_CHANNELS,
   PANEL_CONFIG_KEY,
   PANEL_MODES
 } from './PanelAdapter.js';
+
+export { PANEL_CHANNELS } from './channel.js';
 
 export { resolveEntryIds } from '../shared/entries.js';
 
