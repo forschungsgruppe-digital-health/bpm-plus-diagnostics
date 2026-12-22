@@ -56,6 +56,38 @@ export function sketchFindings() {
   ];
 }
 
+/**
+ * A finding of the application with an action.
+ *
+ * @param {string} key
+ * @param {{ label: string, onClick: Function }} action
+ * @param {Object} [overrides]
+ */
+export function applicationFinding(key, action, overrides = {}) {
+  return finding(key, { severity: 'warning', scope: { type: 'application' }, action, ...overrides });
+}
+
+/**
+ * Values that no display shows as an action. The contract rejects most of them.
+ * A host can pass them to `createFindingsList` and to `banner.set`.
+ */
+export const INVALID_ACTIONS = [
+  [ 'no action', undefined ],
+  [ 'null', null ],
+  [ 'a text', 'Retry' ],
+  [ 'a list', [ { label: 'Retry', onClick() {} } ] ],
+  [ 'an empty label', { label: '', onClick() {} } ],
+  [ 'a blank label', { label: '  ', onClick() {} } ],
+  [ 'a label that is no text', { label: 7, onClick() {} } ],
+  [ 'no label', { onClick() {} } ],
+  [ 'no handler', { label: 'Retry' } ],
+  [ 'a handler that is no function', { label: 'Retry', onClick: 'retry()' } ]
+];
+
+export function actionOf(root, key) {
+  return root.querySelector(`[data-finding-key="${key}"] .bpd-list__action`);
+}
+
 export function rowsOf(root) {
   return [ ...root.querySelectorAll('tbody tr') ];
 }

@@ -10,8 +10,9 @@
 import { IMPORT_SUMMARY_EVENT } from '../core/names.js';
 import { safeTranslate } from '../core/safe-translate.js';
 import { isSeverity } from '../core/severity.js';
+import { isAction } from '../shared/action.js';
 
-import { createElement, createNotice, isAction, requireContainer, roleOf } from './notice.js';
+import { createElement, createNotice, requireContainer, roleOf } from './notice.js';
 import { requireRenderHook, resolveNotice } from './render.js';
 import { HOST_TEXTS } from './translate.js';
 

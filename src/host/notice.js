@@ -7,6 +7,8 @@
  * Every value is written through `textContent`. No markup string is parsed.
  * This file imports no bpmn.io package.
  */
+import { isAction } from '../shared/action.js';
+
 import { createCloseIcon, createSeverityIcon } from './icons.js';
 import { HOST_TEXTS, severityPrefix } from './translate.js';
 
@@ -73,20 +75,6 @@ export function requireContainer(container, caller) {
   }
 
   return /** @type {HTMLElement} */ (container);
-}
-
-/**
- * Tell whether a value can be shown as an action.
- *
- * @param {unknown} action
- *
- * @return {action is NoticeAction}
- */
-export function isAction(action) {
-  return Boolean(action) &&
-    typeof action.label === 'string' &&
-    action.label.trim() !== '' &&
-    typeof action.onClick === 'function';
 }
 
 /**

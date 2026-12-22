@@ -12,8 +12,9 @@ import { CHANGED_EVENT } from '../core/names.js';
 import { safeTranslate } from '../core/safe-translate.js';
 import { compareSeverity, isSeverity } from '../core/severity.js';
 import { isDiagnosticsStore } from '../core/store.js';
+import { isAction } from '../shared/action.js';
 
-import { createNotice, isAction, requireContainer, roleOf } from './notice.js';
+import { createNotice, requireContainer, roleOf } from './notice.js';
 import { requireRenderHook, resolveNotice } from './render.js';
 
 /**
