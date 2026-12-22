@@ -75,7 +75,7 @@ named `<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
 - Full check: `npm run verify` (lint, conventions, package contents, styles, contrast, i18n, type tests, tests)
 - Lint: `npm run lint`
 - Conventions: `npm run conventions`
-- Package contents: `npm run pack:check` (`npm pack --dry-run` against the allow-list `src/`, `types/`, README, licence, changelog)
+- Package contents: `npm run pack:check` (`npm pack --dry-run` against the allow-list `src/`, `types/`, README, licence)
 - Release blockers: `npm run release:check` (not part of `verify`, see `docs/release-checklist.md`)
 - Stylesheets: `npm run styles` (prefix, tokens, fallbacks), `npm run contrast` (WCAG 2.2 AA)
 - Translations: `npm run i18n` (the German example covers every key)

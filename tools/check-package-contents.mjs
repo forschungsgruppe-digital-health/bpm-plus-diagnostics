@@ -3,7 +3,8 @@
 // Check the files that `npm pack` puts into the tarball (`npm run pack:check`).
 //
 // The policy is an allow-list. The package ships the library source, the type
-// declarations and the files that npm always adds. Nothing else.
+// declarations and the files that npm always adds. Nothing else is required.
+// CHANGELOG.md is tolerated.
 //
 // Usage: node tools/check-package-contents.mjs
 // The exit code is the decision. 0 means the tarball holds only intended files.
@@ -18,7 +19,9 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const PUBLISHED_FOLDERS = Object.freeze([ 'src', 'types' ]);
 
 // Files at the top level. npm adds package.json, the README and the licence on
-// its own. Release Please writes CHANGELOG.md with the first release.
+// its own. Release Please writes CHANGELOG.md with the first release. npm 11 does
+// not pack it, because "files" does not name it. Older npm versions did. The
+// policy tolerates the file, it does not require it.
 export const REQUIRED_TOP_LEVEL = Object.freeze([ 'LICENSE', 'README.md', 'package.json' ]);
 export const OPTIONAL_TOP_LEVEL = Object.freeze([ 'CHANGELOG.md' ]);
 

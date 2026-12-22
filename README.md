@@ -204,7 +204,7 @@ npm run verify     # lint, package conventions, package contents, style and text
 |---|---|
 | `npm run lint` | The code passes ESLint. |
 | `npm run conventions` | `package.json` follows the packaging rules. |
-| `npm run pack:check` | `npm pack --dry-run` lists only intended files: `src/`, `types/`, the README, the licence and the changelog. Part of `verify`. |
+| `npm run pack:check` | `npm pack --dry-run` lists only intended files: `src/`, `types/`, the README and the licence. Part of `verify`. |
 | `npm test` | Every subpath export can be imported on its own. The conventions check works. The repository holds no template artefacts. |
 | `npm run test:unit` | Unit tests pass in jsdom (Vitest). Part of `npm test`. |
 | `npm run test:types` | The declarations compile in a TypeScript consumer. Part of `verify`. |

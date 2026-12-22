@@ -20,8 +20,8 @@ Run `npm run conventions`. Its exit code is the decision. Then confirm:
 - `license` is set, `type` is `module` and `engines.node` is `>=24`.
 - `publishConfig.registry` is `https://npm.pkg.github.com`.
 - Every subpath in `exports` points to an existing file. `npm test` proves this.
-- The tarball holds only `src/`, `types/`, the README, the licence and the
-  changelog. Run `npm run pack:check`. Its exit code is the decision.
+- The tarball holds only `src/`, `types/`, the README and the licence. Run
+  `npm run pack:check`. Its exit code is the decision.
 - No release blocker is left. Run `npm run release:check` and read
   [the release checklist](../../docs/release-checklist.md).
 - Publishing runs inside `.github/workflows/release-please.yml` when the Release

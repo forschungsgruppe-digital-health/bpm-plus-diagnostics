@@ -1293,6 +1293,21 @@ a step of `npm run verify` and not a step of the publish job.
   3. Make it a step of `npm run verify` once the holder is named.
 - Default taken: option 1.
 
+### 21-5 `CHANGELOG.md` in the tarball
+
+Release Please writes `CHANGELOG.md` with the first release. `files` names
+`src` and `types` only. npm 11 then leaves the changelog out of the tarball.
+Older npm versions packed it on their own.
+
+- Options:
+  1. Keep the changelog out. Consumers read it in the repository and in the
+     GitHub Release.
+  2. Add `CHANGELOG.md` to `files`. The policy in
+     `tools/check-package-contents.mjs` and its tests then require the file
+     once it exists.
+- Default taken: option 1. The manifest is unchanged. The package contents
+  check tolerates the file in both cases.
+
 ## Settled during the integration
 
 These points were open in the reports and are closed on `integration/m3`.

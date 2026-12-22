@@ -29,9 +29,15 @@ At the time of the preparation `npm pack --dry-run` listed 75 files with about
 | `src/` | 60 JavaScript files and 3 stylesheets |
 | `types/` | 9 declaration files |
 
-`CHANGELOG.md` joins the list once Release Please has written it. Tests, the
-demo, the examples, the documentation, the tools and `.cache/` stay out. The
-policy is an allow-list in `tools/check-package-contents.mjs`.
+Release Please writes `CHANGELOG.md` with the first release. The file does not
+join the tarball. npm 11 packs only what `files` names, plus `package.json`,
+the README and the licence. This was checked with npm 11.19.0 and a
+`CHANGELOG.md` in the root. The policy tolerates the file, so that the gate
+does not depend on the npm version. See question 21-5 in
+[open-questions.md](open-questions.md).
+
+Tests, the demo, the examples, the documentation, the tools and `.cache/` stay
+out. The policy is an allow-list in `tools/check-package-contents.mjs`.
 
 The README of the package links pages under `docs/`. Those pages are not part
 of the tarball. The links work in the repository only.
@@ -130,6 +136,7 @@ The ranges are open at the top, for example `>=18.9.1`. The tests cover the
 - [ ] Go through [open-questions.md](open-questions.md). A decision that
   differs from a default needs a follow-up issue.
 - [ ] Decide on the lock file. See question I-4.
+- [ ] Decide whether the tarball holds `CHANGELOG.md`. See question 21-5.
 
 ## Merge order of the stacked pull requests
 
@@ -186,7 +193,9 @@ Notes:
    - [ ] `npm run verify`
    - [ ] `npm run test:browser` with both peer sets, see [testing.md](testing.md)
    - [ ] `npm run release:check`
-   - [ ] `npm pack --dry-run` lists `CHANGELOG.md` and nothing unexpected.
+   - [ ] `npm run pack:check` passes. `npm pack --dry-run` lists nothing
+     unexpected. `CHANGELOG.md` is listed only if question 21-5 was decided
+     that way.
 5. Merge the release PR. This is the point of no return. Release Please tags
    the commit and creates the GitHub Release. The job `publish` of the same
    workflow then runs `npm publish`.

@@ -13,7 +13,10 @@ ships ES modules without a build step.
 | `src/` | The library source and three stylesheets. One folder per subpath export. |
 | `types/` | The TypeScript declarations. One file per subpath export. |
 | `package.json`, `README.md`, `LICENSE` | npm adds them on its own. |
-| `CHANGELOG.md` | Release Please writes it with the first release. |
+
+Release Please writes `CHANGELOG.md` with the first release. npm 11 does not
+pack it, because `files` does not name it. See question 21-5 in
+[open-questions.md](../open-questions.md).
 
 Tests, the demo, the examples, the documentation and the tools are not
 published. `tools/check-package-contents.mjs` holds this policy as an

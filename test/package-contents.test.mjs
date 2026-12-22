@@ -2,10 +2,12 @@
 //
 // `npm pack --dry-run` reports the files of the tarball. Nothing is written and
 // nothing is published. The policy is an allow-list: the library source, the
-// type declarations, the README, the licence and the changelog once it exists.
+// type declarations, the README and the licence. The changelog is tolerated.
+// npm 11 does not pack it, because "files" does not name it.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { before, describe, it } from 'node:test';
 
 import {
@@ -50,11 +52,12 @@ describe('package contents', () => {
   it('the tarball holds exactly the intended files', () => {
     const expected = [
       ...REQUIRED_TOP_LEVEL,
-      ...OPTIONAL_TOP_LEVEL.filter((file) => existsSync(resolve(ROOT, file))),
       ...PUBLISHED_FOLDERS.flatMap((folder) => filesBelow(folder))
     ].sort();
 
-    assert.deepEqual(pack.files, expected);
+    // Whether npm packs an existing CHANGELOG.md depends on the npm version.
+    // The publish job runs this test after Release Please wrote the file.
+    assert.deepEqual(pack.files.filter((file) => !OPTIONAL_TOP_LEVEL.includes(file)), expected);
   });
 
   it('the tarball holds the README, the licence and package.json', () => {
@@ -152,6 +155,36 @@ describe('package contents', () => {
 
     it('the check passes for this package', () => {
       assert.deepEqual(checkPackage().errors, []);
+    });
+
+    it('the check passes once Release Please has written CHANGELOG.md', (t) => {
+      const root = mkdtempSync(join(tmpdir(), 'bpd-pack-'));
+
+      t.after(() => rmSync(root, { recursive: true, force: true }));
+
+      mkdirSync(join(root, 'src'));
+      mkdirSync(join(root, 'types'));
+
+      writeFileSync(join(root, 'package.json'), JSON.stringify({
+        name: 'bpd-pack-fixture',
+        version: '0.1.1',
+        type: 'module',
+        files: [ ...PUBLISHED_FOLDERS ],
+        exports: { '.': { types: './types/index.d.ts', default: './src/index.js' } }
+      }));
+      writeFileSync(join(root, 'src/index.js'), 'export {};\n');
+      writeFileSync(join(root, 'types/index.d.ts'), 'export {};\n');
+      writeFileSync(join(root, 'README.md'), '# Fixture\n');
+      writeFileSync(join(root, 'LICENSE'), 'MIT License\n');
+      writeFileSync(join(root, 'CHANGELOG.md'), '# Changelog\n');
+
+      const { errors, files } = checkPackage(root);
+
+      assert.deepEqual(errors, []);
+      assert.deepEqual(
+        files.filter((file) => !OPTIONAL_TOP_LEVEL.includes(file)),
+        [ 'LICENSE', 'README.md', 'package.json', 'src/index.js', 'types/index.d.ts' ]
+      );
     });
 
     it('has a script that is a step of the quality gate', () => {
