@@ -1959,16 +1959,17 @@ They are I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 13-1, 18-2,
 
 ### 47-8 `AGENTS.md` and the new workflow
 
-The file does not yet name the second registry, the step `release:gate` and
+The file did not name the second registry, the step `release:gate` and
 `npm ci`. It has no rule about screenshots and none about a font host.
 
 - Options:
   1. Leave the instruction file for agents to the maintainer.
   2. Update the three incomplete lines and add the two rules.
 - Default taken: option 1. The pull request of issue #47 names the three lines.
-  Issue #48 only added the lines about the demo guide and Docker.
+  Issue #48 only added the lines about the demo guide and Docker. Issue #50
+  corrected the three lines. The file still has neither of the two rules.
 - Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
-  default stays in effect.
+  default stays in effect for the two rules.
 
 ### 47-9 The Pages sentence in `demo/README.md`
 

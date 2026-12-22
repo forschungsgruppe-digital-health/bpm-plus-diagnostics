@@ -68,19 +68,22 @@ English. Short, standalone sentences. No semicolons between clauses.
 ## Commits & releases
 Use [Conventional Commits](https://www.conventionalcommits.org/): `fix:` → patch,
 `feat:` → minor, `feat!:`/`BREAKING CHANGE:` → major. Release Please turns these
-into a release PR and publishes to GitHub Packages on merge. Feature branches are
-named `<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
+into a release PR. A merge of that PR publishes to GitHub Packages and, with the
+secret `NPM_TOKEN`, to npmjs.com. Feature branches are named
+`<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
 
 ## Commands
-- Full check: `npm run verify` (lint, conventions, package contents, styles, contrast, i18n, type tests, tests)
+- Full check: `npm run verify` (lint, conventions, package contents, release gate, styles, contrast, i18n, type tests, tests)
 - Lint: `npm run lint`
 - Conventions: `npm run conventions`
 - Package contents: `npm run pack:check` (`npm pack --dry-run` against the allow-list `src/`, `types/`, README, licence)
-- Release blockers: `npm run release:check` (not part of `verify`, see `docs/release-checklist.md`)
+- Release blockers: `npm run release:check` always checks. `npm run release:gate` is the same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. See `docs/release-checklist.md`.
+- Publish targets: GitHub Packages and npmjs.com. Only the release workflow publishes. See `docs/release-checklist.md`.
 - Stylesheets: `npm run styles` (prefix, tokens, fallbacks), `npm run contrast` (WCAG 2.2 AA)
 - Translations: `npm run i18n` (the German example covers every key)
 - Tests: `npm test` (node tests and jsdom unit tests)
 - Browser tests: `npm run test:browser` (needs `npx playwright install chromium`)
-- Peer set: `npm run matrix:install -- lowest`, restore with `npm install`
+- Coverage: `npm run coverage` (unit and browser tests in one run, thresholds in `vitest.config.js`, needs Chromium, not part of `verify`). See `docs/testing.md`.
+- Peer set: `npm run matrix:install -- lowest`, restore with `npm ci`
 - Demo: `npm run demo`, `npm run demo:build`. Checks: `npm --prefix demo test`, `npm --prefix demo run check`. See `docs/demo.md`.
 - Demo in Docker: `docker compose up --build` in the repository root serves <http://localhost:8080/>. `docker compose down` removes the container. See `docs/demo.md`.

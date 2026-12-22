@@ -296,6 +296,10 @@ before its merge.
 | 14 | the pull request of issue #21 | `chore/21-release-prep` | `docs/20-integration-guide` |
 | 15 | the pull request of issue #47 | `chore/47-maintainer-decisions` | `chore/21-release-prep` |
 | 16 | the pull request of issue #48 | `feat/48-docker-demo` | `chore/47-maintainer-decisions` |
+| 17 | #56 | `docs/readme-disclaimer-stack` | `feat/48-docker-demo` |
+| 18 | #58 | `refactor/49-solid-foundation` | `docs/readme-disclaimer-stack` |
+| 19 | #59 | `refactor/49-solid-panel-and-lint` | `refactor/49-solid-foundation` |
+| 20 | the pull request of issue #50 | `test/50-coverage-gate` | `refactor/49-solid-panel-and-lint` |
 
 Notes:
 
@@ -314,6 +318,12 @@ Notes:
   for `feat/45-precedence` and one for `feat/46-host-render-hook`. Step 16
   therefore brings the commits of #52 and #54 along. Those two pull requests
   are then closed by hand, unless they were merged before.
+- `docs/readme-disclaimer-stack` adds the notice of the README to the stack.
+  The pull request #51 (`docs/readme-disclaimer`) adds the same notice to
+  `main`. It is not part of this table. Keep the README of the stack when the
+  stack reaches `main`.
+- `refactor/49-solid-foundation` and `refactor/49-solid-panel-and-lint` are the
+  two parts of issue #49. The second part needs the first one.
 - Blocker 2 changes the hash of every commit in this table. The order stays.
 - A shorter way exists. Review the pull requests in the order above and merge
   only `chore/21-release-prep` into `dev` with a merge commit. The other pull

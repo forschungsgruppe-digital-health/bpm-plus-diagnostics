@@ -370,8 +370,16 @@ describe('release preparation', () => {
 
       // Issue #48 joins the milestone M6. Its branch holds the merges of the
       // branches of the issues #45 and #46.
-      assert.deepEqual(rows.at(-1), { step: 16, branches: [ 'feat/48-docker-demo' ], base: 'chore/47-maintainer-decisions' });
+      assert.deepEqual(rows[15], { step: 16, branches: [ 'feat/48-docker-demo' ], base: 'chore/47-maintainer-decisions' });
       assert.ok(checklist.includes('`feat/45-precedence`') && checklist.includes('`feat/46-host-render-hook`'));
+
+      // The notice of the README and the issues #49 and #50 follow in one line.
+      assert.deepEqual(rows.slice(16), [
+        { step: 17, branches: [ 'docs/readme-disclaimer-stack' ], base: 'feat/48-docker-demo' },
+        { step: 18, branches: [ 'refactor/49-solid-foundation' ], base: 'docs/readme-disclaimer-stack' },
+        { step: 19, branches: [ 'refactor/49-solid-panel-and-lint' ], base: 'refactor/49-solid-foundation' },
+        { step: 20, branches: [ 'test/50-coverage-gate' ], base: 'refactor/49-solid-panel-and-lint' }
+      ]);
 
       // A branch is merged after the branch it targets.
       const merged = new Set([ 'dev' ]);
