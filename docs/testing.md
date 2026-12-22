@@ -434,9 +434,9 @@ later run.
   no test on purpose.
 - The tests under `test/*.test.mjs` run in the Node test runner. They are not
   part of the measurement. The imports without an optional peer are an example.
-- An `index.js` that only re-exports names holds no statement. The same is true
-  for a `module.js` that only exports its module object. The table shows 0 for
-  such a file. It does not count.
+- A file that only re-exports names or only exports its module object holds no
+  statement. Every `index.js` and every `module.js` is such a file. The table
+  shows 0 for it. It does not count.
 - The style sheets and the type declarations are not measured.
 
 The folder `coverage/` holds the report. It is git-ignored. Open

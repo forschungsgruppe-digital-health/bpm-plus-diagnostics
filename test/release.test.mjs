@@ -388,6 +388,12 @@ describe('release preparation', () => {
         assert.ok(merged.has(row.base), `step ${row.step} targets ${row.base}, which is not merged yet`);
         row.branches.forEach((branch) => merged.add(branch));
       }
+
+      // The shorter way merges one branch. It must be the last one of the
+      // table. An earlier one would leave the later steps out.
+      const [ , only ] = checklist.replace(/\s+/g, ' ').match(/merge only `([^`]+)` into `dev` with a merge commit/) || [];
+
+      assert.deepEqual([ only ], rows.at(-1).branches);
     });
 
     it('forbids manual tags, releases and publishing', () => {

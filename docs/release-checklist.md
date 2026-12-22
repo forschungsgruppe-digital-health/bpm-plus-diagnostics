@@ -325,9 +325,11 @@ Notes:
 - `refactor/49-solid-foundation` and `refactor/49-solid-panel-and-lint` are the
   two parts of issue #49. The second part needs the first one.
 - Blocker 2 changes the hash of every commit in this table. The order stays.
-- A shorter way exists. Review the pull requests in the order above and merge
-  only `chore/21-release-prep` into `dev` with a merge commit. The other pull
-  requests are then closed by hand. This is a decision of the maintainers.
+- A shorter way exists. `test/50-coverage-gate` contains every commit of every
+  branch of this table, and those of #52 and #54. Review the pull requests in
+  the order above and merge only `test/50-coverage-gate` into `dev` with a merge
+  commit. The other pull requests of this table and #52 and #54 are then closed
+  by hand. This is a decision of the maintainers.
 
 - [ ] Merge the stack into `dev`.
 - [ ] Check that `validate` is green on `dev`, with both peer sets.

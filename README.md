@@ -226,7 +226,7 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run test:unit` | Unit tests pass in jsdom (Vitest). Part of `npm test`. |
 | `npm run test:types` | The declarations compile in a TypeScript consumer. Part of `verify`. |
 | `npm run test:browser` | Canvas and integration tests pass in headless Chromium (Vitest Browser Mode). Needs `npx playwright install chromium` once. Not part of `verify`. |
-| `npm run coverage` | The unit and the browser tests in one run cover at least 80 percent of `src`. Needs Chromium. Not part of `verify`. See [docs/testing.md](docs/testing.md#coverage). |
+| `npm run coverage` | The unit and the browser tests in one run cover at least 80 percent of `src`, and 75 percent of its branches. Needs Chromium. Not part of `verify`. See [docs/testing.md](docs/testing.md#coverage). |
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | All of the above. This is the quality gate. |
 | `npm run validate` | Alias of `verify`. |
