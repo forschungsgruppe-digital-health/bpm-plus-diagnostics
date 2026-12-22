@@ -331,6 +331,48 @@ Module (`dist/index.esm.js`, end of file):
 - CSS variables: `--bjsl-color-error|warning|success|info`, `--bjsl-font-color`, `--bjsl-font-family`, `--bjsl-font-size`. The 0.25.0 stylesheet reads `--bio-danger`, `--bio-danger-marker`, `--bio-warning-marker`, `--bio-success-marker`, `--bio-info`, `--bio-info-marker` and others on `.bio-theme-parent`.
 - No `aria-*` and no `role` attribute anywhere in the bundle. The overlay icon is a `<div>`.
 
+### 4.8.1 dmn-js-dmnlint 0.2.0
+
+Read in `dist/index.esm.js` of the published package for issue #45. The file
+of 0.1.1 was compared.
+
+Module `DrdLinting`, for the DRD view of dmn-js:
+
+```js
+{ __init__: ['linting', 'drdLinting', 'drdLintingEditorActions'], linting: ['type', Linting], drdLinting: ['type', DrdLinting], drdLintingEditorActions: ['type', EditorActions] }
+```
+
+- Dependencies: `diagram-js ^15.28.1`. Peer: `dmnlint ^2.0.0`. It imports
+  `Linter` from dmnlint.
+- Config of the view: `linting: { config, resolver }`. The service `linting`
+  reads it on `diagram.init`.
+- Service `linting`: `setConfig({ config, resolver })`, `getConfig()`,
+  `lint(moddleRoot) → Promise<LintResults>`. It fires `linting.configChanged`.
+  It has **no** `isActive` and no `toggle`.
+- Service `drdLinting`: `isActive()`, `toggle(newActive?) → boolean`,
+  `update()`, `lint()`. It injects `_parent`, the dmn-js instance, and lints
+  `_parent.getDefinitions()`.
+- Events on the event bus of the DRD:
+  - `linting.toggle` with `{ active: boolean }`
+  - `linting.configChanged` with no payload
+  - `linting.completed` with `{ issues }`
+- `issues` is grouped by `report.id`. The plugin adds `rule` to every report
+  in place. A report with the category `rule-error` gets the id of the root
+  element. It sets no `isChildIssue` and no `actualElementId`.
+- It listens to `import.done`, `elements.changed`, `linting.configChanged` and
+  `linting.toggle`, each at priority 500. It lints **only while active**. This
+  differs from bpmn-js-bpmnlint.
+- It starts inactive. The initial state is `linting.getConfig().active`. The
+  view configuration is read later, on `diagram.init`.
+- `toggle(false)` clears the issues and the overlays. It fires no
+  `linting.completed`. `diagram.clear` clears them too. dmn-js clears the DRD
+  when another view opens.
+- A result of a run that a newer run overtook is dropped.
+- Overlay type: `'linting'`. CSS prefix `djsl-`.
+- Editor action: `toggleLinting`.
+- 0.1.1 has the same services and events. It depends on `diagram-js ^5.1.1`
+  and peers on `dmnlint ^0.2.0`.
+
 ### 4.9 `@camunda/linting` 4.4.0 modeler module
 
 - Registers services `linting` and `lintingAnnotations`. It uses overlay type `'linting'` too.
@@ -647,8 +689,10 @@ yet. Issue #17 built the source and lowered the floor to the baseline.
   part of the matrix.
 - A rule that throws is a `rule-error` in 2.0.0 only. Older versions report an
   error without an element. [dmn.md](dmn.md) describes the difference.
-- The editor plugin `dmn-js-dmnlint` is no partner of this library. Its
-  version constraints do not bind the range.
+- The editor plugin `dmn-js-dmnlint` is no peer of this library. Its version
+  constraints do not bind the range. Since issue #45 the dmnlint source
+  adopts its results by feature detection. Version 0.2.0 runs with the
+  `latest` set only. See section 4.8.1.
 - dmnlint 1.0.0 and 2.0.0 declare Node `>= 24`. dmnlint 0.2.0 declares
   Node `>= 8`. The repository requires Node 24.
 

@@ -74,17 +74,22 @@ import, delete, undo and move.
 
 ## Next to a lint plugin (K3)
 
-bpmn-js-bpmnlint draws its own overlay for every lint result. A second marker
-for the same result would be a duplicate. So the lint sources `bpmnlint` and
-`dmnlint` get no marker while a lint plugin shows its own.
+bpmn-js-bpmnlint and dmn-js-dmnlint draw their own overlay for every lint
+result. A second marker for the same result would be a duplicate. So the lint
+sources `bpmnlint` and `dmnlint` get no marker while a lint plugin shows its
+own.
 
 The module does not trust the service name `linting`. bpmn-js-bpmnlint,
 dmn-js-dmnlint and `@camunda/linting` all register a service with that name.
 The module looks at the behaviour instead. All of these must hold.
 
-1. The editor has a service `linting` with a method `isActive()`.
-2. That service has announced results through the event `linting.completed`.
+1. The editor has a service `linting` or `drdLinting` with a method
+   `isActive()`.
+2. The plugin has announced results through the event `linting.completed`.
 3. `isActive()` returns `true`.
+
+bpmn-js-bpmnlint reports its state on `linting`. dmn-js-dmnlint reports it on
+`drdLinting`. Its service `linting` holds the configuration only.
 
 The result follows the plugin.
 

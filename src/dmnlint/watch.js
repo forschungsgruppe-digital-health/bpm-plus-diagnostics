@@ -43,10 +43,12 @@ export function assertDmnModeler(dmnModeler, caller) {
  * @param {{ on: Function, off: Function, getActiveViewer: Function }} dmnModeler
  * @param {Record<string, (event: any, viewer: Object) => void>} listeners   by event name.
  *   The return value of a listener is dropped, so it never changes an event.
+ * @param {(viewer: Object) => void} [onViewer]   called once per editor, before
+ *   its listeners are bound
  *
  * @return {() => void} removes all listeners
  */
-export function watchViewers(dmnModeler, listeners) {
+export function watchViewers(dmnModeler, listeners, onViewer) {
 
   /** @type {Array<{ eventBus: { off: Function }, event: string, callback: Function }>} */
   const bound = [];
@@ -59,6 +61,10 @@ export function watchViewers(dmnModeler, listeners) {
     }
 
     seen.add(viewer);
+
+    if (typeof onViewer === 'function') {
+      onViewer(viewer);
+    }
 
     const eventBus = viewer.get('eventBus', false);
 

@@ -42,8 +42,9 @@ import { CHANGE_EVENTS, DESTROY_EVENTS, assertDmnModeler, watchViewers } from '.
  *
  * @typedef {Object} DmnDiagnosticsOptions
  * @property {DiagnosticsStore} store   the store that all views share
- * @property {import('./DmnlintSource.js').DmnlintOptions} [dmnlint]   the
- *   linter. Without it nothing is linted.
+ * @property {import('./DmnlintSource.js').DmnlintOptions | false} [dmnlint]
+ *   the options of the dmnlint source. Without a linter it adopts the results
+ *   of dmn-js-dmnlint, if a view runs that plugin. `false` turns it off.
  * @property {false | { onSummary?: Function, translate?: Function }} [import]
  *   the options of the import source. `false` turns it off.
  * @property {Function} [translate]   translates the texts of the sources.
@@ -177,14 +178,16 @@ export class DmnDiagnostics {
       : bindDmnImport(dmnModeler, { translate, ...(importOptions || {}), store });
 
     /**
-     * The dmnlint source. `null` without the option `dmnlint`.
+     * The dmnlint source. `null` if it is turned off.
      *
      * @type {import('./DmnlintSource.js').DmnlintBinding | null}
      */
     this.dmnlint = null;
 
     try {
-      this.dmnlint = dmnlint ? bindDmnlint(dmnModeler, { translate, ...dmnlint, store }) : null;
+      this.dmnlint = dmnlint === false
+        ? null
+        : bindDmnlint(dmnModeler, { translate, ...(dmnlint || {}), store });
     } catch (error) {
       this.importSource && this.importSource.unbind();
 

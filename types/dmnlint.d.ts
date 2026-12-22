@@ -24,6 +24,25 @@ export const DRD_VIEW_TYPE: 'drd';
 export const DEFAULT_DEBOUNCE: 300;
 
 /**
+ * Where the lint results come from.
+ *
+ * - `auto`: the editor plugin dmn-js-dmnlint, as soon as a view runs it.
+ *   Until then the linter of the host, if the options describe one.
+ * - `adopt`: the results of the plugin. The source never lints.
+ * - `standalone`: the linter of the host. The plugin is ignored.
+ */
+export type DmnlintSourceMode = 'auto' | 'adopt' | 'standalone';
+
+export const DMNLINT_SOURCE_MODES: ReadonlyArray<DmnlintSourceMode>;
+
+/**
+ * Read the payload of the event `linting.completed` of dmn-js-dmnlint. The
+ * result holds a copy of every report. A report of a failed rule loses the
+ * root element that the plugin files it under.
+ */
+export function reportsFromDmnLintingIssues(issues: Record<string, LintReport[]> | null | undefined): LintReport[];
+
+/**
  * A finding of the source `dmnlint`.
  *
  * `scope.elementId` is the element that the DRD draws. `report.id` is the
@@ -61,6 +80,9 @@ export interface DmnManagerLike extends DmnModelerLike {
 
 export interface DmnlintOptions extends LinterOptions {
 
+  /** The default is `auto`. `standalone` needs a linter. */
+  mode?: DmnlintSourceMode | null;
+
   /**
    * The store that the views share.
    * Without it the findings go to the service of the active view.
@@ -85,17 +107,25 @@ export interface DmnlintBinding {
   /** The findings of the last run. */
   getFindings(): Array<Readonly<DmnLintFinding | Finding>>;
 
+  /**
+   * The mode in use. `auto` resolves to `adopt` or `standalone`. `null`
+   * means idle: no plugin was found and the options describe no linter.
+   */
+  getMode(): Exclude<DmnlintSourceMode, 'auto'> | null;
+
   /** Remove the listeners from the dmn-js instance. The findings stay. */
   unbind(): void;
 }
 
 /**
- * Bind the dmnlint source to a dmn-js instance. It lints after an import and
- * after changes in any view.
+ * Bind the dmnlint source to a dmn-js instance. It adopts the results of
+ * dmn-js-dmnlint, or it lints after an import and after changes in any view.
+ * See `DmnlintSourceMode`.
  *
- * @throws {TypeError} if the options describe no linter
+ * @throws {TypeError} for an unknown mode, for linter options that describe
+ *   no linter and for the mode `standalone` without a linter
  */
-export function bindDmnlint(dmnModeler: DmnModelerLike, options: DmnlintOptions): DmnlintBinding;
+export function bindDmnlint(dmnModeler: DmnModelerLike, options?: DmnlintOptions | null): DmnlintBinding;
 
 /**
  * Create the linter that the options describe. dmnlint is loaded only if the
@@ -183,8 +213,11 @@ export interface DmnDiagnosticsOptions {
   /** The store that all views share. */
   store: DiagnosticsStore;
 
-  /** The linter. Without it nothing is linted. */
-  dmnlint?: Omit<DmnlintOptions, 'store'> | null;
+  /**
+   * The options of the dmnlint source. Without them the source adopts the
+   * results of dmn-js-dmnlint, if a view runs it. `false` turns it off.
+   */
+  dmnlint?: false | Omit<DmnlintOptions, 'store'> | null;
 
   /** The options of the import source. `false` turns it off. */
   import?: false | Omit<DmnImportOptions, 'store'> | null;
@@ -241,7 +274,7 @@ export class DmnDiagnostics {
   /** The import source. `null` if it is turned off. */
   readonly importSource: DmnImportBinding | null;
 
-  /** The dmnlint source. `null` without the option `dmnlint`. */
+  /** The dmnlint source. `null` if it is turned off. */
   readonly dmnlint: DmnlintBinding | null;
 
   /** The view and the element that show a finding. */

@@ -1,10 +1,12 @@
 # DMN: coordinator and dmnlint source
 
-This page describes the findings layer in dmn-js. It covers issue #17.
+This page describes the findings layer in dmn-js. It covers issue #17. Issue
+#45 added the adoption of the editor plugin dmn-js-dmnlint.
 
 - The DRD shows markers at the elements with findings (sketch number 2).
 - Findings survive a view switch.
-- dmnlint results become findings of the source `dmnlint`.
+- dmnlint results become findings of the source `dmnlint`. They come from the
+  linter of the host or from the editor plugin dmn-js-dmnlint.
 - The findings list opens the view of a finding (sketch number 8).
 - The properties panel of the DRD shows the findings (sketch numbers 4 to 7).
 
@@ -118,7 +120,7 @@ Which module belongs to which view:
 | Option | Meaning |
 |---|---|
 | `store` | Required. The same store as in step 1. |
-| `dmnlint` | The linter, see below. Without it nothing is linted. |
+| `dmnlint` | The options of the dmnlint source, see below. Without them the source adopts the results of dmn-js-dmnlint, if a view runs the plugin. Otherwise it is idle. `false` turns the source off. |
 | `import` | Options of the [import source](import-source.md): `onSummary`, `translate`. `false` turns the source off. |
 | `translate` | Translates the texts of both sources. The default is the `translate` service of the active view. |
 
@@ -126,7 +128,7 @@ Which module belongs to which view:
 |---|---|
 | `store` | The shared store. |
 | `importSource` | The binding of `bindDmnImport`. `null` if turned off. |
-| `dmnlint` | The binding of `bindDmnlint`. `null` without the option. |
+| `dmnlint` | The binding of `bindDmnlint`. `null` if turned off. |
 | `getTarget(finding)` | The view and the element that show a finding. `null` if no view does. |
 | `canNavigate(finding)` | Whether `navigate` can do something. |
 | `navigate(finding)` | Opens the view. Returns a promise of the result. It never rejects. |
@@ -155,11 +157,12 @@ import { bindDmnlint } from '@forschungsgruppe-digital-health/bpm-plus-diagnosti
 const binding = bindDmnlint(dmnModeler, { store, Linter, config, resolver });
 ```
 
-`createDmnDiagnostics` calls it for the option `dmnlint`. A host uses
+`createDmnDiagnostics` calls it with the option `dmnlint`. A host uses
 `bindDmnlint` directly if it needs the lint source only.
 
 | Option | Meaning |
 |---|---|
+| `mode` | `auto`, `adopt` or `standalone`. The default is `auto`. See [Modes](#modes). |
 | `linter` | A ready linter, for example `new Linter({ config, resolver })`. |
 | `Linter` | The `Linter` class of dmnlint. It is used with `config` and `resolver`. |
 | `config`, `resolver` | A dmnlint configuration and its resolver, for example a packed config. |
@@ -169,6 +172,7 @@ const binding = bindDmnlint(dmnModeler, { store, Linter, config, resolver });
 
 - The order is `linter`, then `Linter`, then the optional peer `dmnlint`. The
   peer is loaded with a dynamic import, and only in the last case.
+- The points below describe the mode `standalone`.
 - The source lints after every successful import.
 - It lints again after a change in any view. It listens to
   `commandStack.changed` and `elements.changed` of every editor. Changes within
@@ -183,11 +187,87 @@ const binding = bindDmnlint(dmnModeler, { store, Linter, config, resolver });
 |---|---|
 | `lint()` | A promise of the findings. It lints now. It rejects if the linter fails. |
 | `getFindings()` | The findings of the last run. |
+| `getMode()` | `adopt` or `standalone`, the mode in use. `null` while the source is idle. |
 | `unbind()` | Nothing. It removes the listeners. The findings stay. |
+
+In the mode `adopt` the method `lint()` starts no run. It resolves with the
+findings that the plugin reported last.
 
 The name `bpmPlusDiagnosticsDmnlintSource` stays reserved in
 [ADR-0004](adr/0004-name-scope-and-naming-conventions.md). No view registers a
 service with that name. The source is no service of a view.
+
+### Modes
+
+The option `mode` selects where the results come from. It mirrors the modes of
+the [bpmnlint source](bpmnlint-source.md).
+
+| Mode | Results come from | The source lints itself |
+|---|---|---|
+| `auto` (default) | dmn-js-dmnlint, as soon as a view runs it. Until then the linter of the host. | only until the plugin shows up |
+| `adopt` | every `linting.completed` event of a view | never |
+| `standalone` | the linter of the host | always. The plugin is ignored. |
+
+- `auto` finds the plugin by its behaviour: a service `linting` with a
+  `lint` method in a view. The library never imports the plugin. It is no
+  dependency and no peer.
+- dmn-js creates the DRD when it opens it. So `auto` learns about the plugin
+  with the first import, not when it is bound. `getMode()` tells the state.
+- `auto` changes to `adopt` once and stays there. The findings of the own
+  linter are dropped at that moment. The model is never linted twice.
+- `auto` without a linter and without the plugin is idle. It writes nothing.
+  `getMode()` returns `null`.
+- `standalone` needs a linter. Without one it throws a `TypeError`.
+- `adopt` needs no linter. It ignores the linter options.
+- An unknown mode throws a `TypeError`. So do linter options that describe
+  half a linter, for example `config` without `resolver`.
+
+### Next to dmn-js-dmnlint
+
+dmn-js-dmnlint is the editor plugin of bpmn.io for dmnlint. Its module
+`DrdLinting` belongs to the DRD. These facts were read in the source of
+version 0.2.0. [upstream-verification.md](upstream-verification.md) lists them.
+
+- The service `linting` holds the dmnlint configuration and lints.
+- The service `drdLinting` draws the overlays. It has `isActive()` and
+  `toggle()`.
+- The plugin starts switched off. It lints only while it is switched on and
+  the DRD is open.
+- It fires `linting.completed` with `{ issues }` on the event bus of the DRD.
+- Switched off, it drops its issues and fires no result.
+
+What the source does with that:
+
+- It turns the issues of `linting.completed` into findings of the source
+  `dmnlint`. The keys, the severities and the scopes are the ones of the own
+  linter. `reportsFromDmnLintingIssues` reads the payload.
+- The plugin files a failed rule under the root element. The source removes
+  that id. The finding has the scope `diagram`, as with the own linter.
+- A result that arrives after the next import started is dropped. It
+  describes a model that is gone.
+- When the plugin is switched off, the findings are dropped. Findings that
+  stay would be stale after the next change.
+- The findings stay while another view is open. dmn-js clears the DRD then
+  and the plugin drops its issues. The DRD imports the model again when it
+  opens. The plugin lints then and the findings are replaced.
+- The canvas markers skip the source `dmnlint` while the plugin shows its
+  overlays (K3). See [canvas markers](canvas-markers.md). The findings list
+  and the panel show the findings.
+
+Limits of the adoption:
+
+- No results exist before the user switches the plugin on. A host can call
+  `drdLinting.toggle(true)` after the import.
+- A change in a decision table or in an expression is not linted until the
+  DRD opens again. The findings can be stale in between.
+- A host that wants lint results in every view at any time selects the mode
+  `standalone` and passes its linter. The plugin and the library then both
+  lint. The markers still skip the source `dmnlint` while the plugin is on.
+- dmn-js-dmnlint 0.2.0 needs diagram-js 15.28.1 or later and dmnlint 2. It
+  does not run in the `lowest` peer set. The tests of this library run
+  against a test double of the plugin on both sets. See
+  [testing.md](testing.md#dmn-js-dmnlint).
+- dmn-js-dmnlint 0.1.1 needs diagram-js 5. It is no supported partner.
 
 ### Findings
 
@@ -239,10 +319,8 @@ dmnlint 0.2.0 and 1.0.0 differ from 2.0.0 in three points.
   `info` still yields the category `info`, because the linter passes unknown
   category names through.
 
-The editor plugin dmn-js-dmnlint is not taken over. Its results are not
-adopted. A host that runs it next to this library sees its overlays. The
-canvas markers then skip the source `dmnlint`, see
-[canvas markers](canvas-markers.md).
+The editor plugin dmn-js-dmnlint brings its own linter. See
+[Next to dmn-js-dmnlint](#next-to-dmn-js-dmnlint).
 
 ## Markers in the DRD
 
@@ -378,6 +456,8 @@ The coordinator adds no control of its own.
 | `test/unit/dmnlint/model.test.js` | the index of the model, the shown element, the navigation target |
 | `test/unit/dmnlint/source.test.js` | lint after import and change, debounce, failure, translate, unbind, destroy |
 | `test/unit/dmnlint/coordinator.test.js` | the dmn-js options, the sources, navigation, the list, destroy |
+| `test/unit/dmnlint/adopt.test.js` | the modes, the adoption next to a test double of dmn-js-dmnlint, stale results, the same findings as the own linter |
+| `test/browser/dmn-lint-plugin.test.js` | the adoption in the real DRD with the real panel: findings, no second marker (K3), the plugin switched off, a view switch. Against the test double, and against the real plugin if it is installed. |
 | `test/unit/properties-panel/adapter.test.js` | two adapters on a shared store |
 | `test/unit/core/service.test.js` | no write through a destroyed service |
 | `test/browser/dmn.test.js` | DRD markers, findings after a view switch, dmnlint findings, list navigation across views, the panel without `getEntryId` and without `setDiagnostics` |

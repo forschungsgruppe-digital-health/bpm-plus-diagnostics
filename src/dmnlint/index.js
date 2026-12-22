@@ -8,7 +8,8 @@
  *   findings store then.
  * - `createDmnDiagnostics` binds the import source and the dmnlint source to
  *   the manager and navigates from a finding to its view.
- * - `bindDmnlint` binds the dmnlint source alone.
+ * - `bindDmnlint` binds the dmnlint source alone. It adopts the results of
+ *   the editor plugin dmn-js-dmnlint or runs a linter of the host.
  *
  * This module must stay importable without any optional peer installed.
  * dmnlint is loaded on demand only, see `linter.js`.
@@ -19,7 +20,9 @@ export {
   withDmnDiagnostics
 } from './DmnDiagnostics.js';
 
-export { DEFAULT_DEBOUNCE, bindDmnlint } from './DmnlintSource.js';
+export { DEFAULT_DEBOUNCE, DMNLINT_SOURCE_MODES, bindDmnlint } from './DmnlintSource.js';
+
+export { reportsFromDmnLintingIssues } from './adopt.js';
 
 export { createLinter } from './linter.js';
 

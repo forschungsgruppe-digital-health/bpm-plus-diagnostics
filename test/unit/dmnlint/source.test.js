@@ -342,7 +342,10 @@ describe('bindDmnlint', () => {
 
     expect(() => bindDmnlint(null, linterOptions)).toThrow(/needs a dmn-js instance/);
     expect(() => bindDmnlint({ on() {} }, linterOptions)).toThrow(/needs a dmn-js instance/);
-    expect(() => bindDmnlint(modeler)).toThrow(/needs "linter" or both "config" and "resolver"/);
+    expect(() => bindDmnlint(modeler, { mode: 'standalone' })).toThrow(/needs "linter" or both "config" and "resolver"/);
+    expect(() => bindDmnlint(modeler, { config: dmnlintConfig })).toThrow(/needs "linter" or both "config" and "resolver"/);
+    expect(() => bindDmnlint(modeler, { ...linterOptions, mode: 'takeover' }))
+      .toThrow(/"options.mode" must be one of: auto, adopt, standalone\./);
     expect(() => bindDmnlint(modeler, { linter: {} })).toThrow(/must be a dmnlint Linter/);
     expect(() => bindDmnlint(modeler, { ...linterOptions, Linter: 'no class' })).toThrow(/Linter class of dmnlint/);
     expect(() => bindDmnlint(modeler, { ...linterOptions, store: {} })).toThrow(/must be a findings store/);

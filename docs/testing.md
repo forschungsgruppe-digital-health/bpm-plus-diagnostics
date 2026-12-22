@@ -322,6 +322,40 @@ panel module, the entry, the hook and the event are the ones of the extension.
 The suite passed locally against version 1.0.0-rc.2 on both peer sets. CI does
 not run it.
 
+### dmn-js-dmnlint
+
+The dmnlint source adopts the results of the editor plugin dmn-js-dmnlint.
+The plugin is no devDependency.
+
+- Version 0.2.0 depends on `diagram-js ^15.28.1` and peers on
+  `dmnlint ^2.0.0`. In the `lowest` set npm nests a second diagram-js below
+  it. `matrix:install` rejects such a set.
+- Version 0.1.1 depends on `diagram-js ^5.1.1`. It nests a second diagram-js
+  in both sets.
+- `test/helpers/dmn-js-dmnlint-double.js` is a **test double**. It is not the
+  plugin. It rebuilds the services `linting` and `drdLinting`, the events and
+  the overlays of version 0.2.0 from the published source. The head of the
+  file lists what it rebuilds and what it leaves out. It takes the `Linter`
+  class as an argument, so it runs with the dmnlint of either set.
+- `test/unit/dmnlint/adopt.test.js` and
+  `test/browser/dmn-lint-plugin.test.js` run against the double on both sets.
+- `test/browser/dmn-lint-plugin.test.js` runs the same checks a second time
+  against the real plugin, if it is installed. Without it that run reports
+  one skipped test that names the reason.
+
+```bash
+npm install --no-save dmn-js-dmnlint@0.2.0
+npm run test:browser -- dmn-lint-plugin
+npm install
+```
+
+- The first line works with the `latest` set only. The last line removes the
+  plugin again.
+- With the plugin installed the Vitest configuration points the import
+  `bpd-opt-in/dmn-js-dmnlint` to it. Without it the import resolves to a stub.
+- The suite passed locally against dmn-js-dmnlint 0.2.0 on the `latest` set.
+  CI does not run it.
+
 ### bpmn-extension-fhir-mapping
 
 The extension is not part of the automated matrix.

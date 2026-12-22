@@ -6,6 +6,7 @@ import {
   DEFAULT_DEBOUNCE,
   DMNLINT_FAILED_KEY,
   DMNLINT_SOURCE,
+  DMNLINT_SOURCE_MODES,
   DMN_VIEW_TYPES,
   DRD_VIEW_TYPE,
   DmnDiagnostics,
@@ -15,6 +16,7 @@ import {
   findNavigationTarget,
   indexDmnElements,
   isDrdElement,
+  reportsFromDmnLintingIssues,
   sameView,
   shownElementId,
   withDmnDiagnostics
@@ -27,6 +29,8 @@ import type {
   DmnNavigationTarget,
   DmnView,
   DmnlintBinding,
+  DmnlintSourceMode,
+  LintReport,
   LinterLike
 } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmnlint';
 
@@ -128,8 +132,24 @@ const findings: Promise<Array<Readonly<DmnLintFinding | Finding>>> = binding.lin
 
 binding.unbind();
 
-// @ts-expect-error the options are required
-bindDmnlint(dmnModeler);
+// Issue #45: the modes. Without options the source adopts the results of
+// dmn-js-dmnlint, or it is idle.
+const modes: ReadonlyArray<DmnlintSourceMode> = DMNLINT_SOURCE_MODES;
+const adopting: DmnlintBinding = bindDmnlint(dmnModeler);
+const adoptOnly: DmnlintBinding = bindDmnlint(dmnModeler, { mode: 'adopt', store });
+const mode: 'adopt' | 'standalone' | null = adopting.getMode();
+const reports: LintReport[] = reportsFromDmnLintingIssues({
+  Decision_1: [ { id: 'Decision_1', message: 'A report.', category: 'error', rule: 'a-rule' } ]
+});
+
+createDmnDiagnostics(dmnModeler, { store, dmnlint: { mode: 'standalone', linter } });
+createDmnDiagnostics(dmnModeler, { store, dmnlint: false });
+
+// @ts-expect-error unknown mode
+bindDmnlint(dmnModeler, { mode: 'takeover' });
+
+// @ts-expect-error `auto` is no mode in use
+const neverAuto: 'auto' = adopting.getMode();
 
 const created: Promise<LinterLike> = createLinter({ config: {}, resolver: {} });
 
@@ -144,6 +164,7 @@ const same: boolean = sameView(dmnModeler.getActiveView(), found && found.view);
 const gone: boolean = service.isDestroyed();
 
 export {
-  can, config, created, current, destroyed, drawn, drdModules, everyView, findings, gone, importSource, label,
-  lintSource, list, lists, perView, result, same, sameStore, shownAt, target, viewTypes
+  adoptOnly, can, config, created, current, destroyed, drawn, drdModules, everyView, findings, gone, importSource,
+  label, lintSource, list, lists, mode, modes, neverAuto, perView, reports, result, same, sameStore, shownAt, target,
+  viewTypes
 };

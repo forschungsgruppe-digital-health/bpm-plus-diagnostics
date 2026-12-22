@@ -376,6 +376,38 @@ describe('markers next to a lint plugin (K3)', () => {
     expect(markers()).toHaveLength(2);
   });
 
+  // dmn-js-dmnlint keeps the configuration in `linting` and the active state
+  // in `drdLinting`. Read in dist/index.esm.js of version 0.2.0.
+  it('reads the active state of dmn-js-dmnlint from the service drdLinting', async () => {
+    let active = true;
+
+    const { diagnostics, markers, get } = await bootstrap({
+      modules: [
+        CanvasModule,
+        {
+          linting: [ 'value', { lint() {}, getConfig() {}, setConfig() {} } ],
+          drdLinting: [ 'value', { isActive: () => active } ]
+        }
+      ]
+    });
+
+    diagnostics.set('dmnlint', lintFindings);
+
+    // The plugin has not reported yet.
+    expect(markers()).toHaveLength(2);
+
+    get('eventBus').fire('linting.completed', { issues: {} });
+
+    expect(get(SERVICES.MARKERS).getSkippedSources()).toEqual([ 'bpmnlint', 'dmnlint' ]);
+    expect(markers()).toEqual([]);
+
+    active = false;
+
+    get('eventBus').fire('linting.toggle', { active });
+
+    expect(markers()).toHaveLength(2);
+  });
+
   it('keeps a finding of another source that shares its key with a lint finding', async () => {
     const { diagnostics, markerOf, get } = await bootstrap({
       modules: [ CanvasModule, fakeLinting(true) ]
