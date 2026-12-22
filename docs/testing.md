@@ -247,7 +247,7 @@ a real host would. `support/host.js` builds it.
 
 | Case | File | Next to | Proves |
 |---|---|---|---|
-| a | `case-a-library-alone.test.js` | nothing | The basic function in every display. The import toast. Navigation to a second plane. Every subpath module alone (K9). No panel and no lint plugin (K4). |
+| a | `case-a-library-alone.test.js` | nothing | The basic function in every display. The import toast. Navigation to a second plane. Each diagram-js module of a subpath alone in bpmn-js (K9). No panel and no lint plugin (K4). |
 | b | `case-b-bpmn-js-bpmnlint.test.js` | the real bpmn-js-bpmnlint and bpmnlint | The adoption of the lint results. No second marker (K3). The lint error at its panel entry. |
 | c | `case-c-medical-terminology.test.js` | a test double of bpmn-extension-medical-terminology | Foreign `setErrors` messages survive (K2). The banner from `medicalTerminology.error`. The mirrored hint. |
 | c, opt-in | `case-c-medical-terminology.real.test.js` | the real bpmn-extension-medical-terminology | The same checks as the double. |
@@ -271,10 +271,10 @@ was broken locally, the matrix ran, and the change was discarded.
 
 | Requirement | Local breakage | Tests that fail |
 |---|---|---|
-| K2 | `PanelAdapter#_intercept` returns at once. Foreign panel events pass. | Case c: "keeps the errors of the extension while the own findings change". Case d: "keeps the foreign message next to the own finding through selection changes". Case e: "shows a lint finding in dmn-js-properties-panel next to a foreign error". On the `latest` set also the tests that keep an own warning. |
-| K3 | `BpmPlusDiagnosticsMarkers#_lintPluginShowsMarkers` always returns `false`. | Case b: "draws no second marker for a lint result while the plugin shows its own" and "draws the markers itself while the plugin is switched off". |
-| K4 | The panel adapter looks up `propertiesPanel` strictly. | Every test of case a and the combinations without a panel in `k4-optional-peers.test.js`. |
-| K4 | The bpmnlint source looks up `linting` strictly. | Every test of case a and the combinations without a lint plugin in `k4-optional-peers.test.js`. |
+| K2 | `PanelAdapter#_intercept` returns at once. Foreign panel events pass. | Case c: "keeps the errors of the extension while the own findings change". Case d: "keeps the foreign message next to the own finding through selection changes". Case e: "shows a lint finding in dmn-js-properties-panel next to a foreign error". Further tests of the cases c and d fail with them. On the `latest` set the tests that keep an own warning fail as well. |
+| K3 | `BpmPlusDiagnosticsMarkers#_lintPluginShowsMarkers` always returns `false`. | Case b: "draws no second marker for a lint result while the plugin shows its own" and "draws the markers itself while the plugin is switched off". The two combinations with the lint plugin in `k4-optional-peers.test.js`. |
+| K4 | The panel adapter looks up `propertiesPanel` strictly. | Every host test of case a and its test of the module `./properties-panel` alone. The tests of case b without a panel. The combinations without a panel in `k4-optional-peers.test.js`. |
+| K4 | The bpmnlint source looks up `linting` strictly. | Every host test of case a and its test of the module `./bpmnlint` alone. The combinations without a lint plugin in `k4-optional-peers.test.js`. |
 
 ### Case c: test double and real extension
 
