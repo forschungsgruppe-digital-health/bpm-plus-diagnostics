@@ -116,9 +116,9 @@ Every display and the properties panel show the same icon for a severity.
   `img-src` for them. The stylesheets of bpmn.io have needs of their own.
 - An icon is decorative. A display of the library also names the severity as text for
   a screen reader.
-- In forced colours the icons in the panel take the text colour of the system. The
-  icons of the other displays keep their own shape and a system colour or their
-  token. They all stay visible.
+- In forced colours the icons in the panel and in the findings list take the text
+  colour of the system. The markers, the counter, the banner and the toast keep the
+  token of the severity and the light glyph. They all stay visible.
 
 [Icons in the panel](properties-panel-adapter.md#severity-icons) describes the
 stylesheet for the panel.

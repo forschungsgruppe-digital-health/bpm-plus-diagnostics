@@ -373,7 +373,8 @@ button.bpd-list__finding:hover .bpd-list__message {
     box-shadow: inset 3px 0 0 Highlight;
   }
 
-  .bpd-list__icon-shape {
+  /* Two classes, as in the rules that set the colour of a severity. */
+  .bpd-list__icon .bpd-list__icon-shape {
     fill: CanvasText;
     stroke: Canvas;
   }

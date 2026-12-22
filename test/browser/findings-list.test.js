@@ -33,12 +33,12 @@ beforeEach(() => {
   window.scrollTo(0, 0);
 });
 
-/** @type {Array<() => void>} */
+/** @type {Array<() => void | Promise<void>>} */
 const cleanups = [];
 
-afterEach(() => {
+afterEach(async () => {
   while (cleanups.length) {
-    cleanups.pop()();
+    await cleanups.pop()();
   }
 });
 
@@ -698,6 +698,30 @@ describe('findings list styles', () => {
 
     expect(new Set(fills).size).toBe(3);
     expect(icons.map((icon) => icon.querySelector('.bpd-list__icon-shape').tagName)).toEqual([ 'circle', 'path', 'circle' ]);
+  });
+
+  it('draws the icons in the system colours in the forced colours mode', async () => {
+    cleanups.push(() => cdp().send('Emulation.setEmulatedMedia', { features: [] }));
+
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [ { name: 'forced-colors', value: 'active' } ]
+    });
+
+    const editor = await styled();
+
+    const icons = [ ...editor.host.querySelectorAll('.bpd-list__icon') ];
+    const text = getComputedStyle(editor.host.querySelector('.bpd-list__message')).color;
+
+    // Three filters and three rows.
+    expect(icons).toHaveLength(6);
+
+    for (const icon of icons) {
+      const { fill } = getComputedStyle(icon.querySelector('.bpd-list__icon-shape'));
+      const glyph = getComputedStyle(icon.querySelector('.bpd-list__icon-glyph')).fill;
+
+      expect(fill).toBe(text);
+      expect(glyph).not.toBe(fill);
+    }
   });
 
   it('scrolls its rows inside the container and keeps the header in place', async () => {
