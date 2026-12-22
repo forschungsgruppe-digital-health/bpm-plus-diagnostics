@@ -93,7 +93,7 @@
     "diagram-js": ">=15.4.0",
     "dmn-js": ">=17.5.0",
     "dmn-js-properties-panel": ">=3.9.0",
-    "dmnlint": ">=2.0.0"
+    "dmnlint": ">=0.2.0"
   },
   "peerDependenciesMeta": {
     "@bpmn-io/properties-panel": {

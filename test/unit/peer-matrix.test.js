@@ -23,7 +23,8 @@ const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
 const matrix = loadMatrix();
 
 // One-year compatibility baseline of issue #4 (versions published on or before 2025-12-21).
-// dmnlint has no entry in the baseline table. See docs/testing.md.
+// The baseline table of the maintainers has no entry for dmnlint. Its newest
+// version from before that date is 0.2.0. See docs/testing.md.
 const BASELINE = {
   'diagram-js': '15.4.0',
   'bpmn-js': '18.9.1',
@@ -32,7 +33,8 @@ const BASELINE = {
   'bpmn-js-properties-panel': '5.45.0',
   'dmn-js-properties-panel': '3.9.0',
   'bpmn-js-bpmnlint': '0.23.0',
-  'bpmnlint': '11.7.2'
+  'bpmnlint': '11.7.2',
+  'dmnlint': '0.2.0'
 };
 
 describe('peer version matrix', () => {

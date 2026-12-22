@@ -10,7 +10,7 @@
     "dmn-js-properties-panel": { "lowest": "3.9.0", "latest": "3.13.1" },
     "bpmn-js-bpmnlint": { "lowest": "0.23.0", "latest": "0.25.0" },
     "bpmnlint": { "lowest": "11.7.2", "latest": "12.2.0" },
-    "dmnlint": { "lowest": "2.0.0", "latest": "2.0.0" }
+    "dmnlint": { "lowest": "0.2.0", "latest": "2.0.0" }
   },
   "companions": {
     "dmn-js-drd": { "lowest": "17.5.0", "latest": "18.2.0" },
