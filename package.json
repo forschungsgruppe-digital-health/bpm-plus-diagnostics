@@ -53,6 +53,7 @@
       "types": "./types/findings-list.d.ts",
       "default": "./src/findings-list/index.js"
     },
+    "./findings-list/findings-list.css": "./src/findings-list/findings-list.css",
     "./host": {
       "types": "./types/host.d.ts",
       "default": "./src/host/index.js"

@@ -1,0 +1,292 @@
+/**
+ * Styles of the findings list of bpm-plus-diagnostics.
+ *
+ * Every class starts with `bpd-list`. Colours come from the `--bio-*` tokens
+ * of `@bpmn-io/theme`. Each token has the value of `@bpmn-io/theme` 0.3.0 as
+ * its fallback, so the file works without the theme.
+ *
+ * The file has no animation and no transition.
+ */
+
+.bpd-list {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 0;
+  height: 100%;
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  font: 12px/1.4 Arial, sans-serif;
+  text-align: left;
+}
+
+.bpd-list *,
+.bpd-list *::before,
+.bpd-list *::after {
+  box-sizing: border-box;
+}
+
+.bpd-list:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 40%));
+  outline-offset: -2px;
+}
+
+/* Header ----------------------------------------------------------------- */
+
+.bpd-list__header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--bio-border-subtle, hsl(225, 10%, 85%));
+  background: var(--bio-surface-subtle, hsl(225, 10%, 97%));
+}
+
+.bpd-list__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bpd-list__status {
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+.bpd-list__severities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bpd-list__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--bio-border, hsl(225, 10%, 75%));
+  border-radius: 12px;
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+
+.bpd-list__filter:hover {
+  background: var(--bio-surface-medium, hsl(225, 10%, 95%));
+}
+
+/* The pressed state has its own border width, not only its own colour. */
+.bpd-list__filter[aria-pressed="true"] {
+  border-color: var(--bio-text, hsl(225, 10%, 15%));
+  background: var(--bio-surface-strong, hsl(225, 10%, 90%));
+  box-shadow: inset 0 0 0 1px var(--bio-text, hsl(225, 10%, 15%));
+  font-weight: 600;
+}
+
+.bpd-list__filter:focus-visible,
+.bpd-list__source:focus-visible,
+.bpd-list__finding:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 40%));
+  outline-offset: 2px;
+}
+
+.bpd-list__filter .bpd-list__icon {
+  width: 14px;
+  height: 14px;
+}
+
+.bpd-list__source {
+  min-height: 24px;
+  max-width: 100%;
+  margin: 0 0 0 auto;
+  padding: 2px 4px;
+  border: 1px solid var(--bio-border-input, hsl(225, 10%, 75%));
+  border-radius: var(--bio-radius-sm, 2px);
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  font: inherit;
+}
+
+/* Table ------------------------------------------------------------------ */
+
+.bpd-list__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.bpd-list__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.bpd-list__table[hidden],
+.bpd-list__empty[hidden] {
+  display: none;
+}
+
+.bpd-list__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--bio-border-subtle, hsl(225, 10%, 85%));
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-weight: 600;
+  text-align: left;
+}
+
+.bpd-list__head--message {
+  padding-left: 16px;
+}
+
+.bpd-list__head--element {
+  width: 24%;
+}
+
+.bpd-list__head--source {
+  width: 22%;
+}
+
+.bpd-list__cell {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--bio-border-subtle, hsl(225, 10%, 85%));
+  font-weight: normal;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.bpd-list__cell--message {
+  padding-left: 16px;
+}
+
+.bpd-list__cell--source {
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+.bpd-list__row--activatable {
+  cursor: pointer;
+}
+
+.bpd-list__row--activatable:hover {
+  background: var(--bio-surface-subtle, hsl(225, 10%, 97%));
+}
+
+/* The row of the selected element. The bar marks it without colour alone. */
+.bpd-list__row[aria-current="true"] {
+  background: var(--bio-primary-surface, hsl(205, 100%, 95%));
+  box-shadow: inset 3px 0 0 var(--bio-primary, hsl(205, 100%, 40%));
+}
+
+.bpd-list__finding {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bio-radius-sm, 2px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.bpd-list__finding {
+  cursor: pointer;
+  appearance: none;
+}
+
+button.bpd-list__finding:hover .bpd-list__message {
+  text-decoration: underline;
+}
+
+/* Hidden on screen. A screen reader still reads it. */
+.bpd-list__severity {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bpd-list__message {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bpd-list__detail,
+.bpd-list__time {
+  display: block;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-size: 11px;
+}
+
+.bpd-list__detail {
+  padding-left: 24px;
+}
+
+.bpd-list__empty {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+/* Icon ------------------------------------------------------------------- */
+
+.bpd-list__icon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+
+.bpd-list__icon--error .bpd-list__icon-shape {
+  fill: var(--bio-danger-marker, var(--bio-danger, hsl(360, 100%, 45%)));
+}
+
+.bpd-list__icon--warning .bpd-list__icon-shape {
+  fill: var(--bio-warning-marker, hsl(28, 100%, 45%));
+}
+
+.bpd-list__icon--info .bpd-list__icon-shape {
+  fill: var(--bio-info-marker, var(--bio-info, hsl(205, 100%, 40%)));
+}
+
+.bpd-list__icon-glyph {
+  fill: var(--bio-text-on-primary, hsl(0, 0%, 100%));
+}
+
+/* High contrast ---------------------------------------------------------- */
+
+@media (forced-colors: active) {
+  .bpd-list__filter[aria-pressed="true"] {
+    border-color: Highlight;
+    box-shadow: inset 0 0 0 1px Highlight;
+  }
+
+  .bpd-list__row[aria-current="true"] {
+    box-shadow: inset 3px 0 0 Highlight;
+  }
+
+  .bpd-list__icon-shape {
+    fill: CanvasText;
+  }
+
+  .bpd-list__icon-glyph {
+    fill: Canvas;
+  }
+}

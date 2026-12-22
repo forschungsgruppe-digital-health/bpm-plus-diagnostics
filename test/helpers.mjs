@@ -10,8 +10,12 @@ export function readJson(relativePath) {
 
 export const pkg = readJson('package.json');
 
+// Subpath exports that resolve to a stylesheet. The host imports them itself.
+export const STYLESHEETS = Object.keys(pkg.exports).filter((key) => key.endsWith('.css'));
+
 // Subpath exports that must resolve to a module. "./package.json" is data.
-export const SUBPATHS = Object.keys(pkg.exports).filter((key) => key !== './package.json');
+export const SUBPATHS = Object.keys(pkg.exports)
+  .filter((key) => key !== './package.json' && !STYLESHEETS.includes(key));
 
 export function specifier(subpath) {
   return subpath === '.' ? pkg.name : `${pkg.name}/${subpath.slice(2)}`;
