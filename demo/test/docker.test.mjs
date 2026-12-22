@@ -109,6 +109,9 @@ test('docker compose builds from the repository root and serves on the host port
   // Reachable from this computer only. 8080 is the default host port.
   assert.deepEqual(ports, [ '127.0.0.1:${DEMO_PORT:-8080}:8080' ]);
 
+  // A fixed image name would be shared by every project name.
+  assert.doesNotMatch(compose, /^\s*image:/m);
+
   assert.match(compose, /^ {4}read_only: true$/m);
   assert.match(compose, /^ {4}cap_drop:\n {6}- ALL$/m);
   assert.match(compose, /^ {6}- no-new-privileges:true$/m);
