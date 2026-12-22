@@ -1,0 +1,342 @@
+// Guards for the integration guide and the migration guide (issue #20).
+//
+// Acceptance criterion: every code sample is covered by a test or taken from
+// one. The guides therefore show regions of files under `examples/`. This
+// test proves that a shown block equals its file. The Vitest suites under
+// `test/unit/docs-samples` and `test/browser/docs-samples` run the files.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { ROOT, pkg } from './helpers.mjs';
+
+const GUIDES = {
+  'docs/integration-guide.md': 'examples/integration',
+  'docs/migration-guide.md': 'examples/migration'
+};
+
+// Not a sample. It stands for the hook file of an extension.
+const HOOK_STAND_IN = 'examples/migration/usePropertiesPanelError.js';
+
+const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
+
+function listFiles(directory) {
+  return readdirSync(resolve(ROOT, directory), { withFileTypes: true }).flatMap((entry) => (
+    entry.isDirectory() ? listFiles(`${directory}/${entry.name}`) : [ `${directory}/${entry.name}` ]
+  ));
+}
+
+/**
+ * The regions of a sample file. A region starts with `// #region <name>` and
+ * ends with `// #endregion`.
+ *
+ * @return {Map<string, string>}
+ */
+function regions(file) {
+  const found = new Map();
+
+  let name = null;
+  let lines = [];
+
+  for (const line of read(file).split('\n')) {
+    const start = line.match(/^\/\/ #region (\S+)$/);
+
+    if (start) {
+      assert.equal(name, null, `${file}: region "${start[1]}" starts inside "${name}"`);
+      assert.ok(!found.has(start[1]), `${file}: region "${start[1]}" exists twice`);
+
+      name = start[1];
+      lines = [];
+    } else if (line === '// #endregion') {
+      assert.notEqual(name, null, `${file}: #endregion without a region`);
+
+      found.set(name, lines.join('\n'));
+      name = null;
+    } else if (name !== null) {
+      lines.push(line);
+    }
+  }
+
+  assert.equal(name, null, `${file}: region "${name}" never ends`);
+
+  return found;
+}
+
+/**
+ * The fenced code blocks of a guide, each with the line in front of it.
+ *
+ * @return {Array<{ language: string, code: string, marker: string }>}
+ */
+function codeBlocks(text) {
+  const lines = text.split('\n');
+  const blocks = [];
+
+  for (let index = 0; index < lines.length; index++) {
+    const open = lines[index].match(/^```(\S*)$/);
+
+    if (!open) {
+      continue;
+    }
+
+    const end = lines.indexOf('```', index + 1);
+
+    assert.notEqual(end, -1, 'a code block never ends');
+
+    blocks.push({
+      language: open[1],
+      code: lines.slice(index + 1, end).join('\n'),
+      marker: lines[index - 1] || ''
+    });
+
+    index = end;
+  }
+
+  return blocks;
+}
+
+const MARKER = /^<!-- sample: (\S+)#(\S+) -->$/;
+
+/** The specifiers of the static imports of a module. */
+const importsOf = (source) => [ ...source.matchAll(/^(?:import|export)\s[^'"]*?['"]([^'"]+)['"];?$/gm) ]
+  .map((match) => match[1]);
+
+// A static import may span several lines.
+const allImportsOf = (source) => [
+  ...new Set([
+    ...importsOf(source),
+    ...[ ...source.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g) ].map((match) => match[1])
+  ])
+];
+
+const exported = new Set(Object.keys(pkg.exports).map((key) => (key === '.' ? pkg.name : `${pkg.name}/${key.slice(2)}`)));
+
+describe('docs samples', () => {
+
+  for (const [ guide, directory ] of Object.entries(GUIDES)) {
+
+    describe(guide, () => {
+      const text = read(guide);
+      const blocks = codeBlocks(text);
+      const samples = listFiles(directory).filter((file) => file !== HOOK_STAND_IN);
+
+      /** @type {Map<string, Set<string>>} */
+      const shown = new Map();
+
+      it('has code samples', () => {
+        assert.ok(blocks.filter(({ language }) => language === 'js').length >= 5);
+      });
+
+      it('shows only JavaScript taken from a sample file, and JSON', () => {
+        for (const { language } of blocks) {
+          assert.ok([ 'js', 'json' ].includes(language), `unexpected code block language "${language}"`);
+        }
+      });
+
+      it('takes every JavaScript block verbatim from a region of a sample file', () => {
+        for (const { language, code, marker } of blocks.filter((block) => block.language === 'js')) {
+          const match = marker.match(MARKER);
+
+          assert.ok(match, `a js block has no sample marker in front of it:\n${code.slice(0, 120)}`);
+
+          const [ , file, region ] = match;
+
+          assert.ok(file.startsWith(`${directory}/`), `${file} is outside ${directory}`);
+          assert.ok(existsSync(resolve(ROOT, file)), `${file} does not exist`);
+
+          const source = regions(file).get(region);
+
+          assert.notEqual(source, undefined, `${file} has no region "${region}"`);
+          assert.equal(code, source, `${guide} differs from ${file}#${region}. Copy the region into the guide.`);
+          assert.equal(language, 'js');
+
+          shown.set(file, (shown.get(file) || new Set()).add(region));
+        }
+      });
+
+      it('has no sample marker without a code block', () => {
+        const markers = text.split('\n').filter((line) => MARKER.test(line));
+
+        assert.equal(markers.length, blocks.filter(({ language }) => language === 'js').length);
+      });
+
+      it('shows every region of every sample file', () => {
+        for (const file of samples) {
+          const names = [ ...regions(file).keys() ];
+
+          assert.ok(names.length > 0, `${file} has no region`);
+
+          for (const name of names) {
+            assert.ok(shown.get(file)?.has(name), `${guide} does not show ${file}#${name}`);
+          }
+        }
+      });
+
+      for (const file of samples) {
+
+        describe(file, () => {
+          const source = read(file);
+          const test = source.match(/^\/\/ (test\/(?:unit|browser)\/docs-samples\/\S+\.test\.js) runs it\.$/m);
+
+          it('names the test that runs it, and that test imports it', () => {
+            assert.ok(test, `${file} does not name its test`);
+            assert.ok(existsSync(resolve(ROOT, test[1])), `${test[1]} does not exist`);
+
+            const expected = relative(dirname(resolve(ROOT, test[1])), resolve(ROOT, file));
+
+            assert.ok(allImportsOf(read(test[1])).includes(expected), `${test[1]} does not import ${expected}`);
+          });
+
+          it('is listed with its test in the guide', () => {
+            const link = `](../${file})`;
+            const row = text.split('\n').find((line) => line.startsWith('|') && line.includes(link));
+
+            assert.ok(row, `${guide} has no table row for ${file}`);
+            assert.ok(row.includes(`\`${test[1]}\``), `the row of ${file} does not name ${test[1]}`);
+          });
+
+          it('names the guide that shows it', () => {
+            assert.ok(source.includes(`// ${guide} shows this file.`));
+          });
+
+          it('imports the library by its package name and by existing exports only', () => {
+            for (const specifier of allImportsOf(source)) {
+              assert.doesNotMatch(specifier, /(^|\/)src\//, `${file} imports the sources directly: ${specifier}`);
+
+              if (specifier.startsWith(pkg.name)) {
+                assert.ok(exported.has(specifier), `${file} imports ${specifier}, which is no export`);
+              }
+            }
+          });
+        });
+      }
+    });
+  }
+
+  describe('acceptance criteria of issue #20', () => {
+    const migration = read('docs/migration-guide.md');
+
+    const sectionOf = (heading) => {
+      const start = migration.indexOf(`\n${heading}\n`);
+
+      assert.notEqual(start, -1, `missing section "${heading}"`);
+
+      const rest = migration.slice(start + heading.length + 2);
+      const end = rest.search(/\n#{2,3} /);
+
+      return end === -1 ? rest : rest.slice(0, end);
+    };
+
+    it('the migration guide contains a before and an after example', () => {
+      assert.match(sectionOf('### Before'), /<!-- sample: examples\/migration\/before\/CodeEntry\.js#before -->\n```js\n/);
+      assert.match(sectionOf('### After'), /<!-- sample: examples\/migration\/after\/CodeEntry\.js#after -->\n```js\n/);
+    });
+
+    it('the before example uses the hook and the after example reports through set(source, findings)', () => {
+      const before = read('examples/migration/before/CodeEntry.js');
+      const after = read('examples/migration/after/CodeEntry.js');
+      const helper = read('examples/migration/after/findings.js');
+
+      assert.match(before, /usePropertiesPanelErrors\(\{ \[id\]: error \}, eventBus\)/);
+      assert.doesNotMatch(before, /bpmPlusDiagnostics/);
+
+      assert.match(after, /injector\.get\('bpmPlusDiagnostics', false\)/);
+      assert.match(after, /reportEntryError\(diagnostics, element, id, error\)/);
+      assert.match(helper, /diagnostics\.set\(SOURCE, /);
+    });
+
+    it('no migration sample depends on this package at load time', () => {
+      for (const file of listFiles('examples/migration')) {
+        for (const specifier of allImportsOf(read(file))) {
+          assert.ok(!specifier.startsWith(pkg.name), `${file} imports ${specifier}`);
+        }
+      }
+    });
+
+    it('the optional peer snippet names this package', () => {
+      const [ snippet ] = codeBlocks(migration).filter(({ language }) => language === 'json');
+
+      assert.ok(snippet, 'missing JSON snippet');
+      assert.deepEqual(JSON.parse(snippet.code), {
+        peerDependenciesMeta: { [pkg.name]: { optional: true } }
+      });
+    });
+
+    it('the migration guide covers the named topics', () => {
+      for (const topic of [
+        '`usePropertiesPanelErrors`',
+        '`propertiesPanel.setErrors`',
+        '`bpmPlusDiagnostics.set(source, findings)`',
+        "injector.get('bpmPlusDiagnostics', false)",
+        '`path`',
+        '`propertiesPanel.entryIds`',
+        '`getEntryId`',
+        '### bpmn-extension-medical-terminology',
+        '### bpmn-extension-fhir-mapping',
+        '### bpmn-extension-synthea-module'
+      ]) {
+        assert.ok(migration.includes(topic), `the migration guide does not mention ${topic}`);
+      }
+    });
+
+    it('the integration guide covers every subpath, both modes, the baseline and DMN', () => {
+      const integration = read('docs/integration-guide.md');
+
+      for (const subpath of Object.keys(pkg.exports).filter((key) => key !== './package.json' && !key.endsWith('.css'))) {
+        assert.ok(integration.includes(`| \`${subpath}\` |`), `no table row for ${subpath}`);
+      }
+
+      for (const heading of [
+        '### Mode `owner`',
+        '### Mode `consumer`',
+        '## DMN wiring',
+        '## The compatibility baseline',
+        '### What degrades on old peers'
+      ]) {
+        assert.ok(integration.includes(`\n${heading}\n`), `missing section "${heading}"`);
+      }
+    });
+
+    it('the baseline table of the integration guide equals test/matrix.json', () => {
+      const integration = read('docs/integration-guide.md');
+      const matrix = JSON.parse(read('test/matrix.json'));
+
+      for (const [ peer, { lowest, latest } ] of Object.entries(matrix.peers)) {
+        assert.ok(
+          integration.includes(`| \`${peer}\` | ${lowest} | ${latest} |`),
+          `the baseline table has no row "${peer} | ${lowest} | ${latest}"`
+        );
+      }
+    });
+
+    it('the samples are not part of the published package', () => {
+      assert.ok(!pkg.files.some((entry) => entry.startsWith('examples')));
+    });
+  });
+
+  describe('README', () => {
+    const readme = read('README.md');
+
+    it('links every guide under docs/', () => {
+      for (const name of readdirSync(resolve(ROOT, 'docs')).filter((entry) => entry.endsWith('.md'))) {
+        assert.ok(readme.includes(`](docs/${name})`), `README.md does not link docs/${name}`);
+      }
+    });
+
+    it('links the architecture documentation, the ADRs and the mockup', () => {
+      for (const target of [ 'docs/arc42/README.md', 'docs/adr/', 'docs/mockups/editor-mockup.html' ]) {
+        assert.ok(readme.includes(`](${target})`), `README.md does not link ${target}`);
+      }
+    });
+
+    it('calls no subpath a placeholder', () => {
+      assert.doesNotMatch(readme, /placeholder/i);
+    });
+
+    it('states the peer ranges of package.json', () => {
+      for (const [ peer, range ] of Object.entries(pkg.peerDependencies)) {
+        assert.ok(readme.includes(`| \`${peer}\` | \`${range}\` |`), `README.md has no row "${peer} | ${range}"`);
+      }
+    });
+  });
+});

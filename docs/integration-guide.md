@@ -1,0 +1,486 @@
+# Integration guide
+
+This guide is for the author of a host application. A host is the page that
+creates the bpmn-js or dmn-js editor. The guide shows how the host adds the
+library, one subpath export at a time.
+
+An author of an extension reads the [migration guide](migration-guide.md) and
+the [producer API](producer-api.md) instead.
+
+Every code sample on this page is a file under
+[`examples/integration/`](../examples/integration/). The tests run these files.
+See [Tests of the samples](#tests-of-the-samples).
+
+## Install
+
+The package has no runtime dependencies. `diagram-js` is the only required
+peer. A host installs the bpmn.io packages that it uses anyway.
+
+| The host uses | It needs the peer |
+|---|---|
+| any export | `diagram-js` |
+| a BPMN editor | `bpmn-js` |
+| a DMN editor | `dmn-js` |
+| the properties panel of BPMN | `bpmn-js-properties-panel` and `@bpmn-io/properties-panel` |
+| the properties panel of DMN | `dmn-js-properties-panel` and `@bpmn-io/properties-panel` |
+| lint results of the plugin | `bpmn-js-bpmnlint` and `bpmnlint` |
+| a linter of its own | `bpmnlint` or `dmnlint` |
+
+The library imports no optional peer statically. A subpath loads in a host that
+has none of them (K4, K9). The [README](../README.md#peer-dependencies) lists
+the ranges.
+
+## A complete BPMN host
+
+This host loads every display. It is the shortest way to all nine display spots
+of the [editor mockup](mockups/editor-mockup.html).
+
+<!-- sample: examples/integration/bpmn-host.js#host -->
+```js
+import BpmnModeler from 'bpmn-js/lib/Modeler';
+import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js-properties-panel';
+
+import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
+import FindingsListModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list';
+import { createBanner, createImportToast } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
+import ImportModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/import';
+import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css';
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list/findings-list.css';
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host/host.css';
+
+export function createBpmnHost({ canvas, panel, bannerSlot, findings }) {
+  const modeler = new BpmnModeler({
+    container: canvas,
+    propertiesPanel: { parent: panel },
+    additionalModules: [
+      BpmnPropertiesPanelModule,
+      BpmnPropertiesProviderModule,
+      CanvasModule,
+      FindingsListModule,
+      ImportModule,
+      PanelAdapterModule
+    ]
+  });
+
+  const translate = modeler.get('translate');
+
+  // Sketch number 1. The banner follows the findings with the scope `application`.
+  const banner = createBanner({
+    container: bannerSlot,
+    diagnostics: modeler.get('bpmPlusDiagnostics'),
+    translate
+  });
+
+  // Sketch number 8.
+  const list = modeler.get('bpmPlusDiagnosticsFindingsList').mount(findings);
+
+  // Sketch number 9. The one action of the toast leads to the findings list.
+  const toast = createImportToast({
+    container: canvas,
+    eventBus: modeler.get('eventBus'),
+    translate,
+    action: {
+      label: translate('Show in findings list'),
+      onClick: (summary) => list.setFilter({ source: summary.source })
+    }
+  });
+
+  return { modeler, banner, list, toast };
+}
+```
+
+What each line adds:
+
+| Line | Display | Sketch number |
+|---|---|---|
+| `CanvasModule` | Markers with a hover list and the counter | 2 and 3 |
+| `PanelAdapterModule` | Badge at the group, message at the field, warning with an action, mirrored hint | 4 to 7 |
+| `FindingsListModule` and `mount` | The findings list | 8 |
+| `ImportModule` and `createImportToast` | The toast after the import | 9 |
+| `createBanner` | The banner for the system status | 1 |
+
+- Every module brings the core module along. The host does not add it twice.
+- The order of the modules does not matter.
+- The host imports the three stylesheets itself. The JavaScript of the library
+  imports no CSS.
+- Banner and toast are never registered by a module. The host creates them and
+  owns them. Call `destroy()` on both when the editor goes away.
+- The toast container needs a CSS position. The canvas container has one.
+- A finding now reaches every display. The host renders nothing itself.
+
+The banner and the import toast come first for a host. They need no properties
+panel and no lint plugin. They work with every supported version of the peers.
+
+## The exports one by one
+
+| Export | The host adds | Service or function | Guide |
+|---|---|---|---|
+| `.` | the default export as a module | `bpmPlusDiagnostics` | [diagnostics service](diagnostics-service.md), [finding contract](finding-contract.md) |
+| `./properties-panel` | the default export as a module | `bpmPlusDiagnosticsPanelAdapter` | [properties panel adapter](properties-panel-adapter.md) |
+| `./bpmnlint` | the default export as a module | `bpmPlusDiagnosticsBpmnlintSource` | [bpmnlint source](bpmnlint-source.md) |
+| `./dmnlint` | two function calls | `withDmnDiagnostics`, `createDmnDiagnostics` | [DMN](dmn.md) |
+| `./import` | the default export as a module, or `bindDmnImport` for dmn-js | `bpmPlusDiagnosticsImportSource` | [import source](import-source.md) |
+| `./canvas` | the default export as a module and `canvas/canvas.css` | `bpmPlusDiagnosticsMarkers`, `bpmPlusDiagnosticsCounter` | [canvas markers](canvas-markers.md), [canvas counter](canvas-counter.md) |
+| `./findings-list` | the default export as a module and `findings-list/findings-list.css` | `bpmPlusDiagnosticsFindingsList` | [findings list](findings-list.md) |
+| `./host` | function calls and `host/host.css` | `createBanner`, `createImportToast` | [host renderers](host-renderers.md) |
+| `./types` | nothing at runtime | TypeScript declarations | [finding contract](finding-contract.md) |
+
+Each export works alone. A host that wants the markers only adds `./canvas` and
+nothing else. [Theming](theming.md) and [translation](i18n.md) apply to every
+display.
+
+### `.` and a host with its own channels
+
+A host that has a notification area of its own does not need `./host`. It
+listens to three events instead.
+
+<!-- sample: examples/integration/own-channels.js#channels -->
+```js
+import {
+  CHANGED_EVENT,
+  IMPORT_SUMMARY_EVENT,
+  NOTIFY_EVENT
+} from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
+
+export function connectHostChannels(editor, { showStatus, showBanner, showToast }) {
+  const eventBus = editor.get('eventBus');
+
+  // Fires once per effective change. `findings` is the complete list.
+  eventBus.on(CHANGED_EVENT, ({ findings }) => {
+    showStatus(findings);
+  });
+
+  // Fires once per new key of a finding with the scope `application`.
+  eventBus.on(NOTIFY_EVENT, ({ finding }) => {
+    showBanner(finding);
+  });
+
+  // Fires once per import. Needs the module of `./import`.
+  eventBus.on(IMPORT_SUMMARY_EVENT, ({ summary }) => {
+    showToast(summary);
+  });
+}
+```
+
+- Write each listener with a block body. A diagram-js listener that returns a
+  value stops the event.
+- `bpmPlusDiagnostics.notify` fires once per new key. A repeated failure of the
+  same cause does not fire again.
+- The rules of sketch number 1 then belong to the host: at most one banner, the
+  most severe wins, `role="alert"` for an error and `role="status"` otherwise.
+  [Host renderers](host-renderers.md) lists them.
+
+### `./bpmnlint` next to bpmn-js-bpmnlint
+
+The source takes over the results of the plugin. It never lints a second time.
+
+<!-- sample: examples/integration/bpmnlint-adopt.js#adopt -->
+```js
+import BpmnModeler from 'bpmn-js/lib/Modeler';
+import LintModule from 'bpmn-js-bpmnlint';
+
+import BpmnlintSourceModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/bpmnlint';
+import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
+
+export function createLintingModeler(container, bpmnlintConfig) {
+  return new BpmnModeler({
+    container,
+    additionalModules: [ LintModule, BpmnlintSourceModule, CanvasModule ],
+    linting: { bpmnlint: bpmnlintConfig }
+  });
+}
+```
+
+- `bpmnlintConfig` is the packed configuration that bpmn-js-bpmnlint uses. It
+  holds `{ config, resolver }`.
+- The plugin keeps its own overlays. The canvas module draws no second marker
+  for a lint result while the plugin shows its own (K3).
+- While the plugin is switched off, the canvas module shows the lint results.
+
+### `./bpmnlint` without a lint plugin
+
+The source runs the linter of the host after an import and after a change.
+
+<!-- sample: examples/integration/bpmnlint-standalone.js#standalone -->
+```js
+import BpmnModeler from 'bpmn-js/lib/Modeler';
+import { Linter } from 'bpmnlint';
+
+import BpmnlintSourceModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/bpmnlint';
+import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
+
+export function createStandaloneLintModeler(container, { config, resolver }) {
+  return new BpmnModeler({
+    container,
+    additionalModules: [ BpmnlintSourceModule, CanvasModule ],
+    bpmPlusDiagnostics: {
+      bpmnlint: { Linter, config, resolver }
+    }
+  });
+}
+```
+
+A bundled application passes the `Linter` class. The library never imports
+bpmnlint statically.
+
+## Who owns the panel map: `owner` and `consumer`
+
+The properties panel holds one map of messages. The events
+`propertiesPanel.setDiagnostics` and `propertiesPanel.setErrors` replace the
+whole map. Two senders overwrite each other. So exactly one part of the host
+sends the map. [ADR-0003](adr/0003-panel-ownership-and-compatibility-modes.md)
+records the decision.
+
+| Mode | Who sends the map | Use it when |
+|---|---|---|
+| `owner` (default) | The panel adapter | Always, unless another part of the host must own the map. |
+| `consumer` | Another part of the host | A module such as `@camunda/linting/modeler` owns the map and cannot give it up. |
+
+### Mode `owner`
+
+The host adds `PanelAdapterModule` and sets no option. The complete host above
+runs in this mode.
+
+- The adapter sends the map for the element that the panel shows.
+- Other extensions keep sending their own panel events. The adapter catches
+  them, keeps their messages as findings of the source `external` and sends one
+  merged map. No message of another extension is lost (K2).
+- This interception is the one documented exception to the rule against side
+  effects (K7). It uses the public event bus only.
+- An extension that was not migrated keeps working. See the
+  [migration guide](migration-guide.md).
+
+### Mode `consumer`
+
+The adapter sends nothing and intercepts nothing. The owner asks it for the map
+of the findings and merges that into its own map.
+
+<!-- sample: examples/integration/consumer-mode.js#consumer -->
+```js
+import BpmnModeler from 'bpmn-js/lib/Modeler';
+import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js-properties-panel';
+
+import { CHANGED_EVENT } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
+import PanelAdapterModule, { toErrorsMap }
+  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+
+export function createConsumerModeler({ canvas, panel, getOwnDiagnostics }) {
+  const modeler = new BpmnModeler({
+    container: canvas,
+    propertiesPanel: { parent: panel },
+    additionalModules: [ BpmnPropertiesPanelModule, BpmnPropertiesProviderModule, PanelAdapterModule ],
+    bpmPlusDiagnostics: {
+      propertiesPanel: { mode: 'consumer' }
+    }
+  });
+
+  const eventBus = modeler.get('eventBus');
+  const adapter = modeler.get('bpmPlusDiagnosticsPanelAdapter');
+
+  // The owner sends the one map of the panel. It merges the findings into it.
+  function sendPanelMap() {
+    const diagnostics = { ...adapter.getDiagnostics(), ...getOwnDiagnostics() };
+
+    // A panel without `setDiagnostics` takes the first event only.
+    eventBus.fire('propertiesPanel.setErrors', { errors: toErrorsMap(diagnostics) });
+    eventBus.fire('propertiesPanel.setDiagnostics', { diagnostics });
+  }
+
+  // The panel subscribes when it renders. It misses every earlier event.
+  eventBus.on([
+    'selection.changed',
+    'propertiesPanel.attach',
+    'propertiesPanel.rendered',
+    CHANGED_EVENT
+  ], () => {
+    sendPanelMap();
+  });
+
+  return { modeler, sendPanelMap };
+}
+```
+
+- `getDiagnostics()` returns the map for the element that the panel shows. It
+  is keyed by entry id.
+- The owner sends again on `selection.changed` and on
+  `bpmPlusDiagnostics.changed`. It also sends when the panel attaches and
+  renders, because the panel misses every event before that.
+- `toErrorsMap` reduces a map to its errors. Sending both events serves old and
+  new panels alike. See [The compatibility baseline](#the-compatibility-baseline).
+- The canvas, the findings list and the host renderers do not depend on the
+  mode.
+
+## DMN wiring
+
+dmn-js is a manager. It creates one editor per view. Each editor has its own
+event bus and its own services. Three things follow for a host.
+
+- All views share one findings store. The host creates it.
+- `import.done` fires on the manager. No view sees it.
+- The banner and the toast read the store and the manager. They cannot follow
+  the event bus of one view.
+
+<!-- sample: examples/integration/dmn-host.js#dmn -->
+```js
+import DmnModeler from 'dmn-js/lib/Modeler';
+import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-properties-panel';
+import { Linter } from 'dmnlint';
+
+import { createDiagnosticsStore } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
+import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
+import { createDmnDiagnostics, withDmnDiagnostics }
+  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmnlint';
+import { createBanner, createImportToast } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
+import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+
+export function createDmnHost({ canvas, panel, bannerSlot, findings, dmnlint }) {
+  const store = createDiagnosticsStore();
+
+  // Step 1: the options of dmn-js. Every view gets the core module and the store.
+  const dmnModeler = new DmnModeler(withDmnDiagnostics({
+    container: canvas,
+    drd: {
+      additionalModules: [ DmnPropertiesPanelModule, DmnPropertiesProviderModule ],
+      propertiesPanel: { parent: panel },
+
+      // dmn-js-properties-panel has no `getEntryId`. A lint finding shows at the name.
+      bpmPlusDiagnostics: { propertiesPanel: { fallbackEntryId: 'name' } }
+    }
+  }, {
+    store,
+    modules: { drd: [ CanvasModule, PanelAdapterModule ] }
+  }));
+
+  // The host renderers read the store, not the event bus of one view.
+  const banner = createBanner({ container: bannerSlot, diagnostics: store });
+  const toast = createImportToast({ container: canvas });
+
+  // Step 2: the manager. `import.done` fires here and on no view.
+  const diagnostics = createDmnDiagnostics(dmnModeler, {
+    store,
+    dmnlint: { Linter, config: dmnlint.config, resolver: dmnlint.resolver },
+    import: { onSummary: toast.show }
+  });
+
+  const list = diagnostics.mountFindingsList(findings);
+
+  return { dmnModeler, store, diagnostics, banner, toast, list };
+}
+```
+
+- Step 1 runs before dmn-js creates an editor. Modules cannot be added later.
+- Step 2 binds the import source and the dmnlint source to the manager. Call it
+  before the first import.
+- The DRD gets markers. Decision tables and expressions get the list and the
+  panel only. Nothing is highlighted in a table cell in v0.1.
+- `mountFindingsList` mounts a list that belongs to no view. It stays when the
+  view changes. A row opens the view of its finding.
+- The dmnlint source is optional. Without the option `dmnlint` nothing is
+  linted.
+- Each view has its own `translate` service. A host registers the same
+  translation in every view.
+
+[DMN](dmn.md) describes every option.
+[ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md) records the decision.
+
+## The compatibility baseline
+
+The library supports bpmn.io versions that are one year old. The lower bound of
+every peer range is the version that was current on 2025-12-21. CI runs every
+test against this `lowest` set and against the `latest` set.
+[testing.md](testing.md) describes the matrix.
+
+| Peer | `lowest` | `latest` |
+|---|---|---|
+| `diagram-js` | 15.4.0 | 15.30.1 |
+| `bpmn-js` | 18.9.1 | 18.33.1 |
+| `dmn-js` | 17.5.0 | 18.2.0 |
+| `@bpmn-io/properties-panel` | 3.35.1 | 3.62.0 |
+| `bpmn-js-properties-panel` | 5.45.0 | 5.65.4 |
+| `dmn-js-properties-panel` | 3.9.0 | 3.13.1 |
+| `bpmn-js-bpmnlint` | 0.23.0 | 0.25.0 |
+| `bpmnlint` | 11.7.2 | 12.2.0 |
+| `dmnlint` | 0.2.0 | 2.0.0 |
+
+Newer upstream APIs are detected at runtime. The library never compares a
+version string. A host therefore sets no option for an old peer.
+
+### What degrades on old peers
+
+| Peer | Missing before | Effect | What still works |
+|---|---|---|---|
+| `@bpmn-io/properties-panel` | 3.56.0: `propertiesPanel.setDiagnostics` | The panel shows errors only. A warning, a hint, an action and the warning badge do not appear in the panel (sketch numbers 6 and 7). | The error at the field and the error badge at the group (numbers 4 and 5). Every finding still shows in the canvas, in the list and in the banner. |
+| `bpmn-js-properties-panel` | 5.63.0: `getEntryId` | A lint report that names a `path` only resolves to no entry. | A finding with `scope.entryId`, a report with `propertiesPanel.entryIds` and the option `fallbackEntryId`. |
+| `dmn-js-properties-panel` | every version: `getEntryId` | The same as above. | The same as above. The DMN host above sets `fallbackEntryId`. |
+| `dmnlint` | 2.0.0: `path`, entry ids and the category `rule-error` in a report | A failed rule is a plain error without the name of the rule. | Every other report. |
+
+- The banner and the import toast need no bpmn.io package. Nothing degrades
+  there.
+- The adapter sends `propertiesPanel.setErrors` first and
+  `propertiesPanel.setDiagnostics` second. A panel without `setDiagnostics`
+  ignores the second event. The host can force one event with the option
+  `channel`.
+- A message that must show at its field on every supported panel has the
+  severity `error`.
+- A panel subscribes to its events when it renders. The adapter sends the map
+  again when the panel attaches and renders. The sample of the mode `consumer`
+  does the same.
+- dmn-js-drd 17.5.0 imports `ids` and does not declare it. The `lowest` set of
+  the tests pins `ids` 1.0.5 for that reason.
+  [upstream-verification.md](upstream-verification.md) records the defect as
+  deviation D19.
+
+## Next to other extensions
+
+The names of the library are fixed and collision free (K1).
+[ADR-0004](adr/0004-name-scope-and-naming-conventions.md) lists them.
+[collision-scan.md](collision-scan.md) holds the scan.
+
+| Next to | Behaviour | Proven by |
+|---|---|---|
+| bpmn-js-bpmnlint | Lint results become findings. No second marker (K3). | matrix case b |
+| bpmn-extension-medical-terminology | Its panel errors survive (K2). Its event `medicalTerminology.error` becomes a banner through the [producer example](producer-api.md). | matrix case c |
+| `@camunda/linting/modeler` | Its panel messages survive in the mode `owner`. It owns the map in the mode `consumer`. | matrix case d |
+| dmn-js-properties-panel and dmnlint | DRD, decision table and the import through the manager | matrix case e |
+| no panel, no lint plugin | Every module loads and stays quiet (K4). | matrix case a |
+
+[testing.md](testing.md#integration-matrix-a-to-e) describes the matrix.
+
+## Checklist for a host
+
+- The host adds the modules of the displays that it wants.
+- The host imports the stylesheets of these displays.
+- The host creates the banner and the toast itself, or listens to the events.
+- Exactly one sender owns the panel map.
+- A DMN host creates one store and passes it to both steps.
+- The host registers its translation. See [i18n.md](i18n.md).
+- The host destroys the banner, the toast and the DMN coordinator with the
+  editor.
+
+## Tests of the samples
+
+| Sample | Test |
+|---|---|
+| [`bpmn-host.js`](../examples/integration/bpmn-host.js) | `test/browser/docs-samples/integration.test.js` |
+| [`own-channels.js`](../examples/integration/own-channels.js) | `test/unit/docs-samples/integration.test.js` |
+| [`bpmnlint-adopt.js`](../examples/integration/bpmnlint-adopt.js) | `test/browser/docs-samples/integration.test.js` |
+| [`bpmnlint-standalone.js`](../examples/integration/bpmnlint-standalone.js) | `test/browser/docs-samples/integration.test.js` |
+| [`consumer-mode.js`](../examples/integration/consumer-mode.js) | `test/browser/docs-samples/integration.test.js` |
+| [`dmn-host.js`](../examples/integration/dmn-host.js) | `test/browser/docs-samples/integration.test.js` |
+
+`test/docs-samples.test.mjs` compares every code block of this page with its
+file. A block that differs from the tested file fails the quality gate. The
+browser tests run on both peer sets.
+
+## References
+
+- Specification, section 4 (subpath exports, panel adapter, compatibility
+  modes) and section 6 (K1 to K9, test matrix)
+- Concept note "Presentation and embedding", guidelines L1 to L11 and the
+  matrix "who renders what"
+- Sketch numbers 1 to 9 of the [editor mockup](mockups/editor-mockup.html)
+- [ADR-0003](adr/0003-panel-ownership-and-compatibility-modes.md),
+  [ADR-0004](adr/0004-name-scope-and-naming-conventions.md) and
+  [ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md)
