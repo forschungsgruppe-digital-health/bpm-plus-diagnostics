@@ -62,7 +62,7 @@ See the exception in 5.2.
 | `./findings-list` | Display. The accessible list of all findings with filters and navigation. | properties panel, for `showEntry` | #13 |
 | `./host` | Optional default renderers for banner and toast. Never registered automatically. A host adjusts, replaces or suppresses a notice through the render hook. See [ADR-0008](../adr/0008-own-package-and-host-render-hook.md). | none | #14, #46 |
 | `./types` | TypeScript declarations for the contract and the public API. | none | #5 |
-| `src/lint` (internal) | What both lint sources need. The conversion of lint reports to findings, the creation of the linter and the texts. It loads the optional peer on demand. | bpmnlint, dmnlint | #49 |
+| `src/lint` (internal) | What both lint sources need. The conversion of lint reports to findings, the creation of the linter, the lint runner and the texts. It loads the optional peer on demand. | bpmnlint, dmnlint | #49 |
 | `src/shared` (internal) | What several displays need and no source needs. The geometry of the severity icons, the texts that name and count severities, and the entry resolution of the panel. | none | #49 |
 
 ## 5.2 Dependency rules
@@ -106,11 +106,21 @@ came about.
 
 ## 5.4 Level 2: the panel adapter
 
-| Part | Responsibility |
-|---|---|
-| Entry resolution | Finds the panel entry of a finding. The order is fixed in the spec and implemented in issue #7. The function lives in `src/shared`, because the findings list needs it too. |
-| Map builder | Builds the diagnostics map for the selected element. Several findings on one entry collapse to the most severe one. The option `precedence` decides an entry that a foreign sender claims as well. |
-| Channel | Sends the map with `propertiesPanel.setDiagnostics`, or with `propertiesPanel.setErrors` on older panels. |
-| Interception | Takes over foreign set events in the mode `owner` ([ADR-0003](../adr/0003-panel-ownership-and-compatibility-modes.md)). |
+The folder is `src/properties-panel`. Each part is one file.
+
+| Part | File | Responsibility |
+|---|---|---|
+| Adapter | `PanelAdapter.js` | Listens to the diagram and to the panel events. It knows the element that the panel shows. It connects the other parts and stops foreign events in the mode `owner`. |
+| Entry resolution | `src/shared/entries.js` | Finds the panel entry of a finding. The order is fixed in the spec and implemented in issue #7. The function lives in `src/shared`, because the findings list needs it too. |
+| Map builder | `map.js` | Builds the diagnostics map for the selected element. Several findings on one entry collapse to the most severe one. The option `precedence` decides an entry that a foreign sender claims as well. |
+| Channel | `channel.js` | Sends the map with `propertiesPanel.setDiagnostics`, or with `propertiesPanel.setErrors` on older panels. It remembers the last map. It skips an unchanged map unless the panel renders anew. |
+| Interception | `interception.js` | Takes over foreign set events in the mode `owner` ([ADR-0003](../adr/0003-panel-ownership-and-compatibility-modes.md)). It holds one snapshot per foreign event. In a shared store it touches the snapshots of its own panel only ([ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md)). |
+| Echo memory | `echo.js` | Remembers the last maps that the adapter sent. A foreign sender can merge such a map into its own. The memory tells the own messages from the foreign ones. |
+
+The map builder, the channel, the interception and the echo memory know no
+editor. They get what they need as arguments. Each one has its own tests.
+`adapter.test.js` checks them together. The other files of the folder hold pure
+functions for one topic each: the payloads of the panel events, the precedence,
+the mirrored hints, the check time and the texts.
 
 The other building blocks get their level 2 with their issues.

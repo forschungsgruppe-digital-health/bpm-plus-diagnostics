@@ -50,7 +50,7 @@ moved some of these files.
 | core-4 | OCP | `src/core/BpmPlusDiagnostics.js` | confirmed | Fixed together with core-1. `src/core/lifecycle.js` holds the two destroy events. Three files had a copy. |
 | core-5 | OCP | `src/core/severity.js` | cosmetic | Rejected. [ADR-0002](adr/0002-finding-contract.md) closes the set of severities and of scope types. The literals sit a few lines apart in the module that owns them. |
 | core-6 | LSP | `types/core.d.ts` | confirmed | Fixed. `normalizeFinding` returns the new type `NormalizedFinding`. It says that scope and action hold the contract fields only and are frozen. |
-| panel-1 | SRP | `src/properties-panel/PanelAdapter.js` | confirmed | Planned for part 2 of issue #49. The echo memory and the map builder become modules of their own. |
+| panel-1 | SRP | `src/properties-panel/PanelAdapter.js` | confirmed | Fixed. The parts of arc42 5.4 and the echo memory are modules of their own: `map.js`, `channel.js`, `interception.js` and `echo.js`. The adapter keeps the listeners and connects the parts. |
 | panel-2 | LSP | `src/properties-panel/checkedAt.js` | confirmed | Fixed. The default formatter no longer reads the finding as its options. |
 | panel-3 | OCP | `src/properties-panel/PanelAdapter.js` | cosmetic | Rejected. The two panel events are a fixed upstream set. Their differences would come back as flags in a table. |
 | panel-4 | DIP | `src/properties-panel/PanelAdapter.js` | cosmetic | Rejected. The adapter reads a documented option of the library. The two readings of it cannot differ in a documented setup. |
@@ -59,7 +59,7 @@ moved some of these files.
 | sources-1 | DIP | `src/dmnlint/DmnDiagnostics.js` | confirmed | Part A is fixed. arc42 5.2 names the coordinator as the one exception and `test/layering.test.mjs` enforces the rules. Part B is the same move as cross-1 and deferred with it. |
 | sources-2 | SRP | `src/dmnlint/DmnDiagnostics.js` | cosmetic | Rejected. The complex logic lives in `model.js`, `watch.js` and the two bindings already. The rest is a facade. |
 | sources-3 | DIP | `src/dmnlint/DmnlintSource.js` | cosmetic | Rejected on its own. The fix of cross-2 removed the import from the sibling anyway. |
-| sources-4 | SRP | `src/bpmnlint/BpmnlintSource.js` | confirmed | Planned for part 2 of issue #49. Both lint sources get one runner. |
+| sources-4 | SRP | `src/bpmnlint/BpmnlintSource.js` | confirmed | Fixed. `src/lint/runner.js` holds the debounce, the count of the runs, the linter and the failure path. The sources keep their triggers and their modes. |
 | sources-5 | LSP | `src/bpmnlint/findings.js` | confirmed | Fixed together with cross-3. |
 | sources-6 | SRP | `src/import/dmn.js` | cosmetic | Rejected. About 20 lines of glue exist twice. The difference between the two copies is deliberate. |
 | sources-7 | LSP | `src/import/dmn.js` | refuted | Rejected. dmn-js has no event bus above its views. The guide documents `onSummary` for this case. |
@@ -77,7 +77,7 @@ moved some of these files.
 | cross-3 | LSP | `src/canvas/texts.js` | confirmed | Fixed. `src/core/safe-translate.js` holds the one policy for the `translate` of a host. The type `Translate` is declared once. |
 | cross-4 | OCP | `src/canvas/icons.js` | confirmed | Fixed. `src/shared` holds one icon geometry and one set of severity texts. |
 | cross-5 | ISP | `src/core/store.js` | confirmed | Fixed for the confirmed point. `FindingsProvider` says when the list follows its provider. A `subscribe` of the service was rejected. The event bus is its channel. |
-| cross-6 | SRP | `src/properties-panel/PanelAdapter.js` | cosmetic | Rejected on its own. It describes the same class as panel-1. Part 2 covers it. |
+| cross-6 | SRP | `src/properties-panel/PanelAdapter.js` | cosmetic | Rejected on its own. It describes the same class as panel-1. The fix of panel-1 removed the mix anyway. |
 | cross-7 | DIP | `src/findings-list/BpmPlusDiagnosticsFindingsList.js` | confirmed | Fixed. `src/shared/entries.js` holds the entry resolution and the detection of `getEntryId`. |
 | cross-8 | DIP | `src/host/toast.js` | confirmed | Fixed. The toast takes the event name from the core. `test/layering.test.mjs` guards the rule. |
 | cross-9 | LSP | `src/bpmnlint/BpmnlintSource.js` | refuted | Rejected. It is the same point as sources-8. The proposed promise could hang. |
@@ -106,6 +106,11 @@ No export was removed or renamed. These changes are visible to a host.
 - `./bpmnlint` ignores the parameters `source` and `peer`. No declaration named
   them.
 
+The fixes of panel-1 and sources-4 move code only. One order differs. The panel
+adapter calls the function `entryIds` of a `mirror` rule before the function
+`fallbackEntryId`. It called them the other way round before. The maps are the
+same.
+
 ## Declared types that changed
 
 Four confirmed findings are about the public types. Their fixes change
@@ -128,6 +133,8 @@ the maintainer.
 | How much of the translate copies to merge | The panel and the lint sources only, or all copies | All copies. The render hook of issue #46 has landed. The reason to wait is gone. |
 | Place of the severity icons | The core or an internal folder for displays | `src/shared`. The core has no DOM code. |
 | Place of the entry resolution | The core or `src/shared` | `src/shared`. Both users are displays. The core knows no panel. |
+| Size of the split of the panel adapter | The echo memory and the map builder only, or every part of arc42 5.4 | Every part. The state of the last map and the state of the foreign messages each have one owner now. The listeners stay in the adapter, so the one exception to K7 stays in one place. |
+| Place of the lint runner | A copy in each source, `src/bpmnlint` or a neutral folder | `src/lint`. The folder exists since cross-2. `./dmnlint` needs no import from `./bpmnlint`. |
 | Provider of the findings list | One helper in the core for list and banner, or types only | Types only. The banner and the list each honour their own declared type. |
 
 ## The open decision: cross-1
@@ -161,7 +168,7 @@ the evidence.
   `notice.js` build DOM from a document, a `translate` function and callbacks.
   The diagram-js services only wire them. Each part has its own tests.
 - **Upstream facts arrive as arguments.** Entry resolution, import conversion,
-  check time and DMN navigation are pure functions.
+  the map of the panel, check time and DMN navigation are pure functions.
 - **Closed sets are tables.** ADR-0002 closes severities and scope types. The
   core drives them with lookup tables and not with chains of branches.
 - **Small collaborator types.** The counter asks for `getCounts`. The import
