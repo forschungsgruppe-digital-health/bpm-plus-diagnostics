@@ -26,15 +26,45 @@
   box-sizing: border-box;
 }
 
-/* An open list lies above the markers of other elements. */
+/* An open list lies above the markers of other elements and above the badges of a
+   lint plugin. A badge has the z-index 500. A badge under the pointer has 1000. So its
+   own list stays in front, as long as diagram-js does not scale the badge. */
 .bpd-marker--open {
-  z-index: 10;
+  z-index: 600;
 }
 
 /* diagram-js wraps a scaled overlay in a transformed box. That box needs the
    stacking order too. */
 .djs-overlay:has(> .bpd-marker--open) {
-  z-index: 10;
+  z-index: 600;
+}
+
+/* Two lists can be open at once. The focus keeps the one, the pointer opens the
+   other. The one under the pointer lies in front. */
+.bpd-marker--open:hover,
+.djs-overlay:has(> .bpd-marker--open:hover) {
+  z-index: 700;
+}
+
+/* diagram-js moves the box of all overlays with a transform. So a z-index inside of
+   the box never reaches what lies next to it in the canvas. While a list is open, the
+   box itself takes a place: in front of the context pad, the palette, the counter and
+   the button of a lint plugin, and behind the box for direct editing.
+
+   The context pad has the z-index 100, like the logo of bpmn.io. The licence of bpmn.io
+   asks for a logo that nothing covers. So the box is not raised above 100. The context
+   pad steps back instead. The search pad (10), the logo (100) and a popup menu (200)
+   stay in front. */
+.djs-container:has(.bpd-marker--open) .djs-context-pad {
+  z-index: 1;
+}
+
+.djs-overlay-container:has(.bpd-marker--open) {
+  z-index: 2;
+}
+
+.djs-container:has(.bpd-marker--open) .djs-direct-editing-parent {
+  z-index: 3;
 }
 
 .bpd-marker__button {
@@ -146,7 +176,10 @@
   margin-top: 1px;
 }
 
+/* The position keeps the hidden severity text in its item. Without it the texts
+   of the items out of view count for the scroll area of the canvas. */
 .bpd-marker__text {
+  position: relative;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -236,7 +269,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Text for assistive technology only. */
+/* Text for assistive technology only. The box around it needs a `position`. */
 .bpd-visually-hidden {
   position: absolute;
   width: 1px;

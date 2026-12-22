@@ -40,7 +40,8 @@ the panel. The hint has no action. See
 [Without the banner](integration-guide.md#without-the-banner).
 
 The JavaScript never imports the stylesheet. The host imports it itself. The
-list fills its container and scrolls its rows. Give the container a height.
+list fills its container and scrolls its rows. Give the container a height. The number
+of findings then never changes the height of the page.
 
 The module works without a properties panel and without the panel adapter. All
 peers except diagram-js stay optional.
@@ -212,11 +213,18 @@ Details:
 
 - The canvas comes first. `scrollToElement` switches to the plane of the
   element. `selection.select` accepts elements of the visible plane only.
+- An element that comes back into view keeps 100 pixels to the edge of the canvas. This is
+  the default of diagram-js. A palette with two columns at the left edge is wider than
+  that. The element then keeps 30 pixels to the palette. So the palette covers neither the
+  element nor its marker.
 - The entry is resolved through the panel adapter
   (`bpmPlusDiagnosticsPanelAdapter.resolveEntryIds`), if the editor has it. The
   fallback entry of the adapter applies then. Without the adapter the same
   resolution runs without a fallback entry. See
   [properties-panel-adapter.md](properties-panel-adapter.md).
+- A foreign panel message can stand at a field and at the entry of its group. It is one
+  row. The row leads to the entry that the panel shows. See
+  [One foreign message at several entries](properties-panel-adapter.md#one-foreign-message-at-several-entries).
 - A finding that resolves to no entry still selects and scrolls.
 - `propertiesPanel.showEntry` fires in the next task. The panel renders the
   entries of the new element after the selection change. An entry that is not
@@ -399,6 +407,9 @@ pattern expects. The arrow keys skip the action of a finding.
   the value of `@bpmn-io/theme` 0.3.0 as its fallback. The file works without
   the theme.
 - The stylesheet has no global selector.
+- `bpd-list__finding` has a CSS position. It keeps the hidden severity text in its row.
+  `bpd-list__body` has none on purpose. Its rows would cover the focus ring of the list.
+  `test/browser/page-scroll.test.js` checks both.
 - Every severity icon has an outline in `--bio-surface`. It keeps 3:1 on a
   hovered filter, a pressed filter and the row of the selected element.
 

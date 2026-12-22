@@ -1,12 +1,15 @@
 // Guards for the release preparation (issue #21) and for the maintainer
-// decisions of 2026-12-22 about the release (issue #47).
+// decisions of 2026-12-22 about the release (issue #47), about trusted and
+// staged publishing on npmjs.com (issue #80) and about release candidates
+// (issue #86).
 //
 // Release Please owns the version, the changelog and the tag. These tests are a
-// dry check of its files and of the publish workflow. They read files only.
+// dry check of its files and of the publish workflow.
 // Nothing is tagged, released or published.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { spawnSync } from 'node:child_process';
@@ -17,13 +20,50 @@ import {
   checkLicense,
   checkLockVersion,
   checkVersion,
+  checkVersionFormat,
   gateEnabled
 } from '../tools/check-release-blockers.mjs';
+import { distTag } from '../tools/dist-tag.mjs';
+import { readStaged, stageSummary } from '../tools/stage-summary.mjs';
 import { ROOT, pkg, readJson } from './helpers.mjs';
 
 const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
 
 const WORKFLOWS = '.github/workflows';
+
+// The versions of the acceptance criteria of issue #86, and more of their kind.
+const ACCEPTED = { '0.1.0': 'latest', '1.2.3': 'latest', '0.1.0-rc.2': 'rc', '0.2.0-rc.1': 'rc', '1.0.0-rc.10': 'rc' };
+const NO_SEMVER = [ '0.1', 'v0.1.0', '0.1.0-rc.01', '01.0.0', '0.1.0-', ' 0.1.0', '0.1.0\n', '' ];
+const NO_CANDIDATE = [ '0.1.0-rc2', '0.1.0-rc.0', '0.1.0-beta.1', '0.1.0-rc', '0.1.0-rc.1.2', '0.1.0-RC.1' ];
+
+/**
+ * Runs a callback with a folder that holds the release tools and the files that
+ * they read. All files have the given version.
+ */
+const withRelease = (version, callback) => {
+
+  // The scripts compare their own path with the one of the command line. The
+  // folder for temporary files is a link on macOS.
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'bpd-release-')));
+  const write = (file, content) => writeFileSync(join(folder, file), JSON.stringify(content));
+
+  try {
+    mkdirSync(join(folder, 'tools'));
+
+    for (const file of [ 'tools/check-release-blockers.mjs', 'tools/dist-tag.mjs', 'tools/stage-summary.mjs' ]) {
+      cpSync(resolve(ROOT, file), join(folder, file));
+    }
+
+    writeFileSync(join(folder, 'LICENSE'), 'Copyright (c) 2026 Example Holder\n');
+    write('package.json', { name: pkg.name, version, type: 'module' });
+    write('package-lock.json', { version, packages: { '': { version } } });
+    write('.release-please-manifest.json', { '.': version });
+
+    return callback(folder);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+};
 
 describe('release preparation', () => {
 
@@ -40,7 +80,7 @@ describe('release preparation', () => {
     it('keeps the version in package.json, the manifest and the lock file only', () => {
       assert.equal(config['extra-files'], undefined);
       assert.equal(config.packages['.']['extra-files'], undefined);
-      assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+      assert.deepEqual(checkVersionFormat(pkg.version), []);
       assert.equal(manifest['.'], pkg.version);
       assert.deepEqual(checkVersion(pkg, manifest), []);
 
@@ -60,8 +100,25 @@ describe('release preparation', () => {
       assert.match(read('CONTRIBUTING.md'), /`bump-minor-pre-major`\s+and `bump-patch-for-minor-pre-major`/);
     });
 
-    it('tags with a leading v and names the release PR as a Conventional Commit', () => {
+    it('tags with a leading v and without the package name, for example v0.1.0-rc.2', () => {
       assert.equal(config['include-v-in-tag'], true);
+      assert.equal(config['include-component-in-tag'], false);
+      assert.equal(config['tag-separator'], undefined);
+    });
+
+    it('marks the GitHub Release of a candidate as a pre-release', () => {
+      assert.equal(config.prerelease, true);
+      assert.equal(config.draft, undefined);
+    });
+
+    it('bumps by the commits, so that a candidate only comes from a footer', () => {
+
+      // The strategy `prerelease` would turn every release into a candidate.
+      assert.equal(config.versioning, undefined);
+      assert.equal(config['prerelease-type'], undefined);
+    });
+
+    it('names the release PR as a Conventional Commit', () => {
       assert.match(config['pull-request-title-pattern'], /^chore\$\{scope\}: release/);
     });
 
@@ -95,84 +152,357 @@ describe('release preparation', () => {
       assert.ok(existsSync(resolve(ROOT, '.release-please-manifest.json')));
     });
 
+    // The workflow without comments and without empty lines.
+    const code = workflow.split('\n')
+      .map((line) => line.replace(/(^|\s+)#.*$/, ''))
+      .filter((line) => line.trim())
+      .join('\n') + '\n';
+
+    // The text of each job by its id. A job id has two spaces of indentation.
+    const jobs = new Map(
+      code.slice(code.indexOf('\njobs:\n') + '\njobs:\n'.length)
+        .split(/^(?= {2}\S)/m)
+        .map((text) => [ /^ {2}([\w-]+):\n/.exec(text)[1], text ])
+    );
+
+    const GITHUB_JOB = 'publish-github-packages';
+    const NPM_JOB = 'stage-npmjs';
+
+    const github = jobs.get(GITHUB_JOB) || '';
+    const npm = jobs.get(NPM_JOB) || '';
+
+    const TAG = 'tag="$(node tools/dist-tag.mjs)" && ';
+    const PUBLISH = `${TAG}npm publish --tag "$tag"`;
+    const STAGE = `${TAG}npm stage publish --registry https://registry.npmjs.org --tag "$tag" --access public --provenance --json`
+      + ' | tee "$RUNNER_TEMP/npm-stage.json"';
+    const SUMMARY = 'node tools/stage-summary.mjs "$RUNNER_TEMP/npm-stage.json" >> "$GITHUB_STEP_SUMMARY"';
+
+    // The value of a key of the job itself, for example `needs`.
+    const jobKey = (job, key) => new RegExp(`^ {4}${key}: (.+)$`, 'm').exec(job)?.[1];
+
+    // The entries of a block with the given indentation of its key.
+    const block = (text, key, indent) => {
+      const pattern = new RegExp(`^ {${indent}}${key}:\\n((?: {${indent + 2}}[\\w-]+: [^\\n]+\\n)+)`, 'm');
+
+      return Object.fromEntries(
+        pattern.exec(text)[1].trim().split('\n').map((line) => line.trim().split(': '))
+      );
+    };
+
+    const commands = (job) => [ ...job.matchAll(/^\s+(?:- )?run: (.+)$/gm) ].map((match) => match[1]);
+
+    // The inputs of the one setup-node step of a job.
+    const setupNode = (job) => {
+      const steps = [ ...job.matchAll(/- uses: actions\/setup-node@v\d+\n {8}with:\n((?: {10}[^\n]+\n)+)/g) ];
+
+      assert.equal(steps.length, 1);
+
+      return Object.fromEntries(steps[0][1].trim().split('\n').map((line) => line.trim().split(': ')));
+    };
+
+    it('has one job per registry, and their names say which', () => {
+      assert.deepEqual([ ...jobs.keys() ], [ 'release-please', GITHUB_JOB, NPM_JOB ]);
+    });
+
+    it('needs Release Please only, so that a failed publish job can run again alone', () => {
+      assert.equal(jobKey(github, 'needs'), 'release-please');
+      assert.equal(jobKey(npm, 'needs'), 'release-please');
+      assert.equal(jobKey(jobs.get('release-please'), 'needs'), undefined);
+    });
+
     it('publishes only after Release Please created a release', () => {
-      assert.match(workflow, /publish:\n\s+needs: release-please\n\s+if: \$\{\{ needs\.release-please\.outputs\.release_created == 'true' \}\}/);
+      assert.equal(jobKey(github, 'if'), "${{ needs.release-please.outputs.release_created == 'true' }}");
+      assert.match(jobs.get('release-please'), /release_created: \$\{\{ steps\.release\.outputs\.release_created \}\}/);
+    });
+
+    it('stages on npmjs.com only when the repository variable NPM_STAGED_PUBLISH is true, too', () => {
+
+      // A missing variable is an empty string. The condition is then false.
+      assert.equal(
+        jobKey(npm, 'if'),
+        "${{ needs.release-please.outputs.release_created == 'true' && vars.NPM_STAGED_PUBLISH == 'true' }}"
+      );
+    });
+
+    it('has no other condition and hides no failure', () => {
+      assert.equal(code.match(/\bif: /g).length, 2);
+      assert.doesNotMatch(code, /continue-on-error|\|\| true/);
+    });
+
+    it('gives each publish job only the permission of its registry', () => {
+      assert.deepEqual(block(github, 'permissions', 4), { contents: 'read', packages: 'write' });
+      assert.deepEqual(block(npm, 'permissions', 4), { contents: 'read', 'id-token': 'write' });
+
+      // The workflow itself hands neither of the two to the job of Release Please.
+      assert.deepEqual(block(code, 'permissions', 0), { contents: 'write', 'pull-requests': 'write' });
+      assert.doesNotMatch(jobs.get('release-please'), /permissions:/);
+    });
+
+    it('uses the environment npm in the npm job only', () => {
+      assert.equal(jobKey(npm, 'environment'), 'npm');
+      assert.equal(code.match(/environment:/g).length, 1);
     });
 
     it('installs the lock file, then runs the quality gate and the release check before it publishes', () => {
-      const install = workflow.indexOf('run: npm ci');
-      const verify = workflow.indexOf('run: npm run verify');
-      const check = workflow.indexOf('run: npm run release:check');
-      const publish = workflow.indexOf('run: npm publish');
+      const before = [ 'npm ci --no-audit --no-fund', 'npm run verify', 'npm run release:check' ];
 
-      assert.ok(install > -1 && verify > install, 'verify does not follow the install');
-      assert.ok(check > verify, 'the release check does not follow verify');
-      assert.ok(publish > check, 'a publish step precedes the release check');
+      assert.deepEqual(commands(github), [ ...before, PUBLISH ]);
+      assert.deepEqual(commands(npm), [ ...before, STAGE, SUMMARY ]);
+      assert.deepEqual(commands(jobs.get('release-please')), []);
       assert.doesNotMatch(workflow, /\bnpm (install|i)\b/);
     });
 
-    it('publishes to GitHub Packages first, as before', () => {
-      const steps = [ ...workflow.matchAll(/run: (npm publish[^\n]*)\n\s+env:\n\s+NODE_AUTH_TOKEN: \$\{\{ secrets\.(\w+) \}\}/g) ]
-        .map(([ , command, secret ]) => ({ command, secret }));
+    // The shell line of the workflow with `echo npm` in place of `npm`. So it
+    // shows the arguments and never publishes.
+    const echoed = (command, version) => {
+      const harmless = command.replace('&& npm ', '&& echo npm ');
 
-      assert.deepEqual(steps, [
-        { command: 'npm publish', secret: 'GITHUB_TOKEN' },
-        {
-          command: 'npm publish --registry https://registry.npmjs.org --access public --provenance',
-          secret: 'NPM_TOKEN'
+      assert.doesNotMatch(harmless, /(?<!echo )\bnpm /, 'the test would call npm');
+
+      return withRelease(version, (folder) => spawnSync('bash', [ '-eo', 'pipefail', '-c', harmless ], {
+        cwd: folder,
+        encoding: 'utf8',
+        env: { ...process.env, RUNNER_TEMP: folder, NPM_CONFIG_DRY_RUN: 'true' }
+      }));
+    };
+
+    for (const [ job, command ] of Object.entries({ [GITHUB_JOB]: PUBLISH, [NPM_JOB]: STAGE })) {
+
+      it(`passes the tag of the version to npm in the job ${job}`, () => {
+        for (const [ version, tag ] of Object.entries(ACCEPTED)) {
+          const { status, stdout, stderr } = echoed(command, version);
+
+          assert.equal(status, 0, stderr);
+          assert.deepEqual(stdout.match(/--tag \S*/g), [ `--tag ${tag}` ], version);
         }
-      ]);
-      assert.equal(workflow.match(/npm publish/g).length, 2);
+      });
+
+      it(`does not reach npm in the job ${job} when the version gets no tag`, () => {
+        for (const version of [ '0.1', '0.1.0-rc2', '0.1.0-beta.1' ]) {
+          const { status, stdout, stderr } = echoed(command, version);
+
+          assert.equal(status, 1, version);
+          assert.doesNotMatch(stdout, /npm/, version);
+          assert.ok(stderr.includes(version), stderr);
+        }
+      });
+    }
+
+    it('leaves the tag to one script and names none itself', () => {
+      assert.equal(code.match(/--tag /g).length, 2);
+      assert.equal(code.match(/--tag "\$tag"/g).length, 2);
+      assert.equal(code.match(/node tools\/dist-tag\.mjs/g).length, 2);
+      assert.equal(pkg.publishConfig.tag, undefined);
     });
 
-    it('publishes to npmjs.com only when the secret NPM_TOKEN exists', () => {
-
-      // A step cannot read `secrets` in its `if`. The job copies the fact into its environment.
-      assert.match(workflow, /\n {4}env:\n(?: {6}#[^\n]*\n)* {6}HAS_NPM_TOKEN: \$\{\{ secrets\.NPM_TOKEN != '' \}\}\n/);
-
-      const guard = "        if: ${{ env.HAS_NPM_TOKEN == 'true' }}\n";
-      const setup = workflow.indexOf("          registry-url: 'https://registry.npmjs.org'");
-      const publish = workflow.indexOf('run: npm publish --registry https://registry.npmjs.org');
-      const first = workflow.indexOf('run: npm publish\n');
-
-      assert.ok(first > -1 && setup > first && publish > setup, 'the npm steps do not follow the first publish');
-
-      // Both npm steps carry the guard: the one that points the scope to npmjs.com and the publish.
-      assert.equal(workflow.split(guard).length - 1, 2);
-      assert.ok(workflow.slice(first).split(guard).length - 1 === 2, 'a guard precedes the first publish');
-      assert.match(workflow, /- name: Publish to npmjs\.com\n {8}if: \$\{\{ env\.HAS_NPM_TOKEN == 'true' \}\}\n {8}run: npm publish --registry/);
-      assert.match(workflow, /- name: Point the scope to npmjs\.com\n {8}if: \$\{\{ env\.HAS_NPM_TOKEN == 'true' \}\}\n {8}uses: actions\/setup-node@/);
-    });
-
-    it('may write the provenance statement and holds no token', () => {
-      assert.match(workflow, /packages: write/);
-      assert.match(workflow, /id-token: write/);
-
-      // Tokens only come from the secrets context.
-      assert.doesNotMatch(workflow, /npm_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|_authToken/);
-
-      for (const [ , value ] of workflow.matchAll(/NODE_AUTH_TOKEN: ([^\n]+)/g)) {
-        assert.match(value, /^\$\{\{ secrets\.(GITHUB_TOKEN|NPM_TOKEN) \}\}$/);
-      }
-    });
-
-    it('publishes to the registry and the scope of package.json', () => {
+    it('points the scope of package.json to the registry of the job', () => {
       const scope = pkg.name.split('/')[0];
 
-      assert.ok(workflow.includes(`registry-url: '${pkg.publishConfig.registry}'`));
-      assert.ok(workflow.includes(`scope: '${scope}'`));
+      assert.deepEqual(setupNode(github), {
+        'node-version': "'24'",
+        'registry-url': `'${pkg.publishConfig.registry}'`,
+        scope: `'${scope}'`
+      });
+
+      // The scope registry of the user configuration wins over --registry. A
+      // release build uses no package manager cache.
+      assert.deepEqual(setupNode(npm), {
+        'node-version': "'24'",
+        'registry-url': "'https://registry.npmjs.org'",
+        scope: `'${scope}'`,
+        'package-manager-cache': 'false'
+      });
+
       assert.ok(pkg.repository.url.includes(`github.com/${scope.slice(1)}/`));
+    });
+
+    it('stores no npm token', () => {
+
+      // The npm job signs in with OIDC. It reads no secret. The only token
+      // variable is the one that the staging step clears.
+      assert.doesNotMatch(npm, /secrets\.|github\.token/);
+      assert.deepEqual(npm.match(/.*TOKEN.*/g), [ "          NODE_AUTH_TOKEN: ''" ]);
+      assert.match(github, /run: tag=.* npm publish .*\n {8}env:\n {10}NODE_AUTH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n/);
+
+      const secrets = [ ...workflow.matchAll(/secrets\.(\w+)/g) ].map((match) => match[1]);
+
+      assert.deepEqual([ ...new Set(secrets) ], [ 'GITHUB_TOKEN' ]);
+      assert.doesNotMatch(workflow, /npm_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|_authToken/);
+    });
+
+    it('clears the token of setup-node, names the reason of a refused sign-in and fails when npm fails', () => {
+      const [ step ] = npm.split(/^(?= {6}- )/m).filter((text) => text.includes('npm stage publish'));
+
+      // setup-node exports a placeholder. With it npm goes on after a refused
+      // sign-in and signs the provenance statement. `shell: bash` turns on
+      // pipefail. Without it `tee` hides the exit code of npm.
+      assert.match(step, /^ {8}shell: bash$/m);
+      assert.deepEqual(block(step, 'env', 8), { NODE_AUTH_TOKEN: "''", NPM_CONFIG_LOGLEVEL: 'verbose' });
+    });
+
+    it('shows the staged version in the job summary and never approves it', () => {
+      const [ last ] = npm.split(/^(?= {6}- )/m).slice(-1);
+
+      assert.ok(last.includes(`run: ${SUMMARY}\n`));
+      assert.doesNotMatch(code, /npm stage (approve|reject)/);
+    });
+
+    it('asks nowhere for the secret NPM_TOKEN', () => {
+      for (const file of [
+        ...readdirSync(resolve(ROOT, WORKFLOWS)).map((name) => `${WORKFLOWS}/${name}`),
+        'README.md',
+        'CONTRIBUTING.md',
+        'AGENTS.md',
+        'docs/arc42/07_deployment_view.md'
+      ]) {
+        assert.doesNotMatch(read(file), /NPM_TOKEN/, file);
+      }
+
+      // The checklist only says that the secret is replaced.
+      const sentences = read('docs/release-checklist.md').replace(/\s+/g, ' ')
+        .split(/(?<=\.) /)
+        .filter((sentence) => sentence.includes('NPM_TOKEN'));
+
+      for (const sentence of sentences) {
+        assert.match(sentence, /\breplaced\b/, sentence);
+      }
     });
 
     it('no other workflow and no script publishes, tags or releases', () => {
       for (const file of readdirSync(resolve(ROOT, WORKFLOWS)).filter((name) => name !== 'release-please.yml')) {
         const text = read(`${WORKFLOWS}/${file}`);
 
-        assert.doesNotMatch(text, /npm publish|packages: write|contents: write|gh release|git tag/, file);
+        assert.doesNotMatch(text, /npm (stage )?publish|npm stage|packages: write|contents: write|gh release|git tag/, file);
       }
 
       for (const [ name, script ] of Object.entries(pkg.scripts)) {
         assert.doesNotMatch(script, /\bpublish\b|git tag|gh release|release-please/, `script "${name}"`);
+      }
+    });
+  });
+
+  describe('summary of the staged version', () => {
+    const ID = '52c654d5-a1d3-4dcb-bf47-ba2971249b4d';
+
+    // The shape of `npm stage publish --json` of npm 11.
+    const staged = (version) => JSON.stringify({
+      [pkg.name]: { id: `${pkg.name}@${version}`, name: pkg.name, version, files: [], stageId: ID }
+    });
+    const output = staged('0.1.0-rc.2');
+
+    it('shows the version, the tag, the stage id and the commands to approve or to reject', () => {
+      const summary = stageSummary(output);
+
+      for (const text of [
+        `| Package | \`${pkg.name}\` |`,
+        '| Version | `0.1.0-rc.2` |',
+        '| Tag | `rc` |',
+        `| Stage id | \`${ID}\` |`,
+        `npm stage approve ${ID} --registry https://registry.npmjs.org\n`,
+        `npm stage reject ${ID} --registry https://registry.npmjs.org\n`
+      ]) {
+        assert.ok(summary.includes(text), text);
+      }
+
+      assert.doesNotMatch(summary, /unknown|<stage-id>/);
+    });
+
+    it('names the tag that the job passes to npm', () => {
+
+      // npm does not print the tag as JSON. The summary asks the same script.
+      for (const [ version, tag ] of Object.entries(ACCEPTED)) {
+        assert.ok(stageSummary(staged(version)).includes(`| Tag | \`${tag}\` |`), version);
+      }
+    });
+
+    it('says where to look when npm names no stage id', () => {
+
+      // The version is staged at this point. A red job would invite a second
+      // run, and that run fails.
+      for (const text of [ '', 'null', '[]', '{}', '{"error":{}}', output.replace(ID, 'none') ]) {
+        assert.equal(readStaged(text).stageId, undefined, text);
+        assert.match(stageSummary(text), /\| Stage id \| unknown \|[\s\S]*"Staged Packages"[\s\S]*npm stage approve <stage-id> /, text);
+      }
+
+      assert.match(stageSummary(''), /\| Version \| unknown \|\n\| Tag \| unknown \|/);
+    });
+
+    it('prints the summary of a file', () => {
+      const run = (file) => spawnSync(process.execPath, [ resolve(ROOT, 'tools/stage-summary.mjs'), file ], { encoding: 'utf8' });
+
+      const folder = mkdtempSync(join(tmpdir(), 'bpd-stage-'));
+
+      try {
+        const file = join(folder, 'npm-stage.json');
+
+        writeFileSync(file, output);
+        assert.equal(run(file).stdout, `${stageSummary(output)}\n`);
+        assert.equal(run(join(folder, 'missing.json')).status, 1);
+      } finally {
+        rmSync(folder, { recursive: true });
+      }
+    });
+  });
+
+  describe('version', () => {
+    const run = (folder, tool) => spawnSync(process.execPath, [ join(folder, 'tools', tool) ], { encoding: 'utf8' });
+
+    it('accepts X.Y.Z and X.Y.Z-rc.N', () => {
+      for (const version of Object.keys(ACCEPTED)) {
+        assert.deepEqual(checkVersionFormat(version), [], version);
+      }
+    });
+
+    it('rejects a version that is not valid SemVer', () => {
+      for (const version of [ ...NO_SEMVER, undefined ]) {
+        assert.match(checkVersionFormat(version).join('\n'), /is not valid SemVer/, version);
+      }
+    });
+
+    it('rejects a prerelease with another form than rc.N', () => {
+      for (const version of NO_CANDIDATE) {
+        assert.match(checkVersionFormat(version).join('\n'), /Use rc\.N, with N from 1\./, version);
+      }
+    });
+
+    it('rejects build metadata, because npm drops it', () => {
+      for (const version of [ '0.1.0+build.1', '0.1.0-rc.2+build.1' ]) {
+        assert.match(checkVersionFormat(version).join('\n'), /build metadata build\.1/, version);
+      }
+    });
+
+    it('gives latest to a stable version and rc to a candidate', () => {
+      for (const [ version, tag ] of Object.entries(ACCEPTED)) {
+        assert.equal(distTag(version), tag, version);
+      }
+
+      for (const version of [ ...NO_SEMVER, ...NO_CANDIDATE ]) {
+        assert.throws(() => distTag(version), version);
+      }
+    });
+
+    it('decides the exit code of the release check and of the tag script', () => {
+      for (const [ version, tag ] of Object.entries(ACCEPTED)) {
+        withRelease(version, (folder) => {
+          const check = run(folder, 'check-release-blockers.mjs');
+          const print = run(folder, 'dist-tag.mjs');
+
+          assert.equal(check.status, 0, check.stderr);
+          assert.equal(print.status, 0, print.stderr);
+          assert.equal(print.stdout, `${tag}\n`);
+        });
+      }
+
+      for (const version of [ ...NO_SEMVER, ...NO_CANDIDATE ]) {
+        withRelease(version, (folder) => {
+          const check = run(folder, 'check-release-blockers.mjs');
+          const print = run(folder, 'dist-tag.mjs');
+
+          assert.equal(check.status, 1, version);
+          assert.match(check.stderr, /^ {2}- The version /m, version);
+          assert.equal(print.status, 1, version);
+          assert.equal(print.stdout, '', version);
+        });
       }
     });
   });
@@ -198,8 +528,10 @@ describe('release preparation', () => {
       assert.equal(result.status, placeholder ? 1 : 0, result.stdout + result.stderr);
     });
 
-    it('runs in the job publish', () => {
-      assert.match(read(`${WORKFLOWS}/release-please.yml`), /- name: Release blockers\n {8}run: npm run release:check\n/);
+    it('runs in both publish jobs', () => {
+      const steps = read(`${WORKFLOWS}/release-please.yml`).match(/- name: Release blockers\n {8}run: npm run release:check\n/g);
+
+      assert.equal(steps.length, 2);
     });
 
     it('is a step of verify behind a switch', () => {
@@ -234,7 +566,7 @@ describe('release preparation', () => {
 
     it('has the switch on once LICENSE names the copyright holder', () => {
 
-      // The holder is open. The commit that names it also sets the switch.
+      // The commit that names the holder also sets the switch.
       if (!placeholder) {
         assert.equal(gate.verify, true, `set "verify" to true in ${GATE_FILE}`);
       } else {
@@ -291,8 +623,15 @@ describe('release preparation', () => {
     for (const topic of [
       'Copyright holder in `LICENSE`',
       'The common history of `main` and `dev`',
-      'The first version number',
+      'The next version number',
+      'SemVer',
+      'What a breaking change is',
+      'Install a candidate',
+      'The way to the candidate 0.1.0-rc.2',
+      'The way to 0.1.0',
       'Registry and package visibility',
+      'One-time setup of npmjs.com',
+      'Steps on npmjs.com for each release',
       'GitHub Pages',
       'Repository settings for Release Please',
       'Peer ranges',
@@ -314,18 +653,235 @@ describe('release preparation', () => {
       }
     });
 
-    it('describes the registries, the secret and what the maintainer creates', () => {
+    it('describes the registries and what the maintainer creates', () => {
       for (const text of [
         'GitHub Packages',
         'npmjs.com',
-        '`NPM_TOKEN`',
         '--access public',
         '--provenance',
-        'Create the organisation `forschungsgruppe-digital-health` on npmjs.com',
-        'Store the token as the repository secret `NPM_TOKEN`'
+        'No npm token is stored anywhere.',
+        'Turn on 2FA for your account on npmjs.com.',
+        'Check that your account belongs to the organisation `forschungsgruppe-digital-health` on npmjs.com.',
+        'Create the environment `npm` on GitHub',
+        'Create the repository variable `NPM_STAGED_PUBLISH` with the value `true`',
+        'The sign-in of GitHub Actions at npmjs.com is not tested for this package.',
+        'The provenance statement goes to a public transparency log when the version is staged. That is before the approval.',
+        'The job summary shows the version, the tag, the stage id and the two commands to approve or to reject.',
+        'Release Please does this for every version below 1.0.0.',
+        'A refused sign-in ends the step "Stage on npmjs.com" with the error `ENEEDAUTH`.',
+        '"Require two-factor authentication and disallow tokens" under "Publishing access"'
       ]) {
         assert.ok(checklist.replace(/\s+/g, ' ').includes(text), text);
       }
+    });
+
+    it('names the fields of the trusted publisher as the workflow has them', () => {
+      const [ , owner, repository ] = /github\.com\/([^/]+)\/([^/]+?)\.git$/.exec(pkg.repository.url);
+      const environment = /^ {4}environment: (\S+)$/m.exec(read(`${WORKFLOWS}/release-please.yml`))[1];
+
+      for (const [ field, value ] of Object.entries({
+        'Organization or user': owner,
+        'Repository': repository,
+        'Workflow filename': 'release-please.yml',
+        'Environment name': environment
+      })) {
+        assert.match(checklist, new RegExp(`^ +\\| ${field} \\| \`${value.replace('.', '\\.')}\` \\|$`, 'm'), field);
+      }
+
+      assert.ok(checklist.includes('Leave `npm publish` and `npm dist-tag` off.'));
+    });
+
+    it('shows the way of the candidate first and then the way to the stable version', () => {
+      const places = [
+        '## Release steps',
+        '### The way to the candidate 0.1.0-rc.2',
+        '### The way to 0.1.0',
+        '## Versions',
+        '## Blockers',
+        '### One-time setup of npmjs.com'
+      ].map((heading) => checklist.indexOf(`\n${heading}\n`));
+
+      assert.ok(!places.includes(-1), String(places));
+      assert.deepEqual(places, [ ...places ].sort((a, b) => a - b));
+    });
+
+    it('changes the status note of the README before the stable version', () => {
+      const text = checklist.slice(checklist.indexOf('### The way to 0.1.0\n'), checklist.indexOf('## Versions\n')).replace(/\s+/g, ' ');
+      const [ , note ] = /- \[ \] Change the status note at the top of the \[README\]\(\.\.\/README\.md\) in the same pull request\. It says "([^"]+)"/.exec(text) || [];
+
+      assert.equal(note, 'No stable version is published yet.');
+
+      // The README is part of the package. The step names the note as it is there.
+      if (!existsSync(resolve(ROOT, 'CHANGELOG.md'))) {
+        assert.ok(read('README.md').replace(/\n> /g, ' ').includes(note));
+      }
+    });
+
+    it('uses the staged 0.1.0-rc.1 for the setup and keeps it until the next candidate is approved', () => {
+      const text = checklist.replace(/\s+/g, ' ');
+
+      for (const sentence of [
+        'The staged `0.1.0-rc.1` created it on 2026-12-22.',
+        '`0.1.0-rc.1` is still staged. Do not approve it.',
+        'So keep the staged `0.1.0-rc.1` until `0.1.0-rc.2` is approved.',
+        'Reject the staged version `0.1.0-rc.1`. Its number stays used.'
+      ]) {
+        assert.ok(text.includes(sentence), sentence);
+      }
+
+      assert.doesNotMatch(checklist, /bootstrap/);
+    });
+
+    it('describes both ways to approve or to reject a staged version', () => {
+      const text = checklist.slice(
+        checklist.indexOf('### Steps on npmjs.com for each release'),
+        checklist.indexOf('### GitHub Pages')
+      );
+      const registry = '--registry https://registry.npmjs.org\n';
+
+      assert.ok(text.includes('**In the browser**') && text.includes('**On the command line**'));
+      assert.match(text, /avatar menu at the top right and choose "Staged Packages"/);
+
+      for (const command of [ 'list \\S+', 'view <stage-id>', 'download <stage-id>', 'approve <stage-id>', 'reject <stage-id>' ]) {
+        assert.match(text, new RegExp(`^ +npm stage ${command} ${registry}`, 'm'), command);
+      }
+    });
+
+    it('says what SemVer means for this library', () => {
+      const text = checklist.slice(checklist.indexOf('## Versions\n'), checklist.indexOf('## What is proven today'))
+        .replace(/\s+/g, ' ');
+
+      for (const sentence of [
+        'Every version follows [SemVer 2.0.0](https://semver.org/).',
+        'The order is `0.1.0-rc.1`, `0.1.0-rc.2`, `0.1.0`.',
+        'A published or staged version is never replaced.',
+        'The subpath exports and the names that they export.',
+        'The service names and the event names.',
+        'The options.',
+        'The types.',
+        'The lower end of each peer range.',
+        'It is also a breaking change to raise the lower end of a peer range.',
+        'A range such as `^0.1.0` does not match a candidate.'
+      ]) {
+        assert.ok(text.includes(sentence), sentence);
+      }
+    });
+
+    it('says how a host installs a candidate from each registry', () => {
+      const text = checklist.slice(checklist.indexOf('### Install a candidate'), checklist.indexOf('## What is proven today'));
+
+      assert.ok(text.includes(`npm install --save-exact ${pkg.name}@rc\n`));
+      assert.ok(text.includes(`${pkg.name.split('/')[0]}:registry=${pkg.publishConfig.registry}\n`));
+      assert.match(text.replace(/\s+/g, ' '), /needs a token, also for a public package\..*`read:packages`/);
+
+      // A token never stands in the page. The host takes it from its environment.
+      assert.deepEqual(text.match(/_authToken=.*/g), [ '_authToken=${GITHUB_PACKAGES_TOKEN}' ]);
+    });
+
+    it('decides the visibility on GitHub Packages before a host installs from there', () => {
+      const steps = checklist.slice(checklist.indexOf('8. After the release:'), checklist.indexOf('### The way to 0.1.0\n'))
+        .replace(/\s+/g, ' ');
+
+      const decide = steps.indexOf('- [ ] Decide the visibility of the package on GitHub Packages. It starts private');
+      const install = steps.indexOf('- [ ] A host can install the candidate from each registry.');
+
+      assert.ok(decide !== -1 && decide < install, `${decide}, ${install}`);
+      assert.ok(steps.includes('"Change visibility"'));
+      assert.ok(steps.includes('A public package can never become private again.'));
+
+      // A package takes over the access permissions of its repository only.
+      const text = checklist.replace(/\s+/g, ' ');
+
+      assert.doesNotMatch(text, /takes the visibility of the repository/);
+      assert.ok(text.includes('As long as the package is private, the account of the token also needs read access to it.'));
+    });
+
+    it('asks each registry for the tags, also when the scope points to the other one', () => {
+      const commands = [ ...checklist.matchAll(/^ *npm view (.+)$/gm) ].map((match) => match[1]);
+      const scope = pkg.name.split('/')[0];
+
+      // The registry of a scope in the user configuration wins over --registry.
+      assert.deepEqual(commands, [ 'https://registry.npmjs.org', pkg.publishConfig.registry ].map(
+        (registry) => `${pkg.name} dist-tags --${scope}:registry=${registry}`
+      ));
+
+      const text = checklist.replace(/\s+/g, ' ');
+
+      for (const sentence of [
+        'An approved candidate does not take `latest`.',
+        'The GitHub docs do not say whether the first version of a package also gets `latest`.'
+      ]) {
+        assert.ok(text.includes(sentence), sentence);
+      }
+    });
+
+    it('says which version follows with and without a footer', () => {
+      const rows = [ ...checklist.matchAll(/^\| (none|`[^`]+`) \| ([^|]+) \| `([^`]+)`(?:, which nobody wants)? \|$/gm) ]
+        .map(([ , last, commits, next ]) => [ last.replaceAll('`', ''), commits, next ]);
+
+      assert.equal(rows.length, 8);
+
+      for (const [ last, commits, next ] of rows) {
+        const [ , footer ] = /`Release-As: ([^`]+)`/.exec(commits) || [];
+
+        assert.deepEqual(checkVersionFormat(next), [], next);
+        assert.equal(footer || next, next, commits);
+
+        // The default strategy of Release Please keeps the prerelease part.
+        if (!footer) {
+          assert.equal(next.split('-')[1], last.split('-')[1], commits);
+        }
+      }
+
+      assert.ok(checklist.includes('So every version after a candidate needs a footer.'));
+    });
+
+    it('says that Release Please does not read a commit that is older than the last release', () => {
+      const text = checklist.replace(/\s+/g, ' ');
+
+      for (const sentence of [
+        'Merge any other open pull request into `dev` now when it belongs to the candidate.',
+        'See [A branch from before the last release](#a-branch-from-before-the-last-release).',
+        '#### A branch from before the last release',
+        'A commit that is older than the release but reaches `main` after it is not read.',
+        'The merge commit of the pull request is newer, so it is read.',
+        'A footer `Release-As:` or a breaking change in such a commit has no effect.',
+        'So rebase a branch on `dev` when its commits are older than the last release.'
+      ]) {
+        assert.ok(text.includes(sentence), sentence);
+      }
+    });
+
+    it('keeps the order of the first release inside the 2 days of the trusted publisher', () => {
+      const setup = checklist.slice(
+        checklist.indexOf('### One-time setup of npmjs.com'),
+        checklist.indexOf('### Steps on npmjs.com for each release')
+      );
+      const steps = [ ...setup.matchAll(/^(\d)\. ([^.]+)/gm) ].map(([ , step, text ]) => [ Number(step), text ]);
+
+      assert.deepEqual(steps.map(([ step ]) => step), [ 1, 2, 3, 4, 5, 6 ]);
+
+      [
+        /^Create the trusted publisher/,
+        /^Create the repository variable/,
+        /^Merge the release PR/,
+        /^Approve the staged version `0/,
+        /^Reject the staged version `0/,
+        /^Open the settings of the package/
+      ].forEach((pattern, index) => assert.match(steps[index][1], pattern));
+
+      const text = setup.replace(/\s+/g, ' ');
+
+      assert.ok(text.includes('Finish the steps 2 to 4 inside the 2 days after step 1.'));
+      assert.ok(text.includes('The npm docs do not say whether staging counts.'));
+    });
+
+    it('says how a failed publish job runs again', () => {
+      const text = checklist.replace(/\s+/g, ' ');
+
+      assert.ok(text.includes('The two publish jobs do not depend on each other.'));
+      assert.ok(text.includes('"Re-run failed jobs"'));
+      assert.ok(text.includes('Do not choose "Re-run all jobs".'));
     });
 
     it('never tells anybody to publish by hand', () => {
@@ -344,12 +900,77 @@ describe('release preparation', () => {
       const text = checklist.replace(/\s+/g, ' ');
 
       assert.ok(text.includes('The footer must survive every merge on the way to `main`.'));
-      assert.ok(text.includes('A squash merge replaces the commits by one new commit. Its body must hold the line `Release-As: 0.1.0`.'));
-      assert.ok(text.includes('`chore/47-maintainer-decisions`'));
+      assert.ok(text.includes('Release Please then does not read it and proposes `0.1.0`.'));
+      assert.ok(text.includes('The pull request #96 and the one from `dev` to `main` therefore need a merge commit. Do not squash them.'));
+      assert.ok(text.includes('The newest commit with such a footer wins.'));
+      assert.match(checklist, /^\| `ci\/86-release-candidates` \| `Release-As: 0\.1\.0-rc\.2` \|/m);
+    });
+
+    it('brings the changes for the candidate to dev with one pull request', () => {
+      const steps = checklist.slice(checklist.indexOf('2. Bring the changes to `main`.'), checklist.indexOf('3. Read the release PR.'))
+        .replace(/\s+/g, ' ');
+
+      // GitHub writes the title of a pull request into its merge commit. Release
+      // Please reads the title as one more commit. The eight pull requests one by
+      // one would therefore repeat entries in CHANGELOG.md.
+      for (const sentence of [
+        'Merge #96 into `dev` with a merge commit.',
+        'It contains the commits of #81, #82, #87, #88, #89, #90, #94 and #95.',
+        'Do not merge those eight one by one.',
+        'Close #95 by hand.'
+      ]) {
+        assert.ok(steps.includes(sentence), sentence);
+      }
+
+      assert.deepEqual([ ...steps.matchAll(/\bMerge (#\d+)/g) ].map((match) => match[1]), [ '#96' ]);
+    });
+
+    it('checks the footer in the way Release Please reads it, so that a squash merge does not pass', () => {
+      const [ , command ] = /^ +(git log origin\/main .+)$/m.exec(checklist);
+      const footer = (version) => `chore: set the next release version to ${version}\n\nRelease-As: ${version}\nCo-Authored-By: Example <team@example.org>`;
+      const folder = mkdtempSync(join(tmpdir(), 'bpd-footer-'));
+
+      // A git hook sets variables such as GIT_DIR. They would point to this repository.
+      const inherited = Object.fromEntries(Object.entries(process.env).filter(([ name ]) => !name.startsWith('GIT_')));
+      const run = (file, ...args) => {
+        const result = spawnSync(file, args, {
+          cwd: folder,
+          encoding: 'utf8',
+          env: {
+            ...inherited,
+            GIT_CONFIG_GLOBAL: '/dev/null',
+            GIT_AUTHOR_NAME: 'Example',
+            GIT_AUTHOR_EMAIL: 'team@example.org',
+            GIT_COMMITTER_NAME: 'Example',
+            GIT_COMMITTER_EMAIL: 'team@example.org'
+          }
+        });
+
+        assert.equal(result.status, 0, result.stderr);
+
+        return result.stdout.trim();
+      };
+
+      // An own repository in the folder for temporary files. The branch has the
+      // name of the remote branch in the command.
+      const commit = (...paragraphs) => run('git', 'commit', '-q', '--allow-empty', ...paragraphs.flatMap((text) => [ '-m', text ]));
+
+      try {
+        run('git', 'init', '-q', '-b', 'origin/main');
+        commit(footer('0.1.0'));
+        commit('ci: an example (#1)', `* ${footer('0.1.0-rc.2')}`, '* docs: another commit of the same pull request');
+        assert.equal(run('bash', '-c', command), 'Release-As: 0.1.0');
+
+        commit(footer('0.1.0-rc.2'));
+        commit('Merge pull request #1 from example/branch', 'ci: an example');
+        assert.equal(run('bash', '-c', command), 'Release-As: 0.1.0-rc.2');
+      } finally {
+        rmSync(folder, { recursive: true });
+      }
     });
 
     it('names the three places of the release check', () => {
-      for (const text of [ 'The manual script `npm run release:check`', 'The job `publish`', 'The step `release:gate` of `npm run verify`' ]) {
+      for (const text of [ 'The manual script `npm run release:check`', 'The jobs `publish-github-packages` and `stage-npmjs`', 'The step `release:gate` of `npm run verify`' ]) {
         assert.ok(checklist.includes(text), text);
       }
     });
@@ -447,9 +1068,10 @@ describe('release preparation', () => {
 
     it('does not claim a published version before the first release', () => {
 
-      // Release Please writes CHANGELOG.md with the first release.
+      // Release Please writes CHANGELOG.md with the first release. The README
+      // is part of the package. So the sentence also fits a candidate.
       if (!existsSync(resolve(ROOT, 'CHANGELOG.md'))) {
-        assert.match(readme, /Nothing is published yet\./);
+        assert.match(readme.replace(/\n> /g, ' '), /No stable version is published yet\. A release candidate has the tag `rc`\./);
       }
     });
 

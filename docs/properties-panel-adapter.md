@@ -4,7 +4,8 @@ The panel adapter shows findings at the entries of the properties panel. It
 covers the sketch numbers 4, 5, 6 and 7 of the
 [editor mockup](mockups/editor-mockup.html). The panel renders the messages
 itself. The adapter only tells it which message belongs to which entry. A
-stylesheet draws the [severity icon](#severity-icons) at each message.
+stylesheet draws a [box](#message-box) and a [severity icon](#severity-icons) at each
+message.
 
 [ADR-0003](adr/0003-panel-ownership-and-compatibility-modes.md)
 describes the decision. This page describes the implementation and the
@@ -109,6 +110,8 @@ first step that yields an entry wins.
 
 `resolveEntryIds(finding, context)` is exported as a pure function. The service
 method `resolveEntryIds(finding, element)` adds `getEntryId` and the fallback.
+It also knows every entry of
+[one foreign message at several entries](#one-foreign-message-at-several-entries).
 
 ## Severity, action and the rule for several findings
 
@@ -268,8 +271,8 @@ The hosted demo shows each state:
 | 7 | Hint at an entry | The message with an info icon. No class at the entry and no badge. |
 
 The table describes the panel without the stylesheet of this library. With it each of
-the messages 5 to 7 has the icon of its severity. See
-[Severity icons](#severity-icons).
+the messages 5 to 7 stands in a box and has the icon of its severity. See
+[Message box](#message-box) and [Severity icons](#severity-icons).
 
 - A hint with the severity `info` marks neither the entry nor the group. That
   is the behaviour of `@bpmn-io/properties-panel` 3.62.0.
@@ -279,6 +282,46 @@ the messages 5 to 7 has the icon of its severity. See
 - The warning badge, hints and actions need a panel with `setDiagnostics`
   (3.56.0 or later). The baseline 3.35.1 shows the error badge and the field
   error only.
+
+### Message box
+
+The panel shows a message as coloured text below the field. The stylesheet
+`properties-panel/properties-panel.css` draws a box around it. The box has a border and a
+light background in the colour of the severity. The edge at the start of the text is
+thicker than the others. The icon, the text and the action are inside the box.
+
+| Part | Value |
+|---|---|
+| Border | 1 pixel, 3 pixels at the start of the text, a radius of 3 pixels |
+| Width | the width of the input |
+| Gap to the input and to a description | at least 4 pixels |
+| Room inside | 5 pixels above and below, 8 pixels at the sides, 20 pixels for the icon |
+| Colours | See [theming.md](theming.md#message-box-in-the-properties-panel). |
+
+- The host imports the file. No JavaScript of the library does. The switch
+  `displays.propertiesPanel` has no effect on it. A host without the adapter can import
+  it as well.
+- **It covers every message in an entry.** This includes a finding of this library, a
+  mirrored hint, a message of another extension and the result of the validation of a
+  field. The severity decides, not the sender.
+- An element without any content gets no box. A message that an extension places outside
+  of an entry stays as it is. So do a tooltip and the FEEL popup.
+- The text is dark in every severity, because the colours of the panel are too light on
+  the background. The rule wins against the rule of the panel in every order of the
+  stylesheets.
+- A long message wraps. A long word breaks at the edge of the text. The label of a long
+  action wraps in its button. A panel of 250 pixels gets no horizontal scroll bar.
+- In a right-to-left panel the thick edge and the icon stand at the right.
+- The field keeps the look that the panel gives it. The panel shows no message at a toggle
+  switch. So there is no box either.
+- The panel pulls a checkbox up to the checkbox before it. A box at a checkbox leaves the
+  usual 6 pixels to the next one. The panel pulls no field of another kind up and no
+  checkbox inside a checkbox group. A box at a checkbox leaves 14 pixels there.
+- The panel shows the action directly behind the text, or below it if the line is full. The
+  box does not change that.
+- The dmn-js-properties-panel 3.13.1 ships an older stylesheet. It has no rule for the
+  action, so the button has the look of the browser. A host that loads the stylesheet of
+  `@bpmn-io/properties-panel` gets the button of the panel in DMN as well.
 
 ### Severity icons
 
@@ -292,27 +335,42 @@ of the message. They are the icons of the markers and of the findings list.
 | `warning` | triangle with `!` | `@bpmn-io/properties-panel` 3.56.0 or later |
 | `info` | circle with `i` | `@bpmn-io/properties-panel` 3.56.0 or later |
 
-- The host imports the file. No JavaScript of the library does. The switch
-  `displays.propertiesPanel` has no effect on it. A host without the adapter can import
-  it as well.
-- **It covers every message in an entry.** This includes a finding of this library, a
-  mirrored hint, a message of another extension and the result of the validation of a
-  field. The severity decides, not the sender.
+- The icon covers the same messages as the box. The same file draws both.
 - A message has exactly one icon. The stylesheet hides the info icon of the panel.
 - A long message and its action start at the same edge, next to the icon. A message
   without a text shows the icon and its action. An element without any content gets no
-  icon. In a right-to-left panel the icon stands at the right.
-- The icon stands only at a message inside an entry. The badge of a group, the marked
-  field, a tooltip and the FEEL popup stay as they are.
+  icon.
+- The badge of a group and the marked field stay as they are.
 - The icon is decorative. It has no name for a screen reader. Write the message so that
   it makes sense without the icon.
-- Colours come from the tokens of `@bpmn-io/theme`. The contrast is at least 3:1. In
+- Colours come from the tokens of `@bpmn-io/theme`. The contrast is at least 3:1 against
+  the background of the box and against the panel. In
   forced colours the icon has the text colour. See [theming.md](theming.md#severity-icons).
 - The file loads no image and no font.
 
 The stylesheet names classes of the panel. They are no documented API of bpmn.io.
 [ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md) explains this and lists the
-limits. An own stylesheet of the host can change an icon with the same selectors:
+limits.
+
+### Own rules of the host
+
+There is no option for the box or for the icon. An own stylesheet of the host can change
+both with the same selectors. Load it after the stylesheet of the library.
+
+This rule takes the box away and keeps the icon. The text keeps its dark colour.
+
+```css
+.bio-properties-panel-entry .bio-properties-panel-error:not(:empty),
+.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty),
+.bio-properties-panel-entry .bio-properties-panel-info:not(:empty) {
+  border: 0;
+  background: none;
+  padding: 0;
+  padding-inline-start: 20px;
+}
+```
+
+These rules take the icon of an error away and keep the box.
 
 ```css
 .bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before {
@@ -320,11 +378,9 @@ limits. An own stylesheet of the host can change an icon with the same selectors
 }
 
 .bio-properties-panel-entry .bio-properties-panel-error:not(:empty) {
-  padding-inline-start: 0;
+  padding-inline-start: 8px;
 }
 ```
-
-Load it after the stylesheet of the library.
 
 ### Check time (number 6)
 
@@ -516,6 +572,55 @@ or `errors` it receives the merged error map with every send.
 - While several elements are selected, the panel shows no entries. A foreign
   event then passes untouched. The next own event replaces it.
 
+### One foreign message at several entries
+
+A group shows its dot only if one of its own entries has a message. An extension with
+a field deeper inside therefore reports its text twice: once for the field and once for
+the entry of the group. `bpmn-extension-medical-terminology` does. It is one problem, so
+the adapter stores one finding (issue #84).
+
+| Display | What it shows |
+|---|---|
+| Properties panel | The message at every entry that the sender named. The dot of the group stays. |
+| Findings list | One row. |
+| Canvas marker and counter | One finding. |
+
+The rule for two messages:
+
+- **They merge if the panel event, the element, the severity and the text are equal.** Each
+  difference keeps two findings.
+- Only foreign messages of one panel merge. A finding of a source of this library never
+  does. Neither does a finding that a host puts into the source `external` itself.
+- The adapter merges before it stores. So every reader of the core service sees one
+  finding: a display, `getCounts()` and a listener of `bpmPlusDiagnostics.changed`.
+- The finding keeps the message of every entry in `panelEntries`. That property is not part
+  of the finding contract. A message at one entry has no such property.
+- An action that only one of the messages has becomes the action of the finding. In the
+  panel each entry shows its own action.
+- The order of the entries in the foreign map does not matter.
+
+The finding lives as long as one of its entries carries the message. It keeps its key
+then, so its row stays in the list and keeps the focus. This also holds while the entry
+of the group shows the problem of another field. The key moves on only if the entry in the
+key gets another message that has no other key to take.
+
+**The row leads to the entry that the panel shows.** `scope.entryId` of a merged finding
+is one of the entries. It does not say which one the user can see, because a map holds
+entry ids only. The adapter therefore reads the document at the time of the click. It
+looks for the elements with the attribute `data-entry-id`, like the panel itself does.
+
+1. An entry without an element is no target. Neither is an entry whose own element is
+   hidden. An entry in a closed group is a target. The panel renders it, and
+   `propertiesPanel.showEntry` opens the group.
+2. An entry that contains another one of the finding is no target. The inner one is the
+   field.
+3. Among several targets the first one outside of a closed group wins. If all of them are
+   in closed groups, the first one in the document wins.
+4. Without any target the adapter takes `scope.entryId`. This is the entry of the message
+   with an action, else the first entry id in alphabetical order.
+
+`resolveEntryIds(finding)` of the service returns every entry, the target first.
+
 ### Echoes
 
 Some senders read the complete map from the panel and send it back with their
@@ -655,6 +760,14 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
   `foreign-first` and `most-severe` always show the text of a `setErrors`
   sender. Hosts that run this hook keep one of the two. A browser test proves
   the limit.
+- Two fields of one element that report the same text through the same event are
+  one row, for example two times "Enter a value.". The adapter cannot tell them from
+  a field and its group. The row leads to the first of the two. The panel shows the
+  message at both. The row stays until both are fixed. It leads to the field that is left.
+- The panel focuses an entry only if the component of the entry listens to
+  `propertiesPanel.showEntry`. The entries of `@bpmn-io/properties-panel` do. The entry
+  `annotation-search` of `bpmn-extension-medical-terminology` does not. The row then
+  names the right entry and selects the element, but the panel does not move.
 - The strategy `merge` joins the most severe message of each side. A third
   message at the same entry stays a finding and shows in the canvas and in
   the list only.
@@ -685,6 +798,9 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/unit/properties-panel/precedence.test.js` | the option `precedence` as pure functions: every strategy, the function form, the fallbacks, the joined diagnostic |
 | `test/unit/properties-panel/adapter-precedence.test.js` | the option in the adapter: every strategy, the function form and the default in both modes and on both events, the error map, echoes of a merged message, no event loop |
 | `test/browser/panel-precedence.test.js` | the option in the real panel on both peer sets: every strategy, the function form, the default, the mode `consumer`, a copy of the hook next to `merge`, the limit of the hook with `own-first` |
+| `test/unit/properties-panel/duplicates.test.js` | one foreign message at several entries as pure functions: what merges, the keys over time, the way back to the panel, the entry that a row leads to |
+| `test/unit/properties-panel/adapter-duplicates.test.js` | the same message in the adapter with the findings list, the marker and the counter: one row and one count, both entries in the panel, the events of the store, the navigation |
+| `test/browser/panel-duplicates.test.js` | the same message in the real panel on both peer sets: the dot of the group, one row, the focus in the field of a closed group |
 | `test/unit/properties-panel/mirror.test.js` | the mirror rules: validation, matching by source and key, one hint per entry, the text of a rule |
 | `test/unit/properties-panel/checkedAt.test.js` | the format of the check time and the translated message |
 | `test/unit/properties-panel/adapter-mirror.test.js` | hints and check time in the adapter: one hint per cause, no extra finding, echoes, the mode `consumer` |
@@ -692,8 +808,9 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/browser/panel-mirror.test.js` | the sketch numbers 4 to 7 in the real panel: group badge, field error, warning with one action and the check time, mirrored hint |
 | `test/browser/panel-mirror-message.test.js` | the own text of a hint in a BPMN host and in a DMN host with the banner, the findings list and the real panel, next to a copy of the hook, in both modes |
 | `test/browser/panel-adapter.test.js` | rendering in the real panel in both modes, K2 with both foreign events, the legacy path on the `lowest` set, the DRD of dmn-js |
-| `test/panel-icons.test.mjs` | the stylesheet and `src/shared/severity-icon.js` have the same shapes. It changes nothing but the padding and the icon, and it loads nothing. |
+| `test/panel-icons.test.mjs` | the stylesheet and `src/shared/severity-icon.js` have the same shapes. It changes nothing but the box, the text colour and the icon, and it loads nothing. |
 | `test/browser/panel-icons.test.js` | the severity icons in the real panels of bpmn-js and dmn-js: one icon per message for own, mirrored and foreign messages, the layout, the contrast of the rendered pixels, forced colours, the panel without the stylesheet |
+| `test/browser/panel-box.test.js` | the message box in the same panels: the computed colours and their contrast, the order of the stylesheets, every kind of entry, long words, a narrow and a right-to-left panel, the focus ring of the action, forced colours, the samples of [Own rules of the host](#own-rules-of-the-host) |
 | `test/browser/matrix/` | the integration matrix: K2 next to a double and the real bpmn-extension-medical-terminology (case c), next to the real `@camunda/linting/modeler` in both modes (case d) and in dmn-js-properties-panel (case e). See [testing.md](testing.md#integration-matrix-a-to-e). |
 | `test/browser/panel-adapter-echo.test.js` | a copy of the hook `usePropertiesPanelErrors` inside the real panel: its errors survive, no echo of own findings, no event loop, no stale message when the hook and a finding share an entry |
 

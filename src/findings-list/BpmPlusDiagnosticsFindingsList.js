@@ -40,6 +40,19 @@ import { createFindingsList } from './list.js';
  */
 export const SHOW_ENTRY_EVENT = 'propertiesPanel.showEntry';
 
+/**
+ * The distance to the edges of the canvas that `scrollToElement` keeps by
+ * default, in pixels on the screen.
+ */
+const DEFAULT_DISTANCE = 100;
+
+/**
+ * The room between the palette and an element. A marker on a left corner and the
+ * label below an event reach over the edge of their element. A palette with one
+ * column ends at 68 pixels, so it keeps the default distance.
+ */
+const PALETTE_ROOM = 30;
+
 export default class BpmPlusDiagnosticsFindingsList {
 
   /**
@@ -269,7 +282,7 @@ export default class BpmPlusDiagnosticsFindingsList {
 
     // First the canvas. It switches to the plane of the element, and the
     // selection accepts elements of the visible plane only.
-    canvas.scrollToElement(element);
+    scrollToElement(canvas, element);
 
     result.scrolled = !isRoot;
 
@@ -340,4 +353,45 @@ BpmPlusDiagnosticsFindingsList.$inject = [ 'eventBus', 'injector', 'bpmPlusDiagn
 // A label stands for its target.
 function targetOf(element) {
   return element && element.labelTarget ? element.labelTarget : element || null;
+}
+
+// The palette lies over the left edge of the canvas. With two columns it is wider
+// than the default distance and would cover the element or its marker.
+function scrollToElement(canvas, element) {
+  const left = paletteEnd(canvas) + PALETTE_ROOM;
+
+  if (left > DEFAULT_DISTANCE) {
+    canvas.scrollToElement(element, {
+      top: DEFAULT_DISTANCE,
+      right: DEFAULT_DISTANCE,
+      bottom: DEFAULT_DISTANCE,
+      left
+    });
+  } else {
+    canvas.scrollToElement(element);
+  }
+}
+
+/**
+ * The distance from the left edge of the canvas to the right edge of the palette.
+ *
+ * @param {Object} canvas
+ *
+ * @return {number} 0 without a palette at the left edge. A host can hide it, lay
+ *   it along the upper edge or put it on the right side.
+ */
+function paletteEnd(canvas) {
+  const container = typeof canvas.getContainer === 'function' ? canvas.getContainer() : null;
+  const palette = container && container.querySelector('.djs-palette');
+
+  if (!palette) {
+    return 0;
+  }
+
+  const bounds = container.getBoundingClientRect();
+  const { right, width, height } = palette.getBoundingClientRect();
+
+  const end = right - bounds.left;
+
+  return width > height || end > bounds.width / 2 ? 0 : end;
 }

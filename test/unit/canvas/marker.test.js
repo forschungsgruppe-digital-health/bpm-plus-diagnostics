@@ -402,6 +402,68 @@ describe('marker list', () => {
   });
 });
 
+describe('marker list below the marker', () => {
+
+  const BELOW = 'bpd-marker__list--below';
+
+  // The marker is a square of 24 pixels. The list is measured where its classes
+  // put it, like in a browser.
+  function mountAt({ left, top, height = 80, width = 200 }, boundary, options = { listSide: 'below' }) {
+    const marker = mount([ error ], { getBoundary: () => boundary, ...options });
+    const { list, root } = marker;
+
+    root.getBoundingClientRect = () => ({ left, top, right: left + 24, bottom: top + 24, width: 24, height: 24 });
+    list.getBoundingClientRect = () => {
+      const x = list.classList.contains('bpd-marker__list--end') ? left + 24 - width : left;
+      const y = list.classList.contains(BELOW) ? top + 24 : top - height;
+
+      return { left: x, top: y, right: x + width, bottom: y + height, width, height };
+    };
+
+    marker.button.focus();
+
+    return marker;
+  }
+
+  const canvas = { left: 0, top: 0, right: 600, bottom: 400 };
+
+  it('opens there if there is room', () => {
+    expect(mountAt({ left: 100, top: 100 }, canvas).list.classList.contains(BELOW)).toBe(true);
+  });
+
+  it('opens there without a boundary', () => {
+    expect(mountAt({ left: 100, top: 100 }, null).list.classList.contains(BELOW)).toBe(true);
+  });
+
+  it('opens above the marker without the option', () => {
+    expect(mountAt({ left: 100, top: 100 }, canvas, {}).list.classList.contains(BELOW)).toBe(false);
+  });
+
+  it('opens above when only that side has room', () => {
+    expect(mountAt({ left: 100, top: 350 }, canvas).list.classList.contains(BELOW)).toBe(false);
+  });
+
+  it('stays below when no side has room', () => {
+    expect(mountAt({ left: 100, top: 50 }, { ...canvas, bottom: 90 }).list.classList.contains(BELOW)).toBe(true);
+  });
+
+  it('moves back to the inside when the edge of the canvas cuts the marker', () => {
+    expect(mountAt({ left: -12, top: 100 }, canvas).list.style.transform).toBe('translateX(12px)');
+    expect(mountAt({ left: 588, top: 100 }, canvas).list.style.transform).toBe('translateX(-12px)');
+    expect(mountAt({ left: 100, top: 100 }, canvas).list.style.transform).toBe('');
+  });
+
+  it('keeps the start of a list that is wider than the canvas', () => {
+    expect(mountAt({ left: 50, top: 100 }, { ...canvas, right: 150 }).list.style.transform).toBe('translateX(-50px)');
+    expect(mountAt({ left: -12, top: 100 }, { ...canvas, right: 150 }).list.style.transform).toBe('translateX(12px)');
+  });
+
+  it('does not follow a marker that is out of sight', () => {
+    expect(mountAt({ left: -40, top: 100 }, canvas).list.style.transform).toBe('');
+    expect(mountAt({ left: 620, top: 100 }, canvas).list.style.transform).toBe('');
+  });
+});
+
 describe('helpers', () => {
 
   it('sortFindings keeps the order within a severity and the input', () => {

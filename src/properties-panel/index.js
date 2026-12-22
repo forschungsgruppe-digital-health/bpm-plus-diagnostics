@@ -6,7 +6,7 @@
  * This module must stay importable without any optional peer installed.
  *
  * The host imports the stylesheet `properties-panel/properties-panel.css` itself.
- * It draws the severity icons at the messages of the panel (ADR-0009).
+ * It draws a box and the severity icons at the messages of the panel (ADR-0009).
  */
 export { default } from './module.js';
 

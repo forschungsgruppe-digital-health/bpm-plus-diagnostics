@@ -169,7 +169,10 @@
 /* Table ------------------------------------------------------------------ */
 
 /* The table header stays in view and covers the top of the content. A control
-   that gets the focus scrolls clear of it, with its focus ring. */
+   that gets the focus scrolls clear of it, with its focus ring.
+
+   This box has no `position`. With one, the marked rows would cover the focus
+   ring of the list. */
 .bpd-list__body {
   flex: 1 1 auto;
   min-height: 0;
@@ -243,7 +246,10 @@
   box-shadow: inset 3px 0 0 var(--bio-primary, hsl(205, 100%, 40%));
 }
 
+/* The position keeps the hidden severity text in its row. Without it the texts
+   of the rows out of view count for the scroll height of the page. */
 .bpd-list__finding {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 8px;

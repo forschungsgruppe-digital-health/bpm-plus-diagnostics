@@ -123,8 +123,9 @@ What each line adds:
 - Every module brings the core module along. The host does not add it twice.
 - The order of the modules does not matter.
 - The host imports the four stylesheets itself. The JavaScript of the library
-  imports no CSS. The stylesheet for the properties panel draws one icon per severity
-  at the messages in the panel. It also covers the messages of other extensions. See
+  imports no CSS. The stylesheet for the properties panel draws a box and one icon per
+  severity at the messages in the panel. It also covers the messages of other extensions.
+  See [message box](properties-panel-adapter.md#message-box) and
   [severity icons](properties-panel-adapter.md#severity-icons).
 - Every module stays in the list. A module whose display is off draws nothing.
 - Banner and toast are never registered by a module. The host creates them and
@@ -225,6 +226,10 @@ One JSON file holds the set. The BPMN host above and the
   [mirror rule](properties-panel-adapter.md#mirrored-hints-number-7) is one
   example. It turns number 7 on. The entry ids belong to your properties panel, so
   this file names none.
+- `"markers": { "corner": "bottom-left" }` is another example. It moves the marker
+  away from the top right corner of a shape. Use it next to an extension that draws a
+  badge there, for example bpmn-extension-medical-terminology. See
+  [the corner of the marker](canvas-markers.md#the-corner-of-the-marker).
 - `with { type: 'json' }` is the standard form of a JSON import. A bundler that
   does not know it takes the line without it.
 
@@ -390,7 +395,7 @@ and the messages in the panel (1, 9 and 4 to 7) alone hide errors.
 | Export | The host adds | Service or function | Guide |
 |---|---|---|---|
 | `.` | the default export as a module | `bpmPlusDiagnostics` | [diagnostics service](diagnostics-service.md), [finding contract](finding-contract.md) |
-| `./properties-panel` | the default export as a module and `properties-panel/properties-panel.css` for the icons | `bpmPlusDiagnosticsPanelAdapter` | [properties panel adapter](properties-panel-adapter.md) |
+| `./properties-panel` | the default export as a module and `properties-panel/properties-panel.css` for the box and the icons | `bpmPlusDiagnosticsPanelAdapter` | [properties panel adapter](properties-panel-adapter.md) |
 | `./bpmnlint` | the default export as a module | `bpmPlusDiagnosticsBpmnlintSource` | [bpmnlint source](bpmnlint-source.md) |
 | `./dmnlint` | nothing next to `./dmn`. Without the coordinator one function call. | `bindDmnlint` | [DMN](dmn.md#dmnlint-source) |
 | `./dmn` | two function calls | `withDmnDiagnostics`, `createDmnDiagnostics` | [DMN](dmn.md) |
@@ -762,7 +767,7 @@ export function createDmnHost({ canvas, panel, bannerSlot, findings, onToggle, d
 
 - Both steps come from `./dmn`. It loads `./dmnlint`, `./import` and
   `./findings-list` itself. The host imports none of the three. It still
-  imports the stylesheet of the findings list. The markers, the icons in the panel and
+  imports the stylesheet of the findings list. The markers, the messages in the panel and
   the host renderers have stylesheets too. They are the ones of the BPMN host.
 - Step 1 runs before dmn-js creates an editor. Modules cannot be added later.
 - Step 2 binds the import source and the dmnlint source to the manager. Call it
@@ -858,7 +863,7 @@ The names of the library are fixed and collision free (K1).
 - The banner is on in a host without a findings list. See
   [Without the banner](#without-the-banner).
 - The host changes the height of a collapsed list.
-- The host imports the stylesheets of these displays, also the one for the icons in
+- The host imports the stylesheets of these displays, also the one for the messages in
   the properties panel.
 - A host that turns on the banner or the toast creates it itself, or listens to the
   events.
