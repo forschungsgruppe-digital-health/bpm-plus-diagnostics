@@ -93,7 +93,8 @@ No export was removed or renamed. These changes are visible to a host.
   `./findings-list`. It left a control without a name before.
 - A `translate` that throws yields the English text everywhere. It broke the
   banner, the toast, the import source, the lint sources and the panel adapter
-  before.
+  before. The exported text functions such as `severityName` and
+  `describeCounts` follow the same rule.
 - The canvas passes a count to `translate` as a string. The other displays did
   so before.
 - The core service accepts a write in a destroy listener with the default
@@ -104,6 +105,20 @@ No export was removed or renamed. These changes are visible to a host.
 - The icon of an unknown severity is the icon of `info` in every display.
 - `./bpmnlint` ignores the parameters `source` and `peer`. No declaration named
   them.
+
+## Declared types that changed
+
+Four confirmed findings are about the public types. Their fixes change
+declarations. TypeScript code of a host can need an edit.
+[Question 49-4](open-questions.md#49-4-changed-type-declarations) leaves them to
+the maintainer.
+
+| Type | Change | Finding |
+|---|---|---|
+| `normalizeFinding` | It returns the new type `NormalizedFinding<T>` and no longer `Readonly<T>`. A field of scope or action that the contract does not know is gone from the type, as it is at runtime. | core-6 |
+| `Translate` of `./canvas` and `./findings-list` | The replacements are `Record<string, string>` and no longer `Record<string, unknown>`. A function with the wider parameter still fits. `./types` exports the type too. | cross-3 |
+| `EventBusLike` | `on` also has the form with a priority. An object with the short form only does not fit any more. | core-1 |
+| `FindingsProvider` | It names the optional members `subscribe` and `getStore`. | ui-3, cross-5 |
 
 ## Where two proposed fixes disagreed
 

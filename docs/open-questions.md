@@ -111,7 +111,7 @@ this page with the status `open`. Two of them are closed already.
 - [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
 - [Issue #47](#issue-47-maintainer-decisions): 47-1 to 47-12
 - [Issue #48](#issue-48-docker-demo-and-option-controls): 48-1 to 48-11
-- [Issue #49](#issue-49-solid-review): 49-1 to 49-3
+- [Issue #49](#issue-49-solid-review): 49-1 to 49-4
 
 ### Status values
 
@@ -129,7 +129,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 49-3 came after the decisions. They belong to no group.
+The entries 45-1 to 49-4 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. The two exceptions are
 46-11 and 47-9. The stack closed them itself.
 
@@ -142,9 +142,9 @@ They are `open` until the maintainers go through them. The two exceptions are
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 60 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 47-12, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3 |
+| open | 61 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 47-12, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4 |
 
-The page has 164 entries.
+The page has 165 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -2192,6 +2192,22 @@ needed priorities before.
   2. Detect an event bus without priorities.
 - Default taken: option 1. Every documented host passes the event bus of
   diagram-js.
+- Status: open. Issue #49 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 49-4 Changed type declarations
+
+Four findings are about the declared types and not about the code. The fixes
+make `normalizeFinding`, `Translate`, `EventBusLike` and `FindingsProvider` say
+what the code does. The
+[SOLID review](solid-review.md#declared-types-that-changed) lists each change.
+TypeScript code that relied on the old declaration can fail to compile.
+
+- Options:
+  1. Correct the declarations before the first release.
+  2. Keep the old declarations and describe the difference in the guides.
+- Default taken: option 1. No version is published yet. A correction after the
+  first release is a breaking change.
 - Status: open. Issue #49 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
