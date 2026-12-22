@@ -3,11 +3,12 @@
 // staged publishing on npmjs.com (issue #80).
 //
 // Release Please owns the version, the changelog and the tag. These tests are a
-// dry check of its files and of the publish workflow. They read files only.
+// dry check of its files and of the publish workflow.
 // Nothing is tagged, released or published.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { spawnSync } from 'node:child_process';
@@ -20,6 +21,7 @@ import {
   checkVersion,
   gateEnabled
 } from '../tools/check-release-blockers.mjs';
+import { readStaged, stageSummary } from '../tools/stage-summary.mjs';
 import { ROOT, pkg, readJson } from './helpers.mjs';
 
 const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
@@ -115,7 +117,9 @@ describe('release preparation', () => {
     const github = jobs.get(GITHUB_JOB) || '';
     const npm = jobs.get(NPM_JOB) || '';
 
-    const STAGE = 'npm stage publish --registry https://registry.npmjs.org --access public --provenance';
+    const STAGE = 'npm stage publish --registry https://registry.npmjs.org --access public --provenance --json'
+      + ' | tee "$RUNNER_TEMP/npm-stage.json"';
+    const SUMMARY = 'node tools/stage-summary.mjs "$RUNNER_TEMP/npm-stage.json" >> "$GITHUB_STEP_SUMMARY"';
 
     // The value of a key of the job itself, for example `needs`.
     const jobKey = (job, key) => new RegExp(`^ {4}${key}: (.+)$`, 'm').exec(job)?.[1];
@@ -187,7 +191,7 @@ describe('release preparation', () => {
       const before = [ 'npm ci --no-audit --no-fund', 'npm run verify', 'npm run release:check' ];
 
       assert.deepEqual(commands(github), [ ...before, 'npm publish' ]);
-      assert.deepEqual(commands(npm), [ ...before, STAGE ]);
+      assert.deepEqual(commands(npm), [ ...before, STAGE, SUMMARY ]);
       assert.deepEqual(commands(jobs.get('release-please')), []);
       assert.doesNotMatch(workflow, /\bnpm (install|i)\b/);
     });
@@ -215,14 +219,33 @@ describe('release preparation', () => {
 
     it('stores no npm token', () => {
 
-      // The npm job signs in with OIDC. It reads no secret and sets no token.
-      assert.doesNotMatch(npm, /secrets\.|github\.token|TOKEN/);
+      // The npm job signs in with OIDC. It reads no secret. The only token
+      // variable is the one that the staging step clears.
+      assert.doesNotMatch(npm, /secrets\.|github\.token/);
+      assert.deepEqual(npm.match(/.*TOKEN.*/g), [ "          NODE_AUTH_TOKEN: ''" ]);
       assert.match(github, /run: npm publish\n {8}env:\n {10}NODE_AUTH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n/);
 
       const secrets = [ ...workflow.matchAll(/secrets\.(\w+)/g) ].map((match) => match[1]);
 
       assert.deepEqual([ ...new Set(secrets) ], [ 'GITHUB_TOKEN' ]);
       assert.doesNotMatch(workflow, /npm_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|_authToken/);
+    });
+
+    it('clears the token of setup-node, names the reason of a refused sign-in and fails when npm fails', () => {
+      const [ step ] = npm.split(/^(?= {6}- )/m).filter((text) => text.includes('npm stage publish'));
+
+      // setup-node exports a placeholder. With it npm goes on after a refused
+      // sign-in and signs the provenance statement. `shell: bash` turns on
+      // pipefail. Without it `tee` hides the exit code of npm.
+      assert.match(step, /^ {8}shell: bash$/m);
+      assert.deepEqual(block(step, 'env', 8), { NODE_AUTH_TOKEN: "''", NPM_CONFIG_LOGLEVEL: 'verbose' });
+    });
+
+    it('shows the staged version in the job summary and never approves it', () => {
+      const [ last ] = npm.split(/^(?= {6}- )/m).slice(-1);
+
+      assert.ok(last.includes(`run: ${SUMMARY}\n`));
+      assert.doesNotMatch(code, /npm stage (approve|reject)/);
     });
 
     it('asks nowhere for the secret NPM_TOKEN', () => {
@@ -255,6 +278,64 @@ describe('release preparation', () => {
 
       for (const [ name, script ] of Object.entries(pkg.scripts)) {
         assert.doesNotMatch(script, /\bpublish\b|git tag|gh release|release-please/, `script "${name}"`);
+      }
+    });
+  });
+
+  describe('summary of the staged version', () => {
+    const ID = '52c654d5-a1d3-4dcb-bf47-ba2971249b4d';
+
+    // The shape of `npm stage publish --json` of npm 11.
+    const output = JSON.stringify({ [pkg.name]: { id: `${pkg.name}@0.1.0`, name: pkg.name, version: '0.1.0', files: [], stageId: ID } });
+
+    it('shows the version, the tag, the stage id and the commands to approve or to reject', () => {
+      const summary = stageSummary(output);
+
+      for (const text of [
+        `| Package | \`${pkg.name}\` |`,
+        '| Version | `0.1.0` |',
+        '| Tag | `latest` |',
+        `| Stage id | \`${ID}\` |`,
+        `npm stage approve ${ID} --registry https://registry.npmjs.org\n`,
+        `npm stage reject ${ID} --registry https://registry.npmjs.org\n`
+      ]) {
+        assert.ok(summary.includes(text), text);
+      }
+
+      assert.doesNotMatch(summary, /unknown|<stage-id>/);
+    });
+
+    it('names the tag that npm takes', () => {
+
+      // npm does not print the tag as JSON. It takes `latest` when neither the
+      // command nor package.json names one.
+      assert.equal(pkg.publishConfig.tag, undefined);
+      assert.doesNotMatch(read(`${WORKFLOWS}/release-please.yml`), /--tag/);
+    });
+
+    it('says where to look when npm names no stage id', () => {
+
+      // The version is staged at this point. A red job would invite a second
+      // run, and that run fails.
+      for (const text of [ '', 'null', '[]', '{}', '{"error":{}}', output.replace(ID, 'none') ]) {
+        assert.equal(readStaged(text).stageId, undefined, text);
+        assert.match(stageSummary(text), /\| Stage id \| unknown \|[\s\S]*"Staged Packages"[\s\S]*npm stage approve <stage-id> /, text);
+      }
+    });
+
+    it('prints the summary of a file', () => {
+      const run = (file) => spawnSync(process.execPath, [ resolve(ROOT, 'tools/stage-summary.mjs'), file ], { encoding: 'utf8' });
+
+      const folder = mkdtempSync(join(tmpdir(), 'bpd-stage-'));
+
+      try {
+        const file = join(folder, 'npm-stage.json');
+
+        writeFileSync(file, output);
+        assert.equal(run(file).stdout, `${stageSummary(output)}\n`);
+        assert.equal(run(join(folder, 'missing.json')).status, 1);
+      } finally {
+        rmSync(folder, { recursive: true });
       }
     });
   });

@@ -104,5 +104,24 @@ jobs:
 
       # The command line flag wins over publishConfig.registry. --access public
       # makes the scoped package public.
+      #
+      # setup-node exports a placeholder as NODE_AUTH_TOKEN. The step replaces it
+      # by an empty string, so that only the OIDC sign-in can give npm a token.
+      # npm goes on after a refused sign-in as long as it has any token. With the
+      # placeholder it would first sign the provenance statement into the public
+      # transparency log and then fail at the registry. Without a token it stops
+      # before that with the error ENEEDAUTH.
+      #
+      # npm names the reason of a refused sign-in only at the log level verbose.
+      # `shell: bash` turns on pipefail. The step then fails when npm fails.
       - name: Stage on npmjs.com
-        run: npm stage publish --registry https://registry.npmjs.org --access public --provenance
+        run: npm stage publish --registry https://registry.npmjs.org --access public --provenance --json | tee "$RUNNER_TEMP/npm-stage.json"
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ''
+          NPM_CONFIG_LOGLEVEL: verbose
+
+      # Shows the version, the tag, the stage id and the commands to approve or to
+      # reject. The workflow never approves by itself.
+      - name: Show the staged version in the job summary
+        run: node tools/stage-summary.mjs "$RUNNER_TEMP/npm-stage.json" >> "$GITHUB_STEP_SUMMARY"

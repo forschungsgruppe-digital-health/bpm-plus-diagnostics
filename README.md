@@ -219,7 +219,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ├── types/                     # TypeScript declarations, one file per export
 ├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
 ├── examples/                  # copyable examples: hosts, render hooks, the migration, a producer, the German translation. Not published
-├── tools/                     # conventions, package contents, style, contrast and translation checks, peer matrix, type tests
+├── tools/                     # conventions, package contents, style, contrast and translation checks, peer matrix, type tests, release check, staging summary
 ├── docs/
 │   ├── concepts.md            # what a finding is and how the parts fit
 │   ├── *.md                   # one guide per building block, see the export table
