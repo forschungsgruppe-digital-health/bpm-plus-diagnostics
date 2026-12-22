@@ -67,46 +67,31 @@ Release exist at that point. Name the holder before the release PR is merged.
   `npm test` fails if the holder is named and the switch is still off.
 - [ ] Run `npm run release:check`. It must pass.
 
-### 2. `main` and `dev` share no history
+### 2. The common history of `main` and `dev`
 
-`main` starts at the commit "Initial commit". `dev` starts at the commit
-"Initialize dev". Both commits hold the same files. They are different root
-commits. GitHub cannot open a pull request from `dev` to `main` in this state.
+This blocker is closed since 2026-12-22. See the questions 21-2 and 47-12 in
+[open-questions.md](open-questions.md).
 
-Decided on 2026-12-22: `dev` is set up again on top of `main`. See question
-21-2 in [open-questions.md](open-questions.md). This needs a forced push to
-`dev` and to every branch of the stack. Only a maintainer does that. Issue #47
-pushed neither `main` nor `dev`.
+`main` and `dev` had different root commits with the same files. GitHub opens
+no pull request between such branches. The maintainer decided to set up `dev`
+again on top of `main` and approved the forced push. The first commit of the
+stack was grafted onto `main`. `dev` and the 31 branches of the stack were then
+pushed in one atomic push. `main` was not touched.
 
-A plain rebase of the stack does not work well. The stack holds nine merge
-commits. `git rebase --rebase-merges --onto main dev` stops at the merges of
-`integration/m3` that resolved conflicts. A graft avoids that. It was tried
-on 2026-12-22 in a local clone. Nothing was pushed.
+The result was compared with the old branches before the push.
 
-```bash
-# In a fresh clone with a local branch for every branch of the stack.
-# 31dfe3e is the first commit of chore/1-convert-template. Its parent is the
-# root commit of dev.
-git replace --graft 31dfe3e main
-git filter-branch -- --branches --not main
-git replace -d 31dfe3e
-git branch -f dev main
-```
+- Every branch of the stack kept its files, its number of commits and its
+  number of merge commits. Dates, authors and commit messages are the same.
+- Every commit of the stack has a new hash. Older links to a commit still open
+  on GitHub, but the commit is on no branch any more.
+- `dev` equals `main`.
 
-The trial gave this result.
+A local clone from before that date holds the old commits. Do not merge or push
+them. Fetch and reset each local branch to its remote branch.
 
-- `main` kept its commit.
-- Each of the 22 branches of the stack then starts at `main`. Its files are
-  the same as before.
-- The 156 commits and the nine merges of the stack are kept. Every commit has
-  a new hash. A signature of a commit is lost.
-- `dev` equals `main`. The commit "Initialize dev" is gone. It held the same
-  files as `main`.
-
-- [ ] Recreate `dev` on top of `main` and move the stack, for example with the
-  graft above.
-- [ ] Push `dev` and every branch of the stack with `--force-with-lease`.
-- [ ] Check that every open pull request still shows only its own commits.
+- [x] Recreate `dev` on top of `main` and move the stack.
+- [x] Push `dev` and every branch of the stack with a lease.
+- [x] Check that every open pull request still shows only its own commits.
 
 ### 3. The first version number
 
@@ -129,7 +114,7 @@ it.
 The footer must survive every merge on the way to `main`.
 
 - A merge commit keeps the commit and its message.
-- A rebase keeps the message. The graft of blocker 2 keeps it too.
+- A rebase keeps the message. The graft of blocker 2 kept it too.
 - A squash merge replaces the commits by one new commit. Its body must hold
   the line `Release-As: 0.1.0`. GitHub proposes the messages of the squashed
   commits as the body. Do not delete the line there.
@@ -321,14 +306,15 @@ Notes:
   are then closed by hand, unless they were merged before.
 - `docs/readme-disclaimer-stack` adds the notice of the README to the stack.
   The pull request #51 (`docs/readme-disclaimer`) adds the same notice to
-  `main`. It is not part of this table. Keep the README of the stack when the
-  stack reaches `main`.
+  `main`. It is not part of this table. `refactor/57-dmn-subpath` already
+  contains the commit of #51 and keeps the README of the stack. Merge #51 with
+  a merge commit. The way from `dev` to `main` then has no conflict in the
+  README. A squash merge of #51 brings that conflict back.
 - `refactor/49-solid-foundation` and `refactor/49-solid-panel-and-lint` are the
   two parts of issue #49. The second part needs the first one.
 - `refactor/57-dmn-subpath` moves the DMN coordinator to the subpath `./dmn`. It
   removes exports from `./dmnlint`. That is no breaking change for Release
   Please, because no version was released before. The commits carry no `!`.
-- Blocker 2 changes the hash of every commit in this table. The order stays.
 - A shorter way exists. `refactor/57-dmn-subpath` contains every commit of every
   branch of this table, and those of #52 and #54. Review the pull requests in
   the order above and merge only `refactor/57-dmn-subpath` into `dev` with a

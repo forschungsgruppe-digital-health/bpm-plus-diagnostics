@@ -56,7 +56,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Copyright holder | Left open on purpose. | 1-1 | nobody yet |
 | Registry | GitHub Packages and npmjs.com. The npm step needs the secret `NPM_TOKEN`. | 1-3 | issue #47. The maintainer creates the secret and the scope. |
 | First version | `0.1.0`, through the commit footer `Release-As: 0.1.0`. | 21-1 | issue #47 |
-| Histories of `main` and `dev` | `dev` is set up again on top of `main`. | 21-2 | a maintainer. Not done yet. |
+| Histories of `main` and `dev` | `dev` is set up again on top of `main`. | 21-2, 47-12 | done on 2026-12-22 with the approval of the maintainer. |
 | Lock file | `package-lock.json` is committed. CI uses `npm ci`. The job for the `lowest` set still installs its pinned versions. | I-4 | issue #47 |
 | Peer ranges | They stay open at the top. | I-2, 21-3 | already the case |
 | Matrix case c | The test double stays in CI. | 18-1 | already the case |
@@ -101,7 +101,7 @@ is named below says the same.
 | #47 | 16-1 | English is the default language. The German translation stays a copyable example. Option 1. |
 | #47 | 18-1 | The test double of the medical terminology extension stays in CI. Option 1. |
 | #47 | 21-1 | The first version is 0.1.0, through the commit footer `Release-As: 0.1.0`. Option 2. |
-| #47 | 21-2 | `dev` is to be set up again on top of `main`. Option 2. It is decided but not executed. It needs a maintainer. |
+| #47 | 21-2, 47-12 | `dev` was set up again on top of `main`. The stack was grafted and force-pushed. The maintainer approved the push. |
 | #47 | 21-4 | All three options of the release check are available: the manual script, the job `publish` and `npm run verify` behind a switch. |
 | #47 | 7-1, 17-7, 18-3 | The precedence between own and foreign findings becomes a configurable option of the API. Its default adopts foreign results. Issue #47 recorded it. Issue #45 implemented it. |
 | #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. Issue #57 took 17-1 out of the API shape. |
@@ -134,19 +134,20 @@ The decisions named five groups. The entries carry no group of their own. Issue
 pass, not a decision.
 
 The entries 45-1 to 57-2 came after the decisions. They belong to no group.
-They are `open` until the maintainers go through them. The two exceptions are
-46-11 and 47-9. The stack closed them itself.
+They are `open` until the maintainers go through them. There are three
+exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
+47-12.
 
 | Status | Count | Questions |
 |---|---|---|
-| decided | 19 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-1, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4 |
+| decided | 20 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-1, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4, 47-12 |
 | accepted, visible behaviour | 31 | 8-4, 9-1, 9-2, 9-3, 10-2, 10-3, 11-2, 11-5, 11-6, 11-7, 11-11, 12-2, 12-3, 12-4, 12-6, 13-3, 14-1, 14-2, 14-3, 14-4, 14-5, 15-1, 15-2, 15-3, 15-5, 16-4, 16-6, 16-7, 17-4, 17-6, 20-1 |
 | accepted, API shape | 36 | I-3, 2-3, 2-4, 3-1, 5-1, 5-2, 5-3, 6-1, 6-2, 6-3, 6-4, 6-5, 6-6, 7-7, 8-1, 8-2, 8-3, 8-6, 9-4, 9-5, 9-6, 11-1, 12-1, 12-5, 14-6, 15-4, 16-2, 16-3, 16-5, 17-2, 17-3, 17-5, 17-8, 18-6, 20-2, 20-3 |
 | accepted, architecture | 1 | 10-1 |
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 63 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 47-12, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2 |
+| open | 62 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2 |
 
 The page has 167 entries.
 
@@ -1573,7 +1574,7 @@ release. With the current history it proposes `0.1.1` as the first release.
 
 ### 21-2 Unrelated histories of `main` and `dev`
 
-`main` and `dev` have different root commits with the same files. GitHub opens
+`main` and `dev` had different root commits with the same files. GitHub opens
 no pull request between them.
 
 - Options:
@@ -1584,10 +1585,8 @@ no pull request between them.
   3. Make `dev` the default branch and let Release Please run on it. This
      changes `release-please.yml` and the documented flow.
 - Default taken: none. The preparation pushes neither `main` nor `dev`.
-- Status: decided on 2026-12-22: option 2. `dev` is set up again on top of
-  `main`. Only a maintainer can push that. It is not done yet.
-  [release-checklist.md](release-checklist.md) holds a way that was tried
-  locally.
+- Status: decided on 2026-12-22: option 2. `dev` was set up again on top of
+  `main` on the same day. Question 47-12 names the way.
 
 ### 21-3 Upper bounds of the peer ranges
 
@@ -2008,21 +2007,20 @@ The file said that the demo is not published through GitHub Pages.
 
 ### 47-12 How `dev` is set up again on top of `main`
 
-Question 21-2 is decided but not executed.
+Question 21-2 decided the goal and left the way open.
 
 - Options:
   1. Graft the first commit of the stack onto `main` and rewrite the stack
-     branches. This was tried in a throwaway local clone. `main` stays
-     unchanged. All 22 branches keep their trees. The hashes change and the
-     signatures are lost.
+     branches. `main` stays unchanged. All branches keep their trees. The
+     hashes change.
   2. `git rebase --rebase-merges`. It stops at the merges of `integration/m3`
      that resolve conflicts.
   3. Another way that the maintainer chooses.
-- Default taken: nothing was executed.
-  [release-checklist.md](release-checklist.md) documents the graft as a way
-  that was tried locally. The forced pushes are left to the maintainer.
-- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
-  default stays in effect.
+- Default taken: issue #47 executed nothing and left the forced pushes to the
+  maintainer.
+- Status: decided on 2026-12-22: option 1. The maintainer approved the forced
+  push. `dev` and 31 branches were pushed.
+  [release-checklist.md](release-checklist.md) describes the result.
 
 ## Issue #48: Docker demo and option controls
 

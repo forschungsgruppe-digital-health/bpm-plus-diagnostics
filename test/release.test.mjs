@@ -290,7 +290,7 @@ describe('release preparation', () => {
 
     for (const topic of [
       'Copyright holder in `LICENSE`',
-      '`main` and `dev` share no history',
+      'The common history of `main` and `dev`',
       'The first version number',
       'Registry and package visibility',
       'GitHub Pages',
