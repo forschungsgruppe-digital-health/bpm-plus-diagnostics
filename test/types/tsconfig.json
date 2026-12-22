@@ -12,5 +12,5 @@
     "skipLibCheck": false,
     "noUnusedLocals": false
   },
-  "files": [ "consumer.ts", "service.ts", "bpmnlint.ts" ]
+  "files": [ "consumer.ts", "service.ts", "bpmnlint.ts", "panel.ts" ]
 }

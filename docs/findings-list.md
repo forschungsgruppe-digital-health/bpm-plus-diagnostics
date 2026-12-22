@@ -1,0 +1,336 @@
+# Findings list
+
+The findings list shows every finding in one place. It is number 8 of the
+[editor sketch](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/a7383fd726d367017ef95c3e56b60fcf7441588c/docs/concepts/validation-ui/sketch-editor.png).
+It is the accessible alternative to the canvas markers. It also shows findings
+that have no element.
+
+![A BPMN diagram with the findings list below it. The first task is selected. Its two rows are marked.](screenshots/findings-list.png)
+
+## Usage
+
+```js
+import BpmnModeler from 'bpmn-js/lib/Modeler';
+
+import FindingsListModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list';
+
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list/findings-list.css';
+
+const modeler = new BpmnModeler({
+  container: '#canvas',
+  additionalModules: [ FindingsListModule ]
+});
+
+const list = modeler.get('bpmPlusDiagnosticsFindingsList').mount(document.querySelector('#findings'));
+```
+
+The module brings the core module along. It registers the service
+`bpmPlusDiagnosticsFindingsList` and nothing else. It renders nothing until the
+host calls `mount`. The host decides where the list lives.
+
+The JavaScript never imports the stylesheet. The host imports it itself. The
+list fills its container and scrolls its rows. Give the container a height.
+
+The module works without a properties panel and without the panel adapter. All
+peers except diagram-js stay optional.
+
+## What the list shows
+
+| Part | Content |
+|---|---|
+| Title | "Findings" |
+| Status | The count, such as "5 findings" or "2 of 5 findings" |
+| Severity filter | "All" and one toggle button per severity with its count |
+| Source filter | A select with "All sources" and every source |
+| Column message | An icon, the severity as hidden text, the message and `finding.detail` |
+| Column element | The name of the element, "Diagram" or "Application" |
+| Column source | The source and the time of `finding.checkedAt` |
+
+The rows are ordered by severity. The most severe comes first. Findings of the
+same severity keep the order of the service.
+
+The element column depends on the scope of the finding.
+
+| Scope | Label |
+|---|---|
+| `entry`, `element` | The name of the business object. Without a name it is the id of the element. |
+| `diagram` | "Diagram" |
+| `application` | "Application" |
+
+## Filters
+
+The two filters combine with AND.
+
+- The severity buttons are toggles. Several can be pressed. "All" clears the
+  severity filter. It keeps the source filter.
+- The counts on the severity buttons follow the source filter.
+- A selected source stays selected when its findings go away. The filter never
+  changes behind the back of the user.
+
+```js
+list.setFilter({ severities: [ 'error', 'warning' ] });
+list.setFilter({ source: 'bpmnlint' });
+
+list.getFilter(); // { severities: [ 'error', 'warning' ], source: 'bpmnlint' }
+```
+
+A field that `setFilter` leaves out keeps its value.
+
+## Navigation
+
+Activating a row calls `navigate(finding)` of the service.
+
+| Scope | What happens |
+|---|---|
+| `entry`, `element` | `canvas.scrollToElement(element)`, then `selection.select(element)`, then `propertiesPanel.showEntry` with the resolved entry |
+| `entry`, `element` on a root element | The selection is cleared. The panel shows the root element. The entry opens. |
+| `diagram` | The selection is cleared. The panel shows the root element. |
+| `application` | Nothing. The row has no button. |
+
+Details:
+
+- The canvas comes first. `scrollToElement` switches to the plane of the
+  element. `selection.select` accepts elements of the visible plane only.
+- The entry is resolved through the panel adapter
+  (`bpmPlusDiagnosticsPanelAdapter.resolveEntryIds`), if the editor has it. The
+  fallback entry of the adapter applies then. Without the adapter the same
+  resolution runs without a fallback entry. See
+  [properties-panel-adapter.md](properties-panel-adapter.md).
+- A finding that resolves to no entry still selects and scrolls.
+- `propertiesPanel.showEntry` fires in the next task. The panel renders the
+  entries of the new element after the selection change. An entry that is not
+  rendered yet would miss the event.
+- The panel opens the group of the entry and focuses its field. This is the
+  only case in which the list moves the focus.
+- A row of an element that the diagram does not have is plain text. It has no
+  button.
+
+`navigate` returns what it did.
+
+```js
+const result = findingsList.navigate(finding);
+
+// { finding, element, selected: true, scrolled: true, entryId: 'name' }
+```
+
+`mount` accepts a callback that runs after the navigation.
+
+```js
+findingsList.mount(container, {
+  onActivate(finding, result) {
+    if (!result.selected) {
+      // The host can react, for example with its own navigation.
+    }
+  }
+});
+```
+
+### dmn-js
+
+The module works in the DRD view like in bpmn-js. In the decision table view
+and in the expression views the list shows the findings, but its rows are
+plain text. These views have no diagram-js canvas. Opening the matching view is
+the task of issue #17.
+
+## Accessibility
+
+The goal is WCAG 2.2 AA.
+
+### Pattern: table
+
+The list follows the
+[table pattern](https://www.w3.org/WAI/ARIA/apg/patterns/table/) of the WAI-ARIA
+Authoring Practices. It is a native `<table>` with a native `<button>` in the
+first cell of each row.
+
+| Reason | Table | Listbox |
+|---|---|---|
+| Three columns with headers | A screen reader reads the column header with each cell. The message is the row header. | An option is one flat text. The columns are lost. |
+| Activation | A native button. Enter and Space work without script. | An option is selected, not activated. The list has no lasting selection. |
+| Content of a row | Any content is allowed. A later issue can add the action of a finding. | An option must not hold interactive content. |
+| Reading | Table navigation and plain reading both work. | The user has to enter the widget and use the arrow keys. |
+
+The grid pattern was considered too. It needs a full keyboard model for cells.
+The list has one action per row, so a grid adds cost and no benefit.
+
+### Keyboard
+
+| Key | Effect |
+|---|---|
+| Tab, Shift+Tab | Moves through the filter buttons, the source select and every row button |
+| Enter, Space on a row button | Activates the row |
+| Arrow down, arrow up on a row button | Moves to the next or to the previous row button |
+| Home, End on a row button | Moves to the first or to the last row button |
+| Enter, Space on a filter button | Toggles the filter |
+
+The arrow keys are a shortcut. Every row button stays a tab stop, as the table
+pattern expects.
+
+### Roles and names
+
+- The root is a `role="region"`. The title names it.
+- The count lives in a `role="status"` region. It exists from the start. Only
+  its text changes, and only if the count changes. The focus never moves for
+  it.
+- The severity buttons form a `role="group"` with the name "Filter by
+  severity". Each one has `aria-pressed`.
+- The source select has the name "Filter by source".
+- The icon of a row is decorative (`aria-hidden`). The severity is part of the
+  button text, such as "Error: …". It is hidden on screen only.
+- Each severity has its own icon shape and glyph. Colour is never the only
+  signal.
+- The rows of the selected element carry `aria-current="true"`. A bar on the
+  left marks them, in addition to the background.
+
+### Focus
+
+- A row keeps its DOM node while its finding stays the same. The focus stays
+  on it when other findings change.
+- If the focused row goes away, the focus moves to the same finding, else to a
+  neighbour row, else to the list itself. It never falls back to the page.
+- Every control has a visible focus ring.
+
+### Contrast and motion
+
+- The browser test `test/browser/findings-list.test.js` measures the contrast
+  of every text against its background. All are at least 4.5:1, also in the
+  row of the selected element.
+- The stylesheet has no animation and no transition.
+- A `forced-colors` block keeps the pressed filter, the current row and the
+  icons visible in the high contrast mode.
+
+## Styles
+
+- Every class starts with `bpd-list`.
+- Colours come from the `--bio-*` tokens of `@bpmn-io/theme`. Each token has
+  the value of `@bpmn-io/theme` 0.3.0 as its fallback. The file works without
+  the theme.
+- The stylesheet has no global selector.
+
+## Texts
+
+Every text passes through the `translate` service of the editor. English is
+the default. `TEXTS`, `COUNT_TEMPLATES` and `SEVERITY_NAMES` hold all templates.
+
+| Template | Example for German |
+|---|---|
+| `Findings` | `Befunde` |
+| `Message`, `Element`, `Source` | `Meldung`, `Element`, `Quelle` |
+| `Diagram`, `Application` | `Diagramm`, `Anwendung` |
+| `Filter by severity`, `Filter by source` | `Nach Schweregrad filtern`, `Nach Quelle filtern` |
+| `All`, `All sources` | `Alle`, `Alle Quellen` |
+| `No findings` | `Keine Befunde` |
+| `{count} finding`, `{count} findings` | `{count} Befund`, `{count} Befunde` |
+| `{shown} of {total} finding`, `{shown} of {total} findings` | `{shown} von {total} Befund`, `{shown} von {total} Befunden` |
+| `There are no findings.` | `Es gibt keine Befunde.` |
+| `No finding matches the filters.` | `Kein Befund passt zu den Filtern.` |
+| `checked at {time}` | `geprüft um {time}` |
+| `{count} error`, `{count} errors` | `{count} Fehler`, `{count} Fehler` |
+| `{count} warning`, `{count} warnings` | `{count} Warnung`, `{count} Warnungen` |
+| `{count} info`, `{count} infos` | `{count} Hinweis`, `{count} Hinweise` |
+| `Error`, `Warning`, `Info` | `Fehler`, `Warnung`, `Hinweis` |
+
+The `translate` service of diagram-js skips a replacement that is falsy. The
+number `0` would stay as `{count}`. The list passes every replacement as a
+string.
+
+The name of a source is an identifier such as `bpmnlint`. `describeSource` maps
+it to a label.
+
+## Without an editor
+
+`createFindingsList` builds the same list without diagram-js.
+
+```js
+import { createDiagnosticsStore } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
+import { createFindingsList } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list';
+
+const store = createDiagnosticsStore();
+
+const list = createFindingsList({
+  diagnostics: store,
+  container: document.querySelector('#findings'),
+  onActivate(finding, event) {
+    // The host navigates.
+  }
+});
+```
+
+| Option | Meaning |
+|---|---|
+| `diagnostics` | The service `bpmPlusDiagnostics` or a findings store. The list follows its changes. |
+| `findings` | A fixed list, used without `diagnostics`. `setFindings` replaces it. |
+| `container` | The list is appended to it. |
+| `document` | The default is the document of the container. |
+| `translate` | A function like the `translate` service |
+| `filter` | The initial filter |
+| `onActivate(finding, event)` | Called when the user activates a row |
+| `canActivate(finding)` | Tells whether a row gets a button. The default is every row, if `onActivate` is set. |
+| `describeElement(elementId, finding)` | The label of an element |
+| `describeSource(source)` | The label of a source |
+| `formatTime(checkedAt)` | Formats `finding.checkedAt`. The default is the local time with hours and minutes. |
+
+The returned list has these members.
+
+| Member | Meaning |
+|---|---|
+| `element` | The root node |
+| `update()` | Reads the findings again and renders. Labels are computed again too. |
+| `setFindings(findings)` | Replaces the fixed list |
+| `getFilter()`, `setFilter(filter)` | Reads and changes the filter |
+| `getVisibleFindings()` | The findings that pass the filter, in the order of the rows |
+| `setCurrentElement(elementId)` | Marks the rows of one element with `aria-current` |
+| `destroy()` | Removes the list and stops following changes |
+
+## Service API
+
+| Member | Meaning |
+|---|---|
+| `mount(container, options)` | Creates a list and appends it to the container. Returns the list. |
+| `unmount()` | Removes every list that the service mounted |
+| `getLists()` | The mounted lists |
+| `navigate(finding)` | Navigates to a finding. Returns the result. |
+| `canNavigate(finding)` | Tells whether `navigate` can do something |
+| `describeElement(elementId)` | The name of an element, or `null` |
+
+The options of `mount` are `filter`, `onActivate(finding, result)`,
+`describeSource` and `formatTime`.
+
+The service follows the editor.
+
+- `selection.changed` marks the rows of the selected element.
+- `elements.changed`, `import.done` and `root.set` render the list again. A
+  renamed element shows its new name.
+- `diagram.destroy` and `viewer.destroy` remove the lists.
+
+## Limits
+
+- The list does not render `finding.action`.
+- The list does not open the matching view of dmn-js (issue #17).
+- The list does not virtualise its rows. It renders one row per finding.
+
+## Comparison with the sketch
+
+The screenshot above comes from the browser test
+`test/browser/findings-list.test.js`. The demo is still a placeholder (issue
+#19). Create the screenshot again with this command.
+
+```bash
+VITE_BPD_SCREENSHOTS=1 npm run test:browser -- findings-list
+```
+
+The data follows the HTML mockup `docs/mockups/editor-mockup.html`. It is
+synthetic.
+
+| Sketch number 8 | Screenshot |
+|---|---|
+| Title "Findings" with the total "5" as a pill | Title "Findings" with the status text "5 findings". The status is a live region, so it is text. |
+| Pills "All", "1 error", "2 warnings", "2 infos". "All" is dark. | Same pills. Each severity pill has the icon of its severity. The pressed pill has a thicker border and bold text. |
+| A hint "Click a row to select the element and open the field" | No hint. The row buttons say what they do. A source filter takes this place. The issue asks for it. |
+| No column headers | Column headers "Message", "Element", "Source". The table pattern needs them. |
+| A severity icon, the message, the element, the source | Same |
+| Round icons for all severities, told apart by colour and glyph | The warning has a triangle. Shape, glyph and colour tell the severities apart. |
+| "Diagram" and "Application" in the element column | Same |
+| The source with a time, "terminology check, 10:42" | The source and "checked at 10:42" in a second line |
+| One selected row with a blue background | Every row of the selected element has a blue background and a bar on the left. |
+| Five rows in 190 pixels | Five rows need about 225 pixels. The header wraps on a narrow container. |
