@@ -1183,6 +1183,57 @@ element of a finding. It does so in a host without the service
 - Default taken: option 1. The event changes no state. The adapter still
   sends no panel map without a panel (K4).
 
+## Issue #20: integration and migration guide
+
+### 20-1 Lifetime of a migrated entry error
+
+The migrated sample entry keeps its error in the state of the component. It
+withdraws its finding when the entry leaves the panel. The marker in the canvas
+then goes with the selection, like the error of the hook did.
+
+- Options:
+  1. Withdraw with the entry. The behaviour equals the hook.
+  2. Recommend a service of the extension that keeps the errors. The marker
+     then stays while another element is selected.
+- Default taken: option 1 in the sample. The guide names option 2 as the next
+  step.
+
+### 20-2 Replacing one finding of a source
+
+`set(source, findings)` replaces the whole list of a source. An extension with
+several entries reads the list back and replaces one key. The sample holds a
+helper for that.
+
+- Options:
+  1. Keep the contract. The helper stays a sample.
+  2. Add a method to the core service that replaces one key. This extends the
+     contract and needs an ADR.
+- Default taken: option 1.
+
+### 20-3 Entry ids in lint rules
+
+The guide recommends that a lint rule reports `path` and
+`propertiesPanel.entryIds`. The entry ids tie a rule to the panel of its
+extension. They are the only way to an entry on bpmn-js-properties-panel before
+5.63.0.
+
+- Options:
+  1. Recommend both while the one-year baseline is supported.
+  2. Recommend `path` and `getEntryId` only. Lint findings then show at no
+     entry on the baseline panel.
+- Default taken: option 1.
+
+### 20-4 The hook file of the samples
+
+The samples import the hook `usePropertiesPanelErrors` from
+`examples/migration/usePropertiesPanelError.js`. That file points to the
+verbatim copy under `test/browser/support/`.
+
+- Options:
+  1. One copy of the hook. The stand-in file re-exports it.
+  2. A second copy under `examples/migration/`.
+- Default taken: option 1. Two copies could drift apart.
+
 ## Settled during the integration
 
 These points were open in the reports and are closed on `integration/m3`.
