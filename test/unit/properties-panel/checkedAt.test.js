@@ -69,6 +69,19 @@ describe('describeWithCheckedAt', () => {
     );
   });
 
+  it.each([
+    [ 'an invalid locale', { locale: 'de_DE' } ],
+    [ 'another locale', { locale: 'ar-EG' } ],
+    [ 'its own "now"', { now: 0 } ]
+  ])('does not read a finding with %s as options of the default format', (label, extra) => {
+    // A finding may carry properties that the contract does not know.
+    const recent = Date.now();
+
+    expect(describeWithCheckedAt(finding({ checkedAt: recent, ...extra }))).toBe(
+      `Synthetic code is unknown. (checked at ${formatCheckedAt(recent)})`
+    );
+  });
+
   it('sends the template through translate', () => {
     const translate = vi.fn((template, { message, time }) => `${message} (geprüft um ${time})`);
 

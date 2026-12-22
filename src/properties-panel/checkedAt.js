@@ -69,7 +69,7 @@ export function formatCheckedAt(checkedAt, options = {}) {
 export function describeWithCheckedAt(finding, options = {}) {
   const message = finding.message;
 
-  const format = options.formatCheckedAt === undefined ? formatCheckedAt : options.formatCheckedAt;
+  const format = options.formatCheckedAt === undefined ? formatDefault : options.formatCheckedAt;
 
   if (typeof format !== 'function' || !Number.isFinite(finding.checkedAt)) {
     return message;
@@ -84,6 +84,12 @@ export function describeWithCheckedAt(finding, options = {}) {
   const translate = options.translate || interpolate;
 
   return translate(CHECKED_AT_TEMPLATE, { message, time });
+}
+
+// The formatter of a host gets the finding as its second argument. The second
+// parameter of `formatCheckedAt` holds options. The finding must not end there.
+function formatDefault(checkedAt) {
+  return formatCheckedAt(checkedAt);
 }
 
 /**
