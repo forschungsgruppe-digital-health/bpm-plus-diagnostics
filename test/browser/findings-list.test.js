@@ -3,7 +3,7 @@
 // These tests need layout, real keyboard input and the real properties
 // panels. The logic is covered in test/unit/findings-list.
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 
 import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js-properties-panel';
 import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-properties-panel';
@@ -373,6 +373,207 @@ describe('findings list in bpmn-js', () => {
   });
 });
 
+describe('collapsible findings list', () => {
+
+  const threeFindings = [
+    finding('a', { type: 'element', elementId: 'Task_1' }),
+    finding('b', { type: 'diagram' }, 'warning'),
+    finding('c', { type: 'application' }, 'info')
+  ];
+
+  async function collapsible(mount) {
+    const editor = await bootstrap({ mount: { collapsible: true, ...mount } });
+
+    editor.diagnostics.set('synthetic', threeFindings);
+
+    return {
+      ...editor,
+      toggle: editor.host.querySelector('.bpd-list__toggle'),
+      body: editor.host.querySelector('.bpd-list__body'),
+      status: editor.host.querySelector('[role="status"]')
+    };
+  }
+
+  // The texts of the controls that the Tab key reaches in the list.
+  async function tabStops(host) {
+    const before = document.createElement('button');
+
+    host.before(before);
+    cleanups.push(() => before.remove());
+
+    before.focus();
+
+    const stops = [];
+
+    for (let index = 0; index < 20; index++) {
+      await userEvent.keyboard('{Tab}');
+
+      if (!host.contains(document.activeElement)) {
+        break;
+      }
+
+      stops.push(document.activeElement.textContent);
+    }
+
+    return stops;
+  }
+
+  it('collapses and expands with Enter and Space and keeps the focus on the button', async () => {
+    const states = [];
+
+    const { list, toggle, body } = await collapsible({ onToggle: ({ collapsed }) => states.push(collapsed) });
+
+    toggle.focus();
+
+    for (const [ key, collapsed ] of [ [ '{Enter}', true ], [ ' ', false ], [ ' ', true ], [ '{Enter}', false ] ]) {
+      await userEvent.keyboard(key);
+
+      expect(list.isCollapsed()).toBe(collapsed);
+      expect(toggle.getAttribute('aria-expanded')).toBe(String(!collapsed));
+      expect(body.getBoundingClientRect().height > 0).toBe(!collapsed);
+      expect(document.activeElement).toBe(toggle);
+    }
+
+    expect(states).toEqual([ true, false, true, false ]);
+  });
+
+  it('takes the table and the filters out of the tab order', async () => {
+    const { host, list } = await collapsible({ collapsed: true });
+
+    expect(await tabStops(host)).toEqual([ 'Findings' ]);
+
+    list.setCollapsed(false);
+
+    expect(await tabStops(host)).toEqual([
+      'Findings',
+      'All',
+      '1 error',
+      '1 warning',
+      '1 info',
+      'All sourcessynthetic',
+      'Error: Synthetic finding a.',
+      'Warning: Synthetic finding b.'
+    ]);
+  });
+
+  it('hides them next to a host stylesheet that sets display for tags', async () => {
+    const style = document.createElement('style');
+
+    style.textContent = 'div, span, select { display: block; }';
+
+    document.head.append(style);
+    cleanups.push(() => style.remove());
+
+    const { host, list } = await collapsible({ collapsed: true });
+
+    const isShown = (name) => host.querySelector(`.bpd-list__${name}`).getClientRects().length > 0;
+
+    expect([ 'severities', 'source', 'body', 'counts' ].map(isShown)).toEqual([ false, false, false, true ]);
+    expect(await tabStops(host)).toEqual([ 'Findings' ]);
+
+    list.setCollapsed(false);
+
+    expect([ 'severities', 'source', 'body', 'counts' ].map(isShown)).toEqual([ true, true, true, false ]);
+  });
+
+  it('shows the button, the total and the counts to assistive technology, and nothing else', async () => {
+    const { host } = await collapsible({ collapsed: true });
+
+    const list = page.elementLocator(host);
+
+    await expect.element(list.getByRole('button', { name: 'Findings', exact: true, expanded: false })).toBeVisible();
+    await expect.element(list.getByRole('status')).toHaveTextContent('3 findings');
+    await expect.element(list.getByText('1 error, 1 warning, 1 info')).toBeVisible();
+
+    expect(list.getByRole('button').elements()).toHaveLength(1);
+
+    for (const role of [ 'table', 'combobox', 'group' ]) {
+      expect(list.getByRole(role).elements(), role).toEqual([]);
+    }
+  });
+
+  it('moves the focus of a hidden control to the button', async () => {
+    const { list, toggle, button, host } = await collapsible();
+
+    for (const node of [ button('a'), host.querySelector('.bpd-list__source'), host.querySelector('.bpd-list__filter') ]) {
+      node.focus();
+
+      expect(document.activeElement).toBe(node);
+
+      list.setCollapsed(true);
+
+      expect(document.activeElement).toBe(toggle);
+
+      list.setCollapsed(false);
+    }
+  });
+
+  it('announces a new count while it is collapsed and leaves the focus alone', async () => {
+    const { list, status, diagnostics } = await collapsible({ collapsed: true });
+
+    const field = document.createElement('input');
+
+    document.body.append(field);
+    cleanups.push(() => field.remove());
+
+    field.focus();
+
+    diagnostics.set('import', [ finding('d', { type: 'diagram' }, 'warning') ]);
+
+    expect(status.textContent).toBe('4 findings');
+
+    // A live region that is not rendered announces nothing.
+    expect(status.getBoundingClientRect().height).toBeGreaterThan(0);
+    expect(list.isCollapsed()).toBe(true);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('a navigation after expanding shows the element inside the canvas', async () => {
+    const heights = { collapsed: 600, expanded: 380 };
+
+    let container = null;
+
+    const editor = await bootstrap({
+      mount: {
+        collapsible: true,
+
+        // The host gives the space of the list to the canvas.
+        onToggle({ collapsed }) {
+          container.style.height = `${collapsed ? heights.collapsed : heights.expanded}px`;
+        }
+      }
+    });
+
+    container = editor.container;
+    container.style.height = `${heights.expanded}px`;
+
+    editor.diagnostics.set('synthetic', threeFindings);
+
+    const canvas = editor.get('canvas');
+    const task = editor.get('elementRegistry').get('Task_1');
+
+    editor.list.setCollapsed(true);
+
+    // The task lies in the part of the canvas that the list takes again.
+    canvas.viewbox({ x: task.x - 100, y: task.y - 460, width: 900, height: 600 });
+
+    const box = () => canvas.getGraphics(task).getBoundingClientRect();
+    const frame = () => container.getBoundingClientRect();
+
+    expect(box().bottom).toBeLessThan(frame().bottom);
+
+    editor.list.setCollapsed(false);
+
+    expect(box().top).toBeGreaterThan(frame().bottom);
+
+    editor.button('a').click();
+
+    expect(editor.get('selection').get()).toEqual([ task ]);
+    expect(box().top).toBeGreaterThanOrEqual(frame().top);
+    expect(box().bottom).toBeLessThanOrEqual(frame().bottom);
+  });
+});
+
 describe('findings list styles', () => {
 
   // Relative luminance and contrast ratio of WCAG 2.
@@ -412,8 +613,8 @@ describe('findings list styles', () => {
     return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
   }
 
-  async function styled() {
-    const editor = await bootstrap();
+  async function styled(mount) {
+    const editor = await bootstrap({ mount });
 
     editor.diagnostics.set('synthetic', [
       finding('a', { type: 'element', elementId: 'Task_1' }, 'error', { detail: 'Synthetic detail', checkedAt: Date.now() }),
@@ -519,6 +720,113 @@ describe('findings list styles', () => {
     expect(header.top).toBe(host.top);
     expect(focused.bottom).toBeLessThanOrEqual(host.bottom);
     expect(focused.top).toBeGreaterThanOrEqual(header.bottom);
+  });
+
+  describe('collapsed', () => {
+
+    afterEach(async () => {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    });
+
+    const partsOf = (host) => ({
+      toggle: host.querySelector('.bpd-list__toggle'),
+      icon: host.querySelector('.bpd-list__toggle-icon'),
+      header: host.querySelector('.bpd-list__header'),
+      counts: host.querySelector('.bpd-list__counts')
+    });
+
+    it('is as high as its header, in a container with and without a height', async () => {
+      const { host, list } = await styled({ collapsible: true, collapsed: true });
+      const { header } = partsOf(host);
+
+      const heightOf = (node) => node.getBoundingClientRect().height;
+
+      expect(heightOf(list.element)).toBe(heightOf(header));
+      expect(heightOf(header)).toBeLessThan(60);
+
+      host.style.height = 'auto';
+
+      expect(heightOf(host)).toBe(heightOf(header));
+
+      list.setCollapsed(false);
+      host.style.height = '190px';
+
+      expect(heightOf(list.element)).toBe(190);
+    });
+
+    it('has a text contrast of at least 4.5:1 and a target of at least 24 px', async () => {
+      const { host } = await styled({ collapsible: true, collapsed: true });
+      const { toggle, counts } = partsOf(host);
+
+      for (const node of [ toggle, host.querySelector('.bpd-list__title'), counts, host.querySelector('.bpd-list__status') ]) {
+        expect(contrast(node), node.className).toBeGreaterThanOrEqual(4.5);
+      }
+
+      expect(toggle.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+      expect(toggle.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+    });
+
+    it('shows a focus ring on the button', async () => {
+      const { host } = await styled({ collapsible: true });
+      const { toggle } = partsOf(host);
+
+      toggle.focus();
+
+      await userEvent.keyboard('{Enter}');
+
+      expect(document.activeElement).toBe(toggle);
+      expect(getComputedStyle(toggle).outlineStyle).toBe('solid');
+      expect(parseFloat(getComputedStyle(toggle).outlineWidth)).toBeGreaterThanOrEqual(2);
+    });
+
+    it('turns the arrow at once, without a motion', async () => {
+      const { host, list } = await styled({ collapsible: true });
+      const { icon } = partsOf(host);
+
+      const expanded = getComputedStyle(icon).transform;
+
+      list.setCollapsed(true);
+
+      expect(getComputedStyle(icon).transform).not.toBe(expanded);
+
+      // Reduced motion needs no rule of its own.
+      for (const node of [ list.element, ...list.element.querySelectorAll('*') ]) {
+        expect(node.getAnimations()).toEqual([]);
+        expect(getComputedStyle(node).transitionDuration).toBe('0s');
+        expect(getComputedStyle(node).animationName).toBe('none');
+      }
+    });
+
+    it('stays visible in the forced colours mode', async () => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [ { name: 'forced-colors', value: 'active' } ]
+      });
+
+      expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+
+      const { host } = await styled({ collapsible: true, collapsed: true });
+      const { toggle, icon, counts } = partsOf(host);
+
+      // The arrow follows the forced colour of the button.
+      expect(getComputedStyle(icon).stroke).toBe(getComputedStyle(toggle).color);
+
+      const ratio = (color) => {
+        const [ light, dark ] = [ parse(color).rgb, backgroundOf(toggle) ].map(luminance).sort((a, b) => b - a);
+
+        return (light + 0.05) / (dark + 0.05);
+      };
+
+      expect(ratio(getComputedStyle(icon).stroke)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(counts)).toBeGreaterThanOrEqual(4.5);
+      expect(getComputedStyle(host.querySelector('.bpd-list__body')).display).toBe('none');
+
+      toggle.focus();
+
+      await userEvent.keyboard('{Enter}');
+
+      expect(getComputedStyle(toggle).outlineStyle).toBe('solid');
+      expect(ratio(getComputedStyle(toggle).outlineColor)).toBeGreaterThanOrEqual(3);
+    });
   });
 });
 

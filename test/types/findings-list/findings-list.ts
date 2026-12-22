@@ -16,6 +16,8 @@ import FindingsListModule, {
 import type {
   FindingsFilter,
   FindingsList,
+  FindingsListCollapseOptions,
+  FindingsListToggleState,
   FindingsProvider,
   MountOptions,
   NavigationResult
@@ -64,6 +66,41 @@ const list: FindingsList = createFindingsList({
 
 createFindingsList({ diagnostics: service });
 
+// A collapsible list (issue #62).
+const collapsible: FindingsList = createFindingsList({
+  diagnostics: store,
+  collapsible: true,
+  collapsed: true,
+  onToggle: ({ collapsed }) => {
+    const state: boolean = collapsed;
+  }
+});
+
+const collapsed: boolean = collapsible.isCollapsed();
+const expanded: boolean = collapsible.setCollapsed(false);
+const toggled: boolean = collapsible.toggle();
+
+assertType<Equal<FindingsListToggleState, { collapsed: boolean }>>();
+
+// The configuration of the service has the same two options.
+const collapse: FindingsListCollapseOptions = { collapsible: true, collapsed: false };
+
+new BpmPlusDiagnosticsFindingsList(
+  { on() {}, fire() {} },
+  { get: () => null },
+  service,
+  { bpmPlusDiagnostics: { findingsList: collapse } }
+);
+
+// @ts-expect-error  a text is no boolean.
+createFindingsList({ collapsible: 'true' });
+
+// @ts-expect-error  `setCollapsed` needs a boolean.
+collapsible.setCollapsed();
+
+// @ts-expect-error  the configuration has no callback. The host passes it to `mount`.
+const withCallback: FindingsListCollapseOptions = { onToggle() {} };
+
 // Another provider names how the list follows it. Without that it is a snapshot.
 createFindingsList({ diagnostics: { getAll: () => [ finding ] } });
 createFindingsList({ diagnostics: { getAll: () => [ finding ], subscribe: (listener) => () => listener() } });
@@ -107,6 +144,9 @@ declare const findingsList: BpmPlusDiagnosticsFindingsList;
 
 const options: MountOptions = {
   filter: { source: null },
+  collapsible: true,
+  collapsed: false,
+  onToggle: (state: FindingsListToggleState) => {},
   onActivate: (activated, result: NavigationResult) => {
     const entryId: string | null = result.entryId;
     const selected: boolean = result.selected;
@@ -123,4 +163,7 @@ findingsList.unmount();
 // @ts-expect-error  `mount` needs a container.
 findingsList.mount();
 
-export { Service, filter, init, label, mounted, name, navigable, result, root, sources, status, total, visible };
+export {
+  Service, collapsed, expanded, filter, init, label, mounted, name, navigable, result, root, sources, status, toggled,
+  total, visible, withCallback
+};

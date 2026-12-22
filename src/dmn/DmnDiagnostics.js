@@ -18,6 +18,7 @@ import CoreModule from '../core/module.js';
 import { CONFIG_KEY, SERVICES } from '../core/names.js';
 import { isDiagnosticsStore } from '../core/store.js';
 
+import { announceToggle, readCollapseOptions, resolveCollapseOptions } from '../findings-list/collapse.js';
 import FindingsListModule from '../findings-list/module.js';
 import { createFindingsList } from '../findings-list/list.js';
 
@@ -49,6 +50,8 @@ import { findNavigationTarget, sameView } from './navigation.js';
  *   of dmn-js-dmnlint, if a view runs that plugin. `false` turns it off.
  * @property {false | { onSummary?: Function, translate?: Function }} [import]
  *   the options of the import source. `false` turns it off.
+ * @property {import('../findings-list/collapse.js').CollapseOptions} [findingsList]
+ *   the defaults of `mountFindingsList` for `collapsible` and `collapsed`
  * @property {Function} [translate]   translates the texts of the sources.
  *   The default is the `translate` service of the active view.
  *
@@ -151,9 +154,12 @@ export class DmnDiagnostics {
       }
     }
 
-    const { store, dmnlint, translate } = options || {};
+    const { store, dmnlint, findingsList, translate } = options || {};
 
     assertStore(store, 'createDmnDiagnostics');
+
+    /** The defaults of `mountFindingsList` for collapsing. */
+    this._collapseConfig = readCollapseOptions(findingsList, 'options.findingsList');
 
     const importOptions = options.import;
 
@@ -394,6 +400,13 @@ export class DmnDiagnostics {
    *   called after the navigation
    * @param {(source: string) => string | null | undefined} [options.describeSource]
    * @param {(checkedAt: number) => string} [options.formatTime]
+   * @param {boolean} [options.collapsible]   the user can collapse the list. The
+   *   default is `findingsList.collapsible` of `createDmnDiagnostics`, else `false`.
+   * @param {boolean} [options.collapsed]   the state at the start. The default is
+   *   `findingsList.collapsed` of `createDmnDiagnostics`, else `false`.
+   * @param {(state: { collapsed: boolean }) => void} [options.onToggle]   called
+   *   after a change of the state. `canvas.resized()` of the active view runs
+   *   after it.
    * @param {Function} [options.translate]   the default is the `translate`
    *   service of the view that is active when a text is needed
    *
@@ -408,7 +421,7 @@ export class DmnDiagnostics {
       throw new TypeError('"container" must be a DOM element.');
     }
 
-    const { filter, onActivate, describeSource, formatTime, translate } = options || {};
+    const { filter, onActivate, describeSource, formatTime, onToggle, translate } = options || {};
 
     const list = createFindingsList({
       diagnostics: this.store,
@@ -417,6 +430,11 @@ export class DmnDiagnostics {
       filter,
       describeSource,
       formatTime,
+      ...resolveCollapseOptions(options, this._collapseConfig),
+
+      // A host can remove the list or dmn-js in its callback. The canvas of a
+      // destroyed editor cannot read its size any more.
+      onToggle: (state) => announceToggle(state, onToggle, () => this._lists.has(list) && this._getCanvas()),
       describeElement: (elementId) => this.describeElement(elementId),
       canActivate: (finding) => this.canNavigate(finding),
       onActivate: (finding) => {
@@ -500,6 +518,14 @@ export class DmnDiagnostics {
     }
 
     return this._index;
+  }
+
+  // The canvas of the active view. A decision table and an expression have
+  // none. The DRD reads its size itself when dmn-js opens it again.
+  _getCanvas() {
+    const viewer = this._dmnModeler.getActiveViewer();
+
+    return viewer && typeof viewer.get === 'function' ? viewer.get('canvas', false) : null;
   }
 
   _updateLists() {

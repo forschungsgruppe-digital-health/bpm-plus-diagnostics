@@ -4,7 +4,12 @@
  */
 import type { DiagnosticsStore } from './core.js';
 import type { DmnElementIndex, DmnModelerLike, DmnlintBinding, DmnlintOptions } from './dmnlint.js';
-import type { FindingsFilter, FindingsList } from './findings-list.js';
+import type {
+  FindingsFilter,
+  FindingsList,
+  FindingsListCollapseOptions,
+  FindingsListOptions
+} from './findings-list.js';
 import type { DmnImportBinding, DmnImportOptions } from './import.js';
 import type { Finding, Translate } from './index.js';
 
@@ -83,6 +88,9 @@ export interface DmnDiagnosticsOptions {
   /** The options of the import source. `false` turns it off. */
   import?: false | Omit<DmnImportOptions, 'store'> | null;
 
+  /** The defaults of `mountFindingsList` for `collapsible` and `collapsed`. */
+  findingsList?: FindingsListCollapseOptions | null;
+
   /** Translates the texts of the sources. The default is the `translate` service of the active view. */
   translate?: Translate;
 }
@@ -109,7 +117,11 @@ export interface DmnNavigationResult {
   error?: unknown;
 }
 
-export interface DmnMountOptions {
+/**
+ * The options of `mountFindingsList`. `collapsible` and `collapsed` fall back
+ * to the option `findingsList` of `createDmnDiagnostics`.
+ */
+export interface DmnMountOptions extends FindingsListCollapseOptions {
 
   /** The initial filter. */
   filter?: Partial<FindingsFilter>;
@@ -120,6 +132,12 @@ export interface DmnMountOptions {
   describeSource?: (source: string) => string | null | undefined;
 
   formatTime?: (checkedAt: number) => string;
+
+  /**
+   * Called after the list was collapsed or expanded, by the user or by code.
+   * The coordinator calls `canvas.resized()` of the active view after it.
+   */
+  onToggle?: FindingsListOptions['onToggle'];
 
   /** The default is the `translate` service of the active view. */
   translate?: (template: string, replacements?: Record<string, any>) => string;

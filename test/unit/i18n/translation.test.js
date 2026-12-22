@@ -172,6 +172,14 @@ function renderAll(translate) {
 
   const emptyList = createFindingsList({ container: host(), findings: [], translate });
 
+  const collapsedList = createFindingsList({
+    container: host(),
+    findings: findings(),
+    collapsible: true,
+    collapsed: true,
+    translate
+  });
+
   const banner = createBanner({ container: host(), translate });
 
   banner.set(findings().filter((finding) => finding.scope.type === 'application'));
@@ -188,6 +196,7 @@ function renderAll(translate) {
     () => list.destroy(),
     () => filteredList.destroy(),
     () => emptyList.destroy(),
+    () => collapsedList.destroy(),
     () => banner.destroy(),
     () => toast.destroy()
   );
@@ -200,7 +209,8 @@ function renderAll(translate) {
     filteredList.element,
     emptyList.element,
     banner.element,
-    toast.element
+    toast.element,
+    collapsedList.element
   ];
 }
 
@@ -325,7 +335,11 @@ describe('i18n', () => {
     it('renders the displays in German', () => {
       const translate = createTranslate(de, { locale: 'de' });
 
-      const [ marker, counter, emptyCounter, list, filteredList, emptyList, banner, toast ] = renderAll(translate);
+      const [ marker, counter, emptyCounter, list, filteredList, emptyList, banner, toast, collapsedList ] = renderAll(translate);
+
+      expect(collapsedList.querySelector('.bpd-list__toggle').textContent).toBe('Befunde');
+      expect(collapsedList.querySelector('[role="status"]').textContent).toBe('3 Befunde');
+      expect(collapsedList.querySelector('.bpd-list__counts').textContent).toBe('1 Fehler, 1 Warnung, 1 Hinweis');
 
       expect(marker.querySelector('button').getAttribute('aria-label')).toBe('1 Fehler, 1 Warnung, 1 Hinweis');
       expect(marker.querySelector('.bpd-visually-hidden').textContent).toBe('Fehler: ');

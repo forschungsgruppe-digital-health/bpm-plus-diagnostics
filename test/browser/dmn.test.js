@@ -19,6 +19,10 @@ import PanelAdapterModule, { SET_ERRORS_EVENT } from '../../src/properties-panel
 import { createDmnDiagnostics, withDmnDiagnostics } from '../../src/dmn/index.js';
 import { DMNLINT_FAILED_KEY, DMNLINT_SOURCE } from '../../src/dmnlint/index.js';
 
+import 'dmn-js/dist/assets/diagram-js.css';
+import 'dmn-js/dist/assets/dmn-js-shared.css';
+import 'dmn-js/dist/assets/dmn-js-drd.css';
+
 import '../../src/canvas/canvas.css';
 import '../../src/findings-list/findings-list.css';
 
@@ -397,6 +401,84 @@ describe('findings list across the views', () => {
     const entry = () => parent.querySelector('[data-entry-id="name"]');
 
     await waitFor(() => entry() && entry().contains(document.activeElement));
+  });
+});
+
+describe('collapsible findings list across the views', () => {
+
+  it('stays collapsed in every view and shows a DRG element inside the canvas after a switch', async () => {
+    const host = createHost('bpd-test-list', { width: '880px', height: '220px' });
+
+    const editor = await bootstrap();
+    const { diagnostics, modeler, container, get, openView } = editor;
+
+    const list = diagnostics.mountFindingsList(host, {
+      collapsible: true,
+
+      // The host gives the space of the list to dmn-js.
+      onToggle({ collapsed }) {
+        container.style.height = collapsed ? '600px' : '300px';
+      }
+    });
+
+    const body = host.querySelector('.bpd-list__body');
+
+    list.setCollapsed(true);
+
+    // The decision lies at the bottom of the high canvas.
+    const decision = get('elementRegistry').get('Decision_Table');
+
+    get('canvas').viewbox({ x: decision.x - 100, y: decision.y - 450, width: 900, height: 600 });
+
+    // The decision table has no canvas. The list expands while it is open.
+    await openView('decisionTable');
+
+    expect(list.isCollapsed()).toBe(true);
+    expect(getComputedStyle(body).display).toBe('none');
+
+    list.setCollapsed(false);
+
+    await userEvent.click(rowOf(host, UNCHECKED_MESSAGE, 'Synthetic table decision').querySelector('button'));
+
+    await waitFor(() => modeler.getActiveView().type === 'drd' && get('selection').get().length === 1);
+
+    const inside = () => {
+      const canvas = get('canvas');
+      const box = canvas.getGraphics(get('elementRegistry').get('Decision_Table')).getBoundingClientRect();
+      const frame = container.getBoundingClientRect();
+
+      return box.top >= frame.top && box.bottom <= frame.bottom;
+    };
+
+    await waitFor(inside);
+
+    expect(list.isCollapsed()).toBe(false);
+  });
+
+  it('lets the DRD read its size after a toggle', async () => {
+    const host = createHost('bpd-test-list', { width: '880px', height: '220px' });
+
+    const { diagnostics, container, get } = await bootstrap({ dmnlint: false });
+
+    container.style.height = '300px';
+    get('canvas').resized();
+
+    const list = diagnostics.mountFindingsList(host, {
+      collapsible: true,
+      onToggle({ collapsed }) {
+        container.style.height = collapsed ? '600px' : '300px';
+      }
+    });
+
+    const before = get('canvas').viewbox().outer.height;
+
+    list.toggle();
+
+    expect(get('canvas').viewbox().outer.height).toBe(before + 300);
+
+    list.toggle();
+
+    expect(get('canvas').viewbox().outer.height).toBe(before);
   });
 });
 

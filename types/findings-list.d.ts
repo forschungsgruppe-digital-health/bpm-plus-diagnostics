@@ -34,7 +34,29 @@ export interface FindingsProvider {
   getStore?(): { subscribe(listener: () => void): () => void };
 }
 
-export interface FindingsListOptions {
+/**
+ * How a list collapses to its header. The service reads these options from
+ * `config.bpmPlusDiagnostics.findingsList`. The DMN coordinator reads them from
+ * its option `findingsList`. An option of the call that mounts a list wins.
+ */
+export interface FindingsListCollapseOptions {
+
+  /** The user can collapse the list. The default is `false`. */
+  collapsible?: boolean;
+
+  /**
+   * The state at the start. The default is `false`. It has no effect without
+   * `collapsible`.
+   */
+  collapsed?: boolean;
+}
+
+/** The state that `onToggle` gets. */
+export interface FindingsListToggleState {
+  collapsed: boolean;
+}
+
+export interface FindingsListOptions extends FindingsListCollapseOptions {
 
   /**
    * The service `bpmPlusDiagnostics` or a findings store. The list follows
@@ -72,6 +94,9 @@ export interface FindingsListOptions {
 
   /** Formats `finding.checkedAt`. The default is the local time with hours and minutes. */
   formatTime?: (checkedAt: number) => string;
+
+  /** Called after the list was collapsed or expanded, by the user or by code. */
+  onToggle?: (state: FindingsListToggleState) => void;
 }
 
 /** A findings list in the document. */
@@ -96,6 +121,19 @@ export interface FindingsList {
 
   /** Mark the rows of one element with `aria-current`. */
   setCurrentElement(elementId: string | null): void;
+
+  /** Tell whether only the header is shown. */
+  isCollapsed(): boolean;
+
+  /**
+   * Collapse or expand the list. Returns the new state. It does nothing on a
+   * list without `collapsible`. A value that is not a boolean throws a
+   * `TypeError`.
+   */
+  setCollapsed(collapsed: boolean): boolean;
+
+  /** Switch between collapsed and expanded. Returns the new state. */
+  toggle(): boolean;
 
   /** Remove the list from the document and stop following changes. */
   destroy(): void;
@@ -209,8 +247,11 @@ export interface NavigationResult {
   entryId: string | null;
 }
 
-/** The options of `mount`. */
-export interface MountOptions {
+/**
+ * The options of `mount`. `collapsible` and `collapsed` fall back to
+ * `config.bpmPlusDiagnostics.findingsList`.
+ */
+export interface MountOptions extends FindingsListCollapseOptions {
 
   /** The initial filter. */
   filter?: Partial<FindingsFilter>;
@@ -221,6 +262,12 @@ export interface MountOptions {
   describeSource?: FindingsListOptions['describeSource'];
 
   formatTime?: FindingsListOptions['formatTime'];
+
+  /**
+   * Called after the list was collapsed or expanded, by the user or by code.
+   * The service calls `canvas.resized()` after it.
+   */
+  onToggle?: FindingsListOptions['onToggle'];
 }
 
 /** The service `bpmPlusDiagnosticsFindingsList`. */
@@ -230,7 +277,8 @@ export class BpmPlusDiagnosticsFindingsList {
   constructor(
     eventBus: EventBusLike,
     injector: { get(name: string, strict?: boolean): any },
-    bpmPlusDiagnostics: Pick<BpmPlusDiagnostics, 'getAll' | 'getStore'>
+    bpmPlusDiagnostics: Pick<BpmPlusDiagnostics, 'getAll' | 'getStore'>,
+    config?: { bpmPlusDiagnostics?: { findingsList?: FindingsListCollapseOptions } } | null
   );
 
   /** Create a findings list and append it to a container. */

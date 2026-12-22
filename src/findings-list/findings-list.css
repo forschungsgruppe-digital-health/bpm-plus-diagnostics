@@ -49,7 +49,8 @@
   font-weight: 600;
 }
 
-.bpd-list__status {
+.bpd-list__status,
+.bpd-list__counts {
   color: var(--bio-text-subtle, hsl(225, 10%, 35%));
 }
 
@@ -87,6 +88,7 @@
   font-weight: 600;
 }
 
+.bpd-list__toggle:focus-visible,
 .bpd-list__filter:focus-visible,
 .bpd-list__source:focus-visible,
 .bpd-list__finding:focus-visible {
@@ -109,6 +111,58 @@
   background: var(--bio-surface, hsl(0, 0%, 100%));
   color: var(--bio-text, hsl(225, 10%, 15%));
   font: inherit;
+}
+
+/* Collapsible list -------------------------------------------------------- */
+
+/* The title of a collapsible list is a button. */
+.bpd-list__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bio-radius-sm, 2px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+
+.bpd-list__toggle:hover .bpd-list__title {
+  text-decoration: underline;
+}
+
+/* The arrow points down to the open content. It has the colour of the text,
+   also in the forced colours mode. */
+.bpd-list__toggle-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+}
+
+.bpd-list__toggle[aria-expanded="false"] .bpd-list__toggle-icon {
+  transform: rotate(-90deg);
+}
+
+/* Only the header is left. The host gives the freed space to the canvas. */
+.bpd-list--collapsed {
+  height: auto;
+}
+
+/* Every `display` of a stylesheet wins over the attribute `hidden`: the one of
+   the severity group above and one that a host sets for a tag. */
+.bpd-list__severities[hidden],
+.bpd-list__source[hidden],
+.bpd-list__counts[hidden],
+.bpd-list__body[hidden] {
+  display: none;
 }
 
 /* Table ------------------------------------------------------------------ */

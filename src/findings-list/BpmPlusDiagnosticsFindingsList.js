@@ -13,9 +13,15 @@
  * This file imports no bpmn.io package.
  */
 import { DESTROY_EVENTS } from '../core/lifecycle.js';
-import { SERVICES } from '../core/names.js';
+import { CONFIG_KEY, SERVICES } from '../core/names.js';
 import { entryIdResolverOf, resolveEntryIds } from '../shared/entries.js';
 
+import {
+  FINDINGS_LIST_CONFIG_KEY,
+  announceToggle,
+  readCollapseOptions,
+  resolveCollapseOptions
+} from './collapse.js';
 import { createFindingsList } from './list.js';
 
 /**
@@ -40,11 +46,18 @@ export default class BpmPlusDiagnosticsFindingsList {
    * @param {{ on: Function, fire: Function }} eventBus
    * @param {{ get: (name: string, strict?: boolean) => any }} injector
    * @param {import('../core/BpmPlusDiagnostics.js').default} bpmPlusDiagnostics
+   * @param {Object} [config]   the diagram options. The service reads `config.bpmPlusDiagnostics.findingsList`.
    */
-  constructor(eventBus, injector, bpmPlusDiagnostics) {
+  constructor(eventBus, injector, bpmPlusDiagnostics, config) {
     this._eventBus = eventBus;
     this._injector = injector;
     this._diagnostics = bpmPlusDiagnostics;
+
+    /** The defaults of `mount` for collapsing. */
+    this._collapseConfig = readCollapseOptions(
+      config && config[CONFIG_KEY] && config[CONFIG_KEY][FINDINGS_LIST_CONFIG_KEY],
+      `config.${CONFIG_KEY}.${FINDINGS_LIST_CONFIG_KEY}`
+    );
 
     /** @type {Set<ReturnType<typeof createFindingsList>>} */
     this._lists = new Set();
@@ -86,6 +99,12 @@ export default class BpmPlusDiagnosticsFindingsList {
    *   called after the navigation
    * @param {(source: string) => string | null | undefined} [options.describeSource]
    * @param {(checkedAt: number) => string} [options.formatTime]
+   * @param {boolean} [options.collapsible]   the user can collapse the list. The
+   *   default is `config.bpmPlusDiagnostics.findingsList.collapsible`, else `false`.
+   * @param {boolean} [options.collapsed]   the state at the start. The default is
+   *   `config.bpmPlusDiagnostics.findingsList.collapsed`, else `false`.
+   * @param {(state: { collapsed: boolean }) => void} [options.onToggle]   called
+   *   after a change of the state. `canvas.resized()` runs after it.
    *
    * @return {ReturnType<typeof createFindingsList>} the list. Call `destroy()` to remove it.
    */
@@ -94,7 +113,7 @@ export default class BpmPlusDiagnosticsFindingsList {
       throw new TypeError('"container" must be a DOM element.');
     }
 
-    const { filter, onActivate, describeSource, formatTime } = options || {};
+    const { filter, onActivate, describeSource, formatTime, onToggle } = options || {};
 
     const list = createFindingsList({
       diagnostics: this._diagnostics,
@@ -103,6 +122,15 @@ export default class BpmPlusDiagnosticsFindingsList {
       filter,
       describeSource,
       formatTime,
+      ...resolveCollapseOptions(options, this._collapseConfig),
+
+      // A host can remove the list or the editor in its callback. The canvas
+      // of a destroyed editor cannot read its size any more.
+      onToggle: (state) => announceToggle(
+        state,
+        onToggle,
+        () => this._lists.has(list) && this._injector.get('canvas', false)
+      ),
       describeElement: (elementId) => this.describeElement(elementId),
       canActivate: (finding) => this.canNavigate(finding),
       onActivate: (finding) => {
@@ -307,7 +335,7 @@ export default class BpmPlusDiagnosticsFindingsList {
   }
 }
 
-BpmPlusDiagnosticsFindingsList.$inject = [ 'eventBus', 'injector', 'bpmPlusDiagnostics' ];
+BpmPlusDiagnosticsFindingsList.$inject = [ 'eventBus', 'injector', 'bpmPlusDiagnostics', 'config' ];
 
 // A label stands for its target.
 function targetOf(element) {

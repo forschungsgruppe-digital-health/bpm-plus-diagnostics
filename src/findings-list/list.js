@@ -6,6 +6,9 @@
  * row that can be activated holds a native `<button>` in its first cell.
  * Enter and Space activate it. A `role="status"` region announces the count.
  *
+ * With the option `collapsible` the title is a native `<button>` that hides
+ * everything but the header. It follows the disclosure pattern.
+ *
  * The component needs no editor. The diagram-js service in
  * `BpmPlusDiagnosticsFindingsList.js` connects it to an editor.
  *
@@ -13,12 +16,14 @@
  */
 import { SEVERITIES } from '../core/severity.js';
 
-import { createSeverityIcon } from './icons.js';
+import { resolveCollapseOptions } from './collapse.js';
+import { createSeverityIcon, createToggleIcon } from './icons.js';
 import { applyFilter, describeScope, normalizeFilter } from './model.js';
 
 import {
   TEXTS,
   describeSeverityCount,
+  describeSeverityCounts,
   describeStatus,
   safeTranslate,
   severityName
@@ -49,6 +54,11 @@ import {
  * @property {(source: string) => string | null | undefined} [describeSource]
  *   the label of a source. The default is its name.
  * @property {(checkedAt: number) => string} [formatTime]   formats `finding.checkedAt`
+ * @property {boolean} [collapsible]   the user can collapse the list to its header. Default `false`.
+ * @property {boolean} [collapsed]   the state at the start. Default `false`. It
+ *   has no effect without `collapsible`.
+ * @property {(state: { collapsed: boolean }) => void} [onToggle]   called after the
+ *   list was collapsed or expanded, by the user or by code
  */
 
 const PREFIX = 'bpd-list';
@@ -71,8 +81,13 @@ let instances = 0;
  *   setFilter: (filter: Partial<FindingsFilter> | null) => void,
  *   getVisibleFindings: () => Finding[],
  *   setCurrentElement: (elementId: string | null) => void,
+ *   isCollapsed: () => boolean,
+ *   setCollapsed: (collapsed: boolean) => boolean,
+ *   toggle: () => boolean,
  *   destroy: () => void
  * }}
+ *
+ * @throws {TypeError} if `collapsible` or `collapsed` is not a boolean
  */
 export function createFindingsList(options) {
   options = options || {};
@@ -98,11 +113,14 @@ export function createFindingsList(options) {
 
   const formatTime = typeof options.formatTime === 'function' ? options.formatTime : defaultFormatTime;
 
+  const { collapsible, collapsed: startCollapsed } = resolveCollapseOptions(options);
+
   const id = `${PREFIX}-${++instances}`;
 
   let filter = normalizeFilter(options.filter);
   let fixedFindings = options.findings ? [ ...options.findings ] : [];
   let currentElementId = null;
+  let collapsed = collapsible && startCollapsed;
   let destroyed = false;
 
   /** @type {Finding[]} */
@@ -189,6 +207,9 @@ export function createFindingsList(options) {
   scroller.append(table, empty);
 
   root.append(header, scroller);
+
+  // A list without the option `collapsible` gets none of these nodes.
+  const disclosure = collapsible ? createCollapsibleHeader() : null;
 
   // Events -----------------------------------------------------------------
 
@@ -278,6 +299,10 @@ export function createFindingsList(options) {
       button.node.setAttribute('aria-pressed', String(filter.severities.includes(severity)));
     }
 
+    if (disclosure) {
+      renderCounts(findings);
+    }
+
     renderSources(result.sources);
     renderRows();
 
@@ -287,6 +312,34 @@ export function createFindingsList(options) {
     empty.hidden = !isEmpty;
 
     setText(empty, isEmpty ? translate(result.total ? TEXTS.EMPTY_FILTERED : TEXTS.EMPTY) : '');
+  }
+
+  // The header of a collapsed list counts all findings. A filter that hides an
+  // error must not hide it here too.
+  function renderCounts(findings) {
+    const { counts } = applyFilter(findings, normalizeFilter());
+
+    setText(disclosure.counts, describeSeverityCounts(counts, translate));
+  }
+
+  function renderCollapsed() {
+    root.classList.toggle(`${PREFIX}--collapsed`, collapsed);
+
+    disclosure.button.setAttribute('aria-expanded', String(!collapsed));
+
+    // The focus leaves the content before the content is hidden. Otherwise the
+    // browser drops the focus and it falls back to the page.
+    if (collapsed && root.contains(doc.activeElement)) {
+      disclosure.button.focus();
+    }
+
+    disclosure.counts.hidden = !collapsed;
+
+    // A hidden node leaves the tab order and the accessibility tree. The
+    // status region stays, so it still announces the count.
+    for (const node of [ severityGroup, sourceSelect, scroller ]) {
+      node.hidden = collapsed;
+    }
   }
 
   function renderSources(sources) {
@@ -500,6 +553,27 @@ export function createFindingsList(options) {
     return { node, label };
   }
 
+  // The title moves into a button. It stays the whole name of the button and
+  // of the region. The counts per severity stand in for the filter buttons
+  // while the list is collapsed.
+  function createCollapsibleHeader() {
+    const button = create('button', `${PREFIX}__toggle`);
+    const counts = create('span', `${PREFIX}__counts`);
+
+    scroller.id = `${id}-body`;
+
+    button.type = 'button';
+    button.setAttribute('aria-controls', scroller.id);
+    button.addEventListener('click', toggle);
+
+    title.before(button);
+    button.append(createToggleIcon(doc), title);
+
+    status.after(counts);
+
+    return { button, counts };
+  }
+
   // API --------------------------------------------------------------------
 
   function setFilter(next) {
@@ -508,11 +582,39 @@ export function createFindingsList(options) {
     render();
   }
 
+  function setCollapsed(next) {
+    if (typeof next !== 'boolean') {
+      throw new TypeError('"collapsed" must be a boolean.');
+    }
+
+    if (!disclosure || destroyed || next === collapsed) {
+      return collapsed;
+    }
+
+    collapsed = next;
+
+    renderCollapsed();
+
+    if (typeof options.onToggle === 'function') {
+      options.onToggle({ collapsed });
+    }
+
+    return collapsed;
+  }
+
+  function toggle() {
+    return setCollapsed(!collapsed);
+  }
+
   const store = diagnostics && subscribable(diagnostics);
 
   const unsubscribe = store ? store.subscribe(() => render()) : null;
 
   render();
+
+  if (disclosure) {
+    renderCollapsed();
+  }
 
   if (container) {
     container.append(root);
@@ -551,6 +653,20 @@ export function createFindingsList(options) {
 
       render();
     },
+
+    /** Tell whether only the header is shown. */
+    isCollapsed() {
+      return collapsed;
+    },
+
+    /**
+     * Collapse or expand the list. Returns the new state. It does nothing on a
+     * list without `collapsible`.
+     */
+    setCollapsed,
+
+    /** Switch between collapsed and expanded. Returns the new state. */
+    toggle,
 
     /** Remove the list from the document and stop following changes. */
     destroy() {

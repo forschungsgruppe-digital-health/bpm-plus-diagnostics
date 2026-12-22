@@ -139,7 +139,7 @@ describe('findings list stylesheet', () => {
     );
 
     assert.ok(classes.size > 20);
-    assert.deepEqual([ ...classes ].filter((name) => !/^bpd-list(__|$)/.test(name)), []);
+    assert.deepEqual([ ...classes ].filter((name) => !/^bpd-list(__|--|$)/.test(name)), []);
   });
 
   it('styles every class that the component sets', () => {
@@ -150,6 +150,10 @@ describe('findings list stylesheet', () => {
       'bpd-list__header',
       'bpd-list__title',
       'bpd-list__status',
+      'bpd-list__counts',
+      'bpd-list__toggle',
+      'bpd-list__toggle-icon',
+      'bpd-list--collapsed',
       'bpd-list__filter',
       'bpd-list__source',
       'bpd-list__table',
@@ -232,6 +236,18 @@ describe('findings list stylesheet', () => {
     }
   });
 
+  // Every `display` of a stylesheet wins over the attribute. Without the rule a
+  // part of a collapsed list can stay on the screen and in the tab order.
+  it('hides every part that a collapsed list hides', () => {
+    const hiding = rules
+      .filter(({ body }) => /^\s*display:\s*none;\s*$/.test(body))
+      .flatMap(({ selectors }) => selectors);
+
+    for (const name of [ 'severities', 'source', 'counts', 'body' ]) {
+      assert.ok(hiding.includes(`.bpd-list__${name}[hidden]`), name);
+    }
+  });
+
   it('has no motion', () => {
     assert.doesNotMatch(css, /\b(animation|transition)\b|@keyframes/);
   });
@@ -239,6 +255,7 @@ describe('findings list stylesheet', () => {
   it('shows the keyboard focus', () => {
     assert.match(css, /\.bpd-list__finding:focus-visible\s*\{[^}]*outline:/);
     assert.match(css, /\.bpd-list__filter:focus-visible/);
+    assert.match(css, /\.bpd-list__toggle:focus-visible/);
     assert.doesNotMatch(css, /outline:\s*(none|0)\b/);
   });
 

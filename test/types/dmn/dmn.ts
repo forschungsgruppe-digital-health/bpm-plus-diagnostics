@@ -76,6 +76,11 @@ createDmnDiagnostics(dmnModeler, { store, import: false });
 createDmnDiagnostics(dmnModeler, { store, dmnlint: { config: {}, resolver: {} } });
 createDmnDiagnostics(dmnModeler, { store, dmnlint: { mode: 'standalone', linter } });
 createDmnDiagnostics(dmnModeler, { store, dmnlint: false });
+createDmnDiagnostics(dmnModeler, { store, findingsList: { collapsible: true, collapsed: true } });
+createDmnDiagnostics(dmnModeler, { store, findingsList: null });
+
+// @ts-expect-error a text is no boolean
+createDmnDiagnostics(dmnModeler, { store, findingsList: { collapsible: 'true' } });
 
 // @ts-expect-error the store is required
 createDmnDiagnostics(dmnModeler, {});
@@ -98,6 +103,11 @@ const current: string | null = diagnostics.getCurrentElementId();
 
 const list: FindingsList = diagnostics.mountFindingsList(container, {
   filter: { severities: [ 'error' ] },
+  collapsible: true,
+  collapsed: false,
+  onToggle(state) {
+    const collapsed: boolean = state.collapsed;
+  },
   onActivate(activated, navigation) {
     const view: DmnView | null = navigation.view;
     const opened: boolean = navigation.opened;

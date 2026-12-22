@@ -1,6 +1,6 @@
 // The DMN coordinator: the options of dmn-js and the binding to the manager.
 // test/browser/dmn.test.js runs it with the canvas and the properties panel.
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import BpmPlusDiagnosticsModule, { SERVICES, createDiagnosticsStore } from '../../../src/core/index.js';
 import FindingsListModule from '../../../src/findings-list/index.js';
@@ -356,6 +356,168 @@ describe('createDmnDiagnostics', () => {
     }
 
     expect(() => diagnostics.mountFindingsList(null)).toThrow(/"container" must be a DOM element/);
+  });
+
+  describe('collapsing', () => {
+
+    /** @type {HTMLElement} */
+    let host;
+
+    beforeEach(() => {
+      host = document.createElement('div');
+
+      document.body.append(host);
+    });
+
+    afterEach(() => {
+      host.remove();
+    });
+
+    it('changes nothing for a host that sets none of the options', async () => {
+      const { diagnostics, modeler } = await bootstrap();
+
+      const resized = vi.spyOn(modeler.getActiveViewer().get('canvas'), 'resized');
+
+      const list = diagnostics.mountFindingsList(host);
+
+      expect(host.querySelector('.bpd-list__toggle, .bpd-list__counts, [aria-expanded], [aria-controls]')).toBeNull();
+      expect(list.toggle()).toBe(false);
+      expect(resized).not.toHaveBeenCalled();
+    });
+
+    // Option of the call, then option of the coordinator, then default.
+    it.each([
+      [ { collapsible: true }, undefined, true, false ],
+      [ { collapsible: true, collapsed: true }, undefined, true, true ],
+      [ { collapsible: true, collapsed: true }, { collapsed: false }, true, false ],
+      [ { collapsible: true, collapsed: true }, { collapsible: false }, false, false ],
+      [ { collapsible: false, collapsed: true }, { collapsible: true }, true, true ],
+      [ null, { collapsible: true, collapsed: true }, true, true ]
+    ])('findingsList %j and options %j', async (findingsList, options, collapsible, collapsed) => {
+      const { diagnostics } = await bootstrap({ options: { findingsList } });
+
+      const list = diagnostics.mountFindingsList(host, options);
+
+      expect(Boolean(host.querySelector('.bpd-list__toggle'))).toBe(collapsible);
+      expect(list.isCollapsed()).toBe(collapsed);
+    });
+
+    it('rejects values that are not a boolean', async () => {
+      const { modeler } = await bootstrapDmnModeler();
+
+      const store = createDiagnosticsStore();
+
+      for (const name of [ 'collapsible', 'collapsed' ]) {
+        expect(() => createDmnDiagnostics(modeler, { store, findingsList: { [name]: 'true' } }))
+          .toThrow(new TypeError(`"options.findingsList.${name}" must be a boolean.`));
+      }
+
+      // A failed call leaves no listener behind.
+      await modeler.importXML(importWarningDmn);
+
+      expect(store.getAll()).toEqual([]);
+
+      const diagnostics = createDmnDiagnostics(modeler, { store });
+
+      expect(() => diagnostics.mountFindingsList(host, { collapsed: 1 }))
+        .toThrow(new TypeError('"collapsed" must be a boolean.'));
+      expect(diagnostics.getLists()).toEqual([]);
+      expect(host.childElementCount).toBe(0);
+    });
+
+    it('keeps the state over a change of the view', async () => {
+      const { diagnostics, store, openView } = await bootstrap();
+
+      store.set('synthetic', [ finding('a', { type: 'element', elementId: 'Rule_1' }) ]);
+
+      const onToggle = vi.fn();
+      const list = diagnostics.mountFindingsList(host, { collapsible: true, onToggle });
+
+      const root = host.querySelector('.bpd-list');
+
+      list.setCollapsed(true);
+      onToggle.mockClear();
+
+      for (const type of [ 'decisionTable', 'literalExpression', 'drd' ]) {
+        await openView(type);
+
+        expect(host.querySelector('.bpd-list')).toBe(root);
+        expect(list.isCollapsed()).toBe(true);
+        expect(root.querySelector('.bpd-list__body').hidden).toBe(true);
+        expect(root.querySelector('.bpd-list__toggle').getAttribute('aria-expanded')).toBe('false');
+      }
+
+      // The navigation of the coordinator opens a view too.
+      const result = await diagnostics.navigate(store.getAll()[0]);
+
+      expect(result.view).toMatchObject({ type: 'decisionTable' });
+      expect(list.isCollapsed()).toBe(true);
+      expect(onToggle).not.toHaveBeenCalled();
+
+      list.setCollapsed(false);
+      await openView('drd');
+
+      expect(list.isCollapsed()).toBe(false);
+    });
+
+    it('calls canvas.resized of the active DRD after onToggle', async () => {
+      const { diagnostics, modeler } = await bootstrap();
+
+      const calls = [];
+
+      vi.spyOn(modeler.getActiveViewer().get('canvas'), 'resized').mockImplementation(() => calls.push('resized'));
+
+      const list = diagnostics.mountFindingsList(host, {
+        collapsible: true,
+        onToggle: (state) => calls.push(state)
+      });
+
+      list.toggle();
+
+      expect(calls).toEqual([ { collapsed: true }, 'resized' ]);
+    });
+
+    it('works in a view without a canvas', async () => {
+      const { diagnostics, openView } = await bootstrap();
+
+      const viewer = await openView('decisionTable');
+
+      expect(viewer.get('canvas', false)).toBeFalsy();
+
+      const onToggle = vi.fn();
+      const list = diagnostics.mountFindingsList(host, { collapsible: true, onToggle });
+
+      expect(list.toggle()).toBe(true);
+      expect(onToggle.mock.calls).toEqual([ [ { collapsed: true } ] ]);
+    });
+
+    it('works before the first import', async () => {
+      const { diagnostics } = await bootstrap({ xml: null });
+
+      const list = diagnostics.mountFindingsList(host, { collapsible: true });
+
+      expect(list.toggle()).toBe(true);
+    });
+
+    it('leaves nothing behind on destroy, also inside onToggle', async () => {
+      const { diagnostics, modeler } = await bootstrap();
+
+      const resized = vi.spyOn(modeler.getActiveViewer().get('canvas'), 'resized');
+
+      const onToggle = vi.fn(() => diagnostics.destroy());
+      const list = diagnostics.mountFindingsList(host, { collapsible: true, onToggle });
+      const button = host.querySelector('.bpd-list__toggle');
+
+      button.click();
+
+      expect(host.childElementCount).toBe(0);
+      expect(resized).not.toHaveBeenCalled();
+
+      button.click();
+      list.toggle();
+
+      expect(onToggle).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('removes its listeners and its lists on destroy', async () => {
