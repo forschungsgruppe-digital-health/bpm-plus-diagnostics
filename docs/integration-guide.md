@@ -225,6 +225,10 @@ One JSON file holds the set. The BPMN host above and the
   [mirror rule](properties-panel-adapter.md#mirrored-hints-number-7) is one
   example. It turns number 7 on. The entry ids belong to your properties panel, so
   this file names none.
+- `"markers": { "corner": "bottom-left" }` is another example. It moves the marker
+  away from the top right corner of a shape. Use it next to an extension that draws a
+  badge there, for example bpmn-extension-medical-terminology. See
+  [the corner of the marker](canvas-markers.md#the-corner-of-the-marker).
 - `with { type: 'json' }` is the standard form of a JSON import. A bundler that
   does not know it takes the line without it.
 
