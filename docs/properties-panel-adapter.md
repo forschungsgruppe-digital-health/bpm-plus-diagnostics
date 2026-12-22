@@ -292,7 +292,8 @@ The code could not be checked. (checked at 14:05)
 - The time is absolute, not relative. A text such as "5 minutes ago" would go
   stale, because the adapter sends only on a change.
 - The option `formatCheckedAt` replaces the format. It receives `checkedAt` and
-  the finding. An empty result hides the check time. `false` hides it always.
+  the finding. For a mirrored hint it receives the hint. An empty result hides
+  the check time. `false` hides it always.
 - A new `checkedAt` changes the message. The adapter then sends the map again.
 - The legacy event `propertiesPanel.setErrors` carries the same text.
 - A foreign panel message stays unchanged.
@@ -326,16 +327,19 @@ const modeler = new BpmnModeler({
 | `source` | a source name or a list | The sources that the rule covers. The default is every source. |
 | `key` | a text or a `RegExp` | A text must equal the key of the finding. A pattern must match it. |
 | `entryIds` | an entry id, a list or `(finding, element) => entryIds` | The entries that show the hint. |
+| `message` | a non-empty text | The text of the hint. The default is the message of the finding. See [Own text of a hint](#own-text-of-a-hint). |
 
 A rule needs `source` or `key`. With both, both must match. An invalid rule
-throws a `TypeError` when the editor starts.
+throws a `TypeError` when the editor starts. The error names the rule by its
+position, for example `config.bpmPlusDiagnostics.propertiesPanel.mirror[0]`.
 
 The rules of the mirror:
 
 - Only a finding with the scope `application` is mirrored.
 - The hint has the severity `info`. The banner carries the real severity.
-- The hint shows the message of the finding and its check time. It carries no
-  action. The action stays at the banner. One cause offers one action.
+- The hint shows the message of the finding, or the `message` of the rule. The
+  check time of the finding follows. The hint carries no action. The action
+  stays at the banner. One cause offers one action.
 - The hint is no finding. The adapter never stores it in the core service. The
   banner, the findings list and the counter still see one finding per `key`.
   This is how the hint is de-duplicated with the banner.
@@ -350,12 +354,63 @@ The rules of the mirror:
 - The hint goes away when the source clears the finding. Closing the banner
   does not remove the hint, because the finding still exists.
 
+### Own text of a hint
+
+The banner says what happened. The hint says what it means for the field. With
+`message` a rule gives the hint a text of its own. Without it the hint repeats
+the message of the banner.
+
+The rule works in a JSON file:
+
+```json
+{
+  "propertiesPanel": {
+    "mirror": [
+      {
+        "source": "medical-terminology",
+        "entryIds": [ "terminologyCode" ],
+        "message": "Bundled code systems only."
+      }
+    ]
+  }
+}
+```
+
+The file holds the object that the host passes as `bpmPlusDiagnostics`. See
+[Display switches](displays.md#the-configuration-file). JSON has no patterns and
+no functions. A rule in a file names a `source` or an exact `key`, and it lists
+its entries.
+
+- Only the entry shows the text. The finding in the core service keeps its
+  message. So do the banner and the row in the findings list.
+- The host translates the text itself, like every message of a finding. The
+  library does not pass it to `translate`. A host with several languages builds
+  the rule in code or keeps one file per language.
+- The text is fixed. It holds no placeholders.
+- The check time follows the text if the finding has one. `formatCheckedAt`
+  gets the hint as its second argument. Its `message` is the own text. Its `key`
+  and its `source` are those of the finding.
+- Several rules can name the same entry for one finding. The first rule with a
+  `message` provides the text. A rule without one hides no text of another rule.
+- If several findings claim the entry, the most severe one provides the hint.
+  The text then comes from the rules that match this finding.
+- An own text does not change what covers a hint. A finding of the entry and a
+  foreign message still win with every [precedence](#precedence-between-own-findings-and-foreign-messages).
+  The strategy `merge` joins no hint.
+- The [echo detection](#echoes) compares with the text that the adapter sent. So
+  the own text is recognised when it comes back. A foreign message that equals
+  the message of the finding is no echo then, because the adapter never sent it
+  to this entry. It covers the hint.
+
+### The service and the mode `consumer`
+
 `getMirrorEntryIds(finding, element?)` of the service returns the entries of an
 application finding. `resolveEntryIds` stays unchanged. It returns no entry for
 an application finding.
 
-In the mode `consumer` the map of `getDiagnostics(element?)` contains the
-hints.
+In the mode `consumer` the maps of `getDiagnostics(element?)` and
+`mergeDiagnostics(foreign, element?)` contain the hints. `mergeErrors` holds
+errors only, so it contains none.
 
 ## Mode `owner`
 
@@ -573,10 +628,12 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/unit/properties-panel/precedence.test.js` | the option `precedence` as pure functions: every strategy, the function form, the fallbacks, the joined diagnostic |
 | `test/unit/properties-panel/adapter-precedence.test.js` | the option in the adapter: every strategy, the function form and the default in both modes and on both events, the error map, echoes of a merged message, no event loop |
 | `test/browser/panel-precedence.test.js` | the option in the real panel on both peer sets: every strategy, the function form, the default, the mode `consumer`, a copy of the hook next to `merge`, the limit of the hook with `own-first` |
-| `test/unit/properties-panel/mirror.test.js` | the mirror rules: validation, matching by source and key, one hint per entry |
+| `test/unit/properties-panel/mirror.test.js` | the mirror rules: validation, matching by source and key, one hint per entry, the text of a rule |
 | `test/unit/properties-panel/checkedAt.test.js` | the format of the check time and the translated message |
 | `test/unit/properties-panel/adapter-mirror.test.js` | hints and check time in the adapter: one hint per cause, no extra finding, echoes, the mode `consumer` |
+| `test/unit/properties-panel/adapter-mirror-message.test.js` | the own text of a hint in the adapter: the unchanged finding, a rule from JSON, every precedence and every channel, echoes, both modes |
 | `test/browser/panel-mirror.test.js` | the sketch numbers 4 to 7 in the real panel: group badge, field error, warning with one action and the check time, mirrored hint |
+| `test/browser/panel-mirror-message.test.js` | the own text of a hint in a BPMN host and in a DMN host with the banner, the findings list and the real panel, next to a copy of the hook, in both modes |
 | `test/browser/panel-adapter.test.js` | rendering in the real panel in both modes, K2 with both foreign events, the legacy path on the `lowest` set, the DRD of dmn-js |
 | `test/browser/matrix/` | the integration matrix: K2 next to a double and the real bpmn-extension-medical-terminology (case c), next to the real `@camunda/linting/modeler` in both modes (case d) and in dmn-js-properties-panel (case e). See [testing.md](testing.md#integration-matrix-a-to-e). |
 | `test/browser/panel-adapter-echo.test.js` | a copy of the hook `usePropertiesPanelErrors` inside the real panel: its errors survive, no echo of own findings, no event loop, no stale message when the hook and a finding share an entry |
