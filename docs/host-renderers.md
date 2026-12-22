@@ -10,6 +10,8 @@
 diagram-js has no notification service. Banners and toasts belong to the host.
 A host that already has its own channel does not need this module. It listens
 to `bpmPlusDiagnostics.notify` and `bpmPlusDiagnostics.importSummary` instead.
+A host that only wants another look, or its own choice of what appears, keeps
+the module and passes a [render hook](#render-hook).
 
 ## Nothing registers by itself
 
@@ -49,6 +51,7 @@ const banner = createBanner({
 | `eventBus` | An event bus that fires `bpmPlusDiagnostics.changed`. Only used without `diagnostics`. |
 | `translate` | The diagram-js `translate` service. Without it the texts stay English. |
 | `onClose` | Called with the finding after the user closed the banner. |
+| `render` | The [render hook](#render-hook). It adjusts, replaces or suppresses the notice of a finding. |
 
 `diagnostics` is the better choice. The banner then also shows what the service
 already holds. With `eventBus` it starts empty and waits for the next change.
@@ -135,6 +138,7 @@ bindDmnImport(dmnModeler, { store, onSummary: toast.show });
 | `maxDetails` | The most warnings that "Show details" lists. The default is `5`. |
 | `hideAfter` | Milliseconds until a toast without an action hides. The default is `0`, never. |
 | `onClose` | Called with the summary after the user closed the toast. |
+| `render` | The [render hook](#render-hook). It adjusts, replaces or suppresses the notice of a summary. |
 
 | Member | Meaning |
 |---|---|
@@ -177,6 +181,251 @@ createImportToast({
 `findingsList` stands for the list of the host. The library does not provide
 it yet.
 
+## Render hook
+
+Both renderers take the option `render`. It is a function of the host. It
+decides what one notice shows. The banner calls it for a finding. The toast
+calls it for an import summary. The hook can do three things.
+
+- **Adjust.** It changes the default notice and returns it.
+- **Replace.** It returns an element of its own.
+- **Suppress.** It returns `false`. Nothing is shown.
+
+<!-- sample: examples/host/render-hook.js#wiring -->
+```js
+import { HOST_TEXTS, createBanner, createImportToast }
+  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
+
+export function createHostNotices({ bannerSlot, canvas, diagnostics, eventBus, translate, statusUrl }) {
+  const banner = createBanner({
+    container: bannerSlot,
+    diagnostics,
+    translate,
+    render: bannerHook(statusUrl)
+  });
+
+  const toast = createImportToast({
+    container: canvas,
+    eventBus,
+    translate,
+    showFailed: true,
+    render: toastHook
+  });
+
+  return { banner, toast };
+}
+```
+
+### What the hook receives
+
+The hook receives one object. Both renderers fill it the same way.
+
+| Property | Banner | Toast |
+|---|---|---|
+| `finding` | The finding that the banner is about to show. | Not set. |
+| `summary` | Not set. | The summary that the toast is about to show. |
+| `severity` | The severity of the finding. | `error` for a failed import, else `warning`. |
+| `createDefault()` | The default notice with its action and its close button. | The same. It includes the details list. |
+| `translate` | The `translate` of the renderer. An empty translation falls back to English. | The same. |
+| `close()` | Closes the banner, like the close button. It calls `onClose`. | The same for the toast. |
+
+- The object is frozen.
+- The first call of `createDefault()` builds the notice. Every later call
+  returns the same element. A hook that never calls it costs no DOM work.
+- The hook runs before the notice is in the document.
+- `close()` belongs to one notice. It does nothing inside the hook. It does
+  nothing after another notice took the place of its own.
+
+### What the hook returns
+
+| Return value | Effect |
+|---|---|
+| An element | The element is shown. It is the default notice after a change, a wrapper around it or an element of the host. |
+| `false` | Nothing is shown. The finding or the summary is suppressed. |
+| No value, `undefined` or `null` | The default notice is shown, with every change that the hook made to it. |
+
+The hook of a banner. It suppresses one kind of finding, replaces a second
+kind and adjusts a third kind. Every other finding gets the default notice.
+
+<!-- sample: examples/host/render-hook.js#banner -->
+```js
+export function bannerHook(statusUrl) {
+  return (context) => {
+    const { finding, createDefault, translate } = context;
+
+    // Suppress. The host shows the session state in its own header.
+    if (finding.key.startsWith('session:')) {
+      return false;
+    }
+
+    // Replace. The host has its own look for information.
+    if (finding.severity === 'info') {
+      return plainNotice(context, finding.message);
+    }
+
+    // Adjust. A network finding gets a link to the status page.
+    if (finding.key.startsWith('network:')) {
+      const notice = createDefault();
+      const link = document.createElement('a');
+
+      link.href = statusUrl;
+      link.textContent = translate('Status page');
+
+      notice.querySelector('.bpd-notice__body').appendChild(link);
+
+      return notice;
+    }
+
+    // No value. The banner shows the default notice.
+  };
+}
+```
+
+The hook of a toast.
+
+<!-- sample: examples/host/render-hook.js#toast -->
+```js
+export function toastHook(context) {
+  const { summary, createDefault } = context;
+
+  // Suppress. The host shows a failed import in its own dialog.
+  if (summary.failed) {
+    return false;
+  }
+
+  // Replace. A single warning needs no details list.
+  if (summary.warningCount === 1) {
+    return plainNotice(context, summary.detail || summary.message);
+  }
+
+  // Adjust. The default notice keeps its action and its close button.
+  const notice = createDefault();
+
+  notice.dataset.warnings = String(summary.warningCount);
+
+  return notice;
+}
+```
+
+The replacement that both hooks use. It works for a finding and for a summary,
+because both renderers hand over `severity`, `translate` and `close`.
+
+<!-- sample: examples/host/render-hook.js#replacement -->
+```js
+const SEVERITY_TEXTS = {
+  error: HOST_TEXTS.ERROR_PREFIX,
+  warning: HOST_TEXTS.WARNING_PREFIX,
+  info: HOST_TEXTS.INFO_PREFIX
+};
+
+// A notice of the host. It sets no role. The live region around it has one.
+export function plainNotice({ severity, translate, close }, text) {
+  const notice = document.createElement('div');
+
+  notice.className = `host-notice host-notice--${severity}`;
+
+  // The severity as text. Colour is never the only signal.
+  const prefix = document.createElement('strong');
+
+  prefix.textContent = `${translate(SEVERITY_TEXTS[severity])} `;
+
+  const message = document.createElement('span');
+
+  message.textContent = text;
+
+  // A replacement brings its own close control. It is a button with a name.
+  const button = document.createElement('button');
+
+  button.type = 'button';
+  button.textContent = translate(HOST_TEXTS.CLOSE);
+  button.addEventListener('click', close);
+
+  notice.append(prefix, message, button);
+
+  return notice;
+}
+```
+
+### Rules of the hook
+
+- **No hook, no change.** Without `render` the renderers show the default
+  notice. A test pins its markup.
+- **When the banner asks.** Once per finding and look. The look is the key, the
+  severity, the message, the detail and the action. A finding that looks the
+  same is not asked again and not rendered again.
+- **When the toast asks.** Once per summary that would show a toast. An import
+  without warnings never reaches the hook. A failed import only reaches it
+  with `showFailed`.
+- **Suppressing in the banner.** A suppressed finding makes room. The banner
+  asks for the next finding in its order. The decision holds while the finding
+  looks the same. A key that goes away and comes back is asked again.
+  `getFinding()` never returns a suppressed finding. `onClose` is not called
+  for it.
+- **Suppressing in the toast.** The toast stays empty. The toast of the import
+  before is removed all the same. `getSummary()` returns `null`.
+- **Hiding.** `hideAfter` follows the options, not the element. A replacement
+  hides under the same conditions as the default notice. The timer waits while
+  the pointer or the focus is on the replacement.
+- **A hook that fails.** A hook that throws does not break the editor, the
+  import or the producer of a finding. The renderer shows a new default notice
+  and writes the error to `console.error`. The same happens for a return value
+  that is neither an element nor `false` nor empty, and for the live region
+  itself or an element around it.
+- **Calls into the renderer.** A hook may call `set()`, `show()`, `close()` or
+  `destroy()` of its renderer. The banner renders such a change after the
+  running pass.
+
+### What a replacement must keep
+
+The live region stays with the renderer. It is `banner.element` or
+`toast.element`. It is in the document before a notice appears. The renderer
+sets its role from `severity` before it inserts the element of the hook:
+`role="alert"` for `error` and `role="status"` for everything else. This holds
+for the default notice, for an adjusted one and for a replacement. A hook
+cannot change it.
+
+The host is responsible for everything inside its own element.
+
+- **No second live region.** Do not set `role="alert"`, `role="status"` or
+  `aria-live` on the element or inside it. A screen reader would announce the
+  notice twice.
+- **Return, do not insert.** Return the element. The renderer inserts it into
+  the live region. That insertion is what a screen reader announces.
+- **Severity as text.** Name the severity in the text. Colour or an icon alone
+  is not enough. `HOST_TEXTS` holds the three texts of the default notice.
+- **A close control.** Offer a control that calls `close()`. Make it a
+  `<button type="button">` with a visible text or an `aria-label`.
+- **Real controls.** Every control is a `<button>` or a link. Its pointer
+  target is at least 24 by 24 CSS pixels.
+- **No focus change.** Do not move the focus when the notice appears.
+- **Text, not markup.** Write `message` and `detail` through `textContent`.
+- **Contrast.** Text needs 4.5 to 1. Icons and control borders need 3 to 1.
+  The contrast tests of the library only measure the default notice.
+- **Motion.** Keep animations inside `prefers-reduced-motion: no-preference`.
+- **Look.** `host.css` places the live region of the toast in the corner of
+  its container. It does not style an element of the host. The classes
+  `bpd-notice`, `bpd-notice--toast` or `bpd-notice--banner` and
+  `bpd-notice--error`, `bpd-notice--warning` or `bpd-notice--info` give an
+  element the default look.
+
+### The parts of the default notice
+
+A hook that adjusts the default notice relies on its structure. These classes
+are stable. A change of one of them is a breaking change.
+
+| Class | Part |
+|---|---|
+| `bpd-notice` | The element that `createDefault()` returns. |
+| `bpd-notice__icon` | The severity icon. It is hidden from screen readers. |
+| `bpd-notice__body` | The column with the texts. |
+| `bpd-notice__message` | The first line. It holds `bpd-notice__severity` and `bpd-notice__text`. |
+| `bpd-notice__detail` | The second line. It only exists with a detail. |
+| `bpd-notice__action` | The action button. It only exists with an action. |
+| `bpd-notice__close` | The close button. |
+| `bpd-notice__list` | The details list of the toast. It only exists with the default action. |
+
+A hook that adjusts the notice keeps the severity text and the close button.
+
 ## Accessibility
 
 - The severity is an icon with its own shape and a text for screen readers
@@ -191,6 +440,9 @@ it yet.
   least 3 to 1. The browser tests measure this with the fallback values.
 - The toast fades in. The animation only exists inside
   `prefers-reduced-motion: no-preference`. With `reduce` nothing moves.
+- A [render hook](#render-hook) cannot remove the live region or change its
+  role. [What a replacement must keep](#what-a-replacement-must-keep) lists
+  what the host owns then.
 
 ## Styling
 
@@ -242,6 +494,9 @@ The mockup is [`docs/mockups/editor-mockup.html`](mockups/editor-mockup.html).
 | `test/unit/host/banner.test.js` | Rules of the banner, roles, data sources |
 | `test/unit/host/toast.test.js` | Rules of the toast, roles, replacement, hiding |
 | `test/browser/host-renderers.test.js` | Layout, keyboard, contrast, reduced motion, bpmn-js and dmn-js |
+| `test/unit/host/render-hook.test.js` | The render hook: adjust, replace, suppress, the unchanged default, a hook that fails |
+| `test/browser/host-render-hook.test.js` | The render hook with layout, keyboard and roles, in bpmn-js and dmn-js |
+| `test/unit/docs-samples/host-renderers.test.js` | The sample [`examples/host/render-hook.js`](../examples/host/render-hook.js) of this page |
 | `test/host.test.mjs` | No effect on import, stylesheet conventions, types |
 
 The screenshots come from the browser test.

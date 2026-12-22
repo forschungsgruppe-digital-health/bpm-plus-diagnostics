@@ -1,4 +1,5 @@
-// Guards for the integration guide and the migration guide (issue #20).
+// Guards for the integration guide and the migration guide (issue #20), and
+// for the render hook sample of the host renderers guide (issue #46).
 //
 // Acceptance criterion: every code sample is covered by a test or taken from
 // one. The guides therefore show regions of files under `examples/`. This
@@ -212,6 +213,96 @@ describe('docs samples', () => {
       }
     });
   }
+
+  // The render hook sample of the host renderers guide (issue #46). The guide
+  // also holds short snippets without a marker. Only the marked blocks are
+  // samples.
+  describe('docs/host-renderers.md', () => {
+    const guide = 'docs/host-renderers.md';
+    const sample = 'examples/host/render-hook.js';
+    const runner = 'test/unit/docs-samples/host-renderers.test.js';
+
+    const text = read(guide);
+    const source = read(sample);
+    const marked = codeBlocks(text).filter(({ marker }) => MARKER.test(marker));
+
+    it('takes every marked block verbatim from a region of the sample file', () => {
+      assert.ok(marked.length >= 4);
+
+      for (const { language, code, marker } of marked) {
+        const [ , file, region ] = marker.match(MARKER);
+
+        assert.equal(language, 'js');
+        assert.equal(file, sample);
+
+        const expected = regions(file).get(region);
+
+        assert.notEqual(expected, undefined, `${file} has no region "${region}"`);
+        assert.equal(code, expected, `${guide} differs from ${file}#${region}. Copy the region into the guide.`);
+      }
+    });
+
+    it('has no sample marker without a code block', () => {
+      assert.equal(text.split('\n').filter((line) => MARKER.test(line)).length, marked.length);
+    });
+
+    it('shows every region of the sample file', () => {
+      const shown = new Set(marked.map(({ marker }) => marker.match(MARKER)[2]));
+
+      assert.deepEqual([ ...regions(sample).keys() ].sort(), [ ...shown ].sort());
+    });
+
+    it('the sample names the guide and its test, and that test imports it', () => {
+      assert.ok(source.includes(`// ${guide} shows this file.`));
+      assert.ok(source.includes(`// ${runner} runs it.`));
+
+      const expected = relative(dirname(resolve(ROOT, runner)), resolve(ROOT, sample));
+
+      assert.ok(allImportsOf(read(runner)).includes(expected), `${runner} does not import ${expected}`);
+      assert.ok(text.includes(`\`${runner}\``), `${guide} does not name ${runner}`);
+      assert.ok(text.includes(`](../${sample})`), `${guide} does not link ${sample}`);
+    });
+
+    it('the sample imports the library by its package name and by existing exports only', () => {
+      const specifiers = allImportsOf(source);
+
+      assert.ok(specifiers.includes(`${pkg.name}/host`));
+
+      for (const specifier of specifiers) {
+        assert.doesNotMatch(specifier, /(^|\/)src\//, `${sample} imports the sources directly: ${specifier}`);
+        assert.ok(exported.has(specifier), `${sample} imports ${specifier}, which is no export`);
+      }
+    });
+
+    it('covers adjust, replace and suppress for the banner and the toast', () => {
+      for (const region of [ 'banner', 'toast' ]) {
+        const code = regions(sample).get(region);
+
+        assert.match(code, /\/\/ Suppress\./, region);
+        assert.match(code, /\/\/ Replace\./, region);
+        assert.match(code, /\/\/ Adjust\./, region);
+        assert.match(code, /return false;/, region);
+        assert.match(code, /createDefault\(\)/, region);
+      }
+    });
+
+    it('names only parts of the default notice that the renderers set', () => {
+      const start = text.indexOf('\n### The parts of the default notice\n');
+
+      assert.notEqual(start, -1, 'missing section "The parts of the default notice"');
+
+      const [ section ] = text.slice(start + 1).split(/\n#{2,3} /);
+      const classes = [ ...section.matchAll(/`(bpd-notice[\w-]*)`/g) ].map((match) => match[1]);
+
+      assert.ok(classes.length >= 8);
+
+      const renderers = [ 'notice.js', 'toast.js', 'icons.js' ].map((file) => read(`src/host/${file}`)).join('\n');
+
+      for (const name of classes) {
+        assert.match(renderers, new RegExp(`['\`" ]${name}['\`" ]`), `no renderer sets the class "${name}"`);
+      }
+    });
+  });
 
   describe('acceptance criteria of issue #20', () => {
     const migration = read('docs/migration-guide.md');
