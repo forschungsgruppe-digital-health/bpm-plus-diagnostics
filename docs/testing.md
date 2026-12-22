@@ -10,13 +10,17 @@ builds on it.
 | `npm run test:node` | Node test runner | `test/*.test.mjs` | Node |
 | `npm run test:unit` | Vitest | `test/unit/**/*.test.js` | jsdom |
 | `npm run test:browser` | Vitest Browser Mode | `test/browser/**/*.test.js` | headless Chromium through Playwright |
-| `npm run test:types` | TypeScript (`tsc --noEmit`) | `test/types/consumer.ts` | none, compile only |
+| `npm run test:types` | TypeScript (`tsc --noEmit`) through `tools/type-tests.mjs` | every project under `test/types` | none, compile only |
 | `npm test` | | node tests and unit tests | |
-| `npm run verify` | | lint, conventions, `npm test` | |
+| `npm run verify` | | lint, conventions, `npm run test:types`, `npm test` | |
 
 `npm run verify` is the quality gate. It does not start a browser.
-`test/types.test.mjs` runs the type test as part of `npm run test:node`. So the
-type test is part of the quality gate too.
+`npm run test:types` is a step of the gate. It compiles `test/types` and every
+subfolder with a `tsconfig.json`. `test/types` compiles without the DOM
+library. The display modules name DOM types. Their consumers live in
+subfolders that add the library. A new subfolder needs no further setup.
+The node tests of the modules compile their projects as well. They also hold
+the negative controls.
 Browser tests run in their own CI job.
 
 Run this once before the first browser test:
@@ -224,6 +228,7 @@ further setup.
 
 `.github/workflows/validate.yml` has two jobs.
 
-- **`verify`** runs `npm run verify` on Node 24. This includes the unit tests.
+- **`verify`** runs `npm run verify` on Node 24. This includes the type tests
+  and the unit tests.
 - **`browser`** runs once per peer set. It installs the set with its companions, installs Chromium
   and runs the unit and the browser tests with `BPD_PEER_SET`.

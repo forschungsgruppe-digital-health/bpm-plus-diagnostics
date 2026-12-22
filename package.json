@@ -73,10 +73,10 @@
     "test:node": "node --test \"test/**/*.test.mjs\"",
     "test:unit": "vitest run --project unit",
     "test:browser": "vitest run --project browser",
-    "test:types": "tsc --noEmit -p test/types",
+    "test:types": "node tools/type-tests.mjs",
     "matrix:install": "node tools/peer-matrix.mjs install",
     "matrix:check": "node tools/peer-matrix.mjs check",
-    "verify": "npm run lint && npm run conventions && npm run test",
+    "verify": "npm run lint && npm run conventions && npm run test:types && npm run test",
     "validate": "npm run verify",
     "demo": "npm --prefix demo run dev",
     "demo:build": "npm --prefix demo run build"

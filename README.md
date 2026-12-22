@@ -127,7 +127,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 
 ```bash
 npm install        # Node 24+
-npm run verify     # lint, package conventions, tests
+npm run verify     # lint, package conventions, type tests, tests
 ```
 
 | Command | What it proves |
@@ -136,6 +136,7 @@ npm run verify     # lint, package conventions, tests
 | `npm run conventions` | `package.json` follows the packaging rules. |
 | `npm test` | Every subpath export can be imported on its own. The conventions check works. The repository holds no template artefacts. |
 | `npm run test:unit` | Unit tests pass in jsdom (Vitest). Part of `npm test`. |
+| `npm run test:types` | The declarations compile in a TypeScript consumer. Part of `verify`. |
 | `npm run test:browser` | Canvas and integration tests pass in headless Chromium (Vitest Browser Mode). Needs `npx playwright install chromium` once. Not part of `verify`. |
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | All of the above. This is the quality gate. |
