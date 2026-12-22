@@ -173,7 +173,9 @@ a server that is not reachable. By default it shows in the findings list only.
 - **A host that runs without a findings list should turn the banner on.** Otherwise
   the state shows nowhere, or only as a mirrored hint. The library gives no warning.
 
-The toast is similar. Without it the warnings of an import show in the list only.
+The toast is similar. Without it the list shows the warnings of an import. A warning
+that names an element also has a marker. A warning about the whole diagram shows in the
+list only, for example content that the import cannot parse.
 
 ### The configuration file
 

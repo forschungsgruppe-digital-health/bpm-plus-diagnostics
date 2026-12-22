@@ -33,7 +33,8 @@ configuration file asks `readDisplays` first. The switch `findingsList` is on by
 default. See [Display switches](displays.md).
 
 The banner and the toast are off by default. The list is then the only display that
-shows a finding about the whole application and the warnings of an import. See
+shows a finding about the whole application or about the whole diagram, such as a
+server that is not reachable or an import warning without an element. See
 [Without the banner](integration-guide.md#without-the-banner).
 
 The JavaScript never imports the stylesheet. The host imports it itself. The
