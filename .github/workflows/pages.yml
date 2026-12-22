@@ -1,13 +1,15 @@
 name: deploy-demo
 
 # Build the demo/ playground and publish it to GitHub Pages.
-# Pages is not enabled for this repository, so the deploy only runs on demand.
-# Re-add the push trigger for main once Pages is enabled under
-# Settings -> Pages -> Source: "GitHub Actions".
+# Pages is enabled for this repository with the source "GitHub Actions"
+# (maintainer decision of 2026-12-22). The deploy runs on every push to main
+# and on demand.
 # Independent of validate.yml and release-please.yml. A demo deploy is not a
 # package gate and is not coupled to releases.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 # Least-privilege token scopes required by actions/deploy-pages.
@@ -31,8 +33,8 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Install dependencies (workspaces incl. demo)
-        run: npm install --no-audit --no-fund
+      - name: Install dependencies (lock file, workspaces incl. demo)
+        run: npm ci --no-audit --no-fund
 
       - name: Build demo
         # Project Pages serve from https://<owner>.github.io/<repo>/, so assets

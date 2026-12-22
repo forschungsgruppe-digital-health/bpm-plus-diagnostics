@@ -23,8 +23,8 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
 
       - name: Verify (lint, conventions, node tests, unit tests)
         run: npm run verify
@@ -38,7 +38,9 @@ jobs:
 
   # The demo reproduces the states 1 to 9 of the editor sketch. This job opens
   # every scenario of the built demo in headless Chromium and checks the state.
-  # It writes no screenshots. It does not deploy anything.
+  # It writes one screenshot per state to the git-ignored folder
+  # docs/screenshots/demo and uploads the folder as an artifact. The repository
+  # holds no screenshots. The job does not deploy anything.
   demo:
     name: demo (states 1 to 9)
     runs-on: ubuntu-latest
@@ -49,18 +51,30 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Check the demo states (headless Chromium)
-        run: npm --prefix demo run check
+      - name: Check the demo states and write screenshots (headless Chromium)
+        run: npm --prefix demo run screenshots
+
+      - name: Upload the demo screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-demo
+          path: docs/screenshots/demo
+          if-no-files-found: warn
 
   # Peer version matrix (K5). test/matrix.json defines the versions of each set.
   # `lowest` is the one-year compatibility baseline. `latest` is the newest
   # tested version. Unit and browser tests run against both.
+  # The lock file holds the `latest` set. The job for `lowest` installs the lock
+  # file first and then the pinned versions of its set on top.
+  # The run against `latest` also writes the display screenshots to the
+  # git-ignored folder docs/screenshots and uploads them as an artifact.
   browser:
     name: browser (${{ matrix.peers }} peers)
     runs-on: ubuntu-latest
@@ -77,8 +91,8 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
 
       - name: Install the peer set
         run: npm run matrix:install -- ${{ matrix.peers }}
@@ -91,3 +105,13 @@ jobs:
 
       - name: Browser tests (headless Chromium)
         run: npm run test:browser
+        env:
+          VITE_BPD_SCREENSHOTS: ${{ matrix.peers == 'latest' && '1' || '' }}
+
+      - name: Upload the display screenshots
+        if: ${{ always() && matrix.peers == 'latest' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-displays
+          path: docs/screenshots
+          if-no-files-found: warn
