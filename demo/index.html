@@ -23,6 +23,21 @@
         <span class="demo-hostbar__tag">Host application, synthetic data</span>
       </header>
 
+      <!-- The options of the library that the demo switches. A change starts a fresh editor. -->
+      <div class="demo-options" role="group" aria-label="Library options">
+        <label class="demo-option">
+          <span>Precedence</span>
+          <select id="demo-precedence"></select>
+        </label>
+
+        <label class="demo-option">
+          <span>Host rendering</span>
+          <select id="demo-render"></select>
+        </label>
+
+        <span class="demo-options__note">"Precedence" shows in the scenario "Precedence". "Host rendering" shows in every scenario with a banner or a toast.</span>
+      </div>
+
       <!-- Sketch number 1. The host owns this slot. The banner renderer fills it. -->
       <div id="demo-banner" class="demo-banner"></div>
 

@@ -3,6 +3,8 @@
 // - Every state of the sketch has a scenario.
 // - The demo data is recognisable as synthetic.
 // - The demo loads nothing from another host.
+// - The two option controls offer what the library offers.
+// - The synthetic foreign plugin knows nothing about the library.
 //
 // `scripts/screenshots.mjs` checks the rendered states in a browser.
 import assert from 'node:assert/strict';
@@ -11,8 +13,39 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { DEMO_HOST, ENTRIES, INACTIVE_CODE, OUTDATED_VERSION_CODE, createBpmnXml, createDmnXml } from '../src/data.js';
+import {
+  DEFAULT_PANEL_PRECEDENCE,
+  PANEL_PRECEDENCES,
+  applyPrecedence,
+  normalizePrecedence
+} from '../../src/properties-panel/index.js';
+
+import {
+  ANNOTATION_ID,
+  CODING,
+  DEMO_HOST,
+  ENTRIES,
+  INACTIVE_CODE,
+  OUTDATED_VERSION_CODE,
+  createBpmnXml,
+  createDmnXml
+} from '../src/data.js';
+import {
+  FOREIGN_CODING_MESSAGE,
+  FOREIGN_ID_MESSAGE,
+  createForeignSenderModule,
+  readForeignDiagnostics
+} from '../src/foreign-sender.js';
 import { EMPTY_ENTRY_MESSAGE, REQUIRES_ID_MESSAGE, bpmnLint, dmnLint } from '../src/lint.js';
+import {
+  DEFAULT_PRECEDENCE,
+  DEFAULT_RENDERING,
+  PRECEDENCES,
+  RENDERINGS,
+  findPrecedence,
+  findRendering,
+  hostRule
+} from '../src/options.js';
 import { DEFAULT_SCENARIO, SCENARIOS, findScenario } from '../src/scenarios.js';
 import { MIRROR_RULE, REQUEST_SOURCE, UNREACHABLE_KEY, checkCodings, checkServer } from '../src/terminology.js';
 
@@ -180,6 +213,188 @@ test('the synthetic lint rules report what the states need', () => {
   assert.equal(report(dmnLint, 'demo-empty-input-entry', { ...emptyEntry, text: '< 10' }).length, 0);
 
   assert.throws(() => bpmnLint.resolver.resolveRule('demo', 'unknown'));
+});
+
+// The scenarios of the two option controls ----------------------------------
+
+test('each option control has exactly one scenario', () => {
+  assert.deepEqual(SCENARIOS.filter((scenario) => scenario.option).map((scenario) => scenario.option), [ 'precedence', 'render' ]);
+});
+
+test('the scenario of the precedence lets a foreign message and an own finding meet at two entries', () => {
+  const scenario = SCENARIOS.find((candidate) => candidate.option === 'precedence');
+
+  // Only this scenario runs the foreign plugin. The states of the sketch stay as they are.
+  assert.deepEqual(SCENARIOS.filter((candidate) => candidate.foreignSender), [ scenario ]);
+
+  // The lint rule reports the missing annotation ID as an error. The
+  // terminology check reports the inactive code as a warning.
+  assert.deepEqual(scenario.diagram, { missingId: true, inactiveCode: true });
+  assert.equal(scenario.select, 'first');
+  assert.ok(Object.values(ENTRIES).includes(scenario.showEntry));
+});
+
+test('the scenario of the render hook shows a banner and a toast at once', () => {
+  const scenario = SCENARIOS.find((candidate) => candidate.option === 'render');
+
+  assert.equal(scenario.serverUnreachable, true);
+  assert.equal(scenario.diagram.unparsable, true);
+});
+
+// The control "Precedence" ----------------------------------------------------
+
+test('the control "Precedence" offers every strategy of the library and one function', () => {
+  const strategies = Object.values(PANEL_PRECEDENCES);
+
+  assert.deepEqual(PRECEDENCES.map((option) => option.id), [ ...strategies, 'host-rule' ]);
+
+  for (const option of PRECEDENCES) {
+    assert.ok(option.label, `${option.id} has a label`);
+    assert.ok(option.hint, `${option.id} has a hint`);
+
+    // The library accepts the value as its option `precedence`.
+    assert.equal(normalizePrecedence(option.value), option.value);
+
+    if (strategies.includes(option.id)) {
+      assert.equal(option.value, option.id);
+    }
+  }
+
+  assert.equal(findPrecedence('host-rule').value, hostRule);
+});
+
+test('the control "Precedence" starts with the default of the library', () => {
+  assert.equal(DEFAULT_PRECEDENCE, DEFAULT_PANEL_PRECEDENCE);
+  assert.equal(findPrecedence(null).id, DEFAULT_PANEL_PRECEDENCE);
+  assert.equal(findPrecedence('does-not-exist').id, DEFAULT_PANEL_PRECEDENCE);
+  assert.equal(findPrecedence('merge').id, 'merge');
+  assert.match(findPrecedence(DEFAULT_PANEL_PRECEDENCE).label, /default/);
+});
+
+test('the function of the host merges at the coding and keeps an own error in front of a weaker foreign message', () => {
+  const finding = (key, severity, entryId) => ({
+    key,
+    severity,
+    scope: { type: 'entry', elementId: 'A', entryId },
+    message: `${key} (synthetic)`
+  });
+
+  const shows = (entryId, foreign, own) => applyPrecedence(hostRule, { entryId, element: null, foreign: [ foreign ], own: [ own ] });
+
+  const foreignError = finding('foreign-error', 'error', ENTRIES.CODING);
+  const ownWarning = finding('own-warning', 'warning', ENTRIES.CODING);
+
+  assert.deepEqual(shows(ENTRIES.CODING, foreignError, ownWarning), [ foreignError, ownWarning ]);
+
+  const foreignWarning = finding('foreign-warning', 'warning', ENTRIES.ANNOTATION_ID);
+  const ownError = finding('own-error', 'error', ENTRIES.ANNOTATION_ID);
+
+  assert.deepEqual(shows(ENTRIES.ANNOTATION_ID, foreignWarning, ownError), [ ownError ]);
+
+  // No answer of the function means the default of the library.
+  const foreignTie = finding('foreign-tie', 'error', ENTRIES.ANNOTATION_ID);
+
+  assert.deepEqual(shows(ENTRIES.ANNOTATION_ID, foreignTie, ownError), [ foreignTie ]);
+});
+
+// The control "Host rendering" -----------------------------------------------
+
+test('the control "Host rendering" switches between the default notice and the hooks of the host', () => {
+  assert.deepEqual(RENDERINGS.map(({ id, hook }) => [ id, hook ]), [ [ 'default', false ], [ 'custom', true ] ]);
+
+  for (const option of RENDERINGS) {
+    assert.ok(option.label, `${option.id} has a label`);
+    assert.ok(option.hint, `${option.id} has a hint`);
+  }
+
+  assert.equal(DEFAULT_RENDERING, 'default');
+  assert.equal(findRendering(null).id, 'default');
+  assert.equal(findRendering('does-not-exist').id, 'default');
+  assert.equal(findRendering('custom').hook, true);
+});
+
+test('the shell has a labelled control for each option', async () => {
+  const html = await readFile(path.join(demoDir, 'index.html'), 'utf8');
+
+  for (const [ id, label ] of [ [ 'demo-precedence', 'Precedence' ], [ 'demo-render', 'Host rendering' ] ]) {
+    assert.match(html, new RegExp(`<label[^>]*>\\s*<span>${label}</span>\\s*<select id="${id}"></select>\\s*</label>`));
+  }
+});
+
+// The synthetic foreign plugin ------------------------------------------------
+
+const businessObject = (attributes, type = 'bpmn:Task') => ({
+  get: (name) => attributes[name],
+  $instanceOf: (candidate) => candidate === type
+});
+
+test('the foreign plugin claims the entries of the own findings with the opposite severity', () => {
+  const diagnostics = readForeignDiagnostics(businessObject({ [CODING]: INACTIVE_CODE }));
+
+  // The own finding at "Annotation ID" is an error. The one at "Coding" is a warning.
+  assert.deepEqual(diagnostics, {
+    [ENTRIES.ANNOTATION_ID]: { severity: 'warning', message: FOREIGN_ID_MESSAGE },
+    [ENTRIES.CODING]: { severity: 'error', message: FOREIGN_CODING_MESSAGE }
+  });
+
+  for (const message of [ FOREIGN_ID_MESSAGE, FOREIGN_CODING_MESSAGE ]) {
+    assert.match(message, SYNTHETIC);
+    assert.match(message, /^Foreign plugin: /);
+  }
+
+  assert.deepEqual(readForeignDiagnostics(businessObject({ [CODING]: 'DEMO-001', [ANNOTATION_ID]: 'a' })), {});
+  assert.deepEqual(readForeignDiagnostics(businessObject({})), {});
+});
+
+test('the foreign plugin sends its map for the element that the panel shows', () => {
+  const module = createForeignSenderModule('bpmn:Task');
+
+  assert.deepEqual(module.__init__, [ 'demoForeignSender' ]);
+
+  const [ , ForeignSender ] = module.demoForeignSender;
+
+  assert.deepEqual(ForeignSender.$inject, [ 'eventBus', 'selection' ]);
+
+  const listeners = [];
+  const fired = [];
+
+  let selected = [];
+
+  new ForeignSender(
+    { on: (events, listener) => listeners.push({ events, listener }), fire: (...args) => fired.push(args) },
+    { get: () => selected }
+  );
+
+  assert.deepEqual(listeners.map(({ events }) => events), [ [ 'selection.changed', 'elements.changed' ] ]);
+
+  const send = () => {
+    listeners[0].listener();
+
+    return fired.pop();
+  };
+
+  const task = { businessObject: businessObject({ [CODING]: INACTIVE_CODE, [ANNOTATION_ID]: 'a' }) };
+
+  selected = [ task ];
+
+  assert.deepEqual(send(), [ 'propertiesPanel.setDiagnostics', {
+    diagnostics: { [ENTRIES.CODING]: { severity: 'error', message: FOREIGN_CODING_MESSAGE } }
+  } ]);
+
+  // No element, several elements and an element of another type get an empty map.
+  for (const selection of [ [], [ task, task ], [ { businessObject: businessObject({ [CODING]: INACTIVE_CODE }, 'bpmn:StartEvent') } ] ]) {
+    selected = selection;
+
+    assert.deepEqual(send(), [ 'propertiesPanel.setDiagnostics', { diagnostics: {} } ]);
+  }
+});
+
+test('the foreign plugin imports nothing from the library', async () => {
+  const source = await readFile(path.join(demoDir, 'src', 'foreign-sender.js'), 'utf8');
+
+  const imports = [ ...source.matchAll(/^import [^;]*? from '([^']+)';$/gms) ].map(([ , from ]) => from);
+
+  assert.deepEqual(imports, [ './data.js' ]);
 });
 
 async function sourceFiles(dir) {

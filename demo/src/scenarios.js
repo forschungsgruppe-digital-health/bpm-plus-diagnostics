@@ -5,8 +5,12 @@
 //
 // 1. `diagram` builds the diagram that is imported.
 // 2. `serverUnreachable` lets the synthetic producer report the server.
-// 3. `select`, `showEntry`, `openMarker`, `focusCounter` and `activate` put
+// 3. `foreignSender` adds the synthetic foreign plugin to the editor.
+// 4. `select`, `showEntry`, `openMarker`, `focusCounter` and `activate` put
 //    the display of the state in front.
+//
+// Two scenarios belong to an option control of the shell. `option` names it.
+// The footer then also says what the chosen value shows.
 import { ENTRIES } from './data.js';
 import { EMPTY_ENTRY_MESSAGE } from './lint.js';
 
@@ -26,6 +30,8 @@ const EVERYTHING = Object.freeze({
  * @property {string} hint   what to look at
  * @property {import('./data.js').DiagramOptions} [diagram]
  * @property {boolean} [serverUnreachable]
+ * @property {boolean} [foreignSender]   a foreign plugin writes its own messages to the panel
+ * @property {'precedence' | 'render'} [option]   the option control that the scenario demonstrates
  * @property {'first' | 'second'} [select]   the element to select
  * @property {string} [showEntry]   the entry to open in the properties panel
  * @property {'first' | 'second'} [openMarker]   the element whose marker list opens
@@ -121,6 +127,24 @@ export const SCENARIOS = Object.freeze([
     label: '9 Toast after the import',
     hint: 'The import reported one warning. The toast shows it with one action.',
     diagram: { unparsable: true }
+  },
+  {
+    id: 'precedence',
+    option: 'precedence',
+    label: 'Precedence: own finding and foreign message',
+    hint: 'A synthetic foreign plugin and the library claim the entries "Annotation ID" and "Coding". The marker and the list keep all four messages. The control "Precedence" decides what each entry shows.',
+    diagram: { missingId: true, inactiveCode: true },
+    foreignSender: true,
+    select: 'first',
+    showEntry: ENTRIES.CODING
+  },
+  {
+    id: 'render',
+    option: 'render',
+    label: 'Render hook: banner and toast',
+    hint: 'The banner and the import toast show at once. The control "Host rendering" switches between the default notice and a render hook of the host.',
+    diagram: { unparsable: true },
+    serverUnreachable: true
   },
   {
     id: 'clean',

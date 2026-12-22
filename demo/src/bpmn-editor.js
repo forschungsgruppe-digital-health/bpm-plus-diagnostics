@@ -11,6 +11,8 @@ import ImportModule from '../../src/import/index.js';
 import PanelAdapterModule from '../../src/properties-panel/index.js';
 
 import { CODING, bpmnDemoModdle } from './data.js';
+import { createForeignSenderModule } from './foreign-sender.js';
+import { bannerHook, toastHook } from './host-rendering.js';
 import { bpmnLint } from './lint.js';
 import { createProviderModule } from './provider.js';
 import { CHECK_SOURCE, MIRROR_RULE, REQUEST_SOURCE, checkCodings, checkServer } from './terminology.js';
@@ -23,10 +25,16 @@ import { CHECK_SOURCE, MIRROR_RULE, REQUEST_SOURCE, checkCodings, checkServer } 
  * @param {HTMLElement} slots.canvas
  * @param {HTMLElement} slots.list
  * @param {HTMLElement} slots.panel
+ * @param {Object} [options]
+ * @param {string | Function} [options.precedence]   the option `precedence` of the panel adapter
+ * @param {boolean} [options.renderHook]   whether the banner and the toast get the hooks of the host
+ * @param {boolean} [options.foreignSender]   whether the synthetic foreign plugin writes to the panel
  *
  * @return {Object} the editor handle that the scenarios drive
  */
-export function mountBpmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: listSlot, panel: panelSlot }) {
+export function mountBpmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: listSlot, panel: panelSlot }, options = {}) {
+  const { precedence, renderHook = false, foreignSender = false } = options;
+
   const modeler = new BpmnModeler({
     container: canvasSlot,
     propertiesPanel: { parent: panelSlot },
@@ -35,6 +43,9 @@ export function mountBpmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: 
       BpmnPropertiesPanelModule,
       BpmnPropertiesProviderModule,
       createProviderModule('bpmn:Task'),
+
+      // A foreign plugin that writes to the panel on its own.
+      ...(foreignSender ? [ createForeignSenderModule('bpmn:Task') ] : []),
 
       // The library. Every module brings the core module along.
       CanvasModule,
@@ -49,7 +60,9 @@ export function mountBpmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: 
       bpmnlint: { mode: 'standalone', Linter, ...bpmnLint },
 
       // Sketch number 7: the finding about the server shows at the search entry.
-      propertiesPanel: { mirror: [ MIRROR_RULE ] }
+      // The precedence decides what an entry shows that a foreign message and
+      // an own finding claim. Without a value the adapter uses its default.
+      propertiesPanel: { mirror: [ MIRROR_RULE ], precedence }
     }
   });
 
@@ -63,13 +76,19 @@ export function mountBpmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: 
   const list = get('bpmPlusDiagnosticsFindingsList').mount(listSlot);
 
   // Sketch number 1. The host owns the banner slot.
-  const banner = createBanner({ container: bannerSlot, diagnostics, translate });
+  const banner = createBanner({
+    container: bannerSlot,
+    diagnostics,
+    translate,
+    render: renderHook ? bannerHook : undefined
+  });
 
   // Sketch number 9. The single action of the toast leads to the findings list.
   const toast = createImportToast({
     container: canvasSlot,
     eventBus,
     translate,
+    render: renderHook ? toastHook : undefined,
     action: {
       label: translate('Show in findings list'),
       onClick(summary) {

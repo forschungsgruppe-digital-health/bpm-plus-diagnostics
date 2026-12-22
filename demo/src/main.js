@@ -23,16 +23,24 @@ import '../../src/host/host.css';
 import './style.css';
 
 import { ELEMENTS, createBpmnXml, createDmnXml } from './data.js';
+import {
+  DEFAULT_PRECEDENCE,
+  DEFAULT_RENDERING,
+  PRECEDENCES,
+  RENDERINGS,
+  findPrecedence,
+  findRendering
+} from './options.js';
 import { SCENARIOS, findScenario } from './scenarios.js';
 
 const NOTATIONS = {
   bpmn: {
     createXml: createBpmnXml,
-    mount: async (slots) => (await import('./bpmn-editor.js')).mountBpmnEditor(slots)
+    mount: async (slots, options) => (await import('./bpmn-editor.js')).mountBpmnEditor(slots, options)
   },
   dmn: {
     createXml: createDmnXml,
-    mount: async (slots) => (await import('./dmn-editor.js')).mountDmnEditor(slots)
+    mount: async (slots, options) => (await import('./dmn-editor.js')).mountDmnEditor(slots, options)
   }
 };
 
@@ -45,6 +53,8 @@ const slots = {
 
 const tabs = [ ...document.querySelectorAll('[data-demo-tab]') ];
 const scenarioSelect = document.getElementById('demo-scenario');
+const precedenceSelect = document.getElementById('demo-precedence');
+const renderSelect = document.getElementById('demo-render');
 const hint = document.getElementById('demo-hint');
 const main = document.getElementById('demo-main');
 
@@ -52,7 +62,11 @@ const params = new URLSearchParams(window.location.search);
 
 const state = {
   tab: params.get('tab') === 'dmn' ? 'dmn' : 'bpmn',
-  scenario: findScenario(params.get('scenario')).id
+  scenario: findScenario(params.get('scenario')).id,
+
+  // The two options of the library that the shell switches.
+  precedence: findPrecedence(params.get('precedence')).id,
+  render: findRendering(params.get('render')).id
 };
 
 let editor = null;
@@ -86,25 +100,55 @@ function render() {
 
   main.setAttribute('aria-labelledby', `demo-tab-${state.tab}`);
 
+  const scenario = findScenario(state.scenario);
+
   scenarioSelect.value = state.scenario;
-  hint.textContent = findScenario(state.scenario).hint;
+  precedenceSelect.value = state.precedence;
+  renderSelect.value = state.render;
+
+  // The scenario of an option control also says what the chosen value shows.
+  const hints = [ scenario.hint ];
+
+  if (scenario.option === 'precedence') {
+    hints.push(findPrecedence(state.precedence).hint);
+  }
+
+  if (scenario.option === 'render') {
+    hints.push(findRendering(state.render).hint);
+  }
+
+  hint.textContent = hints.join(' ');
 
   const url = new URL(window.location.href);
 
   url.searchParams.set('tab', state.tab);
   url.searchParams.set('scenario', state.scenario);
 
+  // A default value keeps the address short.
+  setOrDelete(url.searchParams, 'precedence', state.precedence, DEFAULT_PRECEDENCE);
+  setOrDelete(url.searchParams, 'render', state.render, DEFAULT_RENDERING);
+
   window.history.replaceState(null, '', url);
 }
 
-// A change of the tab or of the scenario must not take the focus away from
-// the control that the user operates (WCAG 2.2, 3.2.2 On Input). A scenario
-// moves the focus only when the shell controls do not hold it, for example
-// after the page loaded with a state in the URL.
+function setOrDelete(searchParams, name, value, defaultValue) {
+  if (value === defaultValue) {
+    searchParams.delete(name);
+  } else {
+    searchParams.set(name, value);
+  }
+}
+
+// A change of the tab, of the scenario or of an option must not take the
+// focus away from the control that the user operates (WCAG 2.2, 3.2.2 On
+// Input). A scenario moves the focus only when the shell controls do not hold
+// it, for example after the page loaded with a state in the URL.
+const selects = [ scenarioSelect, precedenceSelect, renderSelect ];
+
 function focusedControl() {
   const active = document.activeElement;
 
-  return active === scenarioSelect || tabs.includes(active) ? active : null;
+  return selects.includes(active) || tabs.includes(active) ? active : null;
 }
 
 // Put the display of the scenario in front. Every step uses the editor like
@@ -166,6 +210,8 @@ async function present(scenario, isCurrent, moveFocus) {
 // Show the scenario of the current state in a fresh editor.
 async function show(isCurrent) {
   const scenario = findScenario(state.scenario);
+  const precedence = findPrecedence(state.precedence);
+  const rendering = findRendering(state.render);
   const tab = state.tab;
   const notation = NOTATIONS[tab];
 
@@ -180,7 +226,12 @@ async function show(isCurrent) {
 
   slots.panel.classList.remove('demo-panel--empty');
 
-  editor = await notation.mount(slots);
+  // The options are read when the editor starts.
+  editor = await notation.mount(slots, {
+    precedence: precedence.value,
+    renderHook: rendering.hook,
+    foreignSender: Boolean(scenario.foreignSender)
+  });
 
   try {
     editor.setServerReachable(!scenario.serverUnreachable);
@@ -211,6 +262,8 @@ async function show(isCurrent) {
   }
 
   if (isCurrent()) {
+    document.body.setAttribute('data-demo-precedence', precedence.id);
+    document.body.setAttribute('data-demo-render', rendering.id);
     document.body.setAttribute('data-demo-ready', `${tab}:${scenario.id}`);
   }
 }
@@ -263,6 +316,26 @@ scenarioSelect.addEventListener('change', () => {
 
   apply();
 });
+
+function fillOptions(select, options, key) {
+  for (const { id, label } of options) {
+    const option = document.createElement('option');
+
+    option.value = id;
+    option.textContent = label;
+
+    select.append(option);
+  }
+
+  select.addEventListener('change', () => {
+    state[key] = select.value;
+
+    apply();
+  });
+}
+
+fillOptions(precedenceSelect, PRECEDENCES, 'precedence');
+fillOptions(renderSelect, RENDERINGS, 'render');
 
 function selectTab(tab) {
   state.tab = tab;

@@ -1,15 +1,22 @@
 // Check the states of the demo and write one screenshot per state.
 //
-//   node scripts/screenshots.mjs            check and write docs/screenshots/demo/*.png
-//   node scripts/screenshots.mjs --check    check only, write nothing
+//   node scripts/screenshots.mjs                  check and write docs/screenshots/demo/*.png
+//   node scripts/screenshots.mjs --check          check only, write nothing
+//   node scripts/screenshots.mjs --check --url http://localhost:8080/
+//                                                 check a demo that is served already
 //
 // The script builds the demo, serves the build on localhost and opens every
 // scenario in headless Chromium. Each state of the sketch (1 to 9) is checked
-// in the BPMN tab and in the DMN tab. The exit code is the result.
+// in the BPMN tab and in the DMN tab. So are the two option controls of the
+// shell, "Precedence" and "Host rendering". The exit code is the result.
+//
+// With `--url` the script builds and serves nothing. It checks the demo at
+// that address, for example the Docker container of docs/demo.md. The
+// environment variable DEMO_URL does the same.
 //
 // Run `npx playwright install chromium` once before the first run.
 
-/* global console, setTimeout */
+/* global URL, console, fetch, setTimeout */
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -23,12 +30,47 @@ const outDir = path.resolve(demoDir, '..', 'docs', 'screenshots', 'demo');
 
 const checkOnly = process.argv.includes('--check');
 
+/**
+ * The address of a demo that is served already, or null.
+ *
+ * @return {string | null} the address with a trailing slash
+ */
+function servedUrl() {
+  const index = process.argv.indexOf('--url');
+
+  const value = index === -1 ? process.env.DEMO_URL : process.argv[index + 1];
+
+  if (index !== -1 && (!value || value.startsWith('--'))) {
+    throw new Error('--url needs an address, for example --url http://localhost:8080/');
+  }
+
+  if (!value) {
+    return null;
+  }
+
+  const url = new URL(value);
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error(`"${value}" is no http address`);
+  }
+
+  // The scenarios are query parameters of the page itself.
+  url.search = '';
+  url.hash = '';
+
+  if (!url.pathname.endsWith('/')) {
+    url.pathname += '/';
+  }
+
+  return url.href;
+}
+
 // The size of docs/mockups/editor-mockup.html.
 const VIEWPORT = { width: 1280, height: 720 };
 
 const TABS = [ 'bpmn', 'dmn' ];
 
-const SCENARIOS = [ 'all', '1', '2', '3', '4', '5', '6', '7', '8', '9' ];
+const SCENARIOS = [ 'all', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'precedence', 'render' ];
 
 // Every text of a finding must be recognisable as synthetic.
 const SYNTHETIC = /synthetic|DEMO-|example\.org|demo:/;
@@ -36,6 +78,60 @@ const SYNTHETIC = /synthetic|DEMO-|example\.org|demo:/;
 const GROUP = '[data-group-id="group-demo-terminology"]';
 
 const entry = (id) => `[data-entry-id="${id}"]`;
+
+// The scenario "Precedence". A synthetic foreign plugin and the library claim
+// two entries. The texts are regular expression sources.
+const OWN_ID = 'demo:coding requires a non-empty "demo:annotationId" \\(synthetic rule\\)';
+const OWN_CODING_TEXT = 'Code DEMO-042 is inactive on tx\\.example\\.org \\(synthetic\\)\\.';
+const FOREIGN_ID = 'Foreign plugin: an annotation ID is expected before the review \\(synthetic\\)\\.';
+const FOREIGN_CODING = 'Foreign plugin: code DEMO-042 is blocked for new diagrams \\(synthetic\\)\\.';
+
+// The panel appends the check time to the message of the own warning.
+const OWN_CODING = `${OWN_CODING_TEXT} \\(checked at 10:42[^)]*\\)`;
+
+// What the entries show per value of the control "Precedence". Several parts
+// show as one message. `action` says whether the entry "Coding" offers the
+// action of the own warning. The foreign messages carry none.
+//
+// | Entry | Foreign message | Own finding |
+// |---|---|---|
+// | Annotation ID | warning | error |
+// | Coding | error | warning with an action |
+const PRECEDENCES = {
+  'foreign-first': {
+    id: { severity: 'warning', parts: [ FOREIGN_ID ] },
+    coding: { severity: 'error', parts: [ FOREIGN_CODING ] },
+    action: false
+  },
+  'own-first': {
+    id: { severity: 'error', parts: [ OWN_ID ] },
+    coding: { severity: 'warning', parts: [ OWN_CODING ] },
+    action: true
+  },
+  'most-severe': {
+    id: { severity: 'error', parts: [ OWN_ID ] },
+    coding: { severity: 'error', parts: [ FOREIGN_CODING ] },
+    action: false
+  },
+  'merge': {
+    id: { severity: 'error', parts: [ FOREIGN_ID, OWN_ID ] },
+    coding: { severity: 'error', parts: [ FOREIGN_CODING, OWN_CODING ] },
+    action: true
+  },
+
+  // The function of the host merges at "Coding". At "Annotation ID" the own
+  // error wins over the weaker foreign message.
+  'host-rule': {
+    id: { severity: 'error', parts: [ OWN_ID ] },
+    coding: { severity: 'error', parts: [ FOREIGN_CODING, OWN_CODING ] },
+    action: true
+  }
+};
+
+const DEFAULT_PRECEDENCE = 'foreign-first';
+
+// The separator of the strategy `merge`.
+const MERGE_SEPARATOR = ' · ';
 
 class CheckError extends Error {}
 
@@ -110,6 +206,94 @@ async function checkPanelEntry(page, entryId, severity, pattern) {
 
   await assertVisible(page, selector);
   await assertText(page, selector, pattern);
+}
+
+// The text of a panel message without the label of its action button.
+function messageText(node) {
+  const copy = node.cloneNode(true);
+
+  for (const button of copy.querySelectorAll('button')) {
+    button.remove();
+  }
+
+  return (copy.textContent || '').trim();
+}
+
+// What an entry of the panel shows: the severity and the text of its message.
+async function entryMessage(page, entryId) {
+  for (const severity of [ 'error', 'warning', 'info' ]) {
+    const locator = page.locator(`#demo-panel ${entry(entryId)} .bio-properties-panel-${severity}`);
+
+    if (await locator.count()) {
+      return { severity, text: await locator.first().evaluate(messageText) };
+    }
+  }
+
+  return { severity: 'none', text: '' };
+}
+
+async function checkSharedEntry(page, entryId, { severity, parts }) {
+  const pattern = new RegExp(`^${parts.join(MERGE_SEPARATOR)}$`);
+
+  let shown;
+
+  await poll(async () => {
+    shown = await entryMessage(page, entryId);
+
+    return shown.severity === severity && pattern.test(shown.text);
+  }, async () => `"${entryId}" shows the ${shown.severity} "${shown.text}", expected the ${severity} ${pattern}`);
+}
+
+// The scenario "Precedence" with one value of the control.
+async function checkPrecedence(page, precedence) {
+  const expected = PRECEDENCES[precedence];
+
+  await checkSharedEntry(page, 'demo-annotation-id', expected.id);
+  await checkSharedEntry(page, 'demo-coding', expected.coding);
+
+  const actions = page.locator(`#demo-panel ${entry('demo-coding')} button`, { hasText: 'Use successor DEMO-043' });
+
+  assert(await actions.count() === (expected.action ? 1 : 0),
+    `"Coding" ${expected.action ? 'must offer' : 'must not offer'} the action of the own warning with "${precedence}"`);
+
+  // Whatever the entries show, nothing is lost. The list keeps a row per
+  // message and the marker counts all four.
+  const rows = await page.locator('#demo-findings [data-finding-key]').allTextContents();
+
+  assert(rows.length === 4, `the findings list shows ${rows.length} rows with "${precedence}", expected 4`);
+
+  for (const part of [ OWN_ID, OWN_CODING_TEXT, FOREIGN_ID, FOREIGN_CODING ]) {
+    assert(rows.some((row) => new RegExp(part).test(row)), `the findings list lost the message ${part} with "${precedence}"`);
+  }
+
+  assert(await page.locator('#demo-findings [data-finding-key]', { hasText: 'external' }).count() === 2,
+    'the two foreign messages are rows of the source "external"');
+
+  const label = await page.locator('#demo-canvas .bpd-marker button').first().getAttribute('aria-label');
+
+  assert(/2 errors, 2 warnings/.test(label || ''), `the marker is labelled "${label}" with "${precedence}"`);
+}
+
+// The banner and the toast as the render hooks of the host show them.
+async function checkHostRendering(page) {
+
+  // The hook of the banner replaces the default notice.
+  await assertVisible(page, '#demo-banner .demo-host-notice');
+  await assertAbsent(page, '#demo-banner .bpd-notice');
+  await assertText(page, '#demo-banner .demo-host-notice__tag', /^Host status line$/);
+  await assertText(page, '#demo-banner .demo-host-notice__severity', /^Warning:$/);
+  await assertText(page, '#demo-banner .demo-host-notice__text', /tx\.example\.org is unreachable \(synthetic\)/);
+  await assertText(page, '#demo-banner .demo-host-notice__action', /^Retry$/);
+  await assertText(page, '#demo-banner .demo-host-notice__close', /^Close$/);
+
+  // The live region stays with the renderer. The replacement adds no second one.
+  assert(await page.locator('#demo-banner [role="status"]').count() === 1, 'the banner keeps exactly one live region');
+  assert(await page.locator('#demo-banner .demo-host-notice [role], #demo-banner .demo-host-notice[role]').count() === 0,
+    'the replacement sets no role');
+
+  // The hook of the toast adjusts the default notice.
+  await checkToast(page);
+  await assertText(page, '#demo-canvas .bpd-toast .bpd-notice__body .demo-host-note', /^Added by the render hook of the host \(synthetic\)\.$/);
 }
 
 const CHECKS = {
@@ -210,6 +394,25 @@ const CHECKS = {
     await assertAbsent(page, '#demo-banner .bpd-notice');
   },
 
+  // The default of the library: the foreign message keeps its entry.
+  async precedence(page) {
+    await checkPrecedence(page, DEFAULT_PRECEDENCE);
+
+    assert(await page.locator('#demo-precedence').inputValue() === DEFAULT_PRECEDENCE,
+      'the control "Precedence" starts with the default of the library');
+  },
+
+  // Without a hook the renderers show the default notice.
+  async render(page) {
+    await checkBanner(page);
+    await checkToast(page);
+    await assertAbsent(page, '.demo-host-notice');
+    await assertAbsent(page, '.demo-host-note');
+
+    assert(await page.locator('#demo-render').inputValue() === 'default',
+      'the control "Host rendering" starts with the default notice');
+  },
+
   async all(page) {
     await checkBanner(page);
     await checkToast(page);
@@ -272,6 +475,13 @@ const ACTIONS = {
 const ready = (page, tab, scenario) =>
   page.waitForSelector(`body[data-demo-ready="${tab}:${scenario}"]`, { timeout: 30000 });
 
+// The state is shown with these values of the two option controls.
+const readyWith = (page, tab, scenario, { precedence = DEFAULT_PRECEDENCE, render = 'default' } = {}) =>
+  page.waitForSelector(
+    `body[data-demo-ready="${tab}:${scenario}"][data-demo-precedence="${precedence}"][data-demo-render="${render}"]`,
+    { timeout: 30000 }
+  );
+
 const activeId = (page) => page.evaluate('document.activeElement && document.activeElement.id');
 
 // How the shell behaves when a user operates it. These checks write no
@@ -332,6 +542,107 @@ const INTERACTIONS = {
     assert(await page.locator(`#demo-tab-${other}`).getAttribute('aria-selected') === 'true', 'the other tab is selected');
   },
 
+  // Issue #45: the option `precedence` of the panel adapter.
+  async 'the control "Precedence" decides what a shared entry shows'(page, tab, base) {
+    await page.goto(`${base}?tab=${tab}&scenario=precedence`);
+    await readyWith(page, tab, 'precedence');
+
+    await page.locator('#demo-precedence').focus();
+
+    // Every value, and the default once more at the end.
+    for (const precedence of [ ...Object.keys(PRECEDENCES).filter((name) => name !== DEFAULT_PRECEDENCE), DEFAULT_PRECEDENCE ]) {
+      await page.selectOption('#demo-precedence', precedence);
+      await readyWith(page, tab, 'precedence', { precedence });
+
+      await checkPrecedence(page, precedence);
+
+      assert(await activeId(page) === 'demo-precedence', `the control "Precedence" lost the focus with "${precedence}"`);
+
+      // The address carries the value. The default keeps it short.
+      const parameter = new URL(page.url()).searchParams.get('precedence');
+
+      assert(parameter === (precedence === DEFAULT_PRECEDENCE ? null : precedence),
+        `the address carries the precedence "${parameter}" with "${precedence}"`);
+    }
+
+    // The address sets the control.
+    await page.goto(`${base}?tab=${tab}&scenario=precedence&precedence=merge`);
+    await readyWith(page, tab, 'precedence', { precedence: 'merge' });
+
+    assert(await page.locator('#demo-precedence').inputValue() === 'merge', 'the address did not set the control "Precedence"');
+
+    await checkPrecedence(page, 'merge');
+
+    // The action of the own warning still works inside the merged message.
+    // It removes the cause of both messages at "Coding".
+    await page.locator(`#demo-panel ${entry('demo-coding')} button`, { hasText: 'Use successor DEMO-043' }).click();
+
+    const rows = page.locator('#demo-findings [data-finding-key]');
+
+    await poll(async () => await rows.count() === 2,
+      async () => `the list shows ${await rows.count()} rows after the action, expected the 2 of "Annotation ID"`);
+    await poll(async () => (await entryMessage(page, 'demo-coding')).severity === 'none',
+      async () => `"Coding" still shows "${(await entryMessage(page, 'demo-coding')).text}"`);
+
+    await checkSharedEntry(page, 'demo-annotation-id', PRECEDENCES.merge.id);
+
+    // An unknown value falls back to the default.
+    await page.goto(`${base}?tab=${tab}&scenario=precedence&precedence=unknown`);
+    await readyWith(page, tab, 'precedence');
+
+    await checkPrecedence(page, DEFAULT_PRECEDENCE);
+  },
+
+  // Issue #46: the option `render` of the banner and of the import toast.
+  async 'the control "Host rendering" switches between the default notice and the hook'(page, tab, base) {
+    await page.goto(`${base}?tab=${tab}&scenario=render`);
+    await readyWith(page, tab, 'render');
+
+    await CHECKS.render(page, tab);
+
+    await page.locator('#demo-render').focus();
+    await page.selectOption('#demo-render', 'custom');
+    await readyWith(page, tab, 'render', { render: 'custom' });
+
+    await checkHostRendering(page);
+
+    assert(await activeId(page) === 'demo-render', 'the control "Host rendering" lost the focus');
+    assert(new URL(page.url()).searchParams.get('render') === 'custom', 'the address does not carry the rendering');
+
+    // The replacement keeps the action of the finding.
+    await page.locator('#demo-banner .demo-host-notice__action').click();
+    await page.waitForSelector('#demo-banner .demo-host-notice', { state: 'detached' });
+
+    assert(await page.locator('#demo-findings [data-finding-key="network:tx.example.org"]').count() === 0,
+      '"Retry" of the host status line resolves the finding about the server');
+
+    // The adjusted toast keeps its action.
+    await page.locator('#demo-canvas .bpd-toast .bpd-notice__action').click();
+
+    assert(await page.locator('#demo-findings select').inputValue() === 'import',
+      'the action of the adjusted toast filters the findings list');
+
+    // The address sets the control. The close control of the replacement
+    // closes the banner.
+    await page.goto(`${base}?tab=${tab}&scenario=all&render=custom`);
+    await readyWith(page, tab, 'all', { render: 'custom' });
+
+    assert(await page.locator('#demo-render').inputValue() === 'custom', 'the address did not set the control "Host rendering"');
+
+    await checkHostRendering(page);
+
+    await page.locator('#demo-banner .demo-host-notice__close').click();
+    await page.waitForSelector('#demo-banner .demo-host-notice', { state: 'detached' });
+
+    // Back to the default notice.
+    await page.selectOption('#demo-render', 'default');
+    await readyWith(page, tab, 'all');
+
+    await checkBanner(page);
+    await assertAbsent(page, '.demo-host-notice');
+    await assertAbsent(page, '.demo-host-note');
+  },
+
   // A scenario that is replaced at once must not break the editor of the
   // earlier one. The caller fails on every page error.
   async 'fast changes of the scenario'(page, tab, base) {
@@ -355,14 +666,49 @@ const INTERACTIONS = {
 };
 
 function fileName(tab, scenario) {
-  return scenario === 'all' ? `${tab}-all-states.png` : `${tab}-state-${scenario}.png`;
+  if (scenario === 'all') {
+    return `${tab}-all-states.png`;
+  }
+
+  // The numbered states of the sketch keep their names.
+  return /^\d$/.test(scenario) ? `${tab}-state-${scenario}.png` : `${tab}-${scenario}.png`;
 }
 
-async function run() {
+// Build the demo and serve the build, unless a served demo was named.
+async function serve() {
+  const url = servedUrl();
+
+  if (url) {
+
+    // Fail once with a clear message, not once per scenario.
+    const response = await fetch(url).catch((error) => {
+      throw new Error(`no demo answers at ${url} (${error.cause?.code || error.message})`);
+    });
+
+    if (!response.ok) {
+      throw new Error(`${url} answers with the status ${response.status}`);
+    }
+
+    console.log(`Checking the served demo at ${url}\n`);
+
+    return { base: url, close: async () => {} };
+  }
+
   await build({ root: demoDir, logLevel: 'warn' });
 
   const server = await preview({ root: demoDir, logLevel: 'warn', preview: { host: '127.0.0.1', port: 4319 } });
-  const base = server.resolvedUrls.local[0];
+
+  return {
+    base: server.resolvedUrls.local[0],
+    close: () => new Promise((resolve) => server.httpServer.close(resolve))
+  };
+}
+
+async function run() {
+  const { base, close } = await serve();
+
+  // Everything that the demo may request lives at this origin.
+  const origin = `${new URL(base).origin}/`;
 
   const browser = await chromium.launch();
 
@@ -384,7 +730,7 @@ async function run() {
     await page.route('**/*', (route) => {
       const url = route.request().url();
 
-      if (url.startsWith(base) || url.startsWith('data:') || url.startsWith('blob:')) {
+      if (url.startsWith(origin) || url.startsWith('data:') || url.startsWith('blob:')) {
         return route.continue();
       }
 
@@ -463,7 +809,7 @@ async function run() {
     }
   } finally {
     await browser.close();
-    await new Promise((resolve) => server.httpServer.close(resolve));
+    await close();
   }
 
   if (failures.length) {

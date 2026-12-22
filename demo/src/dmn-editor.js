@@ -14,6 +14,8 @@ import { createBanner, createImportToast } from '../../src/host/index.js';
 import PanelAdapterModule from '../../src/properties-panel/index.js';
 
 import { CODING, dmnDemoModdle } from './data.js';
+import { createForeignSenderModule } from './foreign-sender.js';
+import { bannerHook, toastHook } from './host-rendering.js';
 import { dmnLint } from './lint.js';
 import { createProviderModule } from './provider.js';
 import { CHECK_SOURCE, MIRROR_RULE, REQUEST_SOURCE, checkCodings, checkServer } from './terminology.js';
@@ -26,10 +28,16 @@ import { CHECK_SOURCE, MIRROR_RULE, REQUEST_SOURCE, checkCodings, checkServer } 
  * @param {HTMLElement} slots.canvas
  * @param {HTMLElement} slots.list
  * @param {HTMLElement} slots.panel
+ * @param {Object} [options]
+ * @param {string | Function} [options.precedence]   the option `precedence` of the panel adapter
+ * @param {boolean} [options.renderHook]   whether the banner and the toast get the hooks of the host
+ * @param {boolean} [options.foreignSender]   whether the synthetic foreign plugin writes to the panel
  *
  * @return {Object} the editor handle that the scenarios drive
  */
-export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: listSlot, panel: panelSlot }) {
+export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: listSlot, panel: panelSlot }, options = {}) {
+  const { precedence, renderHook = false, foreignSender = false } = options;
+
   const store = createDiagnosticsStore();
 
   // Step 1: the options of dmn-js. Every view gets the core module and the store.
@@ -40,12 +48,17 @@ export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: l
       additionalModules: [
         DmnPropertiesPanelModule,
         DmnPropertiesProviderModule,
-        createProviderModule('dmn:Decision')
+        createProviderModule('dmn:Decision'),
+
+        // A foreign plugin that writes to the panel on its own.
+        ...(foreignSender ? [ createForeignSenderModule('dmn:Decision') ] : [])
       ],
       propertiesPanel: { parent: panelSlot },
 
       // Sketch number 7: the finding about the server shows at the search entry.
-      bpmPlusDiagnostics: { propertiesPanel: { mirror: [ MIRROR_RULE ] } }
+      // The precedence decides what an entry shows that a foreign message and
+      // an own finding claim. Without a value the adapter uses its default.
+      bpmPlusDiagnostics: { propertiesPanel: { mirror: [ MIRROR_RULE ], precedence } }
     }
   }, {
     store,
@@ -53,7 +66,11 @@ export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: l
   }));
 
   // Sketch number 1. The banner follows the shared store.
-  const banner = createBanner({ container: bannerSlot, diagnostics: store });
+  const banner = createBanner({
+    container: bannerSlot,
+    diagnostics: store,
+    render: renderHook ? bannerHook : undefined
+  });
 
   let list;
 
@@ -61,6 +78,7 @@ export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: l
   // view. The coordinator hands the summary over.
   const toast = createImportToast({
     container: canvasSlot,
+    render: renderHook ? toastHook : undefined,
     action: {
       label: 'Show in findings list',
       onClick(summary) {

@@ -23,7 +23,7 @@ body {
 
 .demo-app {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   height: 100%;
   min-width: 960px;
 }
@@ -76,12 +76,14 @@ body {
 }
 
 .demo-tab:focus-visible,
-.demo-scenario select:focus-visible {
+.demo-scenario select:focus-visible,
+.demo-option select:focus-visible {
   outline: 2px solid var(--bio-focus, hsl(205, 100%, 50%));
   outline-offset: -2px;
 }
 
-.demo-scenario {
+.demo-scenario,
+.demo-option {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -90,12 +92,104 @@ body {
 
 .demo-scenario select {
   min-width: 230px;
+}
+
+.demo-scenario select,
+.demo-option select {
   padding: 3px 6px;
   border: 1px solid var(--bio-border-input, hsl(225, 10%, 75%));
   border-radius: 2px;
   background: var(--bio-surface, hsl(0, 0%, 100%));
   color: var(--bio-text, hsl(225, 10%, 15%));
   font: inherit;
+}
+
+/* The option controls of the demo. They are not part of the sketch. */
+.demo-options {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 30px;
+  padding: 0 16px;
+  background: var(--bio-surface-subtle, hsl(225, 10%, 97%));
+  border-bottom: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+}
+
+.demo-options__note {
+  margin-left: auto;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-size: 11px;
+}
+
+/*
+ * The status line of the host. The render hook of the banner returns it in
+ * place of the default notice (demo/src/host-rendering.js). The severity
+ * shows as text. The border colour only repeats it.
+ */
+.demo-host-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 2px 16px;
+  background: var(--bio-surface-medium, hsl(225, 10%, 96%));
+  border-bottom: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+  border-left: 6px solid var(--bio-border, hsl(225, 10%, 75%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+}
+
+.demo-host-notice--error {
+  border-left-color: var(--bio-danger, hsl(360, 100%, 45%));
+}
+
+.demo-host-notice--warning {
+  border-left-color: var(--bio-warning-marker, hsl(28, 100%, 45%));
+}
+
+.demo-host-notice--info {
+  border-left-color: var(--bio-info, hsl(205, 100%, 40%));
+}
+
+.demo-host-notice__tag {
+  padding: 1px 8px;
+  border: 1px solid var(--bio-border, hsl(225, 10%, 75%));
+  border-radius: 10px;
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.demo-host-notice__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.demo-host-notice__action,
+.demo-host-notice__close {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--bio-border-input, hsl(225, 10%, 75%));
+  border-radius: 2px;
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-host-notice__action:focus-visible,
+.demo-host-notice__close:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 50%));
+  outline-offset: 1px;
+}
+
+/* The line that the render hook of the toast adds to the default notice. */
+.demo-host-note {
+  margin: 4px 0 0;
+  padding-top: 4px;
+  border-top: 1px dashed var(--bio-border, hsl(225, 10%, 75%));
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  font-size: 12px;
 }
 
 .demo-content {
