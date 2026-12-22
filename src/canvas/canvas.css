@@ -176,7 +176,10 @@
   margin-top: 1px;
 }
 
+/* The position keeps the hidden severity text in its item. Without it the texts
+   of the items out of view count for the scroll area of the canvas. */
 .bpd-marker__text {
+  position: relative;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -266,7 +269,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Text for assistive technology only. */
+/* Text for assistive technology only. The box around it needs a `position`. */
 .bpd-visually-hidden {
   position: absolute;
   width: 1px;

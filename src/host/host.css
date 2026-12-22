@@ -88,6 +88,12 @@
   overflow-wrap: anywhere;
 }
 
+/* The position keeps the hidden severity text at its message. Without it the
+   text of a banner out of view counts for the scroll height of the page. */
+.bpd-notice__message {
+  position: relative;
+}
+
 .bpd-notice__detail {
   font-size: 12px;
   color: var(--bio-text-subtle, hsl(225, 10%, 35%));

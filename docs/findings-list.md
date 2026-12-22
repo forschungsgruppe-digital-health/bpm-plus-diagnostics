@@ -40,7 +40,8 @@ the panel. The hint has no action. See
 [Without the banner](integration-guide.md#without-the-banner).
 
 The JavaScript never imports the stylesheet. The host imports it itself. The
-list fills its container and scrolls its rows. Give the container a height.
+list fills its container and scrolls its rows. Give the container a height. The number
+of findings then never changes the height of the page.
 
 The module works without a properties panel and without the panel adapter. All
 peers except diagram-js stay optional.
@@ -402,6 +403,9 @@ pattern expects. The arrow keys skip the action of a finding.
   the value of `@bpmn-io/theme` 0.3.0 as its fallback. The file works without
   the theme.
 - The stylesheet has no global selector.
+- `bpd-list__finding` has a CSS position. It keeps the hidden severity text in its row.
+  `bpd-list__body` has none on purpose. Its rows would cover the focus ring of the list.
+  `test/browser/page-scroll.test.js` checks both.
 - Every severity icon has an outline in `--bio-surface`. It keeps 3:1 on a
   hovered filter, a pressed filter and the row of the selected element.
 
