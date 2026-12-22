@@ -428,7 +428,10 @@ system fonts of the machine that wrote it.
 - **`verify`** runs `npm run verify` on Node 24. This includes the type tests
   and the unit tests. It also builds the demo and runs its static checks.
 - **`demo`** opens every scenario of the built demo in headless Chromium. It
-  writes the screenshots of the demo and uploads them as an artifact.
+  writes the screenshots of the demo and uploads them as an artifact. The same
+  check runs against a served demo with `--url`, for example against the
+  Docker container. No job builds the Docker image. See
+  [demo.md](demo.md#checks).
 - **`browser`** runs once per peer set. It installs the set with its companions, installs Chromium
   and runs the unit and the browser tests with `BPD_PEER_SET`. The run of the
   `latest` set writes the display screenshots and uploads them as an artifact.

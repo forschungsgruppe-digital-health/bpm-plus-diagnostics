@@ -115,7 +115,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | [Producer API](docs/producer-api.md) | How an extension reports findings. The example for `medicalTerminology.error` |
 | [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
 | [Translation](docs/i18n.md) | Every translation key and the German example |
-| [Demo](docs/demo.md) | The demo host with a BPMN and a DMN tab. The states 1 to 9 with links into the hosted demo |
+| [Demo](docs/demo.md) | The demo host with a BPMN and a DMN tab. The states 1 to 9 with links into the hosted demo. The controls for the precedence and the render hook. The Docker command |
 
 ### Building blocks
 
@@ -186,7 +186,8 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   ├── adr/                   # architecture decision records (TEMPLATE.md)
 │   ├── screenshots/           # git-ignored output of the screenshot tests, never committed
 │   └── mockups/               # editor mockup with the display spots 1 to 9
-├── demo/                      # demo playground (private, not published)
+├── demo/                      # demo playground (private, not published), with its Dockerfile
+├── compose.yaml               # serves the demo in a local container, see docs/demo.md
 ├── skills/                    # agent skills
 ├── .devcontainer/             # reproducible dev environment / Codespaces
 └── .github/workflows/
@@ -219,6 +220,7 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run release:check` | No known release blocker is left, for example the unnamed copyright holder in `LICENSE`. The job `publish` runs it before it publishes. See the [release checklist](docs/release-checklist.md). |
 | `npm run release:gate` | The same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. The switch is off until `LICENSE` names the copyright holder. |
 | `npm run demo` | Starts the demo playground. Not a gate. |
+| `docker compose up --build` | Builds the demo and serves it on <http://localhost:8080/> in a local container. Not a gate. See the [demo guide](docs/demo.md#run-it-in-docker). |
 
 The tools are the source of truth. Their exit code decides pass or fail.
 

@@ -4,6 +4,12 @@ The demo is a small host application with a BPMN tab and a DMN tab. It wires
 every module of the library. A "Scenario" control reproduces the states 1 to 9
 of the editor sketch. It covers issue #19.
 
+Two more controls switch options of the library. "Precedence" decides what a
+panel entry shows that an own finding and a foreign message claim. "Host
+rendering" switches the banner and the toast between the default notice and a
+render hook of the host. The demo also runs in Docker with one command. This
+covers issue #48.
+
 - The sketch is
   [sketch-editor.png](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/a7383fd726d367017ef95c3e56b60fcf7441588c/docs/concepts/validation-ui/sketch-editor.png).
 - The mockup of the sketch is [`mockups/editor-mockup.html`](mockups/editor-mockup.html).
@@ -35,7 +41,70 @@ npm run demo:build    # static build in demo/dist
 ```
 
 The URL carries the state. `?tab=dmn&scenario=6` opens the DMN tab with the
-state 6. The parameter `scenario` takes `1` to `9`, `all` and `clean`.
+state 6.
+
+| Parameter | Values | Default |
+|---|---|---|
+| `tab` | `bpmn`, `dmn` | `bpmn` |
+| `scenario` | `1` to `9`, `all`, `precedence`, `render`, `clean` | `all` |
+| `precedence` | `foreign-first`, `own-first`, `most-severe`, `merge`, `host-rule` | `foreign-first` |
+| `render` | `default`, `custom` | `default` |
+
+An unknown value falls back to the default. The address leaves out
+`precedence` and `render` while they hold their default.
+
+## Run it in Docker
+
+The demo runs as a local container. This needs Docker with Compose. It needs
+no Node on the computer.
+
+Run the command in the repository root. The compose file is `compose.yaml` in
+the repository root.
+
+```bash
+docker compose up --build
+```
+
+Then open <http://localhost:8080/>. `Ctrl+C` stops the container. This command
+removes it:
+
+```bash
+docker compose down
+```
+
+| Task | Command |
+|---|---|
+| Build and serve in the foreground | `docker compose up --build` |
+| Build and serve in the background, wait until the server answers | `docker compose up --build --detach --wait` |
+| Use another host port, for example 8081 | `DEMO_PORT=8081 docker compose up --build` |
+| Stop and remove the container | `docker compose down` |
+| Check the served demo in headless Chromium | `npm --prefix demo run check -- --url http://localhost:8080/` |
+
+Docker reports "port is already allocated" when another program uses the port
+8080. Then set `DEMO_PORT` and open that port instead.
+
+How the container is built:
+
+| File | Content |
+|---|---|
+| `compose.yaml` | The service `demo`. It builds `demo/Dockerfile` with the repository root as the build context. It publishes the port as `127.0.0.1:8080`. |
+| `demo/Dockerfile` | Two stages. `node:24-slim` installs the demo workspace with `npm ci` and builds it. `nginxinc/nginx-unprivileged` serves `demo/dist`. |
+| `demo/nginx.conf` | The server block. It listens on 8080 inside the container and sends the content security policy. |
+| `.dockerignore` | Only `package.json`, `package-lock.json`, `src/` and `demo/` go into the build context. |
+
+- **Local only.** The port is bound to `127.0.0.1`. Other computers cannot
+  reach the demo.
+- **No root rights.** nginx runs as the user 101. The file system of the
+  container is read-only. The container has no Linux capability.
+- **Same versions as CI.** The build installs from the committed lock file.
+  No install script of a dependency runs.
+- **Offline once built.** The build pulls the two base images and the npm
+  packages. The running container needs no network. The page loads nothing
+  from another host. The server sends a content security policy that forbids
+  it, so the browser enforces the rule.
+- **No change to the package.** The Docker files are not published. `files`
+  in `package.json` still names `src` and `types` only.
+- **Not a gate.** `npm run verify` and CI do not build the image.
 
 ## The host shell
 
@@ -44,6 +113,7 @@ The shell follows the mockup.
 | Area | Content | Owner |
 |---|---|---|
 | Host bar | Title, the tabs BPMN and DMN, the "Scenario" control | the demo |
+| Options bar | The controls "Precedence" and "Host rendering" | the demo. It is not part of the sketch. |
 | Banner area | The system status banner (number 1) | `createBanner` of `./host` |
 | Canvas | Markers (2), counter (3), import toast (9) | `./canvas`, `createImportToast` of `./host` |
 | Findings area | The findings list (8) | `./findings-list` |
@@ -57,6 +127,67 @@ public API of the library or of the editor.
 One scenario runs at a time. A change during a run starts after it. Only the
 latest change counts. An editor is never destroyed in the middle of its import.
 
+## The option controls
+
+The library reads both options when an editor starts. A change of a control
+therefore starts a fresh editor, like a change of the scenario.
+
+### Precedence
+
+The control sets the option `precedence` of the panel adapter. See
+[properties-panel-adapter.md](properties-panel-adapter.md#precedence-between-own-findings-and-foreign-messages).
+
+The scenario [Precedence](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=precedence) shows what it does. A
+synthetic foreign plugin writes its own messages into the properties panel.
+It claims two entries that also carry a finding of the library. The severities
+differ on purpose.
+
+| Entry | Foreign message | Own finding |
+|---|---|---|
+| Annotation ID | warning | error of the synthetic lint rule |
+| Coding | error | warning of the terminology check, with the action "Use successor DEMO-043" |
+
+| Value of the control | "Annotation ID" shows | "Coding" shows |
+|---|---|---|
+| `foreign-first` (default) | the foreign warning | the foreign error |
+| `own-first` | the own error | the own warning with its action |
+| `most-severe` | the own error | the foreign error |
+| `merge` | both as one error, the foreign text first | both as one error, with the action of the own warning |
+| a function of the host | the own error | both as one error, with the action of the own warning |
+
+- Whatever an entry shows, nothing is lost. The marker counts two errors and
+  two warnings. The findings list has four rows. The foreign messages have the
+  source `external`.
+- The function is `hostRule` in `demo/src/options.js`. It returns `merge` for
+  the entry "Coding". It returns the own finding when that is an error and the
+  foreign message is weaker. Otherwise it returns nothing, which means the
+  default.
+- The action "Use successor DEMO-043" removes the cause of both messages at
+  "Coding". The foreign plugin follows the diagram and withdraws its message.
+- The control has no visible effect in a scenario without a foreign message.
+- The scenario needs a panel that knows `propertiesPanel.setDiagnostics`. That
+  is `@bpmn-io/properties-panel` 3.56.0 or newer. An older panel cannot show a
+  warning. The lock file installs a newer one.
+
+### Host rendering
+
+The control sets the option `render` of `createBanner` and of
+`createImportToast`. See [host-renderers.md](host-renderers.md#render-hook).
+
+| Value of the control | Banner | Toast |
+|---|---|---|
+| Default notice | the default notice of the library | the default notice of the library |
+| Render hook of the host | a status line of the host. The hook replaces the notice. | the default notice with one more line. The hook adjusts the notice. |
+
+- The hooks are `bannerHook` and `toastHook` in `demo/src/host-rendering.js`.
+- The status line names the severity as text. It keeps the action "Retry" of
+  the finding and offers a close button. It sets no role. The live region of
+  the banner keeps `role="status"`.
+- The adjusted toast keeps its action and its close button.
+- The scenario [Render hook](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=render&render=custom) shows the banner
+  and the toast at once. The control works in every scenario that shows one of
+  them.
+
 ## Wiring
 
 | Module | BPMN tab (`demo/src/bpmn-editor.js`) | DMN tab (`demo/src/dmn-editor.js`) |
@@ -67,8 +198,8 @@ latest change counts. An editor is never destroyed in the middle of its import.
 | `./dmnlint` | not used | `withDmnDiagnostics` and `createDmnDiagnostics` |
 | `./canvas` | the module | the module in the DRD |
 | `./findings-list` | `bpmPlusDiagnosticsFindingsList.mount` | `coordinator.mountFindingsList` |
-| `./properties-panel` | the module with a `mirror` rule | the module in the DRD with a `mirror` rule |
-| `./host` | `createBanner` and `createImportToast` | the same. The banner follows the store. |
+| `./properties-panel` | the module with a `mirror` rule and the option `precedence` | the module in the DRD with a `mirror` rule and the option `precedence` |
+| `./host` | `createBanner` and `createImportToast`, both with the option `render` | the same. The banner follows the store. |
 
 The demo imports the library from `../src`. It never copies library code.
 
@@ -95,6 +226,12 @@ The findings come from four sources.
 | `import` | the library | The import warning about `<demo:foo>`, content that the import cannot parse. |
 | `terminology-check` | `demo/src/terminology.js` | `DEMO-042` is inactive. A warning at the entry `demo-coding` with a check time and the action "Use successor DEMO-043". `DEMO-007` yields a hint at the element. |
 | `terminology-request` | `demo/src/terminology.js` | The server is unreachable. One finding with the scope `application` and the action "Retry". |
+
+The scenario "Precedence" adds a fifth sender. It is no source of the library.
+
+| Sender | Where | What it sends |
+|---|---|---|
+| a synthetic foreign plugin | `demo/src/foreign-sender.js` | The panel event `propertiesPanel.setDiagnostics` with a warning at `demo-annotation-id` and an error at `demo-coding`. It imports nothing from the library. The panel adapter takes its messages over as findings of the source `external`. |
 
 `demo/src/provider.js` adds the group "Synthetic terminology" to the properties
 panel. Its three entries are the places of the numbers 5, 6 and 7. The same
@@ -127,6 +264,14 @@ The scenario "All states" shows everything at once, like the sketch. The
 
 In DMN the decision table and the expressions have no markers and no panel.
 They get the list only. This is the scope of v0.1.
+
+Two more scenarios belong to the option controls. They are no states of the
+sketch. Each exists in both tabs.
+
+| Scenario | What it shows |
+|---|---|
+| [Precedence](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=precedence) | A foreign message and an own finding at the entries "Annotation ID" and "Coding". [`merge`](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=precedence&precedence=merge) shows both as one message. |
+| [Render hook](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=render) | The banner and the toast at once. With [the hook](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=render&render=custom) the banner is a status line of the host and the toast has one more line. |
 
 ## Comparison with the sketch
 
@@ -162,12 +307,14 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 ## Accessibility of the shell
 
 - The tabs follow the tab pattern. The arrow keys switch between them.
-- The "Scenario" control is a native `<select>` with a label.
+- The "Scenario" control is a native `<select>` with a label. So are the
+  controls "Precedence" and "Host rendering". The options bar is a group with
+  the name "Library options".
 - The shell adds no live region. The banner, the toast and the list bring
   their own.
 - A state that loads from the URL moves the focus to the display that it
   shows.
-- A change of the tab or of the scenario leaves the focus at that control
+- A change of the tab, of the scenario or of an option leaves the focus at that control
   (WCAG 2.2, 3.2.2 On Input). The list of the marker then opens like under a
   pointer. The panel takes the focus when a row of the findings list is
   activated. The shell hands it back to the control.
@@ -178,16 +325,34 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 
 | Command | What it does |
 |---|---|
-| `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. |
-| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens the 20 scenarios in headless Chromium. It checks each state in the DOM and runs the action of the numbers 1, 3, 6 and 9. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
-| `npm --prefix demo run screenshots` | The same. It also writes one screenshot per state to `docs/screenshots/demo/`. The folder is git-ignored. |
+| `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. The control "Precedence" offers every strategy of the library. The foreign plugin imports nothing from the library. The Docker files build in two stages, run without root rights and publish the port 8080. |
+| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens the 24 scenarios in headless Chromium. It checks each state in the DOM and runs the action of the numbers 1, 3, 6 and 9. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
+| `npm --prefix demo run check -- --url http://localhost:8080/` | The same checks against a demo that is served already, for example the Docker container. It builds and serves nothing. The variable `DEMO_URL` does the same. |
+| `npm --prefix demo run screenshots` | The same as `check`. It also writes one screenshot per state to `docs/screenshots/demo/`. The folder is git-ignored. |
+
+The browser check covers the two option controls.
+
+- **Precedence.** It selects each of the five values in the scenario
+  "Precedence". It reads the severity and the text of both shared entries. It
+  checks that the list keeps four rows and that the marker counts two errors
+  and two warnings. It runs the action inside a merged message. It opens a
+  value through the address. An unknown value falls back to the default.
+- **Host rendering.** It switches to the hook in the scenario "Render hook".
+  The banner slot then holds the status line of the host and no default
+  notice. The live region is still the only one. "Retry" and the close button
+  of the status line work. The toast keeps its action and shows the added
+  line. Back at "Default notice" the default markup shows again.
+
+The check passed against the container of `docker compose up --build`. A
+content security policy that blocked a part of the demo would fail it, because
+the browser reports a blocked request as a console error.
 
 Run `npx playwright install chromium` once before the browser checks.
 
 CI builds the demo and runs the static checks in the job `verify`. The job
 `demo` runs the browser check, writes the screenshots and uploads them as the
 artifact `screenshots-demo`. Neither job deploys anything. Only `pages.yml`
-deploys.
+deploys. No job builds the Docker image.
 
 A screenshot depends on the fonts of the system that wrote it. Arial is not
 installed everywhere. Write the screenshots again after a change of the

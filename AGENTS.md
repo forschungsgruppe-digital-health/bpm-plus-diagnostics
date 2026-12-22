@@ -19,7 +19,7 @@ Node 24, ES modules, no build step. The library has no XML namespace of its own.
 - `examples/` — copyable examples. `integration/` holds the hosts of the integration guide. `host/` holds the render hooks of the host renderers guide. `migration/` holds the before and after example of the migration guide. `producers/` holds a producer. `i18n/` holds the German translation. Not published.
 - `skills/` — agent skills.
 - `docs/` — `concepts.md`, ADRs under `docs/adr/`, the editor mockup under `docs/mockups/`.
-- `demo/` — private (non-published) demo playground. An npm workspace. NOT a pass/fail gate.
+- `demo/` — private (non-published) demo playground. An npm workspace. NOT a pass/fail gate. `docs/demo.md` is its guide. `compose.yaml` and `demo/Dockerfile` serve it in a local container.
 - `.devcontainer/` + `.github/workflows/` — dev environment, CI, release and the Pages deploy for `demo/`.
 
 ## Layout
@@ -82,4 +82,5 @@ named `<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
 - Tests: `npm test` (node tests and jsdom unit tests)
 - Browser tests: `npm run test:browser` (needs `npx playwright install chromium`)
 - Peer set: `npm run matrix:install -- lowest`, restore with `npm install`
-- Demo: `npm run demo`, `npm run demo:build`
+- Demo: `npm run demo`, `npm run demo:build`. Checks: `npm --prefix demo test`, `npm --prefix demo run check`. See `docs/demo.md`.
+- Demo in Docker: `docker compose up --build` in the repository root serves <http://localhost:8080/>. `docker compose down` removes the container. See `docs/demo.md`.

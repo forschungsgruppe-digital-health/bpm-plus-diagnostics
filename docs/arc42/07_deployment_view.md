@@ -44,6 +44,12 @@ The site is
 <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/>. See
 [demo.md](../demo.md).
 
+The demo also runs as a local container. `docker compose up --build` in the
+repository root builds it with Node 24 and serves the static build with nginx
+on `http://localhost:8080/`. The container is reachable from the same computer
+only. Nothing is deployed for it. See
+[demo.md](../demo.md#run-it-in-docker).
+
 ## Release
 
 Release Please owns the version, the changelog and the tag. See
