@@ -388,6 +388,23 @@ describe('maintainer decisions of 2026-12-22', () => {
       });
     }
 
+    it('says what issue #45 did with every question that was assigned to it', () => {
+      const assigned = entries.map((entry) => entry.id)
+        .filter((id) => statusOf(id).startsWith(`assigned on ${DECISION_DATE} to issue #45`));
+
+      assert.ok(assigned.length > 0);
+
+      const outcome = text.slice(text.indexOf('### Outcome of the issues'), text.indexOf('### Status values'));
+
+      const named = [ ...outcome.matchAll(/^\| #45 \| ([^|]+) \|/gm) ]
+        .flatMap(([ , questions ]) => questions.match(/\b\d+-\d+\b/g) || []);
+
+      for (const id of assigned) {
+        assert.match(statusOf(id), /\. Issue #45 (confirmed|did not) /, `question ${id} does not name the outcome`);
+        assert.ok(named.includes(id), `question ${id} is missing in the outcome of issue #45`);
+      }
+    });
+
     it('lists every entry once in the table of the status values', () => {
       const table = text.slice(text.indexOf('### Status values'), text.indexOf('## Integration (M0 to M3 stack)'));
       const rows = [ ...table.matchAll(/^\| ([a-z][^|]*) \| (\d+) \| ([^|]+) \|$/gm) ]

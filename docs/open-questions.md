@@ -81,7 +81,8 @@ is named below says the same.
 | #45 | 17-7 Results of the editor plugin dmn-js-dmnlint | Option 2. The dmnlint source adopts them through the modes `auto` and `adopt`. |
 | #45 | 18-3 Foreign panel messages as markers and list rows | Option 1 is confirmed. A foreign message stays a finding of the source `external` with every precedence. |
 | #45 | 11-3 Sources that are skipped next to an active lint plugin | Option 1 is confirmed. The detection now also reads `drdLinting` of dmn-js-dmnlint. |
-| #45 | 7-5, 15-1 to 15-5, 18-1, 18-4 | Not touched. Each keeps the status of its entry. |
+| #45 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-4, 18-5 | Assigned to the issue and not changed by it. The default stays in effect. |
+| #45 | 15-1 to 15-5, 18-1, 18-4 | Not touched. Each keeps the status of its entry. |
 | #46 | 2-1 Acceptance of the ADRs | ADR-0002 to ADR-0007 are accepted with the date 2026-12-22. ADR-0004 was accepted with one change, the second registry. ADR-0008 records that change. |
 | #46 | 1-3 Registry of the publish job | ADR-0008 records the decision for both registries, GitHub Packages and npmjs.com. The change of the workflow was left to issue #47. |
 | #46 | 2-5 The proposed ADR-0005 in `bpmn-extension-medical-terminology` | ADR-0008 records that it is superseded in substance and that the library stays a package of its own. The other repository was not changed. Option 2 stays. |
@@ -299,8 +300,8 @@ event. The hook `usePropertiesPanelErrors` of
 - Default taken: option 1. ADR-0003 names option 2 as the fallback. Issue #18
   proved option 1 with the real extension on both peer sets. The hook keeps
   working next to the adapter. See question 18-1.
-- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
-  until that issue changes it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). Issue #45 did not
+  change it. The default stays in effect.
 
 ### 2-3 Is a finding key unique per source or across sources?
 
@@ -554,8 +555,8 @@ compete.
   2. Keep them per element until the sender sends again. Senders that never
      clean up then leave stale entries.
 - Default taken: option 1.
-- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
-  until that issue changes it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). Issue #45 did not
+  change it. The default stays in effect.
 
 ### 7-3 Late echo in the channel `diagnostics`
 
@@ -570,8 +571,8 @@ element as `external` until the next selection change. The channels `auto` and
      element. An identical foreign message is then dropped, which touches K2.
   3. Remove the channel `diagnostics`.
 - Default taken: option 1.
-- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
-  until that issue changes it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). Issue #45 did not
+  change it. The default stays in effect.
 
 ### 7-4 Echo memory
 
@@ -582,8 +583,8 @@ dropped until the selection changes.
   1. Keep the memory for the time the panel shows the element.
   2. Limit it to the last sent map and accept a stale restore.
 - Default taken: option 1.
-- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
-  until that issue changes it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). Issue #45 did not
+  change it. The default stays in effect.
 
 ### 7-5 Lists of diagnostics per entry
 
@@ -683,8 +684,9 @@ must pass `Linter` or `linter`.
   2. Any `linting` service, including `@camunda/linting`.
 - Default taken: option 1. The explicit `mode: 'adopt'` accepts any `linting`
   service.
-- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
-  until that issue changes it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). Issue #45 did not
+  change it. Its dmnlint source finds dmn-js-dmnlint by the same rule. The
+  default stays in effect.
 
 ### 8-6 Lint findings in a shared store after `diagram.destroy`
 
@@ -846,8 +848,8 @@ behaviour is not verified.
 - Default taken: option 1. Matrix case d ran the real package. It fires no
   `linting.completed`, so the detection does not see it. A test proves
   `skipSources` next to it.
-- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
-  until that issue changes it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). Issue #45 did not
+  change it. The default stays in effect.
 
 ### 11-5 Actions outside the panel
 
@@ -1447,8 +1449,8 @@ import clears the selection. The next own event replaces it.
   2. Stop such an event as well and drop its content.
 - Default taken: option 1. The matrix records the panel events after the
   import only.
-- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
-  until that issue changes it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). Issue #45 did not
+  change it. The default stays in effect.
 
 ### 18-6 `propertiesPanel.showEntry` without a properties panel
 
@@ -2006,9 +2008,10 @@ questions came up in it.
   1. Always 8080.
   2. 8080 by default. The variable `DEMO_PORT` sets another port.
   3. Another default port that is taken less often.
-- Default taken: option 2. The issue names the port 8080. On the computer of
-  the check another container already used 8080. The container of the demo was
-  therefore checked on the port 8088.
+- Default taken: option 2. The issue asks for a local port and names no number.
+  8080 is also the port of the web server inside the container. On the computer
+  of the check another container already used 8080. The container of the demo
+  was therefore checked on other ports.
 - Status: open. Issue #48 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
