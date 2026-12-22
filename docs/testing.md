@@ -133,6 +133,11 @@ get('eventBus').fire('…');
 - `createContainer({ width, height })` creates an attached container.
 - `destroyAll()` destroys every editor. The setup file calls it after each
   test, so a test needs no cleanup of its own.
+- `settleFeelFields()` waits one second if a test of the file opened a dmn-js view
+  other than the DRD. dmn-js never destroys the CodeMirror view of a FEEL field.
+  That view checks its text once more 750 ms later. Without the wait jsdom can be
+  gone by then, and a run fails although every test passed. The setup file calls
+  it once at the end of each test file.
 
 The editors are imported lazily. A test that only uses bpmn-js does not load
 dmn-js.

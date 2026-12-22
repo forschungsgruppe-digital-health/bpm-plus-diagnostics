@@ -9,6 +9,33 @@
 /** @type {Set<{ destroy: () => void }>} */
 const instances = new Set();
 
+// dmn-js never destroys the CodeMirror view of a FEEL field. 750 ms after the
+// last change that view checks its text once more and asks for an animation
+// frame. If the test file has ended by then, jsdom is gone. The run then fails
+// with "requestAnimationFrame is not a function", although every test passed.
+const FEEL_CHECK_DELAY = 1000;
+
+// A test may replace the timers.
+const wait = globalThis.setTimeout;
+
+let feelViewOpened = false;
+
+/**
+ * Wait for the last check of the FEEL fields, if a test opened a dmn-js view
+ * that has some. The setup file calls this once at the end of a test file.
+ *
+ * @return {Promise<void>}
+ */
+export async function settleFeelFields() {
+  if (!feelViewOpened) {
+    return;
+  }
+
+  feelViewOpened = false;
+
+  await new Promise((resolve) => wait(resolve, FEEL_CHECK_DELAY));
+}
+
 /**
  * Create a sized container and attach it to the document.
  *
@@ -157,6 +184,12 @@ export async function bootstrapDmnModeler({ modules = {}, xml, config = {} } = {
   }
 
   const modeler = new DmnModeler({ ...config, ...viewConfig, container });
+
+  // Every view but the DRD can have FEEL fields. `views.changed` comes too late,
+  // dmn-js delays it.
+  modeler.on('import.render.start', ({ view }) => {
+    feelViewOpened = feelViewOpened || view.type !== 'drd';
+  });
 
   const destroy = track(modeler, container);
 

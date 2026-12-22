@@ -1,7 +1,7 @@
 // Vitest setup file for the unit and the browser project.
-import { afterEach } from 'vitest';
+import { afterAll, afterEach } from 'vitest';
 
-import { destroyAll } from './bootstrap.js';
+import { destroyAll, settleFeelFields } from './bootstrap.js';
 import { installSvgStubs } from './jsdom-svg.js';
 
 // No-op in a real browser.
@@ -11,3 +11,6 @@ installSvgStubs();
 afterEach(() => {
   destroyAll();
 });
+
+// Nothing of an editor runs after the environment of a test file is gone.
+afterAll(() => settleFeelFields());

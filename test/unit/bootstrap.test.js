@@ -1,5 +1,5 @@
 // The bootstrap helpers also work in jsdom, as long as a test needs no geometry.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   bootstrapBpmnModeler,
@@ -10,6 +10,8 @@ import {
   simpleBpmn,
   simpleDmn
 } from '../helpers/index.js';
+
+import { settleFeelFields } from '../helpers/bootstrap.js';
 
 describe('bootstrapBpmnModeler (jsdom)', () => {
 
@@ -169,6 +171,32 @@ describe('cleanup', () => {
     destroyAll();
 
     expect(document.querySelectorAll('.bpd-test-container')).toHaveLength(0);
+  });
+
+  // The view of a FEEL field outlives `destroy()`. It asks for one more frame.
+  it('settleFeelFields waits until a FEEL field has done its last check', async () => {
+    const { openView, destroy } = await bootstrapDmnModeler({ xml: simpleDmn });
+
+    await openView('literalExpression');
+
+    destroy();
+
+    const frames = vi.spyOn(globalThis, 'requestAnimationFrame');
+
+    try {
+      await settleFeelFields();
+
+      expect(frames).toHaveBeenCalled();
+
+      // Nothing is left to wait for.
+      const start = performance.now();
+
+      await settleFeelFields();
+
+      expect(performance.now() - start).toBeLessThan(500);
+    } finally {
+      frames.mockRestore();
+    }
   });
 
   it('starts every test without editors of the previous test', () => {
