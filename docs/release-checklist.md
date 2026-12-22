@@ -290,7 +290,7 @@ before its merge.
 | 23 | #70 | `feat/64-list-application-action` | `feat/62-collapsible-findings-list` |
 | 24 | #69 | `feat/65-mirror-text` | `feat/63-display-switches` |
 | 25 | #71 | `docs/66-recommended-display-set` | `feat/64-list-application-action` |
-| 26 | the pull request of issue #72 | `feat/72-default-displays` | `docs/66-recommended-display-set` |
+| 26 | #74 | `feat/72-default-displays` | `docs/66-recommended-display-set` |
 
 Notes:
 
