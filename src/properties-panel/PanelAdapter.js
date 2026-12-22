@@ -18,6 +18,7 @@
  */
 import { CHANGED_EVENT, CONFIG_KEY, PANEL_EVENT_MARKER, SOURCES } from '../core/names.js';
 import { safeTranslate } from '../core/safe-translate.js';
+import { entryIdResolverOf, resolveEntryIds } from '../shared/entries.js';
 
 import {
   SET_DIAGNOSTICS_EVENT,
@@ -31,7 +32,6 @@ import {
 } from './diagnostics.js';
 
 import { describeWithCheckedAt } from './checkedAt.js';
-import { resolveEntryIds } from './entries.js';
 import { collectMirroredHints, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
 import { applyPrecedence, joinDiagnostics, normalizePrecedence } from './precedence.js';
 import { PANEL_TEXTS } from './texts.js';
@@ -42,7 +42,7 @@ import { PANEL_TEXTS } from './texts.js';
  * @typedef {import('./diagnostics.js').DiagnosticsMap} DiagnosticsMap
  * @typedef {import('./diagnostics.js').ErrorsMap} ErrorsMap
  * @typedef {import('./precedence.js').PanelPrecedence} PanelPrecedence
- * @typedef {import('./entries.js').FallbackEntryId} FallbackEntryId
+ * @typedef {import('../shared/entries.js').FallbackEntryId} FallbackEntryId
  *
  * @typedef {Object} PanelMaps   what the panel shows for one element
  * @property {DiagnosticsMap} diagnostics   the payload of `setDiagnostics`
@@ -322,16 +322,9 @@ export default class PanelAdapter {
    * @return {string[]}
    */
   resolveEntryIds(finding, element) {
-    const propertiesPanel = this._propertiesPanel;
-
-    // `getEntryId` exists from bpmn-js-properties-panel 5.63.0 on.
-    const getEntryId = propertiesPanel && typeof propertiesPanel.getEntryId === 'function'
-      ? (target, path) => propertiesPanel.getEntryId(target, path)
-      : undefined;
-
     return resolveEntryIds(finding, {
       element,
-      getEntryId,
+      getEntryId: entryIdResolverOf(this._propertiesPanel),
       fallbackEntryId: this._fallbackEntryId
     });
   }

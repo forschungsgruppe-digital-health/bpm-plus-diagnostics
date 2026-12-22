@@ -1,10 +1,12 @@
 /**
- * Entry resolution of the panel adapter (ADR-0003).
+ * Entry resolution (ADR-0003, ADR-0005).
  *
  * It answers one question. At which entries of the properties panel does a
- * finding appear?
+ * finding appear? The panel adapter sends a finding to these entries. The
+ * findings list opens the first one of them.
  *
- * Pure functions. This file imports no bpmn.io package.
+ * Internal. `src/shared` belongs to the displays. `./properties-panel` exports
+ * `resolveEntryIds`. Pure functions. This file imports nothing.
  */
 
 /**
@@ -87,6 +89,23 @@ export function resolveEntryIds(finding, context) {
 
   // (5) canvas and list only
   return [];
+}
+
+/**
+ * The `getEntryId` of a properties panel service, for {@link resolveEntryIds}.
+ *
+ * `getEntryId` exists from bpmn-js-properties-panel 5.63.0 on.
+ *
+ * @param {{ getEntryId?: unknown } | null | undefined} propertiesPanel   the service, if the editor has one
+ *
+ * @return {((element: Object, path: Array<string | number>) => string | null | undefined) | undefined}
+ */
+export function entryIdResolverOf(propertiesPanel) {
+  if (!propertiesPanel || typeof propertiesPanel.getEntryId !== 'function') {
+    return undefined;
+  }
+
+  return (element, path) => propertiesPanel.getEntryId(element, path);
 }
 
 function isEntryId(value) {

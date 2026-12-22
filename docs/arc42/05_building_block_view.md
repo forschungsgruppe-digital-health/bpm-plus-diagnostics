@@ -35,6 +35,7 @@ flowchart TB
   SH --> CORE
   TY -.-> CORE
 
+  PA --> SH
   CA --> SH
   FL --> SH
   HO --> SH
@@ -57,7 +58,7 @@ See the exception in 5.2.
 | `./findings-list` | Display. The accessible list of all findings with filters and navigation. | properties panel, for `showEntry` | #13 |
 | `./host` | Optional default renderers for banner and toast. Never registered automatically. A host adjusts, replaces or suppresses a notice through the render hook. See [ADR-0008](../adr/0008-own-package-and-host-render-hook.md). | none | #14, #46 |
 | `./types` | TypeScript declarations for the contract and the public API. | none | #5 |
-| `src/shared` (internal) | What several displays need and no source needs. The geometry of the severity icons and the texts that name and count severities. | none | #49 |
+| `src/shared` (internal) | What several displays need and no source needs. The geometry of the severity icons, the texts that name and count severities, and the entry resolution of the panel. | none | #49 |
 
 ## 5.2 Dependency rules
 

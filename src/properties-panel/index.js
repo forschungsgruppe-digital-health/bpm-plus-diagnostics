@@ -15,7 +15,7 @@ export {
   PANEL_MODES
 } from './PanelAdapter.js';
 
-export { resolveEntryIds } from './entries.js';
+export { resolveEntryIds } from '../shared/entries.js';
 
 export {
   DEFAULT_PANEL_PRECEDENCE,

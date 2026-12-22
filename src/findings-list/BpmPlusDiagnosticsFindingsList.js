@@ -14,7 +14,7 @@
  */
 import { DESTROY_EVENTS } from '../core/lifecycle.js';
 import { SERVICES } from '../core/names.js';
-import { resolveEntryIds } from '../properties-panel/entries.js';
+import { entryIdResolverOf, resolveEntryIds } from '../shared/entries.js';
 
 import { createFindingsList } from './list.js';
 
@@ -284,11 +284,7 @@ export default class BpmPlusDiagnosticsFindingsList {
     }
 
     // Without the adapter there is no configured fallback entry.
-    const propertiesPanel = this._injector.get('propertiesPanel', false);
-
-    const getEntryId = propertiesPanel && typeof propertiesPanel.getEntryId === 'function'
-      ? (target, path) => propertiesPanel.getEntryId(target, path)
-      : undefined;
+    const getEntryId = entryIdResolverOf(this._injector.get('propertiesPanel', false));
 
     return resolveEntryIds(finding, { element, getEntryId })[0] || null;
   }

@@ -47,7 +47,9 @@ We will let a finding of a lint source carry its lint report in the property
 
 ## Consequences
 
-- The entry resolution stays in one place, the panel adapter.
+- The entry resolution stays in one place, the panel adapter. Since issue #49
+  the function behind it lives in `src/shared/entries.js`. The findings list
+  uses the same function to open an entry. The adapter stays the only sender.
 - The source works without a properties panel.
 - A consumer that only knows the contract ignores `report` and loses nothing.
 - `report` holds whatever a rule passes to `reporter.report`. A rule that
