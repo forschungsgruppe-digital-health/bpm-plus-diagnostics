@@ -12,6 +12,7 @@ import { CHANGED_EVENT, PANEL_EVENT_MARKER, SERVICES } from '../../../src/core/i
 
 import PanelAdapterModule, {
   INTERCEPT_PRIORITY,
+  PANEL_TEXTS,
   PanelAdapter,
   SET_DIAGNOSTICS_EVENT,
   SET_ERRORS_EVENT
@@ -34,10 +35,14 @@ afterEach(() => {
  * @param {Object} [options.panel]   the adapter options
  * @param {'diagnostics' | 'errors'} [options.panelKind]   what the stand-in panel understands
  */
-function createDiagram({ propertiesPanel = {}, panel, panelKind = 'diagnostics' } = {}) {
+function createDiagram({ propertiesPanel = {}, panel, panelKind = 'diagnostics', translate } = {}) {
   const container = createContainer();
 
   const modules = [ SelectionModule, PanelAdapterModule ];
+
+  if (translate) {
+    modules.push({ translate: [ 'value', translate ] });
+  }
 
   if (propertiesPanel) {
     modules.push({ propertiesPanel: [ 'value', propertiesPanel ] });
@@ -529,6 +534,19 @@ describe('panel adapter, mode owner', () => {
           message: 'Issue without a message'
         }
       ]);
+    });
+
+    it('passes the text of a foreign diagnostic without a message through translate', () => {
+      const translate = vi.fn((template) => `[${template}]`);
+
+      const { diagnostics, eventBus, select } = createDiagram({ translate });
+
+      select('Task_1');
+
+      eventBus.fire(SET_DIAGNOSTICS_EVENT, { diagnostics: { name: [ { severity: 'info' } ] } });
+
+      expect(diagnostics.getBySource('external')).toMatchObject([ { message: '[Issue without a message]' } ]);
+      expect(translate).toHaveBeenCalledWith(PANEL_TEXTS.NO_MESSAGE);
     });
 
     it('stops the foreign event and sends the merged map instead', () => {
