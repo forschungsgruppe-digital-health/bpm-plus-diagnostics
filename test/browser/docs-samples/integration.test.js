@@ -312,6 +312,24 @@ describe('docs samples: integration guide (browser)', () => {
       expect(list.getFilter()).toEqual({ severities: [ 'error' ], source: 'sample-source' });
     });
 
+    it('the filter from before the button comes back once only', async () => {
+      const { toast, list, importXML } = await bootstrap(warning);
+
+      pressSeverity(list, 'error');
+      listButton(toast).click();
+
+      await importXML(clean);
+
+      expect(list.getFilter().severities).toEqual([ 'error' ]);
+
+      // The user takes the filter away. The next import must not set it again.
+      pressSeverity(list, 'error');
+
+      await importXML(clean);
+
+      expect(list.getFilter()).toEqual({ severities: [], source: null });
+    });
+
     it('a filter of the user from after the button stays', async () => {
       const { toast, list, store, importXML } = await bootstrap(warning);
 
