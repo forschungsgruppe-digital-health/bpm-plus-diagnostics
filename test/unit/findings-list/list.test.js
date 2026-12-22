@@ -701,5 +701,22 @@ describe('findings list component', () => {
 
       expect(rowsOf(root)).toHaveLength(5);
     });
+
+    // A shared store outlives the list. It must not keep the list alive.
+    it('removes its listener from the store, once', () => {
+      const unsubscribe = vi.fn();
+
+      const subscribe = vi.fn(() => unsubscribe);
+
+      const list = createFindingsList({ diagnostics: { getAll: () => [], subscribe } });
+
+      expect(subscribe).toHaveBeenCalledTimes(1);
+      expect(unsubscribe).not.toHaveBeenCalled();
+
+      list.destroy();
+      list.destroy();
+
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+    });
   });
 });
