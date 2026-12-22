@@ -17,6 +17,10 @@ export {
 
 export { resolveEntryIds } from './entries.js';
 
+export { MIRROR_SEVERITY, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
+
+export { CHECKED_AT_TEMPLATE, formatCheckedAt } from './checkedAt.js';
+
 export {
   SET_DIAGNOSTICS_EVENT,
   SET_ERRORS_EVENT,
