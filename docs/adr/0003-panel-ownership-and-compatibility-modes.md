@@ -130,17 +130,30 @@ It patches no object and no prototype.
 
 ### 5. Panels without `setDiagnostics`
 
-- The adapter detects the capability of the installed panel at runtime. It does
-  not compare version strings where a capability check is possible.
-- The host can override the detection in the configuration.
-- On a panel without `setDiagnostics` the adapter sends
-  `propertiesPanel.setErrors`. The map then holds the error findings only. Each
-  value is the message string.
+- The adapter never compares version strings. It needs no detection either.
+  The event bus has no public way to ask whether the panel listens to an
+  event. The panel package is an optional peer and cannot be imported.
+- The option `channel` selects the events that carry the map. Its values are
+  `auto`, `diagnostics` and `errors`. The default is `auto`.
+- In the channel `auto` the adapter sends two events for every map. This is the
+  legacy `setErrors` fallback.
+  1. It sends `propertiesPanel.setErrors` first. The map holds the error
+     findings only. Each value is the message string.
+  2. It sends `propertiesPanel.setDiagnostics` second, with the full map.
+- A panel with `setDiagnostics` handles both events in the same tick. Both
+  write the same state. It ends with the full map.
+- A panel without `setDiagnostics` has no listener for the second event. It
+  keeps the error map of the first event.
+- The host can override the channel. `diagnostics` sends
+  `propertiesPanel.setDiagnostics` only. `errors` sends
+  `propertiesPanel.setErrors` only.
 - Warnings and hints do not appear in such a panel. Actions do not appear
   either. They stay visible in the canvas, in the findings list and in the host
   channels.
 - The handling of foreign events and the loop prevention apply in the same way.
-  The own `setErrors` event carries the same marker.
+  Both own events carry the same marker.
+- A foreign `setDiagnostics` event gains something on an old panel. The adapter
+  takes it over and its errors reach the panel through `setErrors`.
 - `propertiesPanel.getEntryId` is optional as well. Without it the entry
   resolution continues with the configured fallback entry.
 
@@ -178,11 +191,16 @@ no listener and sends no event (K4).
   next event. Senders that track the selection send again and are not affected.
 - On panels before 3.56.0 the panel display is reduced to errors. The README
   and the integration guide must say so.
-- The mechanism of the capability detection is fixed in issue #7 and recorded
-  in `docs/upstream-verification.md`. One candidate needs no detection: send
-  `setErrors` first and `setDiagnostics` second. A panel with `setDiagnostics`
-  ends with the full map. A panel without it ignores the second event. This
-  candidate is not tested yet.
+- Issue #7 implemented the double send of the channel `auto`. The browser
+  tests run it against both peer sets. The `lowest` set proves the error path
+  and the survival of foreign errors on `@bpmn-io/properties-panel` 3.35.1.
+  [`../properties-panel-adapter.md`](../properties-panel-adapter.md) and
+  [`../upstream-verification.md`](../upstream-verification.md) record the
+  details.
+- A foreign listener of `propertiesPanel.setErrors` sees every merged error
+  map in the channels `auto` and `errors`. In the channel `diagnostics` it
+  sees none. A sender that restores the map it read last then sends stale
+  entries. Hosts with such a sender keep the default channel.
 - The upstream diagnostics API is young. The adapter stays thin so that an
   upstream change touches one place.
 - A host that runs `@camunda/linting/modeler` and wants it to stay the owner

@@ -174,6 +174,27 @@ describe('docs', () => {
       assert.ok(fallback.includes('`propertiesPanel.getEntryId`'));
     });
 
+    it('ADR-0003 describes the legacy setErrors fallback of the channel auto', () => {
+      const text = read(ADRS['0003']);
+      const fallback = section(text, 'Panels without `setDiagnostics`');
+
+      assert.match(fallback, /legacy `setErrors` fallback/);
+      assert.match(fallback, /sends `propertiesPanel\.setErrors` first/);
+      assert.match(fallback, /sends `propertiesPanel\.setDiagnostics` second/);
+
+      for (const channel of [ 'auto', 'diagnostics', 'errors' ]) {
+        assert.ok(fallback.includes(`\`${channel}\``), `missing channel ${channel}`);
+      }
+
+      assert.doesNotMatch(text, /not tested yet/);
+    });
+
+    it('the channels of ADR-0003 are the channels of the panel adapter', async () => {
+      const { PANEL_CHANNELS } = await import('../src/properties-panel/index.js');
+
+      assert.deepEqual(Object.values(PANEL_CHANNELS).sort(), [ 'auto', 'diagnostics', 'errors' ]);
+    });
+
     it('ADR-0004 fixes the names inside the editor', () => {
       const names = section(read(ADRS['0004']), 'Names inside the editor');
 
