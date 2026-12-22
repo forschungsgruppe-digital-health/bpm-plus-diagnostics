@@ -179,6 +179,27 @@ export function connectHostChannels(editor, { showStatus, showBanner, showToast 
   replaces or suppresses one notice. The rules and the live regions stay with
   the library. See [the render hook](host-renderers.md#render-hook).
 
+### Lint sources
+
+A lint source adopts the results of a lint plugin, or it runs the linter of the
+host. The library ships no rules.
+
+| Notation | Subpath | Adopted plugin | Standalone linter | Optional peer |
+|---|---|---|---|---|
+| BPMN | `./bpmnlint` | bpmn-js-bpmnlint | bpmnlint | `bpmn-js-bpmnlint`, `bpmnlint` |
+| DMN | `./dmnlint` | dmn-js-dmnlint | dmnlint | `dmnlint`. The plugin is found by its behaviour and is no peer. |
+
+- Both sources know the modes `auto`, `adopt` and `standalone`. `auto` is the
+  default. It prefers the plugin.
+- There is no lint source for CMMN, because no CMMN linter exists.
+  [Upstream verification](upstream-verification.md#10-cmmn-linters) records the
+  check of 2026-12-22.
+- `./bpmnlint` does not adopt `@camunda/linting`. Its service `linting` has no
+  `lint` method and fires no `linting.completed`. The messages that it sends to
+  the properties panel arrive as foreign findings of the source `external`. The
+  [panel adapter](properties-panel-adapter.md) takes them over in the mode
+  `owner`.
+
 ### `./bpmnlint` next to bpmn-js-bpmnlint
 
 The source takes over the results of the plugin. It never lints a second time.

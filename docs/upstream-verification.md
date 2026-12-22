@@ -89,7 +89,7 @@ The status values have a fixed meaning.
 | 12b | Overlays, tooltips, hover tooltip | confirmed | `lib/features/overlays/`, `lib/features/tooltips/`, `lib/features/hover-tooltip/` in 15.30.1. The baseline 15.4.0 has no `hover-tooltip` directory. See section 5. |
 | 12c | No notification service | confirmed | `lib/features/` has no notification or toast directory. `grep -rli 'notification\|toast' lib` → no match. |
 | 13a | cmmn-js 0.20.0 from 2020-05-26 | confirmed | `npm view cmmn-js time` → `0.20.0 2020-05-26`. It depends on `diagram-js ^4.0.1`. |
-| 13b | No cmmnlint on npm | confirmed | `npm view cmmnlint` → `E404 Not Found`. |
+| 13b | No cmmnlint on npm | confirmed | `npm view cmmnlint` → `E404 Not Found`. [Section 10](#10-cmmn-linters) holds the wider check of 2026-12-22. |
 | 14a | Template checker requires `^(@[^/]+\/)?(bpmn-js-\|bpmnlint-plugin-)` | confirmed | Template state, commit `6da89a8`: `tools/check-package-conventions.mjs:11` holds `const NAME_RE = /^(@[^/]+\/)?(bpmn-js-\|bpmnlint-plugin-)/;`. The target name does not match. Issue #1 resolves this with an allow-list. |
 | 14b | CI and `engines` are on Node 22 | confirmed | Template state, commit `6da89a8`: `package.json:7-9` `"node": ">=22"`. `.github/workflows/validate.yml:16`, `pages.yml:32`, `release-please.yml:40` use `node-version: '22'`. The devcontainer image is `javascript-node:22`. Issue #1 moves all of them to Node 24. |
 
@@ -917,3 +917,50 @@ State: default branch, commit `3422221`.
 - It has no error or warning path. It registers one properties provider and one
   template lint rule.
 - It will be re-checked when the extension gets its own code.
+
+## 10. CMMN linters
+
+Issue #57 asked for a CMMN lint source next to the BPMN and the DMN lint source,
+if a CMMN linter exists. **None was found.** A linter means here what bpmnlint
+and dmnlint are: a package that runs configurable rules on a model and returns
+reports.
+
+- Date of the check: 2026-12-22.
+- npm, `npm view`. These names answer with `E404 Not Found`: `cmmnlint`,
+  `cmmn-lint`, `cmmn-linter`, `cmmn-validator`, `cmmn-js-cmmnlint`,
+  `cmmn-js-cmmn-lint`, `cmmn-js-lint`, `cmmn-js-linting`, `cmmn-js-validator`,
+  `cmmnlint-utils`, `cmmnlint-loader`, `cmmnlint-pack-config`,
+  `rollup-plugin-cmmnlint`, `@bpmn-io/cmmnlint`, `@camunda/cmmnlint`,
+  `@camunda/cmmn-lint`, `camunda-cmmn-lint`.
+- npm, `npm search` for `cmmnlint`, `cmmn lint`, `cmmn linter`,
+  `cmmn validation` and `cmmn`. The results hold no linter.
+- GitHub, search for repositories with `cmmnlint` and `cmmn-lint`. No result.
+- GitHub, search for code. `cmmnlint` has no result. `cmmn-lint` has two results
+  in scripts of one repository. They call a command `camunda-cmmn-lint`, for
+  which npm has no package.
+- The organisation bpmn-io has the repositories `bpmnlint`, `dmnlint`,
+  `feel-lint` and `lint-core`. It has none for CMMN.
+
+The CMMN repositories of bpmn-io are archived.
+
+| Repository | Archived | Last push |
+|---|---|---|
+| `bpmn-io/cmmn-js` | yes | 2020-10-14 |
+| `bpmn-io/cmmn-moddle` | yes | 2020-10-15 |
+| `bpmn-io/cmmn-js-properties-panel` | yes | 2021-10-19 |
+| `bpmn-io/cmmn-js-examples` | yes | 2022-09-04 |
+| `bpmn-io/cmmn-font` | yes | 2019-08-29 |
+
+Three packages of other authors come close. None is a linter in the sense above.
+Their published descriptions and public sources were read. Nothing was
+installed or executed.
+
+| Package | What it does | Why it is no linter |
+|---|---|---|
+| `@jylups/cmmn-js` 0.26.1 (2026-11-27) | A fork of cmmn-js with diagram-js 15. Its service `problems` explains the import warnings. It fires `problems.changed`. A host can register functions with `addCheck`. | It ships no rules, no rule configuration and no reports of a linter. The checks of a host are plain functions. |
+| `@jylups/cmmn-lens-server` 0.5.0 (2026-12-01) | A server for a viewer of local files. Its tool `validate` finds XML errors, duplicate ids and unresolved references. | It has a command and no library entry. The checks are fixed and need no editor. |
+| `@bladelabs/cmmn-zod` 0.5.1 (2026-04-27) | Generates Zod schemas from the CMMN 1.1 metamodel. | A schema checks the shape of data. Its description names no lint rules. |
+
+The library therefore has no adapter for CMMN. Question 57-2 in
+[open-questions.md](open-questions.md#57-2-a-maintained-fork-of-cmmn-js) asks
+the maintainer about the fork.

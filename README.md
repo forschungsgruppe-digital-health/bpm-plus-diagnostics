@@ -90,6 +90,24 @@ needs. The JavaScript of the library imports no stylesheet.
 | `./findings-list/findings-list.css` | Findings list |
 | `./host/host.css` | Banner and toast |
 
+### Lint sources
+
+A lint source adopts the results of a lint plugin, or it runs the linter of the
+host. The library ships no rules.
+
+| Notation | Subpath | Adopted plugin | Standalone linter | Optional peer |
+|---|---|---|---|---|
+| BPMN | `./bpmnlint` | bpmn-js-bpmnlint | bpmnlint | `bpmn-js-bpmnlint`, `bpmnlint` |
+| DMN | `./dmnlint` | dmn-js-dmnlint | dmnlint | `dmnlint`. The plugin is found by its behaviour and is no peer. |
+
+- There is no lint source for CMMN, because no CMMN linter exists. The
+  [upstream verification](docs/upstream-verification.md#10-cmmn-linters) records
+  the check of 2026-12-22.
+- `./bpmnlint` does not adopt `@camunda/linting`. The messages that it sends to
+  the properties panel arrive as foreign findings of the source `external`. The
+  [panel adapter](docs/properties-panel-adapter.md) takes them over in the mode
+  `owner`.
+
 ### Peer dependencies
 
 | Peer | Range | Required |
