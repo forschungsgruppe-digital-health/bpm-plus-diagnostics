@@ -13,9 +13,10 @@ export { default } from './module.js';
 export {
   default as BpmnlintSource,
   BPMNLINT_CONFIG_KEY,
-  BPMNLINT_SOURCE_MODES,
-  DEFAULT_DEBOUNCE
+  BPMNLINT_SOURCE_MODES
 } from './BpmnlintSource.js';
+
+export { DEFAULT_DEBOUNCE } from '../lint/runner.js';
 
 export {
   LINT_FAILED_KEY,

@@ -20,6 +20,7 @@ import { SERVICE_NAME } from '../core/names.js';
 import { safeTranslate } from '../core/safe-translate.js';
 import { isDiagnosticsStore } from '../core/store.js';
 import { findingsFromReports, lintFailedFinding, reportsFromLintResults } from '../lint/reports.js';
+import { createLintRunner, resolveDebounce } from '../lint/runner.js';
 
 import {
   LINTING_COMPLETED_EVENT,
@@ -61,11 +62,6 @@ import { CHANGE_EVENTS, DESTROY_EVENTS, assertDmnModeler, watchViewers } from '.
  * The modes that a host can configure.
  */
 export const DMNLINT_SOURCE_MODES = Object.freeze([ 'auto', 'adopt', 'standalone' ]);
-
-/**
- * The default delay between a change and the lint run, in milliseconds.
- */
-export const DEFAULT_DEBOUNCE = 300;
 
 /**
  * Bind the dmnlint source to a dmn-js instance.
@@ -129,15 +125,11 @@ export function bindDmnlint(dmnModeler, options) {
     throw new TypeError('"options.store" must be a findings store. Create one with createDiagnosticsStore().');
   }
 
-  const debounce = resolveDebounce(options.debounce);
+  const debounce = resolveDebounce(options.debounce, 'options.debounce');
 
   /** @type {Readonly<Finding>[] | null} */
   let findings = null;
 
-  // Every run gets a number. A result of an older run is dropped.
-  let run = 0;
-  let timer = null;
-  let linter = null;
   let bound = true;
 
   // The views that imported the current model. A lint run of the plugin can
@@ -166,101 +158,64 @@ export function bindDmnlint(dmnModeler, options) {
     }
   };
 
-  const cancel = () => {
-    if (timer !== null) {
-      clearTimeout(timer);
-
-      timer = null;
-    }
-  };
-
-  const reset = () => {
-    cancel();
-
-    run++;
+  const publish = (next) => {
 
     // An idle source holds nothing and writes nothing.
     if (mode === null && findings === null) {
       return;
     }
 
-    findings = [];
+    findings = next;
 
     deliver();
   };
 
-  const lint = async () => {
-    if (mode !== 'standalone') {
-      return findings ? [ ...findings ] : [];
-    }
+  // A finding names the element that the DRD draws.
+  const convert = (reports, definitions) => {
+    const index = indexDmnElements(definitions);
 
-    cancel();
+    const entries = reports.map((report) => {
+      return { report, elementId: shownElementId(index, definitions, report.id) };
+    });
 
-    const started = ++run;
-
-    const definitions = dmnModeler.getDefinitions();
-
-    if (!definitions) {
-
-      // After `unbind` the source writes nothing, like in the branches below.
-      if (bound) {
-        findings = [];
-
-        deliver();
-      }
-
-      return [];
-    }
-
-    let results;
-
-    try {
-      linter = linter || await createLinter(options);
-
-      results = await linter.lint(definitions);
-    } catch (error) {
-      if (started === run && bound) {
-        findings = [ lintFailedFinding(error, { translate: getTranslate(), source: DMNLINT_SOURCE }) ];
-
-        deliver();
-      }
-
-      throw error;
-    }
-
-    // A newer run, a new diagram, the plugin or `unbind` came in between.
-    if (started === run && bound) {
-      const index = indexDmnElements(definitions);
-
-      const entries = reportsFromLintResults(results).map((report) => {
-        return { report, elementId: shownElementId(index, definitions, report.id) };
-      });
-
-      findings = findingsFromReports(entries, { translate: getTranslate(), source: DMNLINT_SOURCE });
-
-      deliver();
-    }
-
-    return findings ? [ ...findings ] : [];
+    return findingsFromReports(entries, { translate: getTranslate(), source: DMNLINT_SOURCE });
   };
 
-  // The result of a background run is visible as findings. So is a failure.
-  const lintNow = () => {
-    lint().catch(() => {});
+  // It runs the linter of the host in the mode `standalone`. The other modes
+  // use it to drop the findings only. After `unbind` it publishes nothing.
+  const runner = createLintRunner({
+    getRoot: () => dmnModeler.getDefinitions(),
+    createLinter: () => createLinter(options),
+    toFindings: (results, definitions) => convert(reportsFromLintResults(results), definitions),
+    toFailure: (error) => lintFailedFinding(error, { translate: getTranslate(), source: DMNLINT_SOURCE }),
+    publish,
+    debounce
+  });
+
+  const getFindings = () => (findings ? [ ...findings ] : []);
+
+  const lint = async () => {
+    if (mode !== 'standalone') {
+      return getFindings();
+    }
+
+    const linted = await runner.lint();
+
+    return linted ? getFindings() : [];
   };
 
   // No return value. A value would replace the XML that dmn-js parses.
   const onImportStart = () => {
     current = new WeakSet();
 
-    reset();
+    runner.reset();
   };
 
   const onImportDone = (event) => {
     if (event && event.error) {
-      reset();
+      runner.reset();
     } else if (mode === 'standalone') {
-      lintNow();
+      runner.lintInBackground();
     }
   };
 
@@ -272,7 +227,7 @@ export function bindDmnlint(dmnModeler, options) {
     if (configured === 'auto' && mode !== 'adopt' && hasLintPlugin(viewer)) {
       mode = 'adopt';
 
-      reset();
+      runner.reset();
     }
   };
 
@@ -299,15 +254,7 @@ export function bindDmnlint(dmnModeler, options) {
       return;
     }
 
-    const index = indexDmnElements(definitions);
-
-    const entries = reportsFromDmnLintingIssues(issues).map((report) => {
-      return { report, elementId: shownElementId(index, definitions, report.id) };
-    });
-
-    findings = findingsFromReports(entries, { translate: getTranslate(), source: DMNLINT_SOURCE });
-
-    deliver();
+    publish(convert(reportsFromDmnLintingIssues(issues), definitions));
   };
 
   // Switched off, the plugin drops its issues and stops linting. It announces
@@ -318,7 +265,7 @@ export function bindDmnlint(dmnModeler, options) {
       return;
     }
 
-    reset();
+    runner.reset();
   };
 
   // Every view type has its own service. A view that opens later gets the
@@ -330,17 +277,9 @@ export function bindDmnlint(dmnModeler, options) {
   };
 
   const onChange = () => {
-    cancel();
-
-    if (mode !== 'standalone') {
-      return;
+    if (mode === 'standalone') {
+      runner.schedule();
     }
-
-    timer = setTimeout(() => {
-      timer = null;
-
-      lintNow();
-    }, debounce);
   };
 
   const unbind = () => {
@@ -350,9 +289,7 @@ export function bindDmnlint(dmnModeler, options) {
 
     bound = false;
 
-    cancel();
-
-    run++;
+    runner.stop();
 
     dmnModeler.off('import.parse.start', onImportStart);
     dmnModeler.off('import.done', onImportDone);
@@ -379,7 +316,7 @@ export function bindDmnlint(dmnModeler, options) {
 
   return {
     lint,
-    getFindings: () => (findings ? [ ...findings ] : []),
+    getFindings,
     getMode: () => mode,
     unbind
   };
@@ -401,16 +338,4 @@ function resolveMode(mode) {
   }
 
   return mode;
-}
-
-function resolveDebounce(debounce) {
-  if (debounce === undefined || debounce === null) {
-    return DEFAULT_DEBOUNCE;
-  }
-
-  if (!Number.isFinite(debounce) || debounce < 0) {
-    throw new TypeError('"options.debounce" must be a number of milliseconds that is not negative.');
-  }
-
-  return debounce;
 }

@@ -12,6 +12,7 @@
  */
 import { CONFIG_KEY, SERVICE_NAME, SOURCES } from '../core/names.js';
 import { safeTranslate } from '../core/safe-translate.js';
+import { createLintRunner, resolveDebounce } from '../lint/runner.js';
 
 import {
   findingsFromReports,
@@ -23,6 +24,7 @@ import {
 import { assertLinterOptions, createLinter, hasLinterOptions } from './linter.js';
 
 /**
+ * @typedef {import('../lint/runner.js').LintRunner} LintRunner
  * @typedef {import('./findings.js').LintFinding} LintFinding
  * @typedef {import('./linter.js').LinterOptions} LinterOptions
  *
@@ -43,11 +45,6 @@ export const BPMNLINT_CONFIG_KEY = 'bpmnlint';
  * The modes that a host can configure.
  */
 export const BPMNLINT_SOURCE_MODES = Object.freeze([ 'auto', 'adopt', 'standalone' ]);
-
-/**
- * The default delay between a change and the lint run, in milliseconds.
- */
-export const DEFAULT_DEBOUNCE = 300;
 
 const LINTING_SERVICE = 'linting';
 const LINTING_COMPLETED = 'linting.completed';
@@ -71,19 +68,20 @@ export default class BpmnlintSource {
     /** @type {BpmnlintSourceMode | null} */
     this._mode = resolveMode(options, injector);
 
-    this._debounce = resolveDebounce(options.debounce);
+    const debounce = resolveDebounce(
+      options.debounce,
+      `config.${CONFIG_KEY}.${BPMNLINT_CONFIG_KEY}.debounce`
+    );
 
-    // Every run gets a number. A result of an older run is dropped.
-    this._run = 0;
-    this._timer = null;
-    this._linter = null;
+    /** @type {LintRunner | null} */
+    this._runner = null;
 
     if (this._mode === 'adopt') {
       this._adopt(eventBus);
     }
 
     if (this._mode === 'standalone') {
-      this._standalone(eventBus);
+      this._standalone(eventBus, debounce);
     }
   }
 
@@ -118,47 +116,13 @@ export default class BpmnlintSource {
    *   finding with the key `bpmnlint:failed`.
    */
   async lint() {
-    if (this._mode !== 'standalone') {
+    if (!this._runner) {
       return this.getFindings();
     }
 
-    this._cancel();
+    const linted = await this._runner.lint();
 
-    const run = ++this._run;
-
-    const bpmnjs = this._injector.get('bpmnjs', false);
-    const definitions = bpmnjs && typeof bpmnjs.getDefinitions === 'function' && bpmnjs.getDefinitions();
-
-    if (!definitions) {
-      this._diagnostics.clear(SOURCES.BPMNLINT);
-
-      return [];
-    }
-
-    let results;
-
-    try {
-      const linter = this._linter || (this._linter = await createLinter(this._options));
-
-      results = await linter.lint(definitions);
-    } catch (error) {
-      if (run === this._run) {
-        this._diagnostics.set(SOURCES.BPMNLINT, [ lintFailedFinding(error, { translate: this._translate }) ]);
-      }
-
-      throw error;
-    }
-
-    // A newer run or a new diagram came in between.
-    if (run === this._run) {
-      const entries = reportsFromLintResults(results).map((report) => {
-        return { report, elementId: this._findElementId(report.id) };
-      });
-
-      this._diagnostics.set(SOURCES.BPMNLINT, findingsFromReports(entries, { translate: this._translate }));
-    }
-
-    return this.getFindings();
+    return linted ? this.getFindings() : [];
   }
 
   _adopt(eventBus) {
@@ -192,57 +156,50 @@ export default class BpmnlintSource {
     });
   }
 
-  _standalone(eventBus) {
+  _standalone(eventBus, debounce) {
+    const runner = this._runner = createLintRunner({
+      getRoot: () => {
+        const bpmnjs = this._injector.get('bpmnjs', false);
 
-    // The result of a background run is visible as findings. So is a failure.
-    const lintNow = () => {
-      this.lint().catch(() => {});
-    };
+        return bpmnjs && typeof bpmnjs.getDefinitions === 'function' && bpmnjs.getDefinitions();
+      },
+      createLinter: () => createLinter(this._options),
+      toFindings: (results) => {
+        const entries = reportsFromLintResults(results).map((report) => {
+          return { report, elementId: this._findElementId(report.id) };
+        });
+
+        return findingsFromReports(entries, { translate: this._translate });
+      },
+      toFailure: (error) => lintFailedFinding(error, { translate: this._translate }),
+
+      // An empty list removes the source, like `clear`.
+      publish: (findings) => {
+        this._diagnostics.set(SOURCES.BPMNLINT, findings);
+      },
+      debounce
+    });
 
     eventBus.on('import.done', (event) => {
       if (event && event.error) {
-        this._reset();
+        runner.reset();
       } else {
-        lintNow();
+        runner.lintInBackground();
       }
     });
 
     eventBus.on('commandStack.changed', () => {
-      this._cancel();
-
-      this._timer = setTimeout(() => {
-        this._timer = null;
-
-        lintNow();
-      }, this._debounce);
+      runner.schedule();
     });
 
     eventBus.on('diagram.clear', () => {
-      this._reset();
+      runner.reset();
     });
 
     // The core service drops the findings of a destroyed diagram itself.
     eventBus.on('diagram.destroy', () => {
-      this._cancel();
-
-      this._run++;
+      runner.stop();
     });
-  }
-
-  _reset() {
-    this._cancel();
-
-    this._run++;
-
-    this._diagnostics.clear(SOURCES.BPMNLINT);
-  }
-
-  _cancel() {
-    if (this._timer !== null) {
-      clearTimeout(this._timer);
-
-      this._timer = null;
-    }
   }
 
   /**
@@ -330,18 +287,4 @@ function resolveMode(options, injector) {
   }
 
   return null;
-}
-
-function resolveDebounce(debounce) {
-  if (debounce === undefined || debounce === null) {
-    return DEFAULT_DEBOUNCE;
-  }
-
-  if (!Number.isFinite(debounce) || debounce < 0) {
-    throw new TypeError(
-      `"config.${CONFIG_KEY}.${BPMNLINT_CONFIG_KEY}.debounce" must be a number of milliseconds that is not negative.`
-    );
-  }
-
-  return debounce;
 }

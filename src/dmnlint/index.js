@@ -20,7 +20,9 @@ export {
   withDmnDiagnostics
 } from './DmnDiagnostics.js';
 
-export { DEFAULT_DEBOUNCE, DMNLINT_SOURCE_MODES, bindDmnlint } from './DmnlintSource.js';
+export { DMNLINT_SOURCE_MODES, bindDmnlint } from './DmnlintSource.js';
+
+export { DEFAULT_DEBOUNCE } from '../lint/runner.js';
 
 export { reportsFromDmnLintingIssues } from './adopt.js';
 
