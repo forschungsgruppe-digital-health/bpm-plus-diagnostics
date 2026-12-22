@@ -154,7 +154,10 @@ describe('createDmnDiagnostics', () => {
 
     expect(diagnostics).toBeInstanceOf(DmnDiagnostics);
     expect(diagnostics.store).toBe(store);
-    expect(diagnostics.dmnlint).toBeNull();
+    // The dmnlint source is bound as well. Without a linter and without the
+    // plugin dmn-js-dmnlint it is idle.
+    expect(diagnostics.dmnlint.getMode()).toBeNull();
+    expect(store.getBySource('dmnlint')).toEqual([]);
 
     expect(store.getBySource(IMPORT_SOURCE)).toHaveLength(2);
     expect(diagnostics.importSource.getSummary()).toMatchObject({ warningCount: 2 });

@@ -53,12 +53,23 @@ function resolveMedicalTerminology(path) {
 
 const medicalTerminology = resolveMedicalTerminology(process.env.BPD_MT_PATH);
 
+// Opt-in: the editor plugin dmn-js-dmnlint. It cannot be a devDependency. It
+// would bring a second diagram-js into the `lowest` peer set. A test double
+// stands in for it. If the plugin is installed, the browser tests also run
+// against it. Without it the import resolves to a stub and those tests are
+// skipped. See docs/testing.md.
+const DMN_JS_DMNLINT = 'dmn-js-dmnlint';
+const DMN_JS_DMNLINT_ALIAS = 'bpd-opt-in/dmn-js-dmnlint';
+
+const dmnJsDmnlint = installedVersion(DMN_JS_DMNLINT);
+
 const shared = {
   setupFiles: [ './test/helpers/setup.js' ],
   provide: {
     peerSet,
     peers,
-    medicalTerminology: medicalTerminology ? medicalTerminology.version : null
+    medicalTerminology: medicalTerminology ? medicalTerminology.version : null,
+    dmnJsDmnlint
   }
 };
 
@@ -83,14 +94,18 @@ export default defineConfig({
           force: true,
           include: [
             'bpmn-js/lib/Modeler',
-            'dmn-js/lib/Modeler'
+            'dmn-js/lib/Modeler',
+            ...(dmnJsDmnlint ? [ DMN_JS_DMNLINT ] : [])
           ]
         },
         resolve: {
           alias: {
             [MEDICAL_TERMINOLOGY_ALIAS]: medicalTerminology
               ? medicalTerminology.entry
-              : resolve(ROOT, 'test/browser/matrix/support/medical-terminology-absent.js')
+              : resolve(ROOT, 'test/browser/matrix/support/medical-terminology-absent.js'),
+            [DMN_JS_DMNLINT_ALIAS]: dmnJsDmnlint
+              ? DMN_JS_DMNLINT
+              : resolve(ROOT, 'test/browser/support/dmn-js-dmnlint-absent.js')
           },
 
           // The checkout has its own node_modules. Its imports of the peers

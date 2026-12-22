@@ -12,5 +12,8 @@
  */
 export const PANEL_TEXTS = Object.freeze({
   CHECKED_AT: '{message} (checked at {time})',
-  NO_MESSAGE: 'Issue without a message'
+  NO_MESSAGE: 'Issue without a message',
+
+  // Two messages that share one entry (the precedence `merge`).
+  MERGED: '{first} · {second}'
 });

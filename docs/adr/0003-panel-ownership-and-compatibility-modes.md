@@ -62,7 +62,8 @@ configuration. The default is `owner`.
 - The map holds the findings with scope `entry` for the selected element, plus
   the findings that the entry resolution maps to an entry.
 - Several findings on one entry collapse to the most severe one. This matches
-  what the panel renders.
+  what the panel renders. Section 7 decides an entry that a foreign sender
+  claims as well.
 
 ### 2. Handling of foreign events in the mode `owner`
 
@@ -126,6 +127,10 @@ It patches no object and no prototype.
 - The adapter registers no listener for these events. It intercepts nothing.
 - The findings are available through the change event and the read methods of
   the core service. The owner merges them into its own map.
+- The adapter offers the merge as two methods. `mergeDiagnostics` takes the
+  map of the owner and returns the merged map. `mergeErrors` does the same
+  for the legacy error map. Both apply the precedence of section 7. They
+  store nothing and send nothing.
 - The entry resolution stays available as a function. The owner can use it.
 
 ### 5. Panels without `setDiagnostics`
@@ -161,6 +166,39 @@ It patches no object and no prototype.
 
 The adapter is inert when the service `propertiesPanel` is missing. It registers
 no listener and sends no event (K4).
+
+### 7. Precedence between own findings and foreign messages
+
+Added with issue #45. It replaces the fixed tie rule of issue #7.
+
+The panel renders one message per entry. A foreign sender and this library can
+claim the same entry. The option `precedence` decides what the entry shows.
+It lives under the same configuration key as the mode.
+
+| Value | The entry shows |
+|---|---|
+| `foreign-first` | the foreign message, whatever the severities |
+| `own-first` | the finding of this library, whatever the severities |
+| `most-severe` | the more severe one. A tie goes to the foreign message. |
+| `merge` | both as one message, the foreign one first |
+| a function | the strategy or the findings that the function returns for the entry |
+
+- The default is `foreign-first`. Foreign results are adopted.
+- The precedence decides the panel entry only. Both messages stay findings in
+  every case. The foreign one has the source `external`. The canvas and the
+  findings list show both.
+- A side that claims an entry alone needs no rule. Its most severe message
+  shows.
+- A mirrored hint stays the weakest candidate in every strategy.
+- The legacy error map is decided separately, among the errors of an entry.
+  An own error therefore still shows on a panel without `setDiagnostics`,
+  when the winner of the full map is a foreign warning.
+- A merged message is sent like every other message. An echo of it is
+  resolved to the parts that came from the echoing event. It never becomes a
+  finding.
+- The option works in the mode `owner` and through the merge methods of the
+  mode `consumer`. It works on both panel events.
+- `most-severe` is the rule that issue #7 had fixed.
 
 ## Consequences
 
@@ -205,9 +243,28 @@ no listener and sends no event (K4).
   upstream change touches one place.
 - A host that runs `@camunda/linting/modeler` and wants it to stay the owner
   selects the mode `consumer`.
+- With the default precedence a foreign sender always finds its own message
+  in the panel. A finding of this library at the same entry is then visible
+  in the canvas and in the list only, until the foreign message goes away.
+- The hook `usePropertiesPanelErrors` withdraws an error only while the panel
+  shows exactly its text. `own-first` and `merge` cover that text at a shared
+  entry. The error of the hook then stays a finding until the panel shows
+  another element. Hosts with this hook keep `foreign-first` or
+  `most-severe`. A browser test proves both sides.
+- The severity that the panel shows at an entry can be lower than the highest
+  severity of the element. The canvas marker always shows the highest one.
 
 ## Alternatives considered
 
+- **Keep the fixed rule "most severe wins, a tie goes to the foreign
+  message".** Rejected as the only rule. A package user could not adopt
+  foreign results without exception, and could not show both messages. The
+  rule stays available as `most-severe`.
+- **`most-severe` as the default.** Not chosen. An own error would cover a
+  foreign warning. The maintainer asked for a default that adopts foreign
+  results.
+- **`merge` as the default.** Not chosen. The merged text breaks senders that
+  compare the panel text with their own, such as `usePropertiesPanelErrors`.
 - **Send without interception.** Rejected. The last sender wins. Either our
   findings or the foreign ones disappear. This violates K2.
 - **Observe and resend.** The adapter lets the foreign event pass and sends the

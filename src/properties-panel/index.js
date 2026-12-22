@@ -17,6 +17,14 @@ export {
 
 export { resolveEntryIds } from './entries.js';
 
+export {
+  DEFAULT_PANEL_PRECEDENCE,
+  PANEL_PRECEDENCES,
+  applyPrecedence,
+  joinDiagnostics,
+  normalizePrecedence
+} from './precedence.js';
+
 export { MIRROR_SEVERITY, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
 
 export { CHECKED_AT_TEMPLATE, formatCheckedAt } from './checkedAt.js';

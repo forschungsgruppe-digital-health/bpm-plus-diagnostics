@@ -49,6 +49,10 @@ export { MARKERS_TOGGLED_EVENT };
  */
 export const LINT_SOURCES = Object.freeze([ SOURCES.BPMNLINT, SOURCES.DMNLINT ]);
 
+// The services of the lint plugins that tell whether their overlays are on.
+// These are names of bpmn-js-bpmnlint and dmn-js-dmnlint, not of this library.
+const LINT_PLUGIN_SERVICES = Object.freeze([ 'linting', 'drdLinting' ]);
+
 /**
  * The edge length of a marker in pixels. It is the target size of WCAG 2.5.8.
  */
@@ -376,25 +380,30 @@ export default class BpmPlusDiagnosticsMarkers {
    *
    * bpmn-js-bpmnlint, dmn-js-dmnlint and `@camunda/linting` all register a
    * service named `linting`. The name alone proves nothing. The check looks at
-   * the behaviour: the service reports an active state, and it has announced
-   * results through `linting.completed`.
+   * the behaviour: a service of the plugin reports an active state, and the
+   * plugin has announced results through `linting.completed`.
+   *
+   * bpmn-js-bpmnlint reports the state on `linting`. dmn-js-dmnlint reports
+   * it on `drdLinting`. Its service `linting` holds the configuration only.
    */
   _lintPluginShowsMarkers() {
     if (!this._lintCompleted) {
       return false;
     }
 
-    const linting = this._injector.get('linting', false);
+    return LINT_PLUGIN_SERVICES.some((name) => {
+      const service = this._injector.get(name, false);
 
-    if (!linting || typeof linting.isActive !== 'function') {
-      return false;
-    }
+      if (!service || typeof service.isActive !== 'function') {
+        return false;
+      }
 
-    try {
-      return linting.isActive() === true;
-    } catch {
-      return false;
-    }
+      try {
+        return service.isActive() === true;
+      } catch {
+        return false;
+      }
+    });
   }
 
   /**

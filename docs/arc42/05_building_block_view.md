@@ -71,7 +71,7 @@ flowchart TB
 | Part | Responsibility |
 |---|---|
 | Entry resolution | Finds the panel entry of a finding. The order is fixed in the spec and implemented in issue #7. |
-| Map builder | Builds the diagnostics map for the selected element. Several findings on one entry collapse to the most severe one. |
+| Map builder | Builds the diagnostics map for the selected element. Several findings on one entry collapse to the most severe one. The option `precedence` decides an entry that a foreign sender claims as well. |
 | Channel | Sends the map with `propertiesPanel.setDiagnostics`, or with `propertiesPanel.setErrors` on older panels. |
 | Interception | Takes over foreign set events in the mode `owner` ([ADR-0003](../adr/0003-panel-ownership-and-compatibility-modes.md)). |
 

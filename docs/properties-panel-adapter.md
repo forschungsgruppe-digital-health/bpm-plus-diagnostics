@@ -49,6 +49,7 @@ All options live under `config.bpmPlusDiagnostics.propertiesPanel`.
 |---|---|---|---|
 | `mode` | `owner`, `consumer` | `owner` | Who sends the panel map. |
 | `channel` | `auto`, `diagnostics`, `errors` | `auto` | Which panel event carries the map. |
+| `precedence` | `foreign-first`, `own-first`, `most-severe`, `merge` or a function | `foreign-first` | What an entry shows that a foreign sender and this library both claim. See [Precedence](#precedence-between-own-findings-and-foreign-messages). |
 | `fallbackEntryId` | an entry id or `(finding, element) => entryId` | none | The entry of findings that resolve to no entry. |
 | `mirror` | a mirror rule or a list of rules | none | The entries that show application findings as hints. See [Mirrored hints](#mirrored-hints-number-7). |
 | `formatCheckedAt` | `(checkedAt, finding) => text` or `false` | time of day | The format of the check time. See [Check time](#check-time-number-6). |
@@ -108,17 +109,137 @@ method `resolveEntryIds(finding, element)` adds `getEntryId` and the fallback.
 | `message` and `checkedAt` | `message` that ends with the check time |
 | `action` | `action` with `label` and `onClick` |
 
-The panel renders one message per entry. **Several findings on one entry
-collapse to the most severe one. Among findings of the same severity a foreign
-panel message wins. After that the first one in the order of the core service
-wins. A mirrored hint comes last.** That order sorts the sources by name and keeps the order inside a
-source. The other findings stay in the core service. They show in the canvas
-and in the findings list.
+The panel renders one message per entry. The adapter picks it in three steps.
 
-A foreign panel message wins a tie for a reason. Its sender then sees its own
-message in the panel. `usePropertiesPanelErrors` withdraws an error only while
-the panel still shows it. If a finding of this library covered the error, the
-hook would never withdraw it. The stored copy would outlive the error.
+1. **The findings of this library on one entry collapse to the most severe
+   one.** Among findings of the same severity the first one in the order of
+   the core service wins. That order sorts the sources by name and keeps the
+   order inside a source. The foreign panel messages on one entry collapse in
+   the same way.
+2. **If both sides claim the entry, the option `precedence` decides.** The
+   default shows the foreign message.
+3. **A mirrored hint comes last.** It shows only at an entry that nothing
+   else claims.
+
+The other findings stay in the core service. They show in the canvas and in
+the findings list.
+
+## Precedence between own findings and foreign messages
+
+A foreign panel message is a message of another sender that the adapter took
+over. It is a finding of the source `external`. Every other finding at the
+entry is an own finding, whatever its source.
+
+The option `precedence` names the rule for an entry that both sides claim.
+
+| Value | The entry shows | The other message |
+|---|---|---|
+| `foreign-first` | the foreign message, whatever the severities | stays a finding |
+| `own-first` | the own finding, whatever the severities | stays a finding |
+| `most-severe` | the more severe one. A tie goes to the foreign message. | stays a finding |
+| `merge` | both as one message | nothing is hidden |
+| a function | what the function returns | stays a finding |
+
+```js
+const modeler = new BpmnModeler({
+  additionalModules: [ PanelAdapterModule /* and the panel modules */ ],
+  bpmPlusDiagnostics: {
+    propertiesPanel: { precedence: 'merge' }
+  }
+});
+```
+
+- The default is `foreign-first`. Foreign results are adopted. A foreign
+  sender always finds its own message in the panel.
+- `most-severe` is the fixed rule of the versions before this option existed.
+- Whatever the entry shows, both messages stay findings. The canvas marker
+  counts both. The findings list has a row for each. The foreign one has the
+  source `external`.
+- The rule runs only for a conflict. An entry that one side claims alone
+  shows the most severe message of that side.
+- The entry falls back to the other message as soon as the shown one goes
+  away.
+- `PANEL_PRECEDENCES` holds the names. `DEFAULT_PANEL_PRECEDENCE` is the
+  default. `getPrecedence()` of the service returns the value in use.
+- The subpath also exports the pure functions behind the option.
+  `normalizePrecedence(value)` checks a value. `applyPrecedence(precedence,
+  { entryId, element, foreign, own })` returns the findings that an entry
+  shows, in the order of display. `joinDiagnostics(diagnostics, { translate })`
+  joins several diagnostics to the one that the panel renders.
+- An unknown value throws a `TypeError` when the editor starts.
+
+### The strategy `merge`
+
+- The entry shows one message: the foreign message, then the own one.
+- The template is `{first} · {second}`. It runs through the `translate`
+  service with the replacements `first` and `second`. `PANEL_TEXTS.MERGED`
+  holds it.
+- The severity is the higher one of both.
+- The action is the action of the foreign message. Without one it is the
+  action of the own finding. A diagnostic carries one action only.
+- Two equal messages show once.
+- The merged message is no finding. The core service holds the two parts.
+
+### A function
+
+The function decides per entry. It receives one object.
+
+| Property | Value |
+|---|---|
+| `entryId` | the entry that both sides claim |
+| `element` | the diagram element that the panel shows |
+| `foreign` | the foreign messages at the entry as findings, the most severe one first |
+| `own` | the own findings at the entry, the most severe one first |
+
+It returns one of these values.
+
+| Result | The entry shows |
+|---|---|
+| the name of a strategy | what that strategy shows |
+| one finding of `foreign` or `own` | that finding |
+| a list of such findings | all of them as one message, in the order of the list |
+| anything else, for example `undefined` | what the default shows |
+
+```js
+function precedence({ entryId, foreign, own }) {
+  if (entryId === 'documentation') {
+    return 'merge';
+  }
+
+  return own[0].severity === 'error' && foreign[0].severity !== 'error' ? own[0] : 'foreign-first';
+}
+```
+
+- The object and its lists are frozen. The function must not change them.
+- The function runs with every computation of the map. It must be fast and
+  free of side effects.
+- The function is not guarded, like every other callback of the host. An
+  error that it throws is not caught. The panel map is not sent then.
+- A finding that is not in `foreign` or `own` is ignored.
+- [`examples/integration/panel-precedence.js`](../examples/integration/panel-precedence.js)
+  holds a tested sample.
+
+### The legacy event `propertiesPanel.setErrors`
+
+That event carries errors only. Its map is therefore decided separately,
+among the errors of an entry.
+
+- An entry shows a warning in the full map and an error in the error map, if
+  the winner of the precedence is a warning and the other side has an error.
+- Example: `foreign-first`, a foreign warning and an own error. A panel with
+  `setDiagnostics` shows the foreign warning. A panel without it cannot show
+  a warning. It shows the own error.
+- With `merge` the error map joins the errors only.
+- A rule function decides the error map as well. In that run `foreign` and
+  `own` hold errors only.
+
+### Why the default is `foreign-first`
+
+A foreign sender then sees its own message in the panel.
+`usePropertiesPanelErrors` withdraws an error only while the panel still shows
+exactly its text. If another text covered the error, the hook would never
+withdraw it. The stored copy would outlive the error. See
+[Known limits](#known-limits).
 
 ## Native panel states (numbers 4 to 6)
 
@@ -292,6 +413,11 @@ before it stores the rest. An entry is an echo when both conditions hold.
 An entry from the snapshot of the same event is no echo. Its sender repeats it
 to keep it and omits it to remove it.
 
+A merged message of the strategy `merge` is an echo as well. The adapter then
+keeps the parts that came from the snapshot of this event. The sender did
+repeat its own message, inside the merged text. So an echoed merged message
+never grows and never becomes a finding itself.
+
 The adapter remembers the sent diagnostics per entry, not only the last map.
 The hook keeps the message that it displaced at an entry. It restores that
 message when its own error goes away. The finding behind the message can be
@@ -309,7 +435,7 @@ cleared when the panel shows another element.
 - The core service fires no change event for an identical list.
 
 A unit test runs a sender that echoes every event it sees. The exchange ends
-after one round in every channel.
+after one round in every channel and with every precedence.
 
 ## Mode `consumer`
 
@@ -319,17 +445,27 @@ Another part of the host owns the panel map, for example
 - The adapter sends no `propertiesPanel.setDiagnostics` and no
   `propertiesPanel.setErrors` event.
 - It registers no listener for these events. It intercepts nothing.
-- `getDiagnostics(element?)` returns the map of an element. The owner merges
-  it into its own map.
+- `mergeDiagnostics(foreign, element?)` merges the map of the owner with the
+  findings of an element. The option `precedence` decides an entry that both
+  sides claim. The map of the owner is the foreign side.
+- `mergeErrors(foreign, element?)` does the same for the payload of
+  `propertiesPanel.setErrors`.
+- Both methods store nothing and send nothing. They read a foreign map the
+  way the panel reads it. A text is an error. Of a list the most severe
+  diagnostic counts.
+- `getDiagnostics(element?)` returns the map of the findings alone.
 - `resolveEntryIds(finding, element)` stays available.
 
 ```js
 const adapter = modeler.get('bpmPlusDiagnosticsPanelAdapter');
 
 eventBus.fire('propertiesPanel.setDiagnostics', {
-  diagnostics: { ...ownDiagnostics, ...adapter.getDiagnostics() }
+  diagnostics: adapter.mergeDiagnostics(ownDiagnostics)
 });
 ```
+
+Both methods also work in the mode `owner`. A host can ask what an entry would
+show.
 
 ## Panels without `setDiagnostics`
 
@@ -394,6 +530,17 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
   Hosts that run such a sender keep the default channel `auto`.
 - Two foreign senders on the same event still overwrite each other. This
   matches the upstream behaviour.
+- The hook `usePropertiesPanelErrors` withdraws its error only while the
+  panel shows exactly its text. With `own-first`, `merge` or a function that
+  covers its text, the hook sends nothing when its error goes away. The
+  finding of the source `external` then stays until the panel shows another
+  element. This holds only for an entry that the hook and a finding share.
+  `foreign-first` and `most-severe` always show the text of a `setErrors`
+  sender. Hosts that run this hook keep one of the two. A browser test proves
+  the limit.
+- The strategy `merge` joins the most severe message of each side. A third
+  message at the same entry stays a finding and shows in the canvas and in
+  the list only.
 - A foreign message counts as an echo if it equals a message that this
   library sent at the same entry since the panel shows the element. This also
   holds after the finding behind that message went away.
@@ -418,6 +565,9 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/unit/properties-panel/entries.test.js` | every step of the entry resolution order |
 | `test/unit/properties-panel/diagnostics.test.js` | severity and action mapping, the collapse rule, the legacy error map |
 | `test/unit/properties-panel/adapter.test.js` | both modes, the channels, K2, echoes, no event loop, the inert state without a panel, two adapters on a shared store |
+| `test/unit/properties-panel/precedence.test.js` | the option `precedence` as pure functions: every strategy, the function form, the fallbacks, the joined diagnostic |
+| `test/unit/properties-panel/adapter-precedence.test.js` | the option in the adapter: every strategy, the function form and the default in both modes and on both events, the error map, echoes of a merged message, no event loop |
+| `test/browser/panel-precedence.test.js` | the option in the real panel on both peer sets: every strategy, the function form, the default, the mode `consumer`, a copy of the hook next to `merge`, the limit of the hook with `own-first` |
 | `test/unit/properties-panel/mirror.test.js` | the mirror rules: validation, matching by source and key, one hint per entry |
 | `test/unit/properties-panel/checkedAt.test.js` | the format of the check time and the translated message |
 | `test/unit/properties-panel/adapter-mirror.test.js` | hints and check time in the adapter: one hint per cause, no extra finding, echoes, the mode `consumer` |

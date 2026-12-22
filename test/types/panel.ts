@@ -112,6 +112,85 @@ export {
   wrongRule
 };
 
+// Issue #45: the precedence between own findings and foreign panel messages.
+import {
+  DEFAULT_PANEL_PRECEDENCE,
+  PANEL_PRECEDENCES,
+  applyPrecedence,
+  joinDiagnostics,
+  normalizePrecedence
+} from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+
+import type {
+  ErrorsMap,
+  PanelPrecedence,
+  PanelPrecedenceContext,
+  PanelPrecedenceRule,
+  PanelPrecedenceStrategy
+} from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+
+assertType<Equal<typeof DEFAULT_PANEL_PRECEDENCE, 'foreign-first'>>();
+assertType<Equal<typeof PANEL_PRECEDENCES.MERGE, 'merge'>>();
+assertType<Equal<
+  (typeof PANEL_PRECEDENCES)[keyof typeof PANEL_PRECEDENCES],
+  PanelPrecedenceStrategy
+>>();
+
+const named: PanelAdapterConfig = { precedence: 'own-first' };
+const byDefault: PanelAdapterConfig = { precedence: null };
+
+const rule: PanelPrecedenceRule = ({ entryId, element, foreign, own }: PanelPrecedenceContext) => {
+  if (entryId === 'name') {
+    return 'merge';
+  }
+
+  if (!element) {
+    return own[0];
+  }
+
+  return foreign[0].severity === 'error' ? [ foreign[0], own[0] ] : undefined;
+};
+
+const ruled: PanelAdapterConfig = { precedence: rule };
+
+// Without an element the context holds `null`, as the rule receives it.
+assertType<Equal<PanelPrecedenceContext['element'], object | null>>();
+applyPrecedence(rule, { entryId: 'name', element: null, foreign: [ finding ], own: [ finding ] });
+
+// A rule may return nothing at all. The default decides then.
+const silent: PanelAdapterConfig = { precedence: () => {} };
+
+// @ts-expect-error unknown strategy
+const wrongPrecedence: PanelAdapterConfig = { precedence: 'severity' };
+
+// @ts-expect-error a rule returns a strategy or findings
+const wrongRuleResult: PanelAdapterConfig = { precedence: () => 7 };
+
+const inUse: PanelPrecedence = adapter.getPrecedence();
+const checked: PanelPrecedence = normalizePrecedence(undefined);
+const winners: ReadonlyArray<Readonly<PanelFinding>> = applyPrecedence('merge', {
+  entryId: 'name',
+  foreign: [ finding ],
+  own: [ finding ]
+});
+const joined: Diagnostic | null = joinDiagnostics([ diagnostic, diagnostic ], { translate: (template) => template });
+const mergedTemplate: '{first} · {second}' = PANEL_TEXTS.MERGED;
+
+// The mode `consumer`: the owner of the panel map merges.
+const mergedMap: DiagnosticsMap = adapter.mergeDiagnostics({ name: diagnostic, id: [ diagnostic ], code: 'An error.' });
+const mergedErrors: ErrorsMap = adapter.mergeErrors({ name: 'An error.' }, { id: 'Task_1' });
+
+adapter.mergeDiagnostics(null);
+adapter.mergeErrors(undefined, null);
+
+// @ts-expect-error the error map holds texts
+adapter.mergeErrors({ name: diagnostic });
+
+void [
+  byDefault, checked, inUse, joined, mergedErrors, mergedMap, mergedTemplate, named, ruled, silent, winners,
+  wrongPrecedence, wrongRuleResult
+];
+
 // The templates for a translation (issue #16).
 import { PANEL_TEXTS } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
 

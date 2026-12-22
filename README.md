@@ -110,7 +110,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | Page | Content |
 |---|---|
 | [Concepts](docs/concepts.md) | What a finding is and how the parts fit |
-| [Integration guide](docs/integration-guide.md) | A complete BPMN host and a DMN host. Every subpath, the modes `owner` and `consumer`, the compatibility baseline |
+| [Integration guide](docs/integration-guide.md) | A complete BPMN host and a DMN host. Every subpath, the modes `owner` and `consumer`, the option `precedence`, the compatibility baseline |
 | [Migration guide](docs/migration-guide.md) | From `usePropertiesPanelErrors` and `propertiesPanel.setErrors` to findings, with a before and after example |
 | [Producer API](docs/producer-api.md) | How an extension reports findings. The example for `medicalTerminology.error` |
 | [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
