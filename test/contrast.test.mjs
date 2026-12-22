@@ -73,6 +73,20 @@ describe('contrast', () => {
     }
   });
 
+  it('measures every colour token that the stylesheets read', () => {
+
+    // These tokens carry no colour pair: a size, and a shadow that no state relies on.
+    const unmeasured = [ '--bio-radius-sm', '--bio-radius-lg', '--bio-shadow' ];
+
+    const read = new Set(
+      findStylesheets().flatMap((file) => checkStylesheet(readFileSync(file, 'utf8')).uses.map((use) => use.token))
+    );
+
+    const measured = new Set(PAIRS.flatMap(({ foreground, background }) => [ foreground, background ]));
+
+    assert.deepEqual([ ...read ].filter((token) => !measured.has(token)).sort(), unmeasured.sort());
+  });
+
   for (const result of results) {
     const threshold = result.required === null ? `no threshold, ${result.kind}` : `at least ${result.required}:1`;
 

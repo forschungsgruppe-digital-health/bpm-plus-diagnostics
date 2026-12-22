@@ -76,6 +76,7 @@ export const PAIRS = Object.freeze([
   pair('neutral', '--bio-focus', '--bio-surface', 'graphic', 'focus outline'),
   pair('neutral', '--bio-focus', '--bio-surface-subtle', 'graphic', 'focus outline in the list header'),
   pair('neutral', '--bio-border', '--bio-surface', 'decorative', 'border of the idle filter, the toast and the marker list'),
+  pair('neutral', '--bio-border-input', '--bio-surface', 'decorative', 'border of the source filter'),
   pair('neutral', '--bio-border-subtle', '--bio-surface', 'decorative', 'row lines of the list')
 ]);
 

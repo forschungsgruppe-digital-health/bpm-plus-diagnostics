@@ -16,6 +16,8 @@ The three stylesheets follow the same rules. `npm run styles` checks them.
 |---|---|
 | Every class starts with `bpd-`. | A selector without a `bpd-` class fails. A foreign class fails. |
 | No global selector. | A type selector, `*`, `:root` or an ID without a `bpd-` class fails. `@import`, `@font-face` and `@property` fail. |
+| A `bpd-` class must scope the selector. | A `bpd-` class that only appears inside `:not()` or `:has()` fails, for example `div:not(.bpd-a)`. `:is()` and `:where()` fail if one alternative has no `bpd-` class. A sibling after `~` or `+` without a `bpd-` class fails. |
+| No text in a stylesheet. | A `content` declaration with a text fails. A text must pass through `translate`. |
 | A colour is a `--bio-*` token. | A hex value, a colour function or a colour name outside a `var()` fallback fails. |
 | Every token has a fallback. | `var(--bio-x)` without a second argument fails. |
 | A fallback is the value of `@bpmn-io/theme` 0.3.0. | A value that differs from the installed theme fails. A token that the theme does not define fails. |
@@ -240,6 +242,7 @@ Notes:
 | focus outline | `--bio-focus` | `--bio-surface` | 4.65:1 | 3:1 | pass |
 | focus outline in the list header | `--bio-focus` | `--bio-surface-subtle` | 4.34:1 | 3:1 | pass |
 | border of the idle filter, the toast and the marker list | `--bio-border` | `--bio-surface` | 1.89:1 | none (decorative) | n/a |
+| border of the source filter | `--bio-border-input` | `--bio-surface` | 1.89:1 | none (decorative) | n/a |
 | row lines of the list | `--bio-border-subtle` | `--bio-surface` | 1.43:1 | none (decorative) | n/a |
 
 The focus outline is 2 pixels wide. It has at least 3:1 against the surfaces.
