@@ -30,6 +30,8 @@ import { BPMNLINT_TEXTS } from './texts.js';
  * @property {string | null} [elementId]   the element that shows the finding.
  *   Without it the finding gets the scope `diagram`.
  * @property {Translate} [translate]   the default replaces the placeholders only
+ * @property {string} [source]   the source of the finding. The default is `bpmnlint`.
+ *   The dmnlint source passes `dmnlint`.
  */
 
 /**
@@ -130,7 +132,7 @@ export function reportsFromLintingIssues(issues) {
  * @return {LintFinding | null} `null` for a report with an unknown category
  */
 export function findingFromReport(report, options) {
-  const { elementId = null, translate = replacePlaceholders } = options || {};
+  const { elementId = null, translate = replacePlaceholders, source = SOURCES.BPMNLINT } = options || {};
 
   const severity = severityFromLintCategory(report.category);
 
@@ -143,7 +145,7 @@ export function findingFromReport(report, options) {
 
   const finding = {
     key: lintKey(rule, report.id, reported),
-    source: SOURCES.BPMNLINT,
+    source,
     severity,
     scope: hasText(elementId) ? { type: 'element', elementId } : { type: 'diagram' },
     message: translate(reported) || reported,
@@ -171,17 +173,17 @@ export function findingFromReport(report, options) {
  * Convert lint reports to findings. Reports with an unknown category are left out.
  *
  * @param {Iterable<{ report: LintReport, elementId?: string | null }>} entries
- * @param {{ translate?: Translate }} [options]
+ * @param {{ translate?: Translate, source?: string }} [options]
  *
  * @return {LintFinding[]}
  */
 export function findingsFromReports(entries, options) {
-  const { translate } = options || {};
+  const { translate, source } = options || {};
 
   const findings = [];
 
   for (const { report, elementId } of entries) {
-    const finding = findingFromReport(report, { elementId, translate });
+    const finding = findingFromReport(report, { elementId, translate, source });
 
     if (finding) {
       findings.push(finding);
@@ -195,18 +197,19 @@ export function findingsFromReports(entries, options) {
  * The finding that says that the linter itself could not run.
  *
  * @param {unknown} error
- * @param {{ translate?: Translate }} [options]
+ * @param {{ translate?: Translate, source?: string }} [options]   the key of
+ *   the finding is `<source>:failed`
  *
  * @return {Finding}
  */
 export function lintFailedFinding(error, options) {
-  const { translate = replacePlaceholders } = options || {};
+  const { translate = replacePlaceholders, source = SOURCES.BPMNLINT } = options || {};
 
   const detail = error instanceof Error ? error.message : String(error);
 
   const finding = {
-    key: LINT_FAILED_KEY,
-    source: SOURCES.BPMNLINT,
+    key: `${source}:failed`,
+    source,
     severity: 'error',
     scope: { type: 'diagram' },
     message: translate(BPMNLINT_TEXTS.LINT_FAILED)
