@@ -244,6 +244,12 @@ export class BpmPlusDiagnostics implements DiagnosticsApi {
 
   /** The store behind the service. */
   getStore(): DiagnosticsStore;
+
+  /**
+   * Tell whether the diagram of the service was destroyed. Such a service
+   * changes nothing. `set`, `clear` and `clearAll` return `false` then.
+   */
+  isDestroyed(): boolean;
 }
 
 export const SERVICE_NAME: 'bpmPlusDiagnostics';

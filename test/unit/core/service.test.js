@@ -696,6 +696,55 @@ describe('diagram.destroy', () => {
     expect(store.getAll()).toHaveLength(1);
   });
 
+  it('changes nothing after the diagram was destroyed', () => {
+    const { diagnostics, destroy, changes } = createDiagram();
+
+    expect(diagnostics.isDestroyed()).toBe(false);
+
+    destroy();
+
+    expect(diagnostics.isDestroyed()).toBe(true);
+    expect(diagnostics.set('a', [ finding('a1') ])).toBe(false);
+    expect(diagnostics.clear('a')).toBe(false);
+    expect(diagnostics.clearAll()).toBe(false);
+    expect(diagnostics.getAll()).toEqual([]);
+    expect(changes).toHaveLength(0);
+  });
+
+  it('leaves a shared store alone after the diagram was destroyed', () => {
+    const store = createDiagnosticsStore();
+
+    const first = createDiagram({ bpmPlusDiagnostics: { store } });
+    const second = createDiagram({ bpmPlusDiagnostics: { store } });
+
+    first.diagnostics.set('a', [ finding('a1') ]);
+
+    first.destroy();
+
+    // A late producer of the destroyed diagram. The store outlives the diagram.
+    expect(first.diagnostics.set('late', [ finding('late1') ])).toBe(false);
+    expect(first.diagnostics.clear('a')).toBe(false);
+    expect(first.diagnostics.clearAll()).toBe(false);
+
+    expect(keysOf(store.getAll())).toEqual([ 'a:a1' ]);
+    expect(second.changes).toHaveLength(1);
+
+    // Reading still works. The other diagram still writes.
+    expect(keysOf(first.diagnostics.getAll())).toEqual([ 'a:a1' ]);
+    expect(second.diagnostics.set('b', [ finding('b1') ])).toBe(true);
+  });
+
+  it('stops writing on viewer.destroy too', () => {
+    const store = createDiagnosticsStore();
+
+    const { diagnostics, eventBus } = createDiagram({ bpmPlusDiagnostics: { store } });
+
+    eventBus.fire('viewer.destroy');
+
+    expect(diagnostics.set('a', [ finding('a1') ])).toBe(false);
+    expect(store.getAll()).toEqual([]);
+  });
+
   it('keeps the findings on diagram.clear', () => {
     const { diagnostics, diagram } = createDiagram();
 

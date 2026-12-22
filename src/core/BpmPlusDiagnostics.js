@@ -52,7 +52,13 @@ export default class BpmPlusDiagnostics {
       }
     });
 
+    /**
+     * Set when the diagram was destroyed. The service changes nothing then.
+     */
+    this._detached = false;
+
     const detach = () => {
+      this._detached = true;
 
       // No event fires for this. The diagram and its displays are going away.
       // A second call does nothing.
@@ -73,12 +79,20 @@ export default class BpmPlusDiagnostics {
   /**
    * Replace the findings of one source. See {@link DiagnosticsStore#set}.
    *
+   * A service of a destroyed diagram changes nothing and returns `false`.
+   * That also holds for `clear` and `clearAll`. A shared store outlives the
+   * diagram. A late producer of a dead diagram must not write to it.
+   *
    * @param {string} source
    * @param {Iterable<Finding>} [findings]
    *
    * @return {boolean} whether the findings changed
    */
   set(source, findings) {
+    if (this._detached) {
+      return false;
+    }
+
     return this._store.set(source, findings);
   }
 
@@ -90,6 +104,10 @@ export default class BpmPlusDiagnostics {
    * @return {boolean} whether the findings changed
    */
   clear(source) {
+    if (this._detached) {
+      return false;
+    }
+
     return this._store.clear(source);
   }
 
@@ -99,6 +117,10 @@ export default class BpmPlusDiagnostics {
    * @return {boolean} whether the findings changed
    */
   clearAll() {
+    if (this._detached) {
+      return false;
+    }
+
     return this._store.clearAll();
   }
 
@@ -159,6 +181,16 @@ export default class BpmPlusDiagnostics {
    */
   getStore() {
     return this._store;
+  }
+
+  /**
+   * Tell whether the diagram of the service was destroyed. Such a service
+   * accepts no findings any more.
+   *
+   * @return {boolean}
+   */
+  isDestroyed() {
+    return this._detached;
   }
 }
 
