@@ -233,7 +233,10 @@ describe('docs', () => {
     });
 
     it('gives every question a default', () => {
-      const questions = text.split(/^### /m).slice(1);
+
+      // A question starts with its id, for example "### 7-1 ". The section of
+      // the maintainer decisions has subsections without an id.
+      const questions = text.split(/^### (?=(?:I|\d+)-\d+ )/m).slice(1);
 
       assert.ok(questions.length > 60);
 

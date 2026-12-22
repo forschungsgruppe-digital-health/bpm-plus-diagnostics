@@ -1,4 +1,5 @@
-// Guards for the release preparation (issue #21).
+// Guards for the release preparation (issue #21) and for the maintainer
+// decisions of 2026-12-22 about the release (issue #47).
 //
 // Release Please owns the version, the changelog and the tag. These tests are a
 // dry check of its files and of the publish workflow. They read files only.
@@ -8,7 +9,16 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { LICENSE_PLACEHOLDER, checkLicense, checkVersion } from '../tools/check-release-blockers.mjs';
+import { spawnSync } from 'node:child_process';
+
+import {
+  GATE_FILE,
+  LICENSE_PLACEHOLDER,
+  checkLicense,
+  checkLockVersion,
+  checkVersion,
+  gateEnabled
+} from '../tools/check-release-blockers.mjs';
 import { ROOT, pkg, readJson } from './helpers.mjs';
 
 const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
@@ -27,12 +37,15 @@ describe('release preparation', () => {
       assert.deepEqual(Object.keys(manifest), Object.keys(config.packages));
     });
 
-    it('keeps the version in package.json and the manifest only', () => {
+    it('keeps the version in package.json, the manifest and the lock file only', () => {
       assert.equal(config['extra-files'], undefined);
       assert.equal(config.packages['.']['extra-files'], undefined);
       assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
       assert.equal(manifest['.'], pkg.version);
       assert.deepEqual(checkVersion(pkg, manifest), []);
+
+      // The release type `node` updates the version of the lock file too.
+      assert.deepEqual(checkLockVersion(pkg, readJson('package-lock.json')), []);
     });
 
     it('forces no version through the configuration', () => {
@@ -86,11 +99,61 @@ describe('release preparation', () => {
       assert.match(workflow, /publish:\n\s+needs: release-please\n\s+if: \$\{\{ needs\.release-please\.outputs\.release_created == 'true' \}\}/);
     });
 
-    it('runs the quality gate before it publishes', () => {
-      const verify = workflow.indexOf('npm run verify');
-      const publish = workflow.indexOf('npm publish');
+    it('installs the lock file, then runs the quality gate and the release check before it publishes', () => {
+      const install = workflow.indexOf('run: npm ci');
+      const verify = workflow.indexOf('run: npm run verify');
+      const check = workflow.indexOf('run: npm run release:check');
+      const publish = workflow.indexOf('run: npm publish');
 
-      assert.ok(verify > -1 && publish > verify);
+      assert.ok(install > -1 && verify > install, 'verify does not follow the install');
+      assert.ok(check > verify, 'the release check does not follow verify');
+      assert.ok(publish > check, 'a publish step precedes the release check');
+      assert.doesNotMatch(workflow, /\bnpm (install|i)\b/);
+    });
+
+    it('publishes to GitHub Packages first, as before', () => {
+      const steps = [ ...workflow.matchAll(/run: (npm publish[^\n]*)\n\s+env:\n\s+NODE_AUTH_TOKEN: \$\{\{ secrets\.(\w+) \}\}/g) ]
+        .map(([ , command, secret ]) => ({ command, secret }));
+
+      assert.deepEqual(steps, [
+        { command: 'npm publish', secret: 'GITHUB_TOKEN' },
+        {
+          command: 'npm publish --registry https://registry.npmjs.org --access public --provenance',
+          secret: 'NPM_TOKEN'
+        }
+      ]);
+      assert.equal(workflow.match(/npm publish/g).length, 2);
+    });
+
+    it('publishes to npmjs.com only when the secret NPM_TOKEN exists', () => {
+
+      // A step cannot read `secrets` in its `if`. The job copies the fact into its environment.
+      assert.match(workflow, /\n {4}env:\n(?: {6}#[^\n]*\n)* {6}HAS_NPM_TOKEN: \$\{\{ secrets\.NPM_TOKEN != '' \}\}\n/);
+
+      const guard = "        if: ${{ env.HAS_NPM_TOKEN == 'true' }}\n";
+      const setup = workflow.indexOf("          registry-url: 'https://registry.npmjs.org'");
+      const publish = workflow.indexOf('run: npm publish --registry https://registry.npmjs.org');
+      const first = workflow.indexOf('run: npm publish\n');
+
+      assert.ok(first > -1 && setup > first && publish > setup, 'the npm steps do not follow the first publish');
+
+      // Both npm steps carry the guard: the one that points the scope to npmjs.com and the publish.
+      assert.equal(workflow.split(guard).length - 1, 2);
+      assert.ok(workflow.slice(first).split(guard).length - 1 === 2, 'a guard precedes the first publish');
+      assert.match(workflow, /- name: Publish to npmjs\.com\n {8}if: \$\{\{ env\.HAS_NPM_TOKEN == 'true' \}\}\n {8}run: npm publish --registry/);
+      assert.match(workflow, /- name: Point the scope to npmjs\.com\n {8}if: \$\{\{ env\.HAS_NPM_TOKEN == 'true' \}\}\n {8}uses: actions\/setup-node@/);
+    });
+
+    it('may write the provenance statement and holds no token', () => {
+      assert.match(workflow, /packages: write/);
+      assert.match(workflow, /id-token: write/);
+
+      // Tokens only come from the secrets context.
+      assert.doesNotMatch(workflow, /npm_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|_authToken/);
+
+      for (const [ , value ] of workflow.matchAll(/NODE_AUTH_TOKEN: ([^\n]+)/g)) {
+        assert.match(value, /^\$\{\{ secrets\.(GITHUB_TOKEN|NPM_TOKEN) \}\}$/);
+      }
     });
 
     it('publishes to the registry and the scope of package.json', () => {
@@ -116,10 +179,74 @@ describe('release preparation', () => {
 
   describe('release blockers', () => {
 
-    it('has a script outside the quality gate', () => {
+    const TOOL = resolve(ROOT, 'tools/check-release-blockers.mjs');
+    const gate = readJson(GATE_FILE);
+    const placeholder = read('LICENSE').match(LICENSE_PLACEHOLDER);
+
+    const run = (args, env = {}) => spawnSync(process.execPath, [ TOOL, ...args ], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, BPD_RELEASE_CHECK: '', ...env }
+    });
+
+    it('stays a manual script that always checks', () => {
       assert.equal(pkg.scripts['release:check'], 'node tools/check-release-blockers.mjs');
       assert.doesNotMatch(pkg.scripts.verify, /release:check/);
-      assert.doesNotMatch(read(`${WORKFLOWS}/release-please.yml`), /release:check/);
+
+      const result = run([]);
+
+      assert.equal(result.status, placeholder ? 1 : 0, result.stdout + result.stderr);
+    });
+
+    it('runs in the job publish', () => {
+      assert.match(read(`${WORKFLOWS}/release-please.yml`), /- name: Release blockers\n {8}run: npm run release:check\n/);
+    });
+
+    it('is a step of verify behind a switch', () => {
+      assert.equal(pkg.scripts['release:gate'], 'node tools/check-release-blockers.mjs --gate');
+      assert.match(pkg.scripts.verify, /&& npm run release:gate &&/);
+      assert.equal(typeof gate.verify, 'boolean');
+    });
+
+    it('skips the check in verify while the switch is off', () => {
+      const result = run([ '--gate' ], { BPD_RELEASE_CHECK: '0' });
+
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Release check skipped/);
+    });
+
+    it('checks in verify once the switch is on', () => {
+      const result = run([ '--gate' ], { BPD_RELEASE_CHECK: '1' });
+
+      assert.equal(result.status, placeholder ? 1 : 0, result.stdout + result.stderr);
+      assert.doesNotMatch(result.stdout, /Release check skipped/);
+    });
+
+    it('reads the switch from the file, and the environment wins', () => {
+      assert.equal(gateEnabled({ verify: true }, {}), true);
+      assert.equal(gateEnabled({ verify: false }, {}), false);
+      assert.equal(gateEnabled({}, {}), false);
+      assert.equal(gateEnabled({ verify: 'true' }, {}), false);
+      assert.equal(gateEnabled({ verify: false }, { BPD_RELEASE_CHECK: '1' }), true);
+      assert.equal(gateEnabled({ verify: true }, { BPD_RELEASE_CHECK: '0' }), false);
+      assert.equal(gateEnabled({ verify: true }, { BPD_RELEASE_CHECK: '' }), true);
+    });
+
+    it('has the switch on once LICENSE names the copyright holder', () => {
+
+      // The holder is open. The commit that names it also sets the switch.
+      if (!placeholder) {
+        assert.equal(gate.verify, true, `set "verify" to true in ${GATE_FILE}`);
+      } else {
+        assert.equal(gate.verify, false, 'the switch is on while LICENSE holds the placeholder, so verify fails');
+      }
+    });
+
+    it('reports a lock file with another version or no lock file', () => {
+      assert.deepEqual(checkLockVersion({ version: '0.1.0' }, { version: '0.1.0', packages: { '': { version: '0.1.0' } } }), []);
+      assert.equal(checkLockVersion({ version: '0.1.1' }, { version: '0.1.0', packages: { '': { version: '0.1.0' } } }).length, 1);
+      assert.equal(checkLockVersion({ version: '0.1.0' }, { version: '0.1.0', packages: { '': { version: '0.1.1' } } }).length, 1);
+      assert.equal(checkLockVersion({ version: '0.1.0' }, null).length, 1);
     });
 
     it('reports the placeholder of the licence template', () => {
@@ -149,8 +276,6 @@ describe('release preparation', () => {
     });
 
     it('the checklist names the licence blocker for as long as the placeholder is there', () => {
-      const placeholder = read('LICENSE').match(LICENSE_PLACEHOLDER);
-
       if (placeholder) {
         assert.match(read('docs/release-checklist.md'), /### 1\. Copyright holder in `LICENSE`/);
       }
@@ -171,6 +296,9 @@ describe('release preparation', () => {
       'GitHub Pages',
       'Repository settings for Release Please',
       'Peer ranges',
+      'Lock file',
+      'Release check',
+      'Screenshots, fonts and language',
       'Merge order of the stacked pull requests',
       'Release steps'
     ]) {
@@ -186,7 +314,35 @@ describe('release preparation', () => {
       }
     });
 
-    it('merges the stack from the bottom to the top and ends with this branch', () => {
+    it('describes the registries, the secret and what the maintainer creates', () => {
+      for (const text of [
+        'GitHub Packages',
+        'npmjs.com',
+        '`NPM_TOKEN`',
+        '--access public',
+        '--provenance',
+        'Create the organisation `forschungsgruppe-digital-health` on npmjs.com',
+        'Store the token as the repository secret `NPM_TOKEN`'
+      ]) {
+        assert.ok(checklist.replace(/\s+/g, ' ').includes(text), text);
+      }
+    });
+
+    it('says that the footer Release-As must survive the merge', () => {
+      const text = checklist.replace(/\s+/g, ' ');
+
+      assert.ok(text.includes('The footer must survive every merge on the way to `main`.'));
+      assert.ok(text.includes('A squash merge replaces the commits by one new commit. Its body must hold the line `Release-As: 0.1.0`.'));
+      assert.ok(text.includes('`chore/47-maintainer-decisions`'));
+    });
+
+    it('names the three places of the release check', () => {
+      for (const text of [ 'The manual script `npm run release:check`', 'The job `publish`', 'The step `release:gate` of `npm run verify`' ]) {
+        assert.ok(checklist.includes(text), text);
+      }
+    });
+
+    it('merges the stack from the bottom to the top, this branch after the release preparation', () => {
       const rows = [ ...checklist.matchAll(/^\| (\d+) \| ([^|]+) \| ([^|]+) \| `([^`]+)` \|$/gm) ]
         .map(([ , step, , branches, base ]) => ({
           step: Number(step),
@@ -197,7 +353,8 @@ describe('release preparation', () => {
       assert.ok(rows.length >= 14);
       assert.deepEqual(rows.map((row) => row.step), rows.map((_, index) => index + 1));
       assert.deepEqual(rows[0], { step: 1, branches: [ 'chore/1-convert-template' ], base: 'dev' });
-      assert.deepEqual(rows.at(-1).branches, [ 'chore/21-release-prep' ]);
+      assert.deepEqual(rows[13].branches, [ 'chore/21-release-prep' ]);
+      assert.deepEqual(rows.at(-1), { step: 15, branches: [ 'chore/47-maintainer-decisions' ], base: 'chore/21-release-prep' });
 
       // A branch is merged after the branch it targets.
       const merged = new Set([ 'dev' ]);
