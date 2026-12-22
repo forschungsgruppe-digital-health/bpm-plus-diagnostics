@@ -16,6 +16,7 @@ import FindingsListModule, {
 import type {
   FindingsFilter,
   FindingsList,
+  FindingsProvider,
   MountOptions,
   NavigationResult
 } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list';
@@ -62,6 +63,20 @@ const list: FindingsList = createFindingsList({
 });
 
 createFindingsList({ diagnostics: service });
+
+// Another provider names how the list follows it. Without that it is a snapshot.
+createFindingsList({ diagnostics: { getAll: () => [ finding ] } });
+createFindingsList({ diagnostics: { getAll: () => [ finding ], subscribe: (listener) => () => listener() } });
+createFindingsList({
+  diagnostics: { getAll: () => [ finding ], getStore: () => ({ subscribe: (listener) => () => listener() }) }
+});
+
+// @ts-expect-error  `subscribe` returns the function that removes the listener.
+createFindingsList({ diagnostics: { getAll: () => [ finding ], subscribe: (listener: () => void) => true } });
+
+const provider: FindingsProvider = service;
+
+void provider;
 createFindingsList({ findings: [ finding ] });
 createFindingsList();
 

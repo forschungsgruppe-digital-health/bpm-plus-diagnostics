@@ -270,7 +270,7 @@ const list = createFindingsList({
 
 | Option | Meaning |
 |---|---|
-| `diagnostics` | The service `bpmPlusDiagnostics` or a findings store. The list follows its changes. |
+| `diagnostics` | The service `bpmPlusDiagnostics` or a findings store. The list follows its changes. An object with `getAll()` only is a snapshot. The list reads it again on `update()`. |
 | `findings` | A fixed list, used without `diagnostics`. `setFindings` replaces it. |
 | `container` | The list is appended to it. |
 | `document` | The default is the document of the container. |

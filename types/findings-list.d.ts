@@ -17,16 +17,29 @@ export interface FindingsFilter {
   source: string | null;
 }
 
-/** What the list reads its findings from: the service or a findings store. */
+/**
+ * What the list reads its findings from: the service, a findings store or an
+ * object of the host.
+ *
+ * The list follows its changes through `subscribe`, as a store has it, or
+ * through `getStore().subscribe`, as the service has it. A provider with
+ * neither of them is a snapshot. The list reads it again on `update()`.
+ */
 export interface FindingsProvider {
   getAll(): ReadonlyArray<Readonly<Finding>>;
+
+  /** Returns the function that removes the listener. */
+  subscribe?(listener: () => void): () => void;
+
+  getStore?(): { subscribe(listener: () => void): () => void };
 }
 
 export interface FindingsListOptions {
 
   /**
    * The service `bpmPlusDiagnostics` or a findings store. The list follows
-   * its changes.
+   * its changes. An object with `getAll` only is a snapshot, see
+   * {@link FindingsProvider}.
    */
   diagnostics?: FindingsProvider | null;
 

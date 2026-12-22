@@ -517,6 +517,22 @@ describe('findings list component', () => {
       expect(rowsOf(list.element)).toHaveLength(1);
     });
 
+    it('shows a snapshot of a provider that announces no change', () => {
+      const findings = [ finding('a') ];
+
+      const list = createFindingsList({ diagnostics: { getAll: () => findings } });
+
+      lists.push(list);
+
+      findings.push(finding('b'));
+
+      expect(rowsOf(list.element)).toHaveLength(1);
+
+      list.update();
+
+      expect(rowsOf(list.element)).toHaveLength(2);
+    });
+
     it('keeps the rows of findings that did not change', () => {
       const { root, store } = create();
 

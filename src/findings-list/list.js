@@ -29,8 +29,13 @@ import {
  * @typedef {import('./model.js').FindingsFilter} FindingsFilter
  *
  * @typedef {Object} FindingsListOptions
- * @property {{ getAll: () => Finding[] }} [diagnostics]   the service
- *   `bpmPlusDiagnostics` or a findings store. The list follows its changes.
+ * @property {{
+ *   getAll: () => ReadonlyArray<Readonly<Finding>>,
+ *   subscribe?: (listener: () => void) => () => void,
+ *   getStore?: () => { subscribe: (listener: () => void) => () => void }
+ * }} [diagnostics]   the service `bpmPlusDiagnostics` or a findings store. The
+ *   list follows its changes through `subscribe` or `getStore().subscribe`. An
+ *   object without them is a snapshot. The list reads it again on `update()`.
  * @property {Iterable<Finding>} [findings]   a fixed list, used without `diagnostics`
  * @property {HTMLElement} [container]   the list is appended to it
  * @property {Document} [document]   the default is the document of the container
