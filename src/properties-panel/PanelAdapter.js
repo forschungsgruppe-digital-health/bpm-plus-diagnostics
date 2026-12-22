@@ -26,14 +26,14 @@ import {
   isInterceptedFinding,
   readPanelPayload,
   sameDiagnosticsMap,
-  sameErrorsMap,
-  toDiagnostic
+  sameErrorsMap
 } from './diagnostics.js';
 
 import { describeWithCheckedAt } from './checkedAt.js';
 import { createEchoMemory } from './echo.js';
+import { buildPanelMaps } from './map.js';
 import { collectMirroredHints, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
-import { applyPrecedence, joinDiagnostics, normalizePrecedence } from './precedence.js';
+import { normalizePrecedence } from './precedence.js';
 import { PANEL_TEXTS } from './texts.js';
 
 /**
@@ -41,14 +41,9 @@ import { PANEL_TEXTS } from './texts.js';
  * @typedef {import('./diagnostics.js').Diagnostic} Diagnostic
  * @typedef {import('./diagnostics.js').DiagnosticsMap} DiagnosticsMap
  * @typedef {import('./diagnostics.js').ErrorsMap} ErrorsMap
+ * @typedef {import('./map.js').PanelMaps} PanelMaps
  * @typedef {import('./precedence.js').PanelPrecedence} PanelPrecedence
  * @typedef {import('../shared/entries.js').FallbackEntryId} FallbackEntryId
- *
- * @typedef {Object} PanelMaps   what the panel shows for one element
- * @property {DiagnosticsMap} diagnostics   the payload of `setDiagnostics`
- * @property {ErrorsMap} errors   the payload of `setErrors`
- * @property {Record<string, Finding[]>} parts   the findings behind each diagnostic
- * @property {Record<string, Finding[]>} errorParts   the findings behind each error text
  *
  * @typedef {'owner' | 'consumer'} PanelMode
  * @typedef {'auto' | 'diagnostics' | 'errors'} PanelChannel
@@ -391,12 +386,7 @@ export default class PanelAdapter {
   }
 
   /**
-   * Compute what the panel shows for an element.
-   *
-   * The legacy event `propertiesPanel.setErrors` carries errors only. Its map
-   * is therefore decided among the errors of an entry. An entry whose winner
-   * is a foreign warning still shows an own error on a panel that renders
-   * errors only.
+   * Compute what the panel shows for an element. See `map.js`.
    *
    * @param {Object | null | undefined} element
    * @param {Finding[]} [foreign]   foreign messages that are not stored. See `mergeDiagnostics`.
@@ -404,40 +394,11 @@ export default class PanelAdapter {
    * @return {PanelMaps}
    */
   _compute(element, foreign = []) {
-    const diagnostics = {};
-    const errors = {};
-    const parts = {};
-    const errorParts = {};
-
-    /** @type {Map<string, { foreign: Finding[], own: Finding[] }>} */
-    const byEntry = new Map();
-
-    const candidatesOf = (entryId) => {
-      if (!byEntry.has(entryId)) {
-        byEntry.set(entryId, { foreign: [], own: [] });
-      }
-
-      return byEntry.get(entryId);
-    };
-
-    for (const finding of foreign) {
-      candidatesOf(finding.scope.entryId).foreign.push(finding);
-    }
-
     const shown = Boolean(element) && typeof element.id === 'string';
 
-    for (const finding of shown ? this._diagnostics.getByElement(element.id) : []) {
-      const intercepted = isInterceptedFinding(finding);
-
-      // The snapshot of another panel belongs to that panel only.
-      if (intercepted && !this._owns(finding)) {
-        continue;
-      }
-
-      for (const entryId of this.resolveEntryIds(finding, element)) {
-        candidatesOf(entryId)[intercepted ? 'foreign' : 'own'].push(finding);
-      }
-    }
+    // The snapshot of another panel belongs to that panel only.
+    const findings = (shown ? this._diagnostics.getByElement(element.id) : [])
+      .filter((finding) => !isInterceptedFinding(finding) || this._owns(finding));
 
     // An application finding shows as one hint at each configured entry. The
     // core service has de-duplicated the findings by key already.
@@ -445,46 +406,16 @@ export default class PanelAdapter {
       ? collectMirroredHints(this._mirrorRules, this._diagnostics.getAll(), element)
       : new Map();
 
-    for (const entryId of hints.keys()) {
-      candidatesOf(entryId);
-    }
-
-    const options = { describe: (finding) => this._message(finding) };
-
-    const merge = (findings) => joinDiagnostics(
-      findings.map((finding) => toDiagnostic(finding, options)),
-      { translate: this._translate }
-    );
-
-    for (const [ entryId, candidates ] of byEntry) {
-      const context = { entryId, element: element || null };
-
-      const winners = applyPrecedence(this._precedence, { ...context, ...candidates });
-
-      // The hint is the weakest candidate. A finding of the entry itself
-      // covers it, also one with the severity `info`.
-      if (!winners.length && hints.has(entryId)) {
-        winners.push(hints.get(entryId));
-      }
-
-      if (winners.length) {
-        parts[entryId] = winners;
-        diagnostics[entryId] = merge(winners);
-      }
-
-      const errorWinners = applyPrecedence(this._precedence, {
-        ...context,
-        foreign: candidates.foreign.filter(isLegacyError),
-        own: candidates.own.filter(isLegacyError)
-      });
-
-      if (errorWinners.length) {
-        errorParts[entryId] = errorWinners;
-        errors[entryId] = merge(errorWinners).message;
-      }
-    }
-
-    return { diagnostics, errors, parts, errorParts };
+    return buildPanelMaps({
+      element: element || null,
+      findings,
+      foreign,
+      hints,
+      resolveEntryIds: (finding) => this.resolveEntryIds(finding, element),
+      precedence: this._precedence,
+      describe: (finding) => this._message(finding),
+      translate: this._translate
+    });
   }
 
   /**
@@ -718,13 +649,6 @@ export default class PanelAdapter {
 }
 
 PanelAdapter.$inject = [ 'eventBus', 'injector', 'bpmPlusDiagnostics', 'config' ];
-
-// What `propertiesPanel.setErrors` can carry: an error with a text.
-function isLegacyError(finding) {
-  const diagnostic = isInterceptedFinding(finding) ? finding.diagnostic : finding;
-
-  return diagnostic.severity === 'error' && Boolean(diagnostic.message);
-}
 
 // The contract accepts an action with a label and a handler only.
 function isFindingAction(action) {

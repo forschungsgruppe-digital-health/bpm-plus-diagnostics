@@ -17,7 +17,7 @@ import {
 
 /**
  * @typedef {import('./diagnostics.js').Diagnostic} Diagnostic
- * @typedef {import('./PanelAdapter.js').PanelMaps} PanelMaps
+ * @typedef {import('./map.js').PanelMaps} PanelMaps
  *
  * @typedef {Object} EchoMemory
  * @property {(elementId: string | null, maps: PanelMaps) => void} remember
