@@ -29,7 +29,9 @@ import {
   toErrorsMap
 } from './diagnostics.js';
 
+import { describeWithCheckedAt, interpolate } from './checkedAt.js';
 import { resolveEntryIds } from './entries.js';
+import { collectMirroredHints, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
@@ -44,6 +46,10 @@ import { resolveEntryIds } from './entries.js';
  * @property {PanelMode} [mode]   the default is `owner`
  * @property {PanelChannel} [channel]   the default is `auto`
  * @property {FallbackEntryId} [fallbackEntryId]   the entry of findings that resolve to none
+ * @property {import('./mirror.js').MirrorRule | import('./mirror.js').MirrorRule[]} [mirror]
+ *   the entries that show application findings as hints
+ * @property {import('./checkedAt.js').CheckedAtFormatter | false} [formatCheckedAt]
+ *   formats the check time. `false` hides it.
  */
 
 /**
@@ -110,10 +116,14 @@ export default class PanelAdapter {
 
     this._fallbackEntryId = options.fallbackEntryId;
 
+    this._mirrorRules = options.mirror;
+
+    this._formatCheckedAt = options.formatCheckedAt;
+
     // The panel is an optional peer. Without it the adapter stays inert (K4).
     this._propertiesPanel = injector.get('propertiesPanel', false) || null;
 
-    this._translate = injector.get('translate', false) || ((text) => text);
+    this._translate = injector.get('translate', false) || interpolate;
 
     /** The root element that the canvas shows. */
     this._root = null;
@@ -270,9 +280,22 @@ export default class PanelAdapter {
   }
 
   /**
+   * The entries at which an application finding is mirrored as a hint. The
+   * option `mirror` names them.
+   *
+   * @param {Finding} finding
+   * @param {Object} [element]   the diagram element. A rule with a function reads it.
+   *
+   * @return {string[]} empty for a finding with another scope
+   */
+  getMirrorEntryIds(finding, element) {
+    return resolveMirrorEntryIds(this._mirrorRules, finding, element);
+  }
+
+  /**
    * The diagnostics map of an element. It holds one diagnostic per entry. The
    * most severe finding of an entry wins. Among findings of the same severity
-   * a foreign panel message wins.
+   * a foreign panel message wins. A mirrored hint comes last.
    *
    * In the mode `consumer` the owner of the panel map merges this into its map.
    *
@@ -318,6 +341,20 @@ export default class PanelAdapter {
       }
     }
 
+    // An application finding shows as one hint at each configured entry. The
+    // core service has de-duplicated the findings by key already.
+    const hints = this._mirrorRules.length
+      ? collectMirroredHints(this._mirrorRules, this._diagnostics.getAll(), element)
+      : new Map();
+
+    for (const entryId of hints.keys()) {
+      if (!byEntry.has(entryId)) {
+        byEntry.set(entryId, []);
+      }
+    }
+
+    const options = { describe: (finding) => this._message(finding) };
+
     for (const [ entryId, findings ] of byEntry) {
 
       // Among findings of the same severity a foreign panel message wins. Its
@@ -326,11 +363,15 @@ export default class PanelAdapter {
       // as the panel still shows it.
       const winner = pickMostSevere([
         ...findings.filter(isInterceptedFinding),
-        ...findings.filter((finding) => !isInterceptedFinding(finding))
+        ...findings.filter((finding) => !isInterceptedFinding(finding)),
+
+        // The hint is the weakest candidate. A finding of the entry itself
+        // covers it, also one with the severity `info`.
+        ...(hints.has(entryId) ? [ hints.get(entryId) ] : [])
       ]);
 
       winners[entryId] = winner;
-      diagnostics[entryId] = toDiagnostic(winner);
+      diagnostics[entryId] = toDiagnostic(winner, options);
     }
 
     return { diagnostics, winners };
@@ -552,6 +593,14 @@ export default class PanelAdapter {
     }
   }
 
+  // The message of an own finding in the panel. It ends with the check time.
+  _message(finding) {
+    return describeWithCheckedAt(finding, {
+      translate: this._translate,
+      formatCheckedAt: this._formatCheckedAt
+    });
+  }
+
   // A finding needs a message. A diagnostic may come without one.
   _describe(diagnostic) {
     return diagnostic.message
@@ -599,5 +648,13 @@ function readOptions(config) {
     throw new TypeError(`"${path}.fallbackEntryId" must be an entry id or a function.`);
   }
 
-  return { mode, channel, fallbackEntryId };
+  const mirror = normalizeMirrorRules(options.mirror, `${path}.mirror`);
+
+  const formatCheckedAt = options.formatCheckedAt === null ? undefined : options.formatCheckedAt;
+
+  if (formatCheckedAt !== undefined && formatCheckedAt !== false && typeof formatCheckedAt !== 'function') {
+    throw new TypeError(`"${path}.formatCheckedAt" must be a function or false.`);
+  }
+
+  return { mode, channel, fallbackEntryId, mirror, formatCheckedAt };
 }

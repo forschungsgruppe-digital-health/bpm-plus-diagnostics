@@ -63,17 +63,21 @@ export function isInterceptedFinding(finding) {
  * unchanged, so nothing of it gets lost.
  *
  * @param {Finding} finding
+ * @param {Object} [options]
+ * @param {(finding: Finding) => string} [options.describe]   yields the message. The default is `finding.message`.
  *
  * @return {Diagnostic}
  */
-export function toDiagnostic(finding) {
+export function toDiagnostic(finding, options) {
   if (isInterceptedFinding(finding)) {
     return finding.diagnostic;
   }
 
+  const describe = options && typeof options.describe === 'function' ? options.describe : null;
+
   const diagnostic = {
     severity: finding.severity,
-    message: finding.message
+    message: describe ? describe(finding) : finding.message
   };
 
   if (finding.action) {
