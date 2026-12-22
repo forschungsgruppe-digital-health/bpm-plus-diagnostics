@@ -29,8 +29,34 @@ jobs:
       - name: Verify (lint, conventions, node tests, unit tests)
         run: npm run verify
 
-      - name: Build demo placeholder
+      # Smoke test: the demo bundles every subpath of the library.
+      - name: Build demo
         run: npm run demo:build
+
+      - name: Demo data and scenarios (static checks)
+        run: npm --prefix demo test
+
+  # The demo reproduces the states 1 to 9 of the editor sketch. This job opens
+  # every scenario of the built demo in headless Chromium and checks the state.
+  # It writes no screenshots. It does not deploy anything.
+  demo:
+    name: demo (states 1 to 9)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Check the demo states (headless Chromium)
+        run: npm --prefix demo run check
 
   # Peer version matrix (K5). test/matrix.json defines the versions of each set.
   # `lowest` is the one-year compatibility baseline. `latest` is the newest
