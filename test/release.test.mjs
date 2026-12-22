@@ -133,6 +133,12 @@ describe('release preparation', () => {
       assert.deepEqual(checkLicense('MIT License\n\nCopyright (c) 2026 Example Holder\n'), []);
     });
 
+    it('accepts a holder with an e-mail address or a URL in angle brackets', () => {
+      assert.deepEqual(checkLicense('Copyright (c) 2026 Example Holder <team@example.org>\n'), []);
+      assert.deepEqual(checkLicense('Copyright (c) 2026 Example Holder <https://example.org>\n'), []);
+      assert.equal(checkLicense('Copyright (c) 2026 <your name> <team@example.org>\n').length, 1);
+    });
+
     it('reports a licence without a copyright line', () => {
       assert.equal(checkLicense('MIT License\n').length, 1);
     });

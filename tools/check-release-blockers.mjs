@@ -15,7 +15,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Placeholders of the licence template, for example `<year>` or `<your name>`.
-export const LICENSE_PLACEHOLDER = /<[^<>\n]+>/g;
+// An address in angle brackets, for example `<team@example.org>`, is none.
+export const LICENSE_PLACEHOLDER = /<[^<>\n@/]+>/g;
 
 /**
  * Blockers inside the licence text.
