@@ -4,7 +4,7 @@ A host application with a BPMN tab and a DMN tab. It wires every module of the l
 
 The guide is [`../docs/demo.md`](../docs/demo.md). The sketch is [`../docs/mockups/editor-mockup.html`](../docs/mockups/editor-mockup.html).
 
-The workspace is private. It is not part of the published package. It is not published through GitHub Pages.
+The workspace is private. It is not part of the published package. The workflow `pages.yml` deploys the built demo to GitHub Pages on a push to `main` and on demand. The guide names the address.
 
 ## Run it
 

@@ -6,7 +6,7 @@ per severity. It is also the toggle that shows and hides the
 [editor sketch](mockups/editor-mockup.html).
 
 The [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=3) shows the counter. The scenario 3 reads
-"1 error, 3 warnings, 1 info" and three elements carry a marker.
+"1 error, 3 warnings, 1 info" and two tasks carry a marker.
 
 ## Usage
 
