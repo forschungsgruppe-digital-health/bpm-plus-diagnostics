@@ -1,7 +1,7 @@
 # Properties panel adapter
 
 The panel adapter shows findings at the entries of the properties panel. It
-covers the sketch numbers 4, 5 and 6 of the
+covers the sketch numbers 4, 5, 6 and 7 of the
 [editor mockup](mockups/editor-mockup.html). The panel renders the messages
 itself. The adapter only tells it which message belongs to which entry.
 
@@ -48,6 +48,8 @@ All options live under `config.bpmPlusDiagnostics.propertiesPanel`.
 | `mode` | `owner`, `consumer` | `owner` | Who sends the panel map. |
 | `channel` | `auto`, `diagnostics`, `errors` | `auto` | Which panel event carries the map. |
 | `fallbackEntryId` | an entry id or `(finding, element) => entryId` | none | The entry of findings that resolve to no entry. |
+| `mirror` | a mirror rule or a list of rules | none | The entries that show application findings as hints. See [Mirrored hints](#mirrored-hints-number-7). |
+| `formatCheckedAt` | `(checkedAt, finding) => text` or `false` | time of day | The format of the check time. See [Check time](#check-time-number-6). |
 
 An unknown value throws a `TypeError` when the editor starts.
 
@@ -89,7 +91,8 @@ first step that yields an entry wins.
 - `report` is not part of the finding contract. The contract keeps unknown
   properties, so a lint source can attach the report to its findings. The
   adapter reads `report.path` and `report.propertiesPanel.entryIds` only.
-- Findings with the scope `diagram` or `application` have no entry.
+- Findings with the scope `diagram` or `application` have no entry. The option
+  `mirror` can show an application finding as a hint at an entry.
 
 `resolveEntryIds(finding, context)` is exported as a pure function. The service
 method `resolveEntryIds(finding, element)` adds `getEntryId` and the fallback.
@@ -100,12 +103,13 @@ method `resolveEntryIds(finding, element)` adds `getEntryId` and the fallback.
 |---|---|
 | `severity` `error`, `warning`, `info` | the same `severity` |
 | `message` | `message` |
+| `message` and `checkedAt` | `message` that ends with the check time |
 | `action` | `action` with `label` and `onClick` |
 
 The panel renders one message per entry. **Several findings on one entry
 collapse to the most severe one. Among findings of the same severity a foreign
 panel message wins. After that the first one in the order of the core service
-wins.** That order sorts the sources by name and keeps the order inside a
+wins. A mirrored hint comes last.** That order sorts the sources by name and keeps the order inside a
 source. The other findings stay in the core service. They show in the canvas
 and in the findings list.
 
@@ -113,6 +117,114 @@ A foreign panel message wins a tie for a reason. Its sender then sees its own
 message in the panel. `usePropertiesPanelErrors` withdraws an error only while
 the panel still shows it. If a finding of this library covered the error, the
 hook would never withdraw it. The stored copy would outlive the error.
+
+## Native panel states (numbers 4 to 6)
+
+The panel renders these states itself. The adapter only sends the map. Browser
+tests prove each state in the real bpmn-js-properties-panel.
+
+![The panel with a group badge, a field error, a warning with an action and a mirrored hint](screenshots/panel-states-4-to-7.png)
+
+| Number | State | What the panel renders |
+|---|---|---|
+| 4 | Badge at the group | A dot in the group header with the highest severity of the entries of the group. `error` beats `warning`. The dot has a `title` such as "Section contains an error". |
+| 5 | Error at the field | The message below the field and the class `has-error` at the entry. |
+| 6 | Warning with an action | The message, the class `has-warning` and one button. |
+| 7 | Hint at an entry | The message with an info icon. No class at the entry and no badge. |
+
+- A hint with the severity `info` marks neither the entry nor the group. That
+  is the behaviour of `@bpmn-io/properties-panel` 3.62.0.
+- A closed group hides its entries. An error or a warning still shows as the
+  badge. A hint in a closed group stays invisible until the user opens the
+  group.
+- The warning badge, hints and actions need a panel with `setDiagnostics`
+  (3.56.0 or later). The baseline 3.35.1 shows the error badge and the field
+  error only.
+
+### Check time (number 6)
+
+A finding can carry `checkedAt`, the time of the check in milliseconds since
+the epoch. A panel diagnostic has a severity, a message and an action. It has
+no field for a time. The adapter therefore appends the check time to the
+message.
+
+```text
+The code could not be checked. (checked at 14:05)
+```
+
+- The template is `{message} (checked at {time})`. It runs through the
+  `translate` service with the replacements `message` and `time`. A host
+  translates it like every other text.
+- The default format comes from `Intl.DateTimeFormat` with the locale of the
+  runtime. A check on the current day shows the time of day. A check on another
+  day shows the date and the time.
+- The time is absolute, not relative. A text such as "5 minutes ago" would go
+  stale, because the adapter sends only on a change.
+- The option `formatCheckedAt` replaces the format. It receives `checkedAt` and
+  the finding. An empty result hides the check time. `false` hides it always.
+- A new `checkedAt` changes the message. The adapter then sends the map again.
+- The legacy event `propertiesPanel.setErrors` carries the same text.
+- A foreign panel message stays unchanged.
+- A finding has at most one action. The contract rejects a list. So a
+  diagnostic carries exactly one action or none.
+
+`formatCheckedAt(checkedAt, { now, locale })` is exported for hosts that render
+the time elsewhere.
+
+## Mirrored hints (number 7)
+
+An application-wide problem such as an unreachable server has no entry. The
+banner of the host shows it. The option `mirror` also shows it as a hint at the
+entries that depend on the cause.
+
+```js
+const modeler = new BpmnModeler({
+  additionalModules: [ PanelAdapterModule /* and the panel modules */ ],
+  bpmPlusDiagnostics: {
+    propertiesPanel: {
+      mirror: [
+        { source: 'medical-terminology', key: /^network:/, entryIds: [ 'terminologyCode' ] }
+      ]
+    }
+  }
+});
+```
+
+| Property | Values | Meaning |
+|---|---|---|
+| `source` | a source name or a list | The sources that the rule covers. The default is every source. |
+| `key` | a text or a `RegExp` | A text must equal the key of the finding. A pattern must match it. |
+| `entryIds` | an entry id, a list or `(finding, element) => entryIds` | The entries that show the hint. |
+
+A rule needs `source` or `key`. With both, both must match. An invalid rule
+throws a `TypeError` when the editor starts.
+
+The rules of the mirror:
+
+- Only a finding with the scope `application` is mirrored.
+- The hint has the severity `info`. The banner carries the real severity.
+- The hint shows the message of the finding and its check time. It carries no
+  action. The action stays at the banner. One cause offers one action.
+- The hint is no finding. The adapter never stores it in the core service. The
+  banner, the findings list and the counter still see one finding per `key`.
+  This is how the hint is de-duplicated with the banner.
+- The core service de-duplicates findings by `key`. Two sources that report the
+  same cause yield one hint.
+- An entry shows one hint. The most severe matching finding provides it.
+- A finding of the entry itself covers the hint, also one with the severity
+  `info`.
+- The cause is application wide. The hint shows at the configured entry of
+  every element that has this entry. A function as `entryIds` can restrict it
+  by element.
+- The hint goes away when the source clears the finding. Closing the banner
+  does not remove the hint, because the finding still exists.
+
+`getMirrorEntryIds(finding, element?)` of the service returns the entries of an
+application finding. `resolveEntryIds` stays unchanged. It returns no entry for
+an application finding.
+
+In the mode `consumer` the map of `getDiagnostics(element?)` contains the
+hints.
 
 ## Mode `owner`
 
@@ -282,8 +394,10 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
   holds after the finding behind that message went away.
 - A diagram that shares its store with another diagram also shares the source
   `external`. Issue #17 decides how DMN views handle that.
-- The check time `checkedAt` is not shown yet. Issue #15 covers the sketch
-  numbers 4 to 7 in detail.
+- A mirrored hint in a closed group is not visible. The panel shows no badge
+  for the severity `info`.
+- The check time is part of the message text. A screen reader reads it with
+  the message. It cannot be styled on its own.
 
 ## Tests
 
@@ -292,5 +406,15 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/unit/properties-panel/entries.test.js` | every step of the entry resolution order |
 | `test/unit/properties-panel/diagnostics.test.js` | severity and action mapping, the collapse rule, the legacy error map |
 | `test/unit/properties-panel/adapter.test.js` | both modes, the channels, K2, echoes, no event loop, the inert state without a panel |
+| `test/unit/properties-panel/mirror.test.js` | the mirror rules: validation, matching by source and key, one hint per entry |
+| `test/unit/properties-panel/checkedAt.test.js` | the format of the check time and the translated message |
+| `test/unit/properties-panel/adapter-mirror.test.js` | hints and check time in the adapter: one hint per cause, no extra finding, echoes, the mode `consumer` |
+| `test/browser/panel-mirror.test.js` | the sketch numbers 4 to 7 in the real panel: group badge, field error, warning with one action and the check time, mirrored hint |
 | `test/browser/panel-adapter.test.js` | rendering in the real panel in both modes, K2 with both foreign events, the legacy path on the `lowest` set, the DRD of dmn-js |
 | `test/browser/panel-adapter-echo.test.js` | a copy of the hook `usePropertiesPanelErrors` inside the real panel: its errors survive, no echo of own findings, no event loop, no stale message when the hook and a finding share an entry |
+
+The screenshot comes from the browser test.
+
+```bash
+VITE_BPD_SCREENSHOTS=1 npm run test:browser -- panel-mirror
+```
