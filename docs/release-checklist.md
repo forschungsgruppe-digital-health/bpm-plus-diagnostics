@@ -28,8 +28,8 @@ Release Please owns the version, the changelog and the tag.
 1. Prepare the accounts and the environment `npm`. They are the first list of
    the [setup of npmjs.com](#one-time-setup-of-npmjscom). They have no time
    limit.
-2. Bring the changes to `main`. Use merge commits only. A squash merge can lose
-   the footer that sets the version. See
+2. Bring the changes to `main`. Use merge commits only. After a squash merge
+   Release Please does not read the footer that sets the version. See
    [blocker 3](#3-the-next-version-number).
    - [x] The whole library reached `main` on 2026-12-22 with #78.
    - [ ] Merge the pull request of issue #86 into `dev` with a merge commit. It
@@ -40,8 +40,11 @@ Release Please owns the version, the changelog and the tag.
 
      ```sh
      git fetch origin
-     git log origin/main --format=%B | grep -m 1 "^Release-As: "
+     git log origin/main --format="%(trailers:key=Release-As)" | grep -m 1 .
      ```
+
+     Another version means that a merge lost the footer. Do not merge the release
+     PR then. [Blocker 3](#3-the-next-version-number) says how to repair it.
 
 3. Read the release PR. Release Please updates the open pull request #79. The
    number and the branch stay. The title changes from
@@ -311,13 +314,18 @@ squash them.
 
 - A merge commit keeps the commit and its message.
 - A rebase keeps the message. The graft of blocker 2 kept it too.
-- A squash merge replaces the commits by one new commit. Its body must hold
-  the line `Release-As: 0.1.0-rc.2`. GitHub proposes the messages of the
-  squashed commits as the body. Do not delete the line there.
+- A squash merge replaces the commits by one new commit. GitHub joins all
+  messages in its body. The footer is still there, but other text follows it.
+  Release Please then does not read it and proposes `0.1.0`.
 - The line must start at the first column, in the last paragraph of the
   message. Release Please does not read the footer when it is indented or when
   other text follows that paragraph. A line `Co-Authored-By:` in the same
   paragraph does no harm.
+- The command of step 2 reads the footer in the same way as Release Please. A
+  search for the text alone also finds a footer that has no effect.
+- To repair a lost footer, bring a new commit with the footer
+  `Release-As: 0.1.0-rc.2` to `main` with merge commits. Release Please then
+  updates the release PR.
 
 The next version depends on the last release and on the commits since then.
 

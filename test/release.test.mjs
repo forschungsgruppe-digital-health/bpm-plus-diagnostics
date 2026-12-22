@@ -835,10 +835,54 @@ describe('release preparation', () => {
       const text = checklist.replace(/\s+/g, ' ');
 
       assert.ok(text.includes('The footer must survive every merge on the way to `main`.'));
-      assert.ok(text.includes('A squash merge replaces the commits by one new commit. Its body must hold the line `Release-As: 0.1.0-rc.2`.'));
+      assert.ok(text.includes('Release Please then does not read it and proposes `0.1.0`.'));
       assert.ok(text.includes('The pull request of issue #86 and the one from `dev` to `main` therefore need a merge commit. Do not squash them.'));
       assert.ok(text.includes('The newest commit with such a footer wins.'));
       assert.match(checklist, /^\| `ci\/86-release-candidates` \| `Release-As: 0\.1\.0-rc\.2` \|/m);
+    });
+
+    it('checks the footer in the way Release Please reads it, so that a squash merge does not pass', () => {
+      const [ , command ] = /^ +(git log origin\/main .+)$/m.exec(checklist);
+      const footer = (version) => `chore: set the next release version to ${version}\n\nRelease-As: ${version}\nCo-Authored-By: Example <team@example.org>`;
+      const folder = mkdtempSync(join(tmpdir(), 'bpd-footer-'));
+
+      // A git hook sets variables such as GIT_DIR. They would point to this repository.
+      const inherited = Object.fromEntries(Object.entries(process.env).filter(([ name ]) => !name.startsWith('GIT_')));
+      const run = (file, ...args) => {
+        const result = spawnSync(file, args, {
+          cwd: folder,
+          encoding: 'utf8',
+          env: {
+            ...inherited,
+            GIT_CONFIG_GLOBAL: '/dev/null',
+            GIT_AUTHOR_NAME: 'Example',
+            GIT_AUTHOR_EMAIL: 'team@example.org',
+            GIT_COMMITTER_NAME: 'Example',
+            GIT_COMMITTER_EMAIL: 'team@example.org'
+          }
+        });
+
+        assert.equal(result.status, 0, result.stderr);
+
+        return result.stdout.trim();
+      };
+
+      // An own repository in the folder for temporary files. The branch has the
+      // name of the remote branch in the command.
+      const commit = (...paragraphs) => run('git', 'commit', '-q', '--allow-empty', ...paragraphs.flatMap((text) => [ '-m', text ]));
+
+      try {
+        run('git', 'init', '-q', '-b', 'origin/main');
+        commit(footer('0.1.0'));
+        commit('ci: an example (#1)', `* ${footer('0.1.0-rc.2')}`, '* docs: another commit of the same pull request');
+        assert.equal(run('bash', '-c', command), 'Release-As: 0.1.0');
+
+        commit(footer('0.1.0-rc.2'));
+        commit('Merge pull request #1 from example/branch', 'ci: an example');
+        assert.equal(run('bash', '-c', command), 'Release-As: 0.1.0-rc.2');
+      } finally {
+        rmSync(folder, { recursive: true });
+      }
     });
 
     it('names the three places of the release check', () => {
