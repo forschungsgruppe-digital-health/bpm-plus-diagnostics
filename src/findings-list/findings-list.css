@@ -91,6 +91,7 @@
 .bpd-list__toggle:focus-visible,
 .bpd-list__filter:focus-visible,
 .bpd-list__source:focus-visible,
+.bpd-list__action:focus-visible,
 .bpd-list__finding:focus-visible {
   outline: 2px solid var(--bio-focus, hsl(205, 100%, 40%));
   outline-offset: 2px;
@@ -290,6 +291,29 @@ button.bpd-list__finding:hover .bpd-list__message {
 
 .bpd-list__detail {
   padding-left: 24px;
+}
+
+/* The action of an application finding. It has a line of its own below the
+   source and the time. A long label wraps. */
+.bpd-list__action {
+  display: block;
+  max-width: 100%;
+  min-height: 24px;
+  margin: 4px 0 0;
+  padding: 2px 10px;
+  border: 1px solid var(--bio-text-subtle, hsl(225, 10%, 35%));
+  border-radius: var(--bio-radius-sm, 2px);
+  background: var(--bio-surface, hsl(0, 0%, 100%));
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+}
+
+.bpd-list__action:hover {
+  background: var(--bio-surface-subtle, hsl(225, 10%, 97%));
 }
 
 .bpd-list__empty {

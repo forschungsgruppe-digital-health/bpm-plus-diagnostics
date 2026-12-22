@@ -157,7 +157,10 @@ async function bootstrap(modules = []) {
       key: 'e',
       severity: 'warning',
       scope: { type: 'application' },
-      message: 'Synthetic server tx.example.test is unreachable.'
+      message: 'Synthetic server tx.example.test is unreachable.',
+
+      // The banner and the list show a button for it.
+      action: { label: 'Synthetic action', onClick() {} }
     }
   ]);
 
@@ -275,6 +278,12 @@ describe('theming', () => {
     expect(styleOf(list.element.querySelector('.bpd-list__cell--source')).color).toBe(THEME['--bio-text-subtle']);
     expect(styleOf(list.element.querySelector('.bpd-list__icon--info .bpd-list__icon-shape')).fill)
       .toBe(THEME['--bio-info-marker']);
+
+    const action = list.element.querySelector('.bpd-list__action');
+
+    expect(styleOf(action).color).toBe(THEME['--bio-text']);
+    expect(styleOf(action).backgroundColor).toBe(THEME['--bio-surface']);
+    expect(styleOf(action).borderTopColor).toBe(THEME['--bio-text-subtle']);
   });
 
   it('leaves no light default colour under a theme that sets every token', async () => {

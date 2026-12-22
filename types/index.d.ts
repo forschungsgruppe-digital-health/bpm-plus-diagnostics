@@ -67,7 +67,10 @@ export interface Finding {
   /** Technical detail such as host or HTTP status. */
   detail?: string;
 
-  /** At most one action. */
+  /**
+   * At most one action. The panel shows the action of an entry. The banner and
+   * the findings list show the action of an `application` finding.
+   */
   action?: FindingAction;
 
   /** Time of the check in milliseconds since the epoch. */

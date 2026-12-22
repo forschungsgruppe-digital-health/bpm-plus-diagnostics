@@ -228,7 +228,7 @@ Notes:
 |---|---|---|---|---|---|
 | text of the list, the counter and the notices | `--bio-text` | `--bio-surface` | 15.51:1 | 4.5:1 | pass |
 | text of the marker list and the toast | `--bio-text` | `--bio-surface-overlay` | 15.51:1 | 4.5:1 | pass |
-| list header, hovered row | `--bio-text` | `--bio-surface-subtle` | 14.48:1 | 4.5:1 | pass |
+| list header, hovered row, hovered action button | `--bio-text` | `--bio-surface-subtle` | 14.48:1 | 4.5:1 | pass |
 | hovered severity filter | `--bio-text` | `--bio-surface-medium` | 13.84:1 | 4.5:1 | pass |
 | pressed severity filter | `--bio-text` | `--bio-surface-strong` | 12.20:1 | 4.5:1 | pass |
 | list row of the selected element | `--bio-text` | `--bio-primary-surface` | 13.82:1 | 4.5:1 | pass |

@@ -164,6 +164,7 @@ describe('findings list stylesheet', () => {
       'bpd-list__message',
       'bpd-list__detail',
       'bpd-list__time',
+      'bpd-list__action',
       'bpd-list__empty',
       'bpd-list__icon',
       'bpd-list__icon-shape',
@@ -256,6 +257,7 @@ describe('findings list stylesheet', () => {
     assert.match(css, /\.bpd-list__finding:focus-visible\s*\{[^}]*outline:/);
     assert.match(css, /\.bpd-list__filter:focus-visible/);
     assert.match(css, /\.bpd-list__toggle:focus-visible/);
+    assert.match(css, /\.bpd-list__action:focus-visible/);
     assert.doesNotMatch(css, /outline:\s*(none|0)\b/);
   });
 

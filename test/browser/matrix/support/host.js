@@ -224,6 +224,11 @@ export async function bootstrapBpmnHost({ modules = [], config = {}, xml = simpl
   };
 }
 
+/** Every button of the page with this text, in the order of the document. */
+export const buttonsNamed = (text) => [ ...document.querySelectorAll('button') ].filter(
+  (button) => button.textContent.trim() === text
+);
+
 export const elementFinding = (key, elementId, severity = 'error', extra = {}) => ({
   key,
   severity,

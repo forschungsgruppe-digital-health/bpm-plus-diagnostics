@@ -6,6 +6,10 @@
  * row that can be activated holds a native `<button>` in its first cell.
  * Enter and Space activate it. A `role="status"` region announces the count.
  *
+ * The row of a finding with the scope `application` shows `finding.action` as
+ * a second native `<button>`. It sits in the last cell, next to the button of
+ * the row and never inside of it.
+ *
  * With the option `collapsible` the title is a native `<button>` that hides
  * everything but the header. It follows the disclosure pattern.
  *
@@ -15,6 +19,7 @@
  * This file imports no bpmn.io package.
  */
 import { SEVERITIES } from '../core/severity.js';
+import { isAction } from '../shared/action.js';
 
 import { resolveCollapseOptions } from './collapse.js';
 import { createSeverityIcon, createToggleIcon } from './icons.js';
@@ -46,7 +51,8 @@ import {
  * @property {Document} [document]   the default is the document of the container
  * @property {Function} [translate]   the `translate` service of diagram-js
  * @property {Partial<FindingsFilter>} [filter]   the initial filter
- * @property {(finding: Finding, event: Event) => void} [onActivate]   called when the user activates a row
+ * @property {(finding: Finding, event: Event) => void} [onActivate]   called when the user activates a row.
+ *   It is not called for the action of a finding.
  * @property {(finding: Finding) => boolean} [canActivate]   tells whether a row can be activated.
  *   The default is every row, if `onActivate` is set.
  * @property {(elementId: string, finding: Finding) => string | null | undefined} [describeElement]
@@ -123,10 +129,21 @@ export function createFindingsList(options) {
   let collapsed = collapsible && startCollapsed;
   let destroyed = false;
 
+  // Makes the ids that the action buttons refer to unique in this list.
+  let descriptions = 0;
+
   /** @type {Finding[]} */
   let visible = [];
 
-  /** @type {Map<string, { node: HTMLElement, button: HTMLElement | null, signature: string, finding: Finding }>} */
+  /**
+   * @type {Map<string, {
+   *   node: HTMLElement,
+   *   button: HTMLElement | null,
+   *   action: HTMLElement | null,
+   *   signature: string,
+   *   finding: Finding
+   * }>}
+   */
   let rows = new Map();
 
   // Structure --------------------------------------------------------------
@@ -242,12 +259,25 @@ export function createFindingsList(options) {
   body.addEventListener('click', (event) => {
     const row = rowOf(event.target);
 
-    if (row && row.button && typeof onActivate === 'function') {
+    if (!row) {
+      return;
+    }
+
+    // The action is no part of the activation of its row. The handler comes
+    // from the current finding. A row stays when only the handler changes.
+    if (isActionButton(event.target)) {
+      row.finding.action.onClick();
+
+      return;
+    }
+
+    if (row.button && typeof onActivate === 'function') {
       onActivate(row.finding, event);
     }
   });
 
-  // The arrow keys are a shortcut. Every row button stays a tab stop.
+  // The arrow keys are a shortcut. Every row button stays a tab stop. The
+  // arrow keys skip the action of a finding. It is a tab stop of its own.
   body.addEventListener('keydown', (event) => {
     if (!MOVE_KEYS.includes(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
@@ -367,6 +397,7 @@ export function createFindingsList(options) {
   function renderRows() {
     const focusedKey = focusedRowKey();
     const focusedIndex = focusedKey === null ? -1 : [ ...rows.keys() ].indexOf(focusedKey);
+    const onAction = isActionButton(doc.activeElement);
 
     const next = new Map();
 
@@ -395,17 +426,25 @@ export function createFindingsList(options) {
     syncChildren(body, [ ...rows.values() ].map((row) => row.node));
 
     if (focusedKey !== null && !root.contains(doc.activeElement)) {
-      restoreFocus(focusedKey, focusedIndex);
+      restoreFocus(focusedKey, focusedIndex, onAction);
     }
   }
 
   // The focused row was replaced, moved or removed. Keep the focus in the
   // list. It goes to the same finding, else to a neighbour, else to the list.
-  function restoreFocus(key, index) {
+  function restoreFocus(key, index, onAction) {
     const same = rows.get(key);
+    const control = same && ((onAction && same.action) || same.button);
 
-    if (same && same.button) {
-      return same.button.focus();
+    if (control) {
+      return control.focus();
+    }
+
+    // An action often removes its own finding. A user who presses the key once
+    // more must not start a navigation or the action of another finding. The
+    // list itself has no reaction to a key.
+    if (onAction) {
+      return root.focus();
     }
 
     const all = [ ...rows.values() ];
@@ -426,7 +465,11 @@ export function createFindingsList(options) {
       scopeType: scope.type,
       source: describeSource(finding.source),
       time: describeTime(finding.checkedAt),
-      activatable: Boolean(canActivate(finding))
+      activatable: Boolean(canActivate(finding)),
+
+      // The producer translated the label. The other scopes have their action
+      // in the properties panel.
+      action: scope.type === 'application' && isAction(finding.action) ? finding.action.label : ''
     };
 
     return { ...view, signature: JSON.stringify(view) };
@@ -481,14 +524,34 @@ export function createFindingsList(options) {
       sourceCell.append(time);
     }
 
+    const action = view.action ? createActionButton(view.action, handle) : null;
+
+    if (action) {
+      sourceCell.append(action);
+    }
+
     node.append(messageCell, elementCell, sourceCell);
 
     return {
       node,
       button: view.activatable ? handle : null,
+      action,
       signature: view.signature,
       finding: null
     };
+  }
+
+  // The name of the button is the label of the producer. Several rows can have
+  // the same label, so the message of the finding describes the button.
+  function createActionButton(label, message) {
+    const button = create('button', `${PREFIX}__action`, label);
+
+    message.id = `${id}-finding-${++descriptions}`;
+
+    button.type = 'button';
+    button.setAttribute('aria-describedby', message.id);
+
+    return button;
   }
 
   function describeSource(source) {
@@ -521,6 +584,10 @@ export function createFindingsList(options) {
     const node = closest(target, `.${PREFIX}__row`, body);
 
     return node ? rows.get(node.getAttribute('data-finding-key')) || null : null;
+  }
+
+  function isActionButton(target) {
+    return closest(target, `.${PREFIX}__action`, body) !== null;
   }
 
   // DOM helpers ------------------------------------------------------------

@@ -3,7 +3,9 @@
 // The editor is bpmn-js with the modules of this library and nothing else. It
 // has no properties panel and no lint plugin. The case proves the basic
 // function and K4 for a host without the optional peers.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { userEvent } from 'vitest/browser';
 
 import { SERVICES } from '../../../src/core/index.js';
 
@@ -21,6 +23,7 @@ import syntheticExtension from '../../fixtures/import/synthetic-extension.json';
 import {
   applicationFinding,
   bootstrapBpmnHost,
+  buttonsNamed,
   elementFinding,
   entryFinding,
   removeHosts,
@@ -100,6 +103,59 @@ describe('matrix a: this library alone', () => {
 
     expect(host.markers()).toEqual([]);
     expect(host.counter().textContent).toContain('No findings');
+  });
+
+  // Issue #64. A producer reports one key. A closed banner stays closed while
+  // the key is reported. The list is then the only place of the action.
+  it('keeps the action of an application finding in the list after the banner was closed', async () => {
+    const host = await bootstrap();
+
+    const retry = vi.fn();
+
+    host.diagnostics.set('sample', [
+      elementFinding('sample:task', 'Task_1'),
+      applicationFinding('sample:server', 'warning', { action: { label: 'Retry', onClick: retry } })
+    ]);
+
+    // The banner and the row of the same finding.
+    expect(buttonsNamed('Retry')).toHaveLength(2);
+    expect(host.banner.element.contains(buttonsNamed('Retry')[0])).toBe(true);
+    expect(host.row('sample:server').contains(buttonsNamed('Retry')[1])).toBe(true);
+
+    await userEvent.click(host.banner.element.querySelector('.bpd-notice__close'));
+
+    expect(banners()).toEqual([]);
+    expect(buttonsNamed('Retry')).toEqual([ host.row('sample:server').querySelector('.bpd-list__action') ]);
+
+    // The producer reports the same failure again. The banner stays closed.
+    host.diagnostics.set('sample', [
+      elementFinding('sample:task', 'Task_1'),
+      applicationFinding('sample:server', 'warning', {
+        action: {
+          label: 'Retry',
+          onClick() {
+            retry();
+            host.diagnostics.set('sample', [ elementFinding('sample:task', 'Task_1') ]);
+          }
+        }
+      })
+    ]);
+
+    expect(banners()).toEqual([]);
+    expect(buttonsNamed('Retry')).toHaveLength(1);
+
+    host.get('selection').select(host.get('elementRegistry').get('EndEvent_1'));
+
+    buttonsNamed('Retry')[0].focus();
+    await userEvent.keyboard('{Enter}');
+    await settle();
+
+    // The finding is gone, nothing was selected and the focus is in the list.
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(buttonsNamed('Retry')).toEqual([]);
+    expect(host.rows()).toHaveLength(1);
+    expect(host.get('selection').get().map((element) => element.id)).toEqual([ 'EndEvent_1' ]);
+    expect(document.activeElement).toBe(host.findings.querySelector('.bpd-list'));
   });
 
   it('hides and shows the markers through the counter', async () => {

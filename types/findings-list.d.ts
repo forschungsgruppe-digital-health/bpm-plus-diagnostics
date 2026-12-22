@@ -80,7 +80,7 @@ export interface FindingsListOptions extends FindingsListCollapseOptions {
   /** The initial filter. */
   filter?: Partial<FindingsFilter>;
 
-  /** Called when the user activates a row. */
+  /** Called when the user activates a row. It does not run for the action of a finding. */
   onActivate?: (finding: Readonly<Finding>, event: Event) => void;
 
   /** Tells whether a row can be activated. The default is every row, if `onActivate` is set. */
@@ -256,7 +256,7 @@ export interface MountOptions extends FindingsListCollapseOptions {
   /** The initial filter. */
   filter?: Partial<FindingsFilter>;
 
-  /** Called after the navigation. */
+  /** Called after the navigation. It does not run for the action of a finding. */
   onActivate?: (finding: Readonly<Finding>, result: NavigationResult) => void;
 
   describeSource?: FindingsListOptions['describeSource'];

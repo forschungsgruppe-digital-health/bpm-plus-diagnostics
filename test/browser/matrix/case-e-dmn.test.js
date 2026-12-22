@@ -6,7 +6,9 @@
 // DRD, the decision table and the import through the manager.
 //
 // `test/browser/dmn.test.js` holds the detailed tests of the DMN modules.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { userEvent } from 'vitest/browser';
 
 import { Linter } from 'dmnlint';
 import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-properties-panel';
@@ -35,6 +37,7 @@ import {
 
 import {
   applicationFinding,
+  buttonsNamed,
   createApp,
   hasSetDiagnostics,
   removeHosts,
@@ -227,6 +230,41 @@ describe('matrix e: dmn-js with dmn-js-properties-panel', () => {
       host.store.clear('sample');
 
       expect(banners()).toHaveLength(0);
+    });
+
+    // Issue #64. The list of the coordinator belongs to no view.
+    it('keeps the action of an application finding in the list after the banner was closed', async () => {
+      const host = await bootstrap();
+
+      const onClick = vi.fn(() => host.store.clear('sample'));
+
+      host.store.set('sample', [ applicationFinding('sample:server', 'error', { action: { label: 'Retry', onClick } }) ]);
+
+      const inList = () => host.findings.querySelector('.bpd-list__action');
+
+      expect(buttonsNamed('Retry')).toHaveLength(2);
+
+      await userEvent.click(host.banner.element.querySelector('.bpd-notice__close'));
+
+      expect(banners()).toEqual([]);
+      expect(buttonsNamed('Retry')).toEqual([ inList() ]);
+
+      await host.openView('decisionTable');
+
+      expect(banners()).toEqual([]);
+      expect(buttonsNamed('Retry')).toEqual([ inList() ]);
+
+      const rows = host.rows().length;
+
+      inList().focus();
+      await userEvent.keyboard('{Enter}');
+      await settle();
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(buttonsNamed('Retry')).toEqual([]);
+      expect(host.rows()).toHaveLength(rows - 1);
+      expect(host.modeler.getActiveView().type).toBe('decisionTable');
+      expect(document.activeElement).toBe(host.findings.querySelector('.bpd-list'));
     });
   });
 

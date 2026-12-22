@@ -126,7 +126,7 @@ export interface DmnMountOptions extends FindingsListCollapseOptions {
   /** The initial filter. */
   filter?: Partial<FindingsFilter>;
 
-  /** Called after the navigation. */
+  /** Called after the navigation. It does not run for the action of a finding. */
   onActivate?: (finding: Readonly<Finding>, result: DmnNavigationResult) => void;
 
   describeSource?: (source: string) => string | null | undefined;

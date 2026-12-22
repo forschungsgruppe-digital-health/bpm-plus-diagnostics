@@ -62,7 +62,7 @@ export const PAIRS = Object.freeze([
   ]),
   pair('neutral', '--bio-text', '--bio-surface', 'text', 'text of the list, the counter and the notices'),
   pair('neutral', '--bio-text', '--bio-surface-overlay', 'text', 'text of the marker list and the toast'),
-  pair('neutral', '--bio-text', '--bio-surface-subtle', 'text', 'list header, hovered row'),
+  pair('neutral', '--bio-text', '--bio-surface-subtle', 'text', 'list header, hovered row, hovered action button'),
   pair('neutral', '--bio-text', '--bio-surface-medium', 'text', 'hovered severity filter'),
   pair('neutral', '--bio-text', '--bio-surface-strong', 'text', 'pressed severity filter'),
   pair('neutral', '--bio-text', '--bio-primary-surface', 'text', 'list row of the selected element'),

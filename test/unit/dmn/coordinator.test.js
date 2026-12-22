@@ -358,6 +358,45 @@ describe('createDmnDiagnostics', () => {
     expect(() => diagnostics.mountFindingsList(null)).toThrow(/"container" must be a DOM element/);
   });
 
+  it('shows the action of an application finding in every view (issue #64)', async () => {
+    const { diagnostics, store, modeler, openView } = await bootstrap();
+
+    const host = document.createElement('div');
+
+    document.body.append(host);
+
+    try {
+      const onClick = vi.fn();
+      const onActivate = vi.fn();
+      const action = { label: 'Retry', onClick };
+
+      store.set('synthetic', [
+        finding('a', { type: 'element', elementId: 'Rule_1' }, { action }),
+        finding('b', { type: 'application' }, { action })
+      ]);
+
+      diagnostics.mountFindingsList(host, { onActivate });
+
+      for (const type of [ 'drd', 'decisionTable', 'literalExpression' ]) {
+        await openView(type);
+
+        const buttons = [ ...host.querySelectorAll('.bpd-list__action') ];
+
+        expect(buttons.map((button) => button.closest('tr').getAttribute('data-finding-key'))).toEqual([ 'b' ]);
+
+        buttons[0].click();
+
+        // No navigation. The view stays.
+        expect(modeler.getActiveView().type).toBe(type);
+      }
+
+      expect(onClick).toHaveBeenCalledTimes(3);
+      expect(onActivate).not.toHaveBeenCalled();
+    } finally {
+      host.remove();
+    }
+  });
+
   describe('collapsing', () => {
 
     /** @type {HTMLElement} */
