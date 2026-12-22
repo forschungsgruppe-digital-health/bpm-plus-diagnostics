@@ -44,7 +44,7 @@ moved some of these files.
 
 | ID | Principle | File | Verdict | Outcome |
 |---|---|---|---|---|
-| core-1 | LSP | `src/core/BpmPlusDiagnostics.js` | confirmed | Fixed. The service closes last, with the priority 250. A producer can withdraw its findings in its own destroy listener. |
+| core-1 | LSP | `src/core/BpmPlusDiagnostics.js` | confirmed | Fixed. The service closes last, with the priority 250. A producer can withdraw its findings in its own destroy listener. The service also closes if such a listener ends the event early. |
 | core-2 | ISP | `types/core.d.ts` | cosmetic | Rejected. The service announces changes through events and the store through `subscribe`. That is documented. No typed consumer is forced onto methods that it does not use. |
 | core-3 | SRP | `src/core/store.js` | cosmetic | Rejected. Only the store knows which keys it held before a change. The rule for `notify` sits in one place already. |
 | core-4 | OCP | `src/core/BpmPlusDiagnostics.js` | confirmed | Fixed together with core-1. `src/core/lifecycle.js` holds the two destroy events. Three files had a copy. |

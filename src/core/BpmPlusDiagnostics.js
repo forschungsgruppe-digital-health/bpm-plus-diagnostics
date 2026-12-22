@@ -24,6 +24,10 @@ import { createDiagnosticsStore, isDiagnosticsStore } from './store.js';
 // producer that cleans up in its own destroy listener still reaches it.
 const DETACH_PRIORITY = 250;
 
+// Above the usual priorities. A listener that returns a value or throws ends
+// the event for every listener behind it. The service must close then too.
+const SAFEGUARD_PRIORITY = 10000;
+
 export default class BpmPlusDiagnostics {
 
   /**
@@ -64,10 +68,13 @@ export default class BpmPlusDiagnostics {
     this._detached = false;
 
     const detach = () => {
+      if (this._detached) {
+        return;
+      }
+
       this._detached = true;
 
       // No event fires for this. The diagram and its displays are going away.
-      // A second call does nothing.
       unsubscribe();
 
       // A shared store outlives the diagram. Other diagrams still use it.
@@ -77,6 +84,14 @@ export default class BpmPlusDiagnostics {
     };
 
     for (const event of DESTROY_EVENTS) {
+
+      // `() => diagnostics.clear(source)` returns a boolean and ends the event.
+      // The microtask runs right after the event and before a late producer
+      // that waits for a timer or for the network.
+      eventBus.on(event, SAFEGUARD_PRIORITY, () => {
+        Promise.resolve().then(detach);
+      });
+
       eventBus.on(event, DETACH_PRIORITY, detach);
     }
   }
@@ -90,7 +105,8 @@ export default class BpmPlusDiagnostics {
    *
    * The service closes after the listeners of `diagram.destroy` and
    * `viewer.destroy` with the default priority. A producer can withdraw its
-   * findings in such a listener.
+   * findings in such a listener. If a listener ends the event early, the service
+   * closes right after the event.
    *
    * @param {string} source
    * @param {Iterable<Finding>} [findings]

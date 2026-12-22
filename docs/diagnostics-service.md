@@ -148,6 +148,9 @@ before the change. It fires after the change event.
   priority. A producer or a display can still withdraw findings in its own
   destroy listener. The service listens with the priority 250. diagram-js uses
   1000 by default. Every later write is ignored.
+- A listener that returns a value or throws ends an event of diagram-js. The
+  listeners behind it do not run. The service still closes. It does so in a
+  microtask right after the event.
 - The service does not react to an import or to `diagram.clear`. Each source
   decides what an import means for its findings.
 

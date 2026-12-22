@@ -1,7 +1,7 @@
 // The core service in a bare diagram-js diagram (matrix case a).
 //
 // No bpmn-js, no dmn-js and no properties panel is loaded here.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import Diagram from 'diagram-js';
 
@@ -766,6 +766,79 @@ describe('diagram.destroy', () => {
       expect(store.getSources()).toEqual([ 'other' ]);
     });
   }
+
+  // A listener of diagram-js that returns a value or throws ends the event. The
+  // listeners with a lower priority do not run.
+  const ENDS_THE_EVENT = [
+    [ 'returns a value', (diagnostics) => () => diagnostics.clear('producer') ],
+    [ 'throws', (diagnostics) => () => {
+      diagnostics.clear('producer');
+
+      throw new Error('synthetic');
+    } ]
+  ];
+
+  for (const event of [ 'diagram.destroy', 'viewer.destroy' ]) {
+
+    it.each(ENDS_THE_EVENT)(`closes after ${event} if a listener %s`, async (label, createListener) => {
+      const store = createDiagnosticsStore();
+
+      const { diagnostics, eventBus } = createDiagram({ bpmPlusDiagnostics: { store } });
+
+      diagnostics.set('producer', [ finding('p1') ]);
+      store.set('other', [ finding('o1') ]);
+
+      // The event bus logs the synthetic error and throws it again.
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      cleanups.push(() => log.mockRestore());
+
+      const behind = vi.fn();
+
+      const listener = createListener(diagnostics);
+
+      eventBus.on(event, listener);
+      eventBus.on(event, behind);
+
+      const late = new Promise((resolve) => setTimeout(resolve)).then(() => (
+        diagnostics.set('producer', [ finding('late') ])
+      ));
+
+      try {
+        eventBus.fire(event);
+      } catch (error) {
+        expect(error.message).toBe('synthetic');
+      }
+
+      // The clean-up of the test destroys the diagram once more.
+      eventBus.off(event, listener);
+
+      expect(behind).not.toHaveBeenCalled();
+      expect(store.getSources()).toEqual([ 'other' ]);
+
+      expect(await late).toBe(false);
+      expect(diagnostics.isDestroyed()).toBe(true);
+      expect(store.getSources()).toEqual([ 'other' ]);
+    });
+  }
+
+  it('closes once and leaves its own store alone afterwards', async () => {
+    const { diagnostics, eventBus } = createDiagram();
+
+    diagnostics.set('a', [ finding('a1') ]);
+
+    eventBus.fire('diagram.destroy');
+
+    expect(diagnostics.getAll()).toEqual([]);
+
+    // The host may keep the store. The service has let go of it.
+    diagnostics.getStore().set('host', [ finding('h1') ]);
+
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(diagnostics.getStore().getAll()).toHaveLength(1);
+  });
 
   it('stops writing on viewer.destroy too', () => {
     const store = createDiagnosticsStore();

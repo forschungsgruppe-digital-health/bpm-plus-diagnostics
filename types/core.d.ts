@@ -274,7 +274,8 @@ export class BpmPlusDiagnostics implements DiagnosticsApi {
    *
    * It is still `false` inside a listener of `diagram.destroy` or
    * `viewer.destroy` with the default priority. A producer can withdraw its
-   * findings there.
+   * findings there. A listener that returns a value or throws ends the event
+   * early. The service then closes in a microtask right after the event.
    */
   isDestroyed(): boolean;
 }
