@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic test diagram. The extension element "syn:unknown" is not part of the synthetic extension, so the import reports a warning. The second task holds an unresolved reference. -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:syn="http://example.test/bpd/synthetic-extension" id="Definitions_Unparsable" targetNamespace="http://example.test/bpd/synthetic">
+  <bpmn:process id="Process_Unparsable" isExecutable="false">
+    <bpmn:task id="Task_1" name="Synthetic task">
+      <bpmn:extensionElements>
+        <syn:unknown value="synthetic" />
+      </bpmn:extensionElements>
+    </bpmn:task>
+    <bpmn:task id="Task_2" name="Second synthetic task" default="Flow_Missing" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_Unparsable">
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1">
+        <dc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_2_di" bpmnElement="Task_2">
+        <dc:Bounds x="400" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

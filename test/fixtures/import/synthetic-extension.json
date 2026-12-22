@@ -1,0 +1,15 @@
+{
+  "name": "Synthetic extension",
+  "uri": "http://example.test/bpd/synthetic-extension",
+  "prefix": "syn",
+  "xml": { "tagAlias": "lowerCase" },
+  "types": [
+    {
+      "name": "Known",
+      "superClass": [ "Element" ],
+      "properties": [
+        { "name": "value", "isAttr": true, "type": "String" }
+      ]
+    }
+  ]
+}

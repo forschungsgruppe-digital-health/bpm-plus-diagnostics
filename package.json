@@ -59,6 +59,7 @@
       "types": "./types/host.d.ts",
       "default": "./src/host/index.js"
     },
+    "./host/host.css": "./src/host/host.css",
     "./types": {
       "types": "./types/index.d.ts",
       "default": "./src/types/index.js"

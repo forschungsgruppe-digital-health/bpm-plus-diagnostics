@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic test diagram. A rule holds an unknown element, and the decision has two shapes. The import reports warnings. -->
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" id="Definitions_Warning" name="Synthetic DRD with warnings" namespace="http://example.test/bpd/synthetic">
+  <decision id="Decision_Warning" name="Synthetic decision">
+    <decisionTable id="DecisionTable_1">
+      <input id="Input_1" label="Synthetic input">
+        <inputExpression id="InputExpression_1" typeRef="number">
+          <text>syntheticValue</text>
+        </inputExpression>
+      </input>
+      <output id="Output_1" label="Synthetic output" name="syntheticResult" typeRef="string" />
+      <rule id="Rule_1">
+        <inputEntry id="InputEntry_1">
+          <text>&lt; 10</text>
+        </inputEntry>
+        <outputEntry id="OutputEntry_1">
+          <text>"low"</text>
+        </outputEntry>
+        <syntheticUnknown />
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_1">
+      <dmndi:DMNShape id="Decision_Warning_di" dmnElementRef="Decision_Warning">
+        <dc:Bounds x="160" y="80" width="180" height="80" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Decision_Warning_di_2" dmnElementRef="Decision_Warning">
+        <dc:Bounds x="400" y="80" width="180" height="80" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>
