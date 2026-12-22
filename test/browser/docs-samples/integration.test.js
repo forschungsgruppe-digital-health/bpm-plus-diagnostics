@@ -1,11 +1,12 @@
 // Runs the samples of docs/integration-guide.md that need a real browser:
 // the complete BPMN host, the lint sources, the mode `consumer`, the option
-// `precedence` and the DMN host. test/unit/docs-samples/integration.test.js runs the rest.
+// `precedence`, the DMN host, the import toast of both hosts and the fetched
+// configuration. test/unit/docs-samples/integration.test.js runs the rest.
 //
 // The samples import the library by its package name, as a host does. The
 // tests run against both peer sets. An assertion that needs a newer panel
 // asks the installed panel, not a version number.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import 'bpmn-js/dist/assets/diagram-js.css';
 
@@ -13,10 +14,13 @@ import { createBpmnHost } from '../../../examples/integration/bpmn-host.js';
 import { createLintingModeler } from '../../../examples/integration/bpmnlint-adopt.js';
 import { createStandaloneLintModeler } from '../../../examples/integration/bpmnlint-standalone.js';
 import { createConsumerModeler } from '../../../examples/integration/consumer-mode.js';
+import recommended from '../../../examples/integration/diagnostics.json';
 import { createDmnHost } from '../../../examples/integration/dmn-host.js';
+import { startBpmnHost } from '../../../examples/integration/fetch-config.js';
+import { createImportToastWithList } from '../../../examples/integration/import-toast.js';
 import { createPrecedenceModeler } from '../../../examples/integration/panel-precedence.js';
 
-import { PANEL_EVENT_MARKER } from '../../../src/core/index.js';
+import { PANEL_EVENT_MARKER, readDisplays } from '../../../src/core/index.js';
 
 import { SET_DIAGNOSTICS_EVENT, SET_ERRORS_EVENT } from '../../../src/properties-panel/index.js';
 
@@ -69,27 +73,366 @@ async function select(app, editor, elementId, label) {
   });
 }
 
+async function bootstrapBpmn(xml = simpleBpmn, config = undefined, options = {}) {
+  const app = createApp();
+  const host = createBpmnHost({ ...app, config, ...options });
+
+  cleanups.push(() => {
+    host.banner?.destroy();
+    host.toast?.destroy();
+    host.modeler.destroy();
+  });
+
+  await host.modeler.importXML(xml);
+
+  return { app, ...host, diagnostics: host.modeler.get('bpmPlusDiagnostics') };
+}
+
+async function bootstrapDmn(xml = simpleDmn, config = undefined, options = {}) {
+  const app = createApp();
+
+  const host = createDmnHost({
+    ...app,
+    config,
+    dmnlint: { config: dmnlintConfig, resolver: dmnlintResolver },
+    ...options
+  });
+
+  cleanups.push(() => {
+    host.diagnostics.destroy();
+    host.banner?.destroy();
+    host.toast?.destroy();
+    host.dmnModeler.destroy();
+  });
+
+  await host.dmnModeler.importXML(xml);
+
+  return { app, ...host };
+}
+
+// What both hosts have in common. The rules of the displays are the same.
+const HOSTS = [
+  {
+    name: 'bpmn-host.js',
+    clean: simpleBpmn,
+    warning: importWarningBpmn,
+
+    async bootstrap(...args) {
+      const host = await bootstrapBpmn(...args);
+
+      return {
+        ...host,
+        store: host.modeler.get('bpmPlusDiagnostics').getStore(),
+        importXML: (next) => host.modeler.importXML(next),
+        service: (name) => host.modeler.get(name)
+      };
+    }
+  },
+  {
+    name: 'dmn-host.js',
+    clean: simpleDmn,
+    warning: importWarningDmn,
+
+    async bootstrap(...args) {
+      const host = await bootstrapDmn(...args);
+
+      return {
+        ...host,
+        importXML: (next) => host.dmnModeler.importXML(next),
+        service: (name) => host.dmnModeler.getActiveViewer().get(name)
+      };
+    }
+  }
+];
+
+const serverFinding = {
+  key: 'network:tx.example.test',
+  severity: 'warning',
+  scope: { type: 'application' },
+  message: 'Synthetic server tx.example.test is unreachable.'
+};
+
+const buttonOf = (node, text) => [ ...node.querySelectorAll('button') ].find((button) => button.textContent.trim() === text);
+
+const listButton = (toast) => buttonOf(toast.element, 'Show in findings list');
+
+// A user who picks a source.
+function pickSource(list, source) {
+  const select = list.element.querySelector('select');
+
+  select.value = source;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+const pressSeverity = (list, severity) => list.element.querySelector(`[data-severity="${severity}"]`).click();
+
 describe('docs samples: integration guide (browser)', () => {
 
-  describe('bpmn-host.js', () => {
+  describe.each(HOSTS)('the recommended set in $name', ({ bootstrap, clean, warning }) => {
 
-    async function bootstrap(xml = simpleBpmn) {
+    it('shows every display but the counter, and starts the list collapsed', async () => {
+      const { app, banner, toast, list, store, service } = await bootstrap(warning);
+
+      store.set('sample-source', [ serverFinding ]);
+
+      expect(readDisplays(recommended)).toEqual({
+        banner: true, toast: true, propertiesPanel: true, markers: true, findingsList: true, counter: false
+      });
+
+      expect(banner.getFinding().key).toBe(serverFinding.key);
+      expect(toast.getSummary().warningCount).toBeGreaterThan(0);
+      expect(service('bpmPlusDiagnosticsMarkers').isVisible()).toBe(true);
+      expect(service('bpmPlusDiagnosticsPanelAdapter').isActive()).toBe(true);
+      expect(service('bpmPlusDiagnosticsCounter').getElement()).toBeNull();
+
+      expect(list.isCollapsed()).toBe(true);
+      expect(app.findings.querySelector('.bpd-list__toggle').getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('creates no banner, no toast and no list when their switch is off, and keeps the findings', async () => {
+      const { app, banner, toast, list, store } = await bootstrap(warning, {
+        displays: { banner: false, toast: false, findingsList: false }
+      });
+
+      store.set('sample-source', [ serverFinding ]);
+
+      expect([ banner, toast, list ]).toEqual([ null, null, null ]);
+      expect(app.bannerSlot.childElementCount).toBe(0);
+      expect(app.findings.childElementCount).toBe(0);
+      expect(app.canvas.querySelector('.bpd-toast')).toBeNull();
+
+      // A switch hides a display. It never switches off a source.
+      expect(store.getBySource('import').length).toBeGreaterThan(0);
+    });
+
+    it('hands the switches of the markers, the counter and the panel adapter to the services', async () => {
+      const off = await bootstrap(clean, { displays: { markers: false, propertiesPanel: false } });
+
+      expect(off.service('bpmPlusDiagnosticsMarkers').isVisible()).toBe(false);
+      expect(off.service('bpmPlusDiagnosticsPanelAdapter').isActive()).toBe(false);
+
+      // Without a file every display is on and the list has no button.
+      const all = await bootstrap(clean, {});
+
+      expect(all.service('bpmPlusDiagnosticsCounter').getElement()).not.toBeNull();
+      expect(all.list.isCollapsed()).toBe(false);
+      expect(all.app.findings.querySelector('.bpd-list__toggle')).toBeNull();
+    });
+
+    it('takes a mirror rule from the configuration', async () => {
+      const { store, service } = await bootstrap(clean, {
+        ...recommended,
+        propertiesPanel: { mirror: { source: 'sample-source', entryIds: 'name', message: 'Synthetic local effect.' } }
+      });
+
+      store.set('sample-source', [ serverFinding ]);
+
+      expect(service('bpmPlusDiagnosticsPanelAdapter').getMirrorEntryIds(store.getBySource('sample-source')[0]))
+        .toEqual([ 'name' ]);
+    });
+  });
+
+  describe.each(HOSTS)('import-toast.js in $name', ({ bootstrap, clean, warning }) => {
+
+    it('the button of the toast expands the list, filters it, focuses it and closes the toast', async () => {
+      const onToggle = vi.fn();
+
+      const { app, toast, list } = await bootstrap(warning, recommended, { onToggle });
+
+      expect(toast.element.querySelectorAll('.bpd-notice__action')).toHaveLength(1);
+      expect(toast.element.textContent).not.toContain('Show details');
+      expect(app.canvas.contains(toast.element)).toBe(true);
+
+      const button = listButton(toast);
+
+      button.focus();
+      button.click();
+
+      expect(list.isCollapsed()).toBe(false);
+      expect(onToggle.mock.calls).toEqual([ [ { collapsed: false } ] ]);
+      expect(list.getFilter()).toEqual({ severities: [], source: 'import' });
+      expect(list.getVisibleFindings().map(({ source }) => source)).toContain('import');
+      expect(document.activeElement).toBe(list.element);
+      expect(toast.getSummary()).toBeNull();
+      expect(toast.element.childElementCount).toBe(0);
+    });
+
+    it('the next import resets the filter that the button had set', async () => {
+      const { toast, list, store, importXML } = await bootstrap(warning);
+
+      listButton(toast).click();
+
+      await importXML(clean);
+
+      store.set('sample-source', [ serverFinding ]);
+
+      expect(list.getFilter()).toEqual({ severities: [], source: null });
+      expect(list.getVisibleFindings().map(({ source }) => source)).toContain('sample-source');
+      expect(list.element.textContent).not.toContain('No finding matches the filters.');
+
+      // The button works again after the next import with a warning.
+      await importXML(warning);
+
+      listButton(toast).click();
+
+      expect(list.getFilter().source).toBe('import');
+
+      await importXML(clean);
+
+      expect(list.getFilter().source).toBeNull();
+    });
+
+    it('a filter of the user from before the button comes back', async () => {
+      const { toast, list, store, importXML } = await bootstrap(warning);
+
+      store.set('sample-source', [ serverFinding ]);
+      pickSource(list, 'sample-source');
+      pressSeverity(list, 'error');
+      listButton(toast).click();
+
+      // The severity filter would hide the warning of the import.
+      expect(list.getFilter()).toEqual({ severities: [], source: 'import' });
+
+      await importXML(clean);
+
+      expect(list.getFilter()).toEqual({ severities: [ 'error' ], source: 'sample-source' });
+    });
+
+    it('a filter of the user from after the button stays', async () => {
+      const { toast, list, store, importXML } = await bootstrap(warning);
+
+      store.set('sample-source', [ serverFinding ]);
+      listButton(toast).click();
+      pickSource(list, 'sample-source');
+
+      await importXML(clean);
+
+      expect(list.getFilter()).toEqual({ severities: [], source: 'sample-source' });
+
+      // The same source as the one of the button, picked by the user.
+      await importXML(warning);
+
+      listButton(toast).click();
+      pickSource(list, '');
+      pickSource(list, 'import');
+
+      await importXML(clean);
+
+      expect(list.getFilter()).toEqual({ severities: [], source: 'import' });
+    });
+
+    it('a severity that the user picks after the button stays, the source of the button goes', async () => {
+      const { toast, list, importXML } = await bootstrap(warning);
+
+      listButton(toast).click();
+      pressSeverity(list, 'warning');
+
+      await importXML(clean);
+
+      expect(list.getFilter()).toEqual({ severities: [ 'warning' ], source: null });
+    });
+
+    it('a filter of a user who never used the button stays', async () => {
+      const { list, importXML } = await bootstrap(warning);
+
+      pickSource(list, 'import');
+
+      await importXML(clean);
+
+      expect(list.getFilter()).toEqual({ severities: [], source: 'import' });
+    });
+
+    it('without a list the toast keeps its own button "Show details"', async () => {
+      const { toast } = await bootstrap(warning, { displays: { findingsList: false } });
+
+      expect(listButton(toast)).toBeUndefined();
+
+      const button = buttonOf(toast.element, 'Show details');
+
+      button.click();
+
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(toast.element.querySelectorAll('li').length).toBeGreaterThan(0);
+      expect(toast.getSummary()).not.toBeNull();
+    });
+
+    it('shows nothing any more after destroy()', async () => {
+      const { app, toast, importXML } = await bootstrap(warning);
+
+      toast.destroy();
+
+      await importXML(warning);
+
+      expect(app.canvas.querySelector('.bpd-toast')).toBeNull();
+    });
+  });
+
+  describe('import-toast.js', () => {
+
+    it('removes its listener from the event bus', () => {
+      const listeners = new Set();
+      const eventBus = { on: (event, listener) => listeners.add(listener), off: (event, listener) => listeners.delete(listener) };
+
+      const toast = createImportToastWithList({ container: createApp().canvas, eventBus, list: null });
+
+      expect(listeners.size).toBe(1);
+
+      toast.destroy();
+
+      expect(listeners.size).toBe(0);
+    });
+  });
+
+  describe('fetch-config.js', () => {
+
+    const urlOf = (content) => {
+      const url = URL.createObjectURL(new Blob([ JSON.stringify(content) ], { type: 'application/json' }));
+
+      cleanups.push(() => URL.revokeObjectURL(url));
+
+      return url;
+    };
+
+    async function start(content) {
       const app = createApp();
-      const host = createBpmnHost(app);
+      const host = await startBpmnHost(app, urlOf(content));
 
       cleanups.push(() => {
-        host.banner.destroy();
-        host.toast.destroy();
+        host.banner?.destroy();
+        host.toast?.destroy();
         host.modeler.destroy();
       });
 
-      await host.modeler.importXML(xml);
-
-      return { app, ...host, diagnostics: host.modeler.get('bpmPlusDiagnostics') };
+      return host;
     }
 
+    it('starts the host with the fetched configuration', async () => {
+      const host = await start({ ...recommended, displays: { ...recommended.displays, banner: false, counter: true } });
+
+      expect(host.banner).toBeNull();
+      expect(host.toast).not.toBeNull();
+      expect(host.list.isCollapsed()).toBe(true);
+      expect(host.modeler.get('bpmPlusDiagnosticsCounter').getElement()).not.toBeNull();
+    });
+
+    it('reports a wrong name in the file and a file that is missing', async () => {
+      await expect(startBpmnHost(createApp(), urlOf({ displays: { ribbon: true } }))).rejects.toThrow(/ribbon.*Known names/);
+
+      const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 404 }));
+
+      cleanups.push(() => fetch.mockRestore());
+
+      await expect(startBpmnHost(createApp())).rejects.toThrow('./diagnostics.json answers with the status 404.');
+      expect(fetch).toHaveBeenCalledWith('./diagnostics.json', { cache: 'no-cache' });
+    });
+  });
+
+  describe('bpmn-host.js', () => {
+
+    const bootstrap = (xml, config) => bootstrapBpmn(xml, config);
+
     it('shows one finding in the canvas, in the list and at its panel entry', async () => {
-      const { app, modeler, diagnostics } = await bootstrap();
+      const { app, modeler, diagnostics, list } = await bootstrap();
 
       diagnostics.set('sample-source', [ {
         key: 'sample:Task_1:name',
@@ -98,13 +441,15 @@ describe('docs samples: integration guide (browser)', () => {
         message: 'Synthetic error at the name.'
       } ]);
 
-      // Sketch number 2 and 3.
+      // Sketch number 2. The recommended set has a list, so it has no counter.
       expect(app.canvas.querySelectorAll('.bpd-marker')).toHaveLength(1);
-      expect(app.canvas.querySelector('.bpd-counter')).not.toBeNull();
+      expect(app.canvas.querySelector('.bpd-counter')).toBeNull();
 
-      // Sketch number 8.
+      // Sketch number 8. The list starts collapsed. Its header has the counts.
+      expect(list.isCollapsed()).toBe(true);
       expect(app.findings.querySelectorAll('tbody tr')).toHaveLength(1);
       expect(app.findings.textContent).toContain('Synthetic error at the name.');
+      expect(app.findings.querySelector('.bpd-list__counts').textContent).toBe('1 error');
 
       // Sketch number 5.
       await select(app, modeler, 'Task_1', 'Synthetic task');
@@ -128,23 +473,6 @@ describe('docs samples: integration guide (browser)', () => {
       diagnostics.clear('sample-source');
 
       expect(banner.getFinding()).toBeNull();
-    });
-
-    it('shows the import toast with one action that filters the list (sketch number 9)', async () => {
-      const { app, toast, list } = await bootstrap(importWarningBpmn);
-
-      expect(toast.getSummary().warningCount).toBeGreaterThan(0);
-
-      const buttons = [ ...toast.element.querySelectorAll('button') ]
-        .filter((button) => button.textContent.trim() === 'Show in findings list');
-
-      expect(buttons).toHaveLength(1);
-      expect(toast.element.textContent).not.toContain('Show details');
-      expect(app.canvas.contains(toast.element)).toBe(true);
-
-      buttons[0].click();
-
-      expect(list.getFilter().source).toBe('import');
     });
 
     it('shows no toast after an import without warnings', async () => {
@@ -335,22 +663,7 @@ describe('docs samples: integration guide (browser)', () => {
 
   describe('dmn-host.js', () => {
 
-    async function bootstrap(xml = simpleDmn) {
-      const app = createApp();
-
-      const host = createDmnHost({ ...app, dmnlint: { config: dmnlintConfig, resolver: dmnlintResolver } });
-
-      cleanups.push(() => {
-        host.diagnostics.destroy();
-        host.banner.destroy();
-        host.toast.destroy();
-        host.dmnModeler.destroy();
-      });
-
-      await host.dmnModeler.importXML(xml);
-
-      return { app, ...host };
-    }
+    const bootstrap = (xml, config) => bootstrapDmn(xml, config);
 
     it('lints the model and shows the findings in the DRD, the list and the panel', async () => {
       const { app, dmnModeler, store } = await bootstrap();

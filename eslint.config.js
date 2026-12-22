@@ -17,7 +17,7 @@ export default [
   {
 
     // Library, demo and host example code runs in the browser.
-    files: [ 'src/**/*.js', 'demo/src/**/*.js', 'examples/host/**/*.js' ],
+    files: [ 'src/**/*.js', 'demo/src/**/*.js', 'examples/host/**/*.js', 'examples/integration/**/*.js' ],
     languageOptions: {
       globals: globals.browser
     }

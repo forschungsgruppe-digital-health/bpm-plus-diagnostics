@@ -98,6 +98,9 @@ function codeBlocks(text) {
 
 const MARKER = /^<!-- sample: (\S+)#(\S+) -->$/;
 
+// A JSON file has no comments and so no regions. The guide shows all of it.
+const JSON_MARKER = /^<!-- sample: (\S+\.json) -->$/;
+
 /** The specifiers of the static imports of a module. */
 const importsOf = (source) => [ ...source.matchAll(/^(?:import|export)\s[^'"]*?['"]([^'"]+)['"];?$/gm) ]
   .map((match) => match[1]);
@@ -110,6 +113,9 @@ const allImportsOf = (source) => [
   ])
 ];
 
+const importsFile = (importer, file) => allImportsOf(read(importer))
+  .some((specifier) => specifier.startsWith('.') && resolve(ROOT, dirname(importer), specifier) === resolve(ROOT, file));
+
 const exported = new Set(Object.keys(pkg.exports).map((key) => (key === '.' ? pkg.name : `${pkg.name}/${key.slice(2)}`)));
 
 describe('docs samples', () => {
@@ -119,7 +125,9 @@ describe('docs samples', () => {
     describe(guide, () => {
       const text = read(guide);
       const blocks = codeBlocks(text);
-      const samples = listFiles(directory).filter((file) => file !== HOOK_STAND_IN);
+      const files = listFiles(directory).filter((file) => file !== HOOK_STAND_IN);
+      const samples = files.filter((file) => !file.endsWith('.json'));
+      const configurations = files.filter((file) => file.endsWith('.json'));
 
       /** @type {Map<string, Set<string>>} */
       const shown = new Map();
@@ -172,6 +180,37 @@ describe('docs samples', () => {
           }
         }
       });
+
+      it('shows every JSON file as a whole, and marks no other JSON block', () => {
+        const marked = blocks.filter(({ marker }) => JSON_MARKER.test(marker));
+
+        assert.deepEqual(marked.map(({ marker }) => marker.match(JSON_MARKER)[1]).sort(), configurations);
+
+        for (const { language, code, marker } of marked) {
+          const [ , file ] = marker.match(JSON_MARKER);
+
+          assert.equal(language, 'json');
+          assert.equal(`${code}\n`, read(file), `${guide} differs from ${file}. Copy the file into the guide.`);
+        }
+
+        assert.equal(text.split('\n').filter((line) => JSON_MARKER.test(line)).length, marked.length);
+      });
+
+      for (const file of configurations) {
+
+        it(`${file} is listed with a test in the guide, and that test and a sample import it`, () => {
+          const row = text.split('\n').find((line) => line.startsWith('|') && line.includes(`](../${file})`));
+
+          assert.ok(row, `${guide} has no table row for ${file}`);
+
+          const [ test ] = row.match(/test\/(?:unit|browser)\/docs-samples\/[^`]+\.test\.js/) || [];
+
+          assert.ok(test, `the row of ${file} names no test`);
+
+          assert.ok(importsFile(test, file), `${test} does not import ${file}`);
+          assert.ok(samples.some((sample) => importsFile(sample, file)), `no sample imports ${file}`);
+        });
+      }
 
       for (const file of samples) {
 
@@ -402,6 +441,85 @@ describe('docs samples', () => {
 
     it('the samples are not part of the published package', () => {
       assert.ok(!pkg.files.some((entry) => entry.startsWith('examples')));
+    });
+  });
+
+  // The recommended set of displays, its file and the button of the toast.
+  describe('acceptance criteria of issue #66', () => {
+    const FILE = 'examples/integration/diagnostics.json';
+
+    const guide = read('docs/integration-guide.md');
+    const recommended = JSON.parse(read(FILE));
+
+    const choosing = guide.slice(guide.indexOf('\n## Choosing displays\n'), guide.indexOf('\n## The exports one by one\n'));
+
+    it('the BPMN and the DMN sample load one file and ask readDisplays', () => {
+      for (const sample of [ 'examples/integration/bpmn-host.js', 'examples/integration/dmn-host.js' ]) {
+        const source = read(sample);
+
+        assert.ok(importsFile(sample, FILE), `${sample} does not import ${FILE}`);
+        assert.match(source, /const displays = readDisplays\(config\);/);
+
+        for (const name of [ 'banner', 'toast', 'findingsList' ]) {
+          assert.match(source, new RegExp(`displays\\.${name}\\b`), `${sample} does not ask for "${name}"`);
+        }
+      }
+    });
+
+    it('the file holds the recommended set that the guide lists', () => {
+      assert.deepEqual(recommended, {
+        displays: { banner: true, toast: true, propertiesPanel: true, markers: true, findingsList: true, counter: false },
+        findingsList: { collapsible: true, collapsed: true }
+      });
+
+      for (const row of [
+        '| 1 banner, 9 toast | on |',
+        '| 2 markers | on |',
+        '| 4 to 6 in the panel, 7 with a mirror rule | on |',
+        '| 8 findings list | on, collapsed at the start |',
+        '| 3 counter | off with a list, on without a list |'
+      ]) {
+        assert.ok(choosing.includes(row), `the guide has no row "${row}"`);
+      }
+    });
+
+    it('the guide names the pairs that should not be combined and warns about elements that are not selected', () => {
+      const start = choosing.indexOf('\n### Displays that should not be combined\n');
+      const warning = choosing.indexOf('\n### Errors at elements that are not selected\n');
+
+      assert.ok(start > -1 && warning > start);
+
+      const pairs = choosing.slice(start, warning);
+
+      assert.ok(pairs.includes('| Counter (3) and findings list (8) |'));
+      assert.ok(pairs.includes('| Counter (3) and the button of an active bpmn-js-bpmnlint |'));
+
+      const text = choosing.slice(warning).replace(/\s+/g, ' ');
+
+      assert.ok(text.includes('(1, 9 and 4 to 7) alone hide errors.'));
+      assert.ok(text.includes('**Do not switch off the markers and the list together.**'));
+    });
+
+    it('the guides call only members of the findings list that exist', () => {
+      const declaration = read('types/findings-list.d.ts').match(/^export interface FindingsList \{\n([\s\S]*?)\n\}/m)[1];
+      const members = new Set([ ...declaration.matchAll(/^ {2}(?:readonly )?(\w+)[(:]/gm) ].map((match) => match[1]));
+
+      assert.ok(members.has('setCollapsed') && members.has('element'));
+
+      for (const file of [ 'docs/host-renderers.md', 'docs/integration-guide.md', 'docs/findings-list.md' ]) {
+        const text = read(file);
+
+        // The method that never existed.
+        assert.doesNotMatch(text, /findingsList\.open\(/, file);
+
+        const calls = codeBlocks(text).flatMap(({ code }) => [ ...code.matchAll(/(?<![\w./-])list\.(\w+)/g) ].map((match) => match[1]));
+
+        assert.ok(calls.length > 0, `${file} uses no list`);
+
+        for (const name of calls) {
+          assert.ok(members.has(name), `${file} calls list.${name}, which does not exist`);
+        }
+      }
     });
   });
 

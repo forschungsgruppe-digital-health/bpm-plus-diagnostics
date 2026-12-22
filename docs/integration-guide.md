@@ -32,17 +32,20 @@ the ranges.
 
 ## A complete BPMN host
 
-This host loads every display. It is the shortest way to all nine display spots
-of the [editor mockup](mockups/editor-mockup.html).
+This host loads every module and shows the recommended set of displays. The
+file `diagnostics.json` holds the set. [Choosing displays](#choosing-displays)
+shows the file and explains the choice. The displays are the numbered spots of
+the [editor mockup](mockups/editor-mockup.html).
 
 <!-- sample: examples/integration/bpmn-host.js#host -->
 ```js
 import BpmnModeler from 'bpmn-js/lib/Modeler';
 import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js-properties-panel';
 
+import { readDisplays } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
 import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
 import FindingsListModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list';
-import { createBanner, createImportToast } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
+import { createBanner } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
 import ImportModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/import';
 import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
 
@@ -50,7 +53,12 @@ import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css'
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list/findings-list.css';
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host/host.css';
 
-export function createBpmnHost({ canvas, panel, bannerSlot, findings }) {
+import recommended from './diagnostics.json' with { type: 'json' };
+import { createImportToastWithList } from './import-toast.js';
+
+export function createBpmnHost({ canvas, panel, bannerSlot, findings, onToggle, config = recommended }) {
+  const displays = readDisplays(config);
+
   const modeler = new BpmnModeler({
     container: canvas,
     propertiesPanel: { parent: panel },
@@ -61,31 +69,35 @@ export function createBpmnHost({ canvas, panel, bannerSlot, findings }) {
       FindingsListModule,
       ImportModule,
       PanelAdapterModule
-    ]
+    ],
+
+    // The markers, the counter and the panel adapter read their switch here.
+    bpmPlusDiagnostics: config
   });
 
   const translate = modeler.get('translate');
 
   // Sketch number 1. The banner follows the findings with the scope `application`.
-  const banner = createBanner({
-    container: bannerSlot,
-    diagnostics: modeler.get('bpmPlusDiagnostics'),
-    translate
-  });
+  const banner = displays.banner
+    ? createBanner({ container: bannerSlot, diagnostics: modeler.get('bpmPlusDiagnostics'), translate })
+    : null;
 
-  // Sketch number 8.
-  const list = modeler.get('bpmPlusDiagnosticsFindingsList').mount(findings);
+  // Sketch number 8. The configuration starts it collapsed. The page changes
+  // the height of the list in `onToggle`.
+  const list = displays.findingsList
+    ? modeler.get('bpmPlusDiagnosticsFindingsList').mount(findings, { onToggle })
+    : null;
 
   // Sketch number 9. The one action of the toast leads to the findings list.
-  const toast = createImportToast({
-    container: canvas,
-    eventBus: modeler.get('eventBus'),
-    translate,
-    action: {
-      label: translate('Show in findings list'),
-      onClick: (summary) => list.setFilter({ source: summary.source })
-    }
-  });
+  const toast = displays.toast
+    ? createImportToastWithList({
+      container: canvas,
+      eventBus: modeler.get('eventBus'),
+      translate,
+      list,
+      label: translate('Show in findings list')
+    })
+    : null;
 
   return { modeler, banner, list, toast };
 }
@@ -95,18 +107,25 @@ What each line adds:
 
 | Line | Display | Sketch number |
 |---|---|---|
-| `CanvasModule` | Markers with a hover list and the counter | 2 and 3 |
+| `CanvasModule` | Markers with a hover list. The counter is part of the module. The recommended set switches it off. | 2 and 3 |
 | `PanelAdapterModule` | Badge at the group, message at the field, warning with an action, mirrored hint | 4 to 7 |
-| `FindingsListModule` and `mount` | The findings list | 8 |
-| `ImportModule` and `createImportToast` | The toast after the import | 9 |
+| `FindingsListModule` and `mount` | The findings list. It starts collapsed. | 8 |
+| `ImportModule` and `createImportToastWithList` | The toast after the import. Its button leads to the list. | 9 |
+| `readDisplays` and `bpmPlusDiagnostics: config` | Nothing. They switch the displays above on and off. | |
 | `createBanner` | The banner for the system status | 1 |
 
 - Every module brings the core module along. The host does not add it twice.
 - The order of the modules does not matter.
 - The host imports the three stylesheets itself. The JavaScript of the library
   imports no CSS.
+- Every module stays in the list. A module whose display is off draws nothing.
 - Banner and toast are never registered by a module. The host creates them and
-  owns them. Call `destroy()` on both when the editor goes away.
+  owns them. Call `destroy()` on both when the editor goes away. A display that
+  is off is `null` in the result of this function.
+- The page owns the height of the findings list. It passes `onToggle` and reads
+  `list.isCollapsed()` once at the start. Otherwise an empty area stays below the
+  header of a collapsed list. See
+  [layout](findings-list.md#layout-and-state-belong-to-the-host).
 - The toast container needs a CSS position. diagram-js positions its own inner
   element, not the element of the host. Give the canvas element
   `position: relative`.
@@ -114,6 +133,208 @@ What each line adds:
 
 The banner and the import toast come first for a host. They need no properties
 panel and no lint plugin. They work with every supported version of the peers.
+
+## Choosing displays
+
+The library shows every display that the host adds. That is a lot at once. Some
+displays repeat each other. The recommended set keeps one place for each task.
+The defaults of the library do not change. A host without the file gets every
+display.
+
+| Display | Recommended | Task |
+|---|---|---|
+| 1 banner, 9 toast | on | A state of the whole application, and the result of the last import. |
+| 2 markers | on | The place of a finding in the diagram. |
+| 4 to 6 in the panel, 7 with a mirror rule | on | The message at the field that causes it or suffers from it. |
+| 8 findings list | on, collapsed at the start | The overview of all findings. Its header keeps the counts in view. |
+| 3 counter | off with a list, on without a list | The counts, if no list shows them. |
+
+### The configuration file
+
+One JSON file holds the set. The BPMN host above and the
+[DMN host](#dmn-wiring) import the same file.
+
+<!-- sample: examples/integration/diagnostics.json -->
+```json
+{
+  "displays": {
+    "banner": true,
+    "toast": true,
+    "propertiesPanel": true,
+    "markers": true,
+    "findingsList": true,
+    "counter": false
+  },
+  "findingsList": {
+    "collapsible": true,
+    "collapsed": true
+  }
+}
+```
+
+- `displays` holds the six switches. A missing name means on. A wrong name throws
+  a `TypeError`. [Display switches](displays.md) describes the rules.
+- `findingsList` holds the start state of the list. The user can open the list at
+  any time. [Collapsing](findings-list.md#collapsing) describes the options.
+- The markers, the counter and the panel adapter read the file through the editor
+  option `bpmPlusDiagnostics`. The host asks `readDisplays` for the banner, the
+  toast and the list, because it creates them itself.
+- A switch hides a display. It never switches off a source. An import warning
+  stays in the list when the toast is off.
+- The file may hold every other option of the library that is plain JSON. A
+  [mirror rule](properties-panel-adapter.md#mirrored-hints-number-7) is one
+  example. It turns number 7 on. The entry ids belong to your properties panel, so
+  this file names none.
+- `with { type: 'json' }` is the standard form of a JSON import. A bundler that
+  does not know it takes the line without it.
+
+### Load the file at the start
+
+An import puts the file into the build. A change then needs a new build. A host
+that fetches the file reads it on every start. An operator can change it on the
+server.
+
+<!-- sample: examples/integration/fetch-config.js#fetch -->
+```js
+import { createBpmnHost } from './bpmn-host.js';
+
+// The file lies next to the page. An operator can change it without a new build.
+export async function startBpmnHost(slots, url = './diagnostics.json') {
+  const response = await fetch(url, { cache: 'no-cache' });
+
+  if (!response.ok) {
+    throw new Error(`${url} answers with the status ${response.status}.`);
+  }
+
+  return createBpmnHost({ ...slots, config: await response.json() });
+}
+```
+
+- The library never loads a file. The host does.
+- The host waits for the file before it creates the editor. The switches are read
+  when the editor starts.
+- A file that is missing or wrong stops the start with an error. A host that
+  prefers to start anyway catches the error and calls `createBpmnHost` without
+  `config`.
+- The DMN host takes `config` the same way.
+
+### The button of the toast
+
+The toast says that the import had warnings. Its button leads to them. The list
+may be collapsed at that moment.
+
+<!-- sample: examples/integration/import-toast.js#toast -->
+```js
+import { IMPORT_SUMMARY_EVENT } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
+import { createImportToast } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
+
+// It takes the options of `createImportToast`, the list and the label of the
+// button. Without a list the toast keeps its own button "Show details".
+export function createImportToastWithList({ list, label, eventBus, ...options }) {
+
+  // The filter from before the button was pressed. The next import restores it.
+  let before = null;
+
+  const toast = createImportToast({
+    ...options,
+    action: list ? { label, onClick: showInList } : undefined
+  });
+
+  function showInList(summary) {
+    before = before || list.getFilter();
+
+    list.setCollapsed(false);
+    list.setFilter({ severities: [], source: summary.source });
+
+    // First the focus, then the toast. The focus would fall to the page.
+    list.element.focus();
+    toast.close();
+  }
+
+  // Runs after every import, also after one without a warning.
+  function show(summary) {
+    if (before) {
+      const { severities, source } = list.getFilter();
+
+      list.setFilter({
+        severities: severities.length ? severities : before.severities,
+        source: source === summary.source ? before.source : source
+      });
+
+      before = null;
+    }
+
+    toast.show(summary);
+  }
+
+  // The user picked a source. From now on it is the filter of the user.
+  if (list) {
+    list.element.addEventListener('change', () => { before = null; });
+  }
+
+  const onSummary = ({ summary }) => { show(summary); };
+
+  if (eventBus) {
+    eventBus.on(IMPORT_SUMMARY_EVENT, onSummary);
+  }
+
+  return {
+    ...toast,
+    show,
+    destroy() {
+      if (eventBus) {
+        eventBus.off(IMPORT_SUMMARY_EVENT, onSummary);
+      }
+
+      toast.destroy();
+    }
+  };
+}
+```
+
+- The button expands the list, filters it by the source of the import, moves the
+  focus to the list and closes the toast.
+- The filter belongs to one import. The next import takes it back. Without this
+  step the list would hide every finding after a clean import. It would say
+  "No finding matches the filters."
+- A filter of the user stays. A filter from before the button comes back with the
+  next import. A source or a severity that the user picks after the button is
+  kept.
+- Without a list the toast keeps its own button "Show details".
+- Use the returned object like the toast itself. `show(summary)` has to run after
+  every import. The BPMN host passes `eventBus` for that. The DMN host calls
+  `show` in `onSummary`.
+- This is code of the host. It joins two displays, and a display of the library
+  never knows another display
+  ([arc42, section 5.2](arc42/05_building_block_view.md#52-dependency-rules)).
+  Copy the file as it is.
+
+### Displays that should not be combined
+
+| Pair | Why | What to do |
+|---|---|---|
+| Counter (3) and findings list (8) | The header of the list shows the same counts. | `"counter": false`. Without a list the counter stays on. |
+| Counter (3) and the button of an active bpmn-js-bpmnlint | The plugin adds its own button to the canvas. It counts lint errors and lint warnings and toggles the overlays of the plugin. The library avoids a second marker (K3). It does not avoid the second count. | `"counter": false`. |
+
+- Without the counter no button hides the markers. A host that needs one binds
+  the editor action `toggleBpmPlusDiagnosticsMarkers`. See
+  [canvas counter](canvas-counter.md#toggle).
+- The banner (1) and the hint (7) show one finding at two places. They do not
+  repeat each other if the mirror rule has a text of its own. See
+  [own text of a hint](properties-panel-adapter.md#own-text-of-a-hint).
+
+### Errors at elements that are not selected
+
+**Do not switch off the markers and the list together.** The banner, the toast
+and the messages in the panel (1, 9 and 4 to 7) alone hide errors.
+
+- The properties panel shows the messages of the selected element only. An error
+  at any other element shows nowhere.
+- The user can close the banner and the toast. After that nothing on the page
+  tells about a finding until the right element is selected.
+- Keep the markers (2) or the findings list (8). The recommended set keeps both.
+- `readDisplays` accepts such a file, because a host can have an overview of its
+  own. The library gives no warning.
 
 ## The exports one by one
 
@@ -429,25 +650,34 @@ import DmnModeler from 'dmn-js/lib/Modeler';
 import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-properties-panel';
 import { Linter } from 'dmnlint';
 
-import { createDiagnosticsStore } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
+import { createDiagnosticsStore, readDisplays } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
 import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
 import { createDmnDiagnostics, withDmnDiagnostics }
   from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmn';
-import { createBanner, createImportToast } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
+import { createBanner } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
 import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
 
-export function createDmnHost({ canvas, panel, bannerSlot, findings, dmnlint }) {
+import recommended from './diagnostics.json' with { type: 'json' };
+import { createImportToastWithList } from './import-toast.js';
+
+export function createDmnHost({ canvas, panel, bannerSlot, findings, onToggle, dmnlint, config = recommended }) {
+  const displays = readDisplays(config);
   const store = createDiagnosticsStore();
 
   // Step 1: the options of dmn-js. Every view gets the core module and the store.
   const dmnModeler = new DmnModeler(withDmnDiagnostics({
     container: canvas,
+
+    // `common` reaches every view. The markers, the counter and the panel
+    // adapter read their switch there.
+    common: { bpmPlusDiagnostics: config },
     drd: {
       additionalModules: [ DmnPropertiesPanelModule, DmnPropertiesProviderModule ],
       propertiesPanel: { parent: panel },
 
-      // dmn-js-properties-panel has no `getEntryId`. A lint finding shows at the name.
-      bpmPlusDiagnostics: { propertiesPanel: { fallbackEntryId: 'name' } }
+      // dmn-js-properties-panel has no `getEntryId`. A lint finding shows at the
+      // name. A key of a view replaces the same key of `common`.
+      bpmPlusDiagnostics: { propertiesPanel: { ...config.propertiesPanel, fallbackEntryId: 'name' } }
     }
   }, {
     store,
@@ -455,17 +685,25 @@ export function createDmnHost({ canvas, panel, bannerSlot, findings, dmnlint }) 
   }));
 
   // The host renderers read the store, not the event bus of one view.
-  const banner = createBanner({ container: bannerSlot, diagnostics: store });
-  const toast = createImportToast({ container: canvas });
+  const banner = displays.banner ? createBanner({ container: bannerSlot, diagnostics: store }) : null;
 
-  // Step 2: the manager. `import.done` fires here and on no view.
+  // Step 2: the manager. `import.done` fires here and on no view. The source
+  // stays on without a toast.
   const diagnostics = createDmnDiagnostics(dmnModeler, {
     store,
     dmnlint: { Linter, config: dmnlint.config, resolver: dmnlint.resolver },
-    import: { onSummary: toast.show }
+    findingsList: config.findingsList,
+    import: { onSummary: (summary) => toast && toast.show(summary) }
   });
 
-  const list = diagnostics.mountFindingsList(findings);
+  // The list spans the views. The configuration starts it collapsed. The page
+  // changes the height of the list in `onToggle`.
+  const list = displays.findingsList ? diagnostics.mountFindingsList(findings, { onToggle }) : null;
+
+  // The one action of the toast leads to the list.
+  const toast = displays.toast
+    ? createImportToastWithList({ container: canvas, list, label: 'Show in findings list' })
+    : null;
 
   return { dmnModeler, store, diagnostics, banner, toast, list };
 }
@@ -481,6 +719,9 @@ export function createDmnHost({ canvas, panel, bannerSlot, findings, dmnlint }) 
   panel only. Nothing is highlighted in a table cell in v0.1.
 - `mountFindingsList` mounts a list that belongs to no view. It stays when the
   view changes. A row opens the view of its finding.
+- The host shows the recommended set of [Choosing displays](#choosing-displays). It
+  passes the file to `common`, so every view gets it. The coordinator takes the
+  start state of the list as its own option `findingsList`.
 - With the option `dmnlint` the host passes its linter. Without it the
   library lints nothing itself.
 - A host that runs the editor plugin dmn-js-dmnlint in the DRD needs no
@@ -558,7 +799,10 @@ The names of the library are fixed and collision free (K1).
 
 ## Checklist for a host
 
-- The host adds the modules of the displays that it wants.
+- The host adds the modules of the displays that it wants. A configuration file
+  switches them on and off. See [Choosing displays](#choosing-displays).
+- At least one of the markers and the findings list is on.
+- The host changes the height of a collapsed list.
 - The host imports the stylesheets of these displays.
 - The host creates the banner and the toast itself, or listens to the events.
 - Exactly one sender owns the panel map.
@@ -578,6 +822,9 @@ The names of the library are fixed and collision free (K1).
 | [`consumer-mode.js`](../examples/integration/consumer-mode.js) | `test/browser/docs-samples/integration.test.js` |
 | [`panel-precedence.js`](../examples/integration/panel-precedence.js) | `test/browser/docs-samples/integration.test.js` |
 | [`dmn-host.js`](../examples/integration/dmn-host.js) | `test/browser/docs-samples/integration.test.js` |
+| [`diagnostics.json`](../examples/integration/diagnostics.json) | `test/browser/docs-samples/integration.test.js` |
+| [`import-toast.js`](../examples/integration/import-toast.js) | `test/browser/docs-samples/integration.test.js` |
+| [`fetch-config.js`](../examples/integration/fetch-config.js) | `test/browser/docs-samples/integration.test.js` |
 
 `test/docs-samples.test.mjs` compares every code block of this page with its
 file. A block that differs from the tested file fails the quality gate. The

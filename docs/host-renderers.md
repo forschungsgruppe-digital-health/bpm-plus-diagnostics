@@ -20,7 +20,8 @@ touches no document and no global. The host calls a function, passes its own
 container and owns the result.
 
 A host with a configuration file asks `readDisplays` before it creates the
-banner or the toast. See [Display switches](displays.md).
+banner or the toast. See [Display switches](displays.md) and the
+[recommended set](integration-guide.md#choosing-displays).
 
 The stylesheet is a separate export. The host imports it itself.
 
@@ -170,21 +171,34 @@ bindDmnImport(dmnModeler, { store, onSummary: toast.show });
   bpmn.io logo free. Pass the canvas container, so the toast never covers the
   properties panel.
 
-A host action that opens a findings list:
+A host action that leads to the [findings list](findings-list.md). `list` is the
+result of `mount`.
 
 ```js
-createImportToast({
+const toast = createImportToast({
   container,
   eventBus,
   action: {
     label: translate('Show in findings list'),
-    onClick: (summary) => findingsList.open({ source: summary.source })
+    onClick(summary) {
+      list.setCollapsed(false);
+      list.setFilter({ severities: [], source: summary.source });
+      list.element.focus();
+      toast.close();
+    }
   }
 });
 ```
 
-`findingsList` stands for the list of the host. The library does not provide
-it yet.
+- The list may be collapsed. `setFilter` does not expand it.
+- The focus moves before the toast closes. Otherwise it falls to the page.
+- The filter stays after the next import. A clean import then leaves an empty
+  list. The sample `import-toast.js` of the
+  [integration guide](integration-guide.md#the-button-of-the-toast) takes the
+  filter back and keeps a filter of the user. Copy that sample instead of these
+  lines.
+- A host without a list leaves `action` out. The toast then has its own button
+  "Show details".
 
 ## Render hook
 

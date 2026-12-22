@@ -121,7 +121,21 @@ new BpmnModeler({
 |---|---|
 | `'auto'` | The default. The detection above decides. |
 | `false` | No source is skipped. Use it if the overlays of the lint plugin are hidden by the host. |
-| `[ 'bpmnlint' ]` | The listed sources never get a marker. Use it for a lint plugin that the detection does not recognise. |
+| `[ 'bpmnlint' ]` | The listed sources never get a marker. Use it for a lint plugin that the detection does not recognise. The list replaces the detection. |
+
+**A list replaces the automatic skip.** It does not add to it. With
+`skipSources: [ 'import' ]` next to an active bpmn-js-bpmnlint every lint result
+shows twice, once by the plugin and once by this library. Name the lint source
+in the list as well.
+
+```js
+markers: {
+  skipSources: [ 'import', 'bpmnlint' ]
+}
+```
+
+A list is fixed. The lint source then stays without a marker while the plugin is
+switched off. The sources of the detection are `bpmnlint` and `dmnlint`.
 
 `getSkippedSources()` of the service tells which sources are skipped right now.
 
