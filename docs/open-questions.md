@@ -1,0 +1,924 @@
+# Open questions for the maintainers
+
+This page is the decision list of the milestones M0 to M3. The issues #1 to #15
+were implemented as stacked pull requests (#23 to #37). Each implementation took
+the most conservative option where the specification left a choice. This page
+collects those choices. Questions that several reports raised appear once.
+
+How to read an entry:
+
+- **Options** lists the answers that were considered.
+- **Default taken** is what the code or the documentation does today.
+- A decision that differs from the default needs a follow-up issue. A decision
+  that changes the contract, a name or the panel ownership also needs an ADR.
+
+The proposed ADRs are part of the list. They have the status `proposed`. See
+[arc42 section 9](arc42/09_architecture_decisions.md).
+
+- [ADR-0002](adr/0002-finding-contract.md): finding contract and aggregator
+  service
+- [ADR-0003](adr/0003-panel-ownership-and-compatibility-modes.md): panel
+  ownership and compatibility modes
+- [ADR-0004](adr/0004-name-scope-and-naming-conventions.md): name, scope and
+  naming conventions
+- [ADR-0005](adr/0005-lint-report-on-findings.md): lint findings carry their
+  lint report
+
+## Integration (M0 to M3 stack)
+
+### I-1 Number of the ADR for the lint report
+
+The ADRs of issue #2 use the name ADR-0005 for the proposed ADR of
+`bpmn-extension-medical-terminology`. Issue #8 added ADR-0005 of this
+repository.
+
+- Options:
+  1. Keep the number 0005. Name the repository whenever the foreign ADR is
+     meant.
+  2. Renumber the local ADR, for example to 0006, and leave 0005 unused.
+- Default taken: option 1. 0005 is the next free number. No two files share a
+  number. Every reference to the foreign ADR now names its repository.
+
+### I-2 Upper bound for `bpmn-js-properties-panel`
+
+The 6.0.x line is deprecated upstream. An open range admits it.
+[upstream-verification.md](upstream-verification.md) proposes `>=5.45.0 <6`.
+
+- Options:
+  1. Keep the open range `>=5.45.0`.
+  2. Use `>=5.45.0 <6` and adapt `test/unit/peer-matrix.test.js`, which expects
+     `>=<lowest>`.
+- Default taken: option 1. `package.json` follows the tested matrix exactly.
+
+### I-3 Upstream event names
+
+`propertiesPanel.setErrors`, `propertiesPanel.setDiagnostics` and
+`propertiesPanel.showEntry` belong to `@bpmn-io/properties-panel`. The modules
+that fire them hold them as constants.
+
+- Options:
+  1. Keep them in `./properties-panel` and `./findings-list`.
+  2. Move them into `src/core/names.js` next to the names of this library.
+- Default taken: option 1. `src/core/names.js` holds only names that this
+  library owns.
+
+### I-4 Lock file
+
+`package-lock.json` is git-ignored. `npm ci` cannot run. The `verify` job
+resolves caret ranges at install time. Only the two `browser` jobs pin exact
+versions.
+
+- Options:
+  1. Keep it ignored, as in the template.
+  2. Commit the lock file and switch CI to `npm ci`.
+- Default taken: option 1.
+
+## Issue #1: convert the template
+
+### 1-1 Copyright holder in `LICENSE`
+
+`LICENSE` still holds the template placeholder `<year> <your name>`. The file
+ships in the package.
+
+- Options:
+  1. `2026 Technische Universität Dresden, Forschungsgruppe Digital Health`, as
+     in `bpmn-extension-medical-terminology`.
+  2. Another holder.
+  3. Keep the placeholder for now.
+- Default taken: option 3.
+
+### 1-2 GitHub Pages workflow
+
+Pages is not enabled for the private repository.
+
+- Options:
+  1. Keep the deploy on demand only (`workflow_dispatch`).
+  2. Enable Pages and restore the push trigger for `main`.
+  3. Remove `pages.yml`.
+- Default taken: option 1.
+
+### 1-3 Registry of the publish job
+
+- Options:
+  1. GitHub Packages with `GITHUB_TOKEN`, matching `publishConfig.registry`.
+  2. npmjs.org with `NPM_TOKEN` and provenance, as in the template.
+- Default taken: option 1. `--provenance` was dropped. The job cannot be
+  exercised before the first release.
+
+### 1-4 External font in the editor mockup
+
+`docs/mockups/editor-mockup.html` is a verbatim copy. It loads IBM Plex Sans
+from fonts.googleapis.com.
+
+- Options:
+  1. Keep the copy verbatim.
+  2. Remove the external font link.
+- Default taken: option 1.
+
+### 1-5 Strictness of two guards
+
+- `tools/check-package-conventions.mjs` treats any truthy
+  `peerDependenciesMeta.<peer>.optional` as optional, for example the text
+  `"false"`.
+- `test/repository.test.mjs` forbids the texts `xsd` and `extension/` in
+  `AGENTS.md`, `README.md`, `CONTRIBUTING.md` and `docs/concepts.md`. A later
+  link into a path of an extension repository may trip it.
+- Options:
+  1. Keep both as they are.
+  2. Require the boolean `true` and narrow the docs guard to template names.
+- Default taken: option 1.
+
+## Issue #2: arc42 and ADRs
+
+### 2-1 Acceptance of the ADRs
+
+ADR-0002 (contract), ADR-0003 (panel ownership), ADR-0004 (names) and ADR-0005
+(lint report) are proposed.
+
+- Options:
+  1. Accept them as written.
+  2. Accept them with the changes that follow from this page.
+- Default taken: none. The status stays `proposed`.
+
+### 2-2 Stop or observe foreign panel events in the mode `owner`
+
+The adapter stops a foreign `setErrors` or `setDiagnostics` event and sends the
+merged map. A foreign listener with a lower priority does not see the foreign
+event. The hook `usePropertiesPanelErrors` of
+`bpmn-extension-medical-terminology` is such a listener.
+
+- Options:
+  1. Keep stop-and-resend and prove it in issue #18.
+  2. Switch to observe-and-resend. The foreign event passes and the merged map
+     follows.
+  3. Make it configurable.
+- Default taken: option 1. ADR-0003 names option 2 as the fallback.
+
+### 2-3 Is a finding key unique per source or across sources?
+
+Also raised in issue #5.
+
+- Options:
+  1. `key` alone everywhere. Equal keys collapse across sources. The most
+     severe finding wins, then the latest `checkedAt`.
+  2. The pair of `source` and `key` inside the service. `key` alone only for
+     `application` findings in host channels.
+- Default taken: option 1. `dedupeFindings` has the option `keyOf` for
+  option 2. Producers that want no merge put their source name into the key.
+
+### 2-4 Name of the editor action
+
+- Options:
+  1. `toggleBpmPlusDiagnosticsMarkers`.
+  2. `toggleBpmPlusDiagnostics`, as the collision scan recommends.
+- Default taken: option 1.
+
+### 2-5 The proposed ADR-0005 in `bpmn-extension-medical-terminology`
+
+It is superseded by ADR-0002 of this repository but still proposed there.
+
+- Options:
+  1. The maintainers mark it as superseded in that repository.
+  2. Leave it as it is.
+- Default taken: nothing was changed in another repository.
+
+## Issue #3: upstream verification
+
+### 3-1 Lower bound of `dmnlint`
+
+Also raised in issue #4. The one-year baseline has no usable version. 0.2.0 is
+from 2020 and predates `@bpmn-io/lint-core`. 1.0.0 has another report contract.
+
+- Options:
+  1. Accept `>=2.0.0`.
+  2. Inspect and test 1.0.0 in issue #17 and lower the floor if it works.
+  3. `>=0.2.0`, the strict one-year rule.
+- Default taken: option 1.
+
+### 3-2 Check of the package name against the registries
+
+- Options:
+  1. The maintainer runs or approves the query against npm and GitHub
+     Packages.
+  2. No query. The scoped name under the organisation is sufficient.
+- Default taken: not queried, so that the project name is not sent to an
+  outside service. `collision-scan.md` lists this as a limit.
+
+### 3-3 Guard tests for the research documents
+
+- Options:
+  1. No test for research documents beyond the peer table.
+  2. A test that every claim row has one of the three statuses.
+- Default taken: option 1. `test/docs.test.mjs` guards the table of peer ranges
+  and the `ids` note only.
+
+### 3-4 Unmerged branches of `bpmn-extension-fhir-mapping`
+
+Section 9.1.1 of the report describes feature branches that were not merged at
+the time of the check. This is a follow-up, not a choice. The section must be
+checked again when they merge. Two independent `propertiesPanel.setErrors`
+senders then run side by side. Matrix case c in issue #18 should gain a variant
+with two senders.
+
+## Issue #4: test infrastructure
+
+### 4-1 Definition of the `latest` set
+
+- Options:
+  1. Pinned exact versions in `test/matrix.json`, updated by hand or by a bot.
+  2. The npm dist-tag `latest`. This finds upstream breakage earlier. CI
+     results then change without a commit.
+  3. Pinned versions plus a scheduled CI job against the dist-tag.
+- Default taken: option 1.
+
+### 4-2 Browsers
+
+- Options:
+  1. Chromium only.
+  2. Add Firefox and WebKit instances to the browser job.
+- Default taken: option 1.
+
+### 4-3 The `ids` companion of the `lowest` set
+
+`dmn-js-drd` 17.5.0 imports `ids` without declaring it.
+
+- Options:
+  1. Pin `ids` 1.0.5 as a companion, so that the real dmn-js 17.5.0 baseline
+     runs.
+  2. Raise the dmn-js lower bound to the first version whose view packages
+     declare `ids`.
+  3. Leave the view packages unpinned and accept that `lowest` tests the newest
+     dmn-js 17.x internals.
+- Default taken: option 1.
+
+### 4-4 Editor bootstrap tests under machine load
+
+The jsdom tests that start an editor hit their 5 s timeout when the machine is
+heavily loaded. They pass in CI and on a quiet machine.
+
+- Options:
+  1. Leave the timeout.
+  2. Raise `testTimeout` for the bootstrap tests.
+- Default taken: option 1.
+
+## Issue #5: finding contract
+
+### 5-1 Unknown lint category
+
+- Options:
+  1. `severityFromLintCategory` returns `null`.
+  2. It throws a `TypeError`.
+  3. It falls back to `warning`.
+- Default taken: option 1.
+
+### 5-2 Frozen findings
+
+- Options:
+  1. `normalizeFinding` returns a frozen copy. This matches the read-only rule
+     of ADR-0002.
+  2. It returns a plain mutable copy.
+- Default taken: option 1. Only the finding, its scope and its action are
+  frozen. Properties outside the contract are not frozen in depth.
+
+### 5-3 The property `actions`
+
+`normalizeFinding` rejects a property `actions`, even when its value is
+`undefined`. This enforces the rule of at most one action.
+
+- Options:
+  1. Keep the strict rejection.
+  2. Ignore `actions: undefined`.
+- Default taken: option 1.
+
+## Issue #6: diagnostics service
+
+### 6-1 Change event on `diagram.destroy`
+
+- Options:
+  1. Clear silently.
+  2. Fire one last `bpmPlusDiagnostics.changed` event.
+- Default taken: option 1.
+
+### 6-2 Writes after `diagram.destroy`
+
+The service still accepts `set()` after the diagram was destroyed. With a shared
+store such a call reaches the other diagrams. The bpmnlint source behaves the
+same way. See 8-6.
+
+- Options:
+  1. Leave it.
+  2. A destroyed service ignores writes.
+- Default taken: option 1.
+
+### 6-3 Identity of `action.onClick`
+
+- Options:
+  1. A new function identity on an otherwise equal finding is a change.
+  2. Compare actions by label only and swap the handler silently.
+- Default taken: option 1. The docs tell producers to keep the handler in a
+  constant.
+
+### 6-4 Order of `getAll()`
+
+- Options:
+  1. Sources by name, then report order.
+  2. Severity first, then source and report order.
+  3. The order in which sources first reported.
+- Default taken: option 1. Displays sort by severity themselves.
+
+### 6-5 Reserved source names
+
+- Options:
+  1. `set` accepts `bpmnlint`, `dmnlint`, `import` and `external` from any
+     caller.
+  2. `set` rejects them for foreign callers, with an internal token for the
+     sources of the library.
+- Default taken: option 1. The names are exported as `SOURCES` only.
+
+### 6-6 Meaning of `added` and `removed` in the change event
+
+- Options:
+  1. Per source.
+  2. The difference of the de-duplicated `getAll()` view.
+  3. Both, as separate payload fields.
+- Default taken: option 1. Renderers read `findings` from the payload for the
+  de-duplicated state.
+
+## Issue #7: properties panel adapter
+
+### 7-1 Tie between an own and a foreign finding at one entry
+
+The panel renders one message per entry. Two findings of the same severity
+compete.
+
+- Options:
+  1. The foreign panel message wins. Its sender then sees its own message in
+     the panel. The own finding stays in the canvas and the list.
+  2. Own findings win.
+  3. The first in core-service order wins (sources by name).
+- Default taken: option 1. The review changed it from option 3. It needs
+  confirmation, because an own error is then hidden in the panel.
+
+### 7-2 Foreign findings after the panel shows another element
+
+- Options:
+  1. Drop the `external` findings on element change. ADR-0003 binds the
+     snapshot to the shown element.
+  2. Keep them per element until the sender sends again. Senders that never
+     clean up then leave stale entries.
+- Default taken: option 1.
+
+### 7-3 Late echo in the channel `diagnostics`
+
+When an entry with the errors hook unmounts, the hook sends the error map of
+the previous element back. An own error of that element then shows at the new
+element as `external` until the next selection change. The channels `auto` and
+`errors` are not affected.
+
+- Options:
+  1. Document the limit and keep `auto` as the default.
+  2. Also treat an entry as an echo if it equals an own finding of another
+     element. An identical foreign message is then dropped, which touches K2.
+  3. Remove the channel `diagnostics`.
+- Default taken: option 1.
+
+### 7-4 Echo memory
+
+A foreign text that equals a message this library sent at the same entry is
+dropped until the selection changes.
+
+- Options:
+  1. Keep the memory for the time the panel shows the element.
+  2. Limit it to the last sent map and accept a stale restore.
+- Default taken: option 1.
+
+### 7-5 Lists of diagnostics per entry
+
+`@bpmn-io/properties-panel` 3.62.0 accepts a list of diagnostics per entry. The
+adapter sends one per entry. A foreign sender that sends a list gets only its
+most severe diagnostic shown.
+
+- Options:
+  1. Keep one diagnostic per entry.
+  2. Follow-up issue to send lists where the panel supports them.
+- Default taken: option 1.
+
+### 7-6 The source `external` in a shared store
+
+Diagrams that share a store also share the source `external`. One view can drop
+or show the foreign snapshot of another view. This concerns the DMN views.
+
+- Options:
+  1. Decide in issue #17 together with the DMN adapter.
+  2. Use one source name per diagram.
+  3. Keep foreign messages out of a shared store.
+- Default taken: option 1. The docs list it as a known limit.
+
+### 7-7 Host callbacks that throw
+
+Also raised in issue #15. `fallbackEntryId`, the `entryIds` function of a
+mirror rule and `formatCheckedAt` are not guarded. In the mode `owner` the
+foreign panel event is already stopped at that point. Its message does not
+reach the panel for that send.
+
+- Options:
+  1. Keep it. A faulty host callback is a host bug.
+  2. Catch the error, skip the hint or the time and log once.
+- Default taken: option 1.
+
+## Issue #8: bpmnlint source
+
+### 8-1 Lint data on a finding
+
+Also raised in the issues #2, #5 and #7. The panel adapter needs `path` and
+`propertiesPanel.entryIds` of a lint report. ADR-0005 proposes the answer.
+
+- Options:
+  1. The property `finding.report`, outside the contract.
+  2. Named contract fields such as `path` and `entryIds`, added by ADR.
+  3. One opaque contract field `report?: unknown`, added by ADR.
+  4. Resolve the entry inside the source and report the scope `entry`.
+- Default taken: option 1. The typedefs of ADR-0002 are unchanged.
+  `normalizeFinding` passes unknown properties through.
+
+### 8-2 Key of a lint finding
+
+The key is rule, element and message. Two reports that differ only in `path`
+collapse into one finding. The first one wins.
+
+- Options:
+  1. Keep the key.
+  2. Add `path` to the key when present.
+  3. Append a counter on collision.
+- Default taken: option 1.
+
+### 8-3 Loading bpmnlint on demand
+
+`config` and `resolver` without `Linter` work only where the runtime resolves
+the bare name `bpmnlint`. That is Node or an import map. A bundled browser host
+must pass `Linter` or `linter`.
+
+- Options:
+  1. Keep the hidden on-demand import and document it.
+  2. Use a literal dynamic import and accept build errors in hosts without
+     bpmnlint.
+  3. Drop the on-demand path and always require `Linter` or `linter`.
+- Default taken: option 1.
+
+### 8-4 A linter that fails as a whole
+
+- Options:
+  1. A finding with the scope `diagram` and the key `bpmnlint:failed`.
+  2. The scope `application`, so that a host banner shows it.
+  3. An event instead of a finding.
+- Default taken: option 1.
+
+### 8-5 Which `linting` service the mode `auto` adopts
+
+- Options:
+  1. Only a service with a `lint` method. That is bpmn-js-bpmnlint.
+  2. Any `linting` service, including `@camunda/linting`.
+- Default taken: option 1. The explicit `mode: 'adopt'` accepts any `linting`
+  service.
+
+### 8-6 Lint findings in a shared store after `diagram.destroy`
+
+- Options:
+  1. Keep them. The core docs leave the clean-up of a shared store to the host.
+  2. The source clears its findings on `diagram.destroy`.
+  3. `lint()` becomes a no-op after destroy.
+- Default taken: option 1.
+
+## Issue #9: import source
+
+### 9-1 Scope of a warning for an element the editor cannot address
+
+Examples are a DI element or a process inside a collaboration.
+
+- Options:
+  1. The scope `diagram` with `element: <id>` in `detail`.
+  2. The scope `element` with the model id, although no shape exists.
+- Default taken: option 1.
+
+### 9-2 Summary for a clean import
+
+- Options:
+  1. Deliver a summary with the severity `info` and `warningCount: 0`. The
+     toast renderer can then remove the old toast.
+  2. Fire only for warnings or errors.
+- Default taken: option 1.
+
+### 9-3 Import findings on `diagram.clear`
+
+`modeler.clear()` without a new import keeps findings whose element ids no
+longer exist.
+
+- Options:
+  1. Keep them until the next `import.done`.
+  2. Clear the source on `diagram.clear`. This costs a second change event on
+     every import.
+- Default taken: option 1.
+
+### 9-4 A failed dmn-js import without a shared store
+
+A failed import leaves no active view. The findings then exist only in the
+binding (`getFindings()`, `onSummary`).
+
+- Options:
+  1. Document it and recommend the shared store.
+  2. `bindDmnImport` creates and exposes its own store when none is given.
+  3. Make `options.store` mandatory.
+- Default taken: option 1.
+
+### 9-5 Summary channel in dmn-js
+
+The summary event fires only on the event bus of the active view. It does not
+fire after a failed parse.
+
+- Options:
+  1. `options.onSummary` and `binding.getSummary()` are the documented dmn-js
+     channel.
+  2. Also fire on the event bus of the manager. That needs the private
+     `Manager._emit`.
+- Default taken: option 1.
+
+### 9-6 A subscriber that throws during the import
+
+Also raised in issue #10 for producers. A throwing store subscriber, change
+listener or `onSummary` callback breaks the import. In dmn-js it leaves the
+`importXML` promise pending. In a producer the exception reaches the extension
+that fired the error event.
+
+- Options:
+  1. Leave it as a host error.
+  2. Catch and log inside the import listener and inside the producer example.
+- Default taken: option 1.
+
+## Issue #10: producer API
+
+### 10-1 Home of the producer example
+
+- Options:
+  1. A copyable file under `examples/`, not published.
+  2. A published subpath such as `./producers/medical-terminology`.
+  3. Move it into `bpmn-extension-medical-terminology`.
+- Default taken: option 1. The guard in `test/repository.test.mjs` was narrowed
+  to `examples/valid` and `examples/invalid` for it.
+
+### 10-2 An error without `kind`
+
+- Options:
+  1. Treat it as `network` with a warning banner.
+  2. A separate kind `unknown` with a warning banner.
+  3. No banner at all.
+- Default taken: option 1.
+
+### 10-3 Clear signal for `medicalTerminology.error`
+
+The extension sends no success event. Two kinds for one host, for example
+`network` and later `authorization`, stay side by side until they are
+dismissed.
+
+- Options:
+  1. The host calls `dismiss(key)` when the user closes the banner.
+  2. Clear on the next `import.done`.
+  3. Add a success event to `bpmn-extension-medical-terminology`.
+- Default taken: option 1.
+
+## Issue #11: canvas markers
+
+### 11-1 Stylesheet exports
+
+Also raised in the issues #13 and #14.
+
+- Options:
+  1. One export per module: `./canvas/canvas.css`,
+     `./findings-list/findings-list.css`, `./host/host.css`.
+  2. One aggregated stylesheet export, introduced in issue #16.
+  3. A wildcard export for all stylesheets under `src`.
+- Default taken: option 1. `test/exports.test.mjs` holds the list.
+
+### 11-2 Markers for the root element and for elements without a shape
+
+- Options:
+  1. No marker. The findings list shows them.
+  2. A marker at a fixed position for the root element.
+  3. Attach to the participant or parent as bpmn-js-bpmnlint does, marked as a
+     child finding.
+- Default taken: option 1.
+
+### 11-3 Sources that are skipped next to an active lint plugin
+
+- Options:
+  1. Skip `bpmnlint` and `dmnlint`.
+  2. Skip only `bpmnlint` and decide `dmnlint` in issue #17.
+- Default taken: option 1.
+
+### 11-4 `@camunda/linting/modeler`
+
+It draws markers and registers `linting` as well. It was not installed, so its
+behaviour is not verified.
+
+- Options:
+  1. Leave it to the host through `skipSources: ['bpmnlint']`.
+  2. Add a specific detection in issue #18 (matrix case d) after a test against
+     the real package.
+- Default taken: option 1.
+
+### 11-5 Actions outside the panel
+
+Also raised in issue #13. The hover list of a marker and the findings list do
+not render `finding.action`.
+
+- Options:
+  1. No action there. The panel and the host renderers show actions.
+  2. Turn the hover list into a popover with focus management and add an
+     action column to the findings list.
+- Default taken: option 1.
+
+### 11-6 Lint rule name in the hover list
+
+The sketch shows it. The contract has no field for it.
+
+- Options:
+  1. Show the source name, plus `detail` if present.
+  2. Extend the contract by ADR with a rule or documentation field.
+  3. Let the lint source put the rule name into `detail`.
+- Default taken: option 1. `finding.report.rule` holds the name outside the
+  contract. See 8-1.
+
+### 11-7 Tab stops
+
+Also raised in issue #13. Every marker and every row button of the findings
+list is a tab stop. A diagram with many findings has many stops.
+
+- Options:
+  1. Keep one tab stop per marker and per row.
+  2. A roving tabindex with one tab stop per display.
+  3. The grid pattern for the list. Markers that are focusable only through the
+     list.
+- Default taken: option 1.
+
+### 11-8 Screenshots from the demo
+
+Also raised in the issues #13 and #14. The acceptance criteria ask for a
+screenshot from the demo. The demo is a placeholder until issue #19. The
+screenshots in `docs/screenshots/` come from the browser tests.
+
+- Options:
+  1. Accept the browser-test screenshots until issue #19 and tick the boxes
+     there.
+  2. Keep the browser-test screenshots as the reference for good.
+  3. Block the pull requests on issue #19.
+- Default taken: option 1.
+
+### 11-9 Which decisions need an ADR
+
+Also raised in the issues #14 and #15. Three decisions are documented in their
+guides only.
+
+- The lint detection by behaviour and the option `skipSources`
+  ([canvas-markers.md](canvas-markers.md)).
+- The opt-in rule for host renderers ([host-renderers.md](host-renderers.md)).
+- The mirror configuration
+  ([properties-panel-adapter.md](properties-panel-adapter.md)).
+- Options:
+  1. The guides are enough.
+  2. One ADR each.
+  3. Amend ADR-0002 and ADR-0003.
+- Default taken: option 1.
+
+### 11-10 Accessibility checks that were not done by hand
+
+No manual screen reader check was done for the markers. The contrast of the
+panel states was not measured, because issue #15 adds no CSS. Automated browser
+tests and a contrast calculation for the own stylesheets cover the rest.
+
+- Options:
+  1. Do the manual checks in issue #16 or #19.
+  2. Accept the automated checks.
+- Default taken: none. The boxes are unticked in the pull requests.
+
+### 11-11 Known edge cases of the markers
+
+- A marker that is hovered, not focused, while its connection overlay is placed
+  again may keep a stale hover state until the pointer moves.
+- `canvas.css` has one selector that names a foreign class,
+  `.djs-overlay:has(> .bpd-marker--open)`. It is scoped by a `bpd-` class and
+  needs `:has()` support.
+- With the deprecated host setting `keyboard.bindTo: document`, key presses on a
+  focused marker other than Escape reach the editor.
+- Options:
+  1. Accept them as documented limits.
+  2. Fix them in issue #16.
+- Default taken: option 1.
+
+## Issue #12: canvas counter
+
+### 12-1 Name of the toggle event
+
+The name now lives in `src/core/names.js` and in ADR-0004. Its form differs
+from the other events, which have one camel-case segment.
+
+- Options:
+  1. Keep `bpmPlusDiagnostics.markers.toggled`.
+  2. Rename it to `bpmPlusDiagnostics.markersToggled`.
+- Default taken: option 1.
+
+### 12-2 Position of the counter
+
+The bpmn-js palette reaches the bottom left corner in a canvas lower than about
+450 px. It then covers the counter.
+
+- Options:
+  1. Keep the sketch position at the bottom left. The host moves it by CSS.
+  2. Move it to the bottom centre next to the lint button.
+  3. Add a position option to the config.
+- Default taken: option 1.
+
+### 12-3 The counter without findings
+
+- Options:
+  1. Show "No findings".
+  2. Hide the counter.
+  3. A config option.
+- Default taken: option 1.
+
+### 12-4 What the counter counts
+
+- Options:
+  1. All de-duplicated findings of the core service. This includes the scopes
+     `diagram` and `application` and the lint findings.
+  2. Only findings that have a marker.
+  3. Both numbers.
+- Default taken: option 1.
+
+### 12-5 The editor action in views without markers
+
+The markers service registers the editor action wherever `editorActions`
+exists. This includes the dmn-js decision table view.
+
+- Options:
+  1. Keep it. The toggle does nothing there.
+  2. Register it only when the overlays service exists.
+- Default taken: option 1.
+
+### 12-6 Focus when the markers are hidden
+
+`setVisible(false)` or the editor action, called while the focus is inside a
+marker, drops the focus to the document body. A click on the counter is not
+affected.
+
+- Options:
+  1. Keep it.
+  2. Move the focus to the counter.
+- Default taken: option 1.
+
+## Issue #13: findings list
+
+### 13-1 Shared helpers
+
+The issues #11, #13 and #14 each carry their own `safeTranslate` helper and
+their own severity icons.
+
+- Options:
+  1. Keep the copies until issue #16 (theming and i18n) merges them.
+  2. Move them to the core now.
+- Default taken: option 1.
+
+### 13-2 Test with a second plane
+
+The list switches the canvas to the plane of the element. No test uses a
+collapsed sub-process.
+
+- Options:
+  1. Cover it in the integration matrix of issue #18.
+  2. Add a fixture and a browser test now.
+- Default taken: option 1.
+
+### 13-3 Filter behaviour
+
+Toggling all three severity filters resets the filter to "All".
+
+- Options:
+  1. Keep it.
+  2. Allow an empty selection that shows nothing.
+- Default taken: option 1.
+
+## Issue #14: host renderers
+
+### 14-1 Toast for a failed import
+
+- Options:
+  1. No toast, unless the host sets `showFailed: true`.
+  2. A toast with `role="alert"` by default.
+- Default taken: option 1.
+
+### 14-2 A closed banner whose key returns
+
+- Options:
+  1. A resolved key that returns counts as new. The banner comes back.
+  2. It stays closed for the rest of the session.
+  3. It comes back only after a configurable quiet time.
+- Default taken: option 1.
+
+### 14-3 A closed banner whose finding escalates
+
+A closed banner stays closed when the same key changes its severity or its
+message. Only a new key reopens it.
+
+- Options:
+  1. Keep it. This follows the issue text.
+  2. Reopen on a severity escalation.
+- Default taken: option 1.
+
+### 14-4 Default action of the toast
+
+- Options:
+  1. "Show details". The host passes its own action for the findings list.
+  2. Switch to "Show in findings list" when the findings list service is
+     present.
+- Default taken: option 1.
+
+### 14-5 Focus after a notice is closed by keyboard
+
+Closing removes the focused button. The focus falls back to the document.
+
+- Options:
+  1. Leave it to the host through `onClose`.
+  2. Add a default focus target.
+- Default taken: option 1.
+
+### 14-6 The toast after `modeler.destroy()`
+
+- Options:
+  1. The toast stays until the host calls `toast.destroy()`. The host owns it.
+  2. Clear it on `diagram.destroy`.
+- Default taken: option 1.
+
+### 14-7 Fallback values of the theme tokens
+
+`@bpmn-io/theme` is not installed. The CSS fallback values were compared with
+the research notes, not with the package. This is a follow-up for issue #16,
+not a choice.
+
+## Issue #15: mirrored hints and panel states
+
+### 15-1 Action on a mirrored hint
+
+- Options:
+  1. No action. The action stays at the banner.
+  2. Always copy the action to the hint.
+  3. A rule option `action: true`.
+- Default taken: option 1.
+
+### 15-2 The hint after the banner was closed
+
+- Options:
+  1. The hint follows the finding until its source clears it.
+  2. The hint disappears, through a dismissal state in the core service that
+     the banner writes.
+- Default taken: option 1.
+
+### 15-3 A hint in a collapsed group
+
+The upstream panel shows no group badge for the severity `info`. On panels
+without `setDiagnostics` a hint is not visible at all.
+
+- Options:
+  1. Accept the upstream behaviour and document it.
+  2. Mirror with the severity `warning`, so that the group badge appears.
+  3. A rule option `severity`.
+- Default taken: option 1.
+
+### 15-4 Key patterns of a mirror rule
+
+- Options:
+  1. Exact text or `RegExp`.
+  2. Glob patterns such as `network:*` in addition.
+- Default taken: option 1.
+
+### 15-5 Presentation of `checkedAt`
+
+- Options:
+  1. Append the absolute time to the message through `translate`.
+  2. Put it into the tooltip of the action.
+  3. A relative time with a periodic refresh.
+- Default taken: option 1. A screen reader reads the time with the message.
+
+## Settled during the integration
+
+These points were open in the reports and are closed on `integration/m3`.
+
+| Point | Raised in | Outcome |
+|---|---|---|
+| Peer ranges versus the one-year baseline | #1, #2, #3 | Issue #4 moved `peerDependencies` to the `lowest` set of `test/matrix.json`. A test guards it. |
+| Node requirement of bpmnlint 12 | #1 | Recorded as deviations D1 and D2 in [upstream-verification.md](upstream-verification.md). Node 24 stays. |
+| Capability detection for panels without `setDiagnostics` | #2, #7 | The channel `auto` sends `setErrors` first and `setDiagnostics` second. ADR-0003 describes it. |
+| Guard for the docs structure | #2 | `test/docs.test.mjs` guards the arc42 sections, the ADR structure and the ADR links of the guides. |
+| Where the baseline reasoning lives | #4 | [testing.md](testing.md) keeps the matrix mechanics. [upstream-verification.md](upstream-verification.md) holds the table of ranges and the `ids` note. |
+| `test/canvas.test.mjs` expected one stylesheet export | #13, #14 | The module tests check membership. `test/exports.test.mjs` holds the full list. |
+| Event names outside `src/core/names.js` | #9, #12 | `IMPORT_SUMMARY_EVENT` and `MARKERS_TOGGLED_EVENT` are defined in the core and listed in `EVENTS` and ADR-0004. |
+| README status column and guide links | #5, #6, #8 to #14 | The export table states the real status and links each guide. A test guards it. |
+| `npm run test:types` outside the quality gate | #8 | It compiles every type test project and is a step of `npm run verify`. |
+| Guides that name ADRs of another branch | #10 | Every guide links the ADRs it names. A test guards it. |

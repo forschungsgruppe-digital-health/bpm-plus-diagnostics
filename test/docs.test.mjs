@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { ROOT } from './helpers.mjs';
+import { ROOT, pkg } from './helpers.mjs';
 
 const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
 
@@ -215,6 +215,42 @@ describe('docs', () => {
 
       assert.ok(section(text, 'Package name and scope').includes('CMMN is out of scope'));
       assert.ok(section(text, 'Package naming convention').includes('`ALLOWED_NAMES`'));
+    });
+  });
+
+  describe('open questions', () => {
+    const text = read('docs/open-questions.md');
+
+    it('has one section per issue of the milestones M0 to M3', () => {
+      const sections = headings(text, '##');
+
+      for (let issue = 1; issue <= 15; issue++) {
+        assert.ok(sections.some((heading) => heading.startsWith(`Issue #${issue}:`)), `missing issue #${issue}`);
+      }
+    });
+
+    it('gives every question a default', () => {
+      const questions = text.split(/^### /m).slice(1);
+
+      assert.ok(questions.length > 60);
+
+      for (const question of questions) {
+        const title = question.split('\n')[0];
+        const body = question.split(/^## /m)[0];
+
+        if (/not a choice/.test(body)) {
+          continue;
+        }
+
+        assert.match(body, /^- Options:$/m, title);
+        assert.match(body, /^- Default taken: /m, title);
+      }
+    });
+
+    it('numbers every question once', () => {
+      const ids = headings(text, '###').map((heading) => heading.split(' ')[0]);
+
+      assert.equal(new Set(ids).size, ids.length);
     });
   });
 

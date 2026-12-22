@@ -14,6 +14,8 @@ Binding decisions are recorded as Architecture Decision Records under
 | [0005](../adr/0005-lint-report-on-findings.md) | Lint findings carry their lint report | proposed | The property `report` on findings of the lint sources. It stays outside the contract. The key of a lint finding. |
 
 The maintainers accept or reject the proposed ADRs.
+[`../open-questions.md`](../open-questions.md) lists the questions that the
+implementation left to them.
 
 ## 9.2 Origin
 
