@@ -66,7 +66,7 @@ export function normalizeMirrorRules(mirror, path = 'mirror') {
       throw new TypeError(`${at}.source must be a source name or a list of source names.`);
     }
 
-    if (key !== undefined && !isText(key) && !(key instanceof RegExp)) {
+    if (key !== undefined && !isText(key) && !isPattern(key)) {
       throw new TypeError(`${at}.key must be a key or a regular expression.`);
     }
 
@@ -83,7 +83,7 @@ export function normalizeMirrorRules(mirror, path = 'mirror') {
 
       // A copy without the flags `g` and `y`. Such a pattern keeps a position
       // between two tests.
-      key: key instanceof RegExp
+      key: isPattern(key)
         ? new RegExp(key.source, key.flags.replace(/[gy]/g, ''))
         : (key === undefined ? null : key),
       entryIds: Array.isArray(entryIds) ? [ ...entryIds ] : entryIds
@@ -186,6 +186,11 @@ export function toMirroredHint(finding) {
   delete hint.action;
 
   return hint;
+}
+
+// A pattern from another realm, such as an iframe, fails `instanceof RegExp`.
+function isPattern(value) {
+  return Object.prototype.toString.call(value) === '[object RegExp]';
 }
 
 function isText(value) {

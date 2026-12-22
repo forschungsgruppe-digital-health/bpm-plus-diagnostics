@@ -1,4 +1,6 @@
 // The mirror rules of the panel adapter (issue #15, sketch number 7).
+import { runInNewContext } from 'node:vm';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -47,6 +49,22 @@ describe('normalizeMirrorRules', () => {
 
     expect(rule.key.flags).toBe('i');
     expect(rule.key.source).toBe('^network:');
+  });
+
+  it('accepts a pattern of another realm', () => {
+    const foreign = runInNewContext('/^network:/g');
+
+    expect(foreign instanceof RegExp).toBe(false);
+
+    const rules = normalizeMirrorRules({ key: foreign, entryIds: 'name' });
+
+    expect(rules[0].key).toBeInstanceOf(RegExp);
+    expect(rules[0].key.flags).toBe('');
+
+    const finding = { key: 'network:example.test', source: 'a', scope: { type: 'application' } };
+
+    expect(resolveMirrorEntryIds(rules, finding)).toEqual([ 'name' ]);
+    expect(resolveMirrorEntryIds(rules, { ...finding, key: 'timeout:example.test' })).toEqual([]);
   });
 
   it.each([
