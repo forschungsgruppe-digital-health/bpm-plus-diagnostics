@@ -328,6 +328,18 @@ describe('release preparation', () => {
       }
     });
 
+    it('never tells anybody to publish by hand', () => {
+      const text = checklist.replace(/\s+/g, ' ');
+
+      assert.ok(text.includes('Do not run `npm publish` by hand.'));
+      assert.ok(text.includes('Do not publish the missing registry by hand.'));
+
+      // A sentence that names a publish by hand forbids it.
+      for (const sentence of text.split(/(?<=\.) /).filter((part) => /publish[^.]* by hand/i.test(part))) {
+        assert.match(sentence, /^Do not /, sentence);
+      }
+    });
+
     it('says that the footer Release-As must survive the merge', () => {
       const text = checklist.replace(/\s+/g, ' ');
 

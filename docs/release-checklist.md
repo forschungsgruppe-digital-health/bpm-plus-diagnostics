@@ -122,7 +122,9 @@ propose `0.1.1`.
 The footer `Release-As: 0.1.0` overrides that. One commit of the branch
 `chore/47-maintainer-decisions` carries it. Its subject is
 "chore: set the first release version to 0.1.0". Release Please reads the footer
-once the commit is part of `main`.
+once the commit is part of `main`. The last commit of the branch repeats the
+footer. The squash message that GitHub proposes for the branch then ends with
+it.
 
 The footer must survive every merge on the way to `main`.
 
@@ -187,8 +189,9 @@ Know these limits.
 
 - The two publish steps run one after the other in one job. If the npm step
   fails, the version already exists on GitHub Packages. A second run of the
-  job then fails at the first publish step. Publish the missing registry by
-  hand in that case, or release a patch version.
+  job then fails at the first publish step. Release a patch version in that
+  case. Do not publish the missing registry by hand. A publish from a local
+  machine carries no provenance statement.
 - The publish job cannot be exercised before the first release.
 
 ### GitHub Pages
