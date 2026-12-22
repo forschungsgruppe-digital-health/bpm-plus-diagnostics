@@ -1,0 +1,220 @@
+// Guards for the architecture documentation (issue #2).
+//
+// The arc42 skeleton and the ADRs 0002 to 0004 fix the contract, the panel
+// ownership model and the names. These tests keep their structure intact.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { ROOT } from './helpers.mjs';
+
+const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
+
+const ARC42_SECTIONS = [
+  'Introduction and goals',
+  'Architecture constraints',
+  'Context and scope',
+  'Solution strategy',
+  'Building block view',
+  'Runtime view',
+  'Deployment view',
+  'Crosscutting concepts',
+  'Architecture decisions',
+  'Quality requirements',
+  'Risks and technical debt',
+  'Glossary'
+];
+
+const ADRS = {
+  '0002': 'docs/adr/0002-finding-contract.md',
+  '0003': 'docs/adr/0003-panel-ownership-and-compatibility-modes.md',
+  '0004': 'docs/adr/0004-name-scope-and-naming-conventions.md'
+};
+
+const arc42Files = readdirSync(resolve(ROOT, 'docs/arc42')).map((file) => `docs/arc42/${file}`);
+
+const headings = (text, level) => [ ...text.matchAll(new RegExp(`^${level} (.+)$`, 'gm')) ].map((match) => match[1]);
+
+// Text without fenced code blocks, inline code and URLs.
+const prose = (text) => text
+  .replace(/```[\s\S]*?```/g, '')
+  .replace(/`[^`\n]*`/g, '')
+  .replace(/https?:\/\/[^\s)]+/g, '');
+
+/**
+ * The text of one `##` or `###` section, up to the next heading of the same
+ * or a higher level.
+ */
+function section(text, heading) {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => /^#{2,3} /.test(line) && line.includes(heading));
+
+  assert.notEqual(start, -1, `missing section "${heading}"`);
+
+  const level = lines[start].match(/^#+/)[0].length;
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => new RegExp(`^#{1,${level}} `).test(line));
+
+  return rest.slice(0, end === -1 ? rest.length : end).join('\n');
+}
+
+describe('docs', () => {
+
+  describe('arc42', () => {
+
+    ARC42_SECTIONS.forEach((title, index) => {
+      const number = index + 1;
+      const prefix = `${String(number).padStart(2, '0')}_`;
+
+      it(`has section ${number} "${title}"`, () => {
+        const files = arc42Files.filter((file) => file.startsWith(`docs/arc42/${prefix}`));
+
+        assert.equal(files.length, 1, `expected one file ${prefix}*.md`);
+        assert.equal(headings(read(files[0]), '#')[0], `${number}. ${title}`);
+      });
+    });
+
+    it('links every section from the index', () => {
+      const index = read('docs/arc42/README.md');
+
+      for (const file of arc42Files.filter((name) => !name.endsWith('README.md'))) {
+        assert.ok(index.includes(`](${file.slice('docs/arc42/'.length)})`), `index does not link ${file}`);
+      }
+    });
+
+    it('lists the ADRs 0001 to 0004 in section 9', () => {
+      const decisions = read('docs/arc42/09_architecture_decisions.md');
+
+      for (const file of readdirSync(resolve(ROOT, 'docs/adr')).filter((name) => /^\d{4}-/.test(name))) {
+        assert.ok(decisions.includes(`](../adr/${file})`), `section 9 does not link ${file}`);
+      }
+    });
+  });
+
+  describe('ADRs', () => {
+    const templateHeadings = headings(read('docs/adr/TEMPLATE.md'), '##');
+
+    for (const [ number, file ] of Object.entries(ADRS)) {
+
+      it(`ADR-${number} follows the template`, () => {
+        const text = read(file);
+
+        assert.match(text, new RegExp(`^# ADR-${number}: .+\\n`));
+        assert.match(text, /^- \*\*Status:\*\* (proposed|accepted|superseded by ADR-\d{4})$/m);
+        assert.match(text, /^- \*\*Date:\*\* \d{4}-\d{2}-\d{2}/m);
+        assert.match(text, /^- \*\*Deciders:\*\* .+$/m);
+        assert.deepEqual(headings(text, '##'), templateHeadings);
+        assert.match(section(text, 'Decision'), /\bWe will\b|^### /m);
+      });
+    }
+
+    it('ADR-0002 contains the Severity, Scope and Finding typedefs', () => {
+      const text = read(ADRS['0002']);
+      const block = text.match(/```js\n([\s\S]*?)```/);
+
+      assert.ok(block, 'missing js code block');
+
+      const typedefs = block[1];
+
+      assert.match(typedefs, /@typedef \{'error' \| 'warning' \| 'info'\} Severity/);
+      assert.match(typedefs, /@typedef \{[\s\S]*?\} Scope/);
+      assert.match(typedefs, /@typedef \{Object\} Finding/);
+
+      for (const type of [ 'entry', 'element', 'diagram', 'application' ]) {
+        assert.ok(typedefs.includes(`type: '${type}'`), `missing scope type ${type}`);
+      }
+
+      for (const property of [
+        '{string} key',
+        '{string} source',
+        '{Severity} severity',
+        '{Scope} scope',
+        '{string} message',
+        '{string} [detail]',
+        '[action]',
+        '{number} [checkedAt]'
+      ]) {
+        assert.ok(typedefs.includes(`@property ${property}`) || typedefs.includes(property), `missing ${property}`);
+      }
+    });
+
+    it('ADR-0002 requires an ADR for contract extensions', () => {
+      assert.match(section(read(ADRS['0002']), 'Change control'), /extension of the contract requires an ADR/);
+    });
+
+    it('ADR-0003 describes the handling of foreign setErrors and setDiagnostics events', () => {
+      const text = read(ADRS['0003']);
+      const handling = section(text, 'Handling of foreign events');
+
+      assert.ok(handling.includes('`propertiesPanel.setErrors`'));
+      assert.ok(handling.includes('`propertiesPanel.setDiagnostics`'));
+      assert.ok(handling.includes('`external`'));
+      assert.match(handling, /echo/);
+      assert.match(handling, /stops the propagation/);
+      assert.match(handling, /merged map/);
+
+      assert.match(section(text, 'Mode `owner`'), /only sender/);
+      assert.match(section(text, 'Mode `consumer`'), /sends no `propertiesPanel\.setDiagnostics`/);
+    });
+
+    it('ADR-0003 describes loop prevention', () => {
+      const loop = section(read(ADRS['0003']), 'Loop prevention');
+
+      assert.ok(loop.includes('`bpmPlusDiagnostics: true`'));
+      assert.match(loop, /ignores events with\s+this marker/);
+      assert.match(loop, /re-entrancy guard/);
+    });
+
+    it('ADR-0003 describes the fallback for panels without setDiagnostics', () => {
+      const fallback = section(read(ADRS['0003']), 'Panels without `setDiagnostics`');
+
+      assert.ok(fallback.includes('`propertiesPanel.setErrors`'));
+      assert.ok(fallback.includes('`propertiesPanel.getEntryId`'));
+    });
+
+    it('ADR-0004 fixes the names inside the editor', () => {
+      const names = section(read(ADRS['0004']), 'Names inside the editor');
+
+      for (const [ kind, name ] of [
+        [ 'Core service', 'bpmPlusDiagnostics' ],
+        [ 'Change event', 'bpmPlusDiagnostics.changed' ],
+        [ 'Notify event', 'bpmPlusDiagnostics.notify' ],
+        [ 'Overlay type', 'bpd-marker' ],
+        [ 'CSS class prefix', 'bpd-' ],
+        [ 'Editor action', 'toggleBpmPlusDiagnosticsMarkers' ]
+      ]) {
+        assert.ok(names.includes(`| ${kind} | \`${name}\` |`), `missing ${kind} ${name}`);
+      }
+    });
+
+    it('ADR-0004 fixes the package name and the scope without CMMN', () => {
+      const text = read(ADRS['0004']);
+
+      assert.ok(section(text, 'Package name and scope').includes('CMMN is out of scope'));
+      assert.ok(section(text, 'Package naming convention').includes('`ALLOWED_NAMES`'));
+    });
+  });
+
+  describe('style', () => {
+    const files = [ ...arc42Files, ...Object.values(ADRS) ];
+
+    for (const file of files) {
+
+      it(`${file} has only relative links that resolve`, () => {
+        for (const [ , target ] of read(file).matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+
+          if (/^https?:/.test(target)) {
+            continue;
+          }
+
+          assert.ok(existsSync(resolve(ROOT, dirname(file), target)), `${file} -> ${target}`);
+        }
+      });
+
+      it(`${file} has no semicolon between clauses`, () => {
+        assert.doesNotMatch(prose(read(file)), /;/);
+      });
+    }
+  });
+});
