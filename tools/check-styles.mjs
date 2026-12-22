@@ -59,14 +59,21 @@ export const FOREIGN_CLASSES = Object.freeze({
  * The list is exact. Another selector in the file fails, and so does an entry
  * that no rule of the file uses. Another file gains nothing from the list.
  *
- * `properties-panel.css` draws an icon at the messages that the properties
- * panel renders. The panel gives them no class of this library. See ADR-0009.
+ * `properties-panel.css` draws a box and an icon at the messages that the
+ * properties panel renders. The panel gives them no class of this library. See
+ * ADR-0009.
  */
 export const FOREIGN_SELECTORS = Object.freeze({
   'src/properties-panel/properties-panel.css': Object.freeze([
     '.bio-properties-panel-entry .bio-properties-panel-error:not(:empty)',
     '.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)',
     '.bio-properties-panel-entry .bio-properties-panel-info:not(:empty)',
+    '.bio-properties-panel-checkbox-entry .bio-properties-panel-error:not(:empty):last-child',
+    '.bio-properties-panel-checkbox-entry .bio-properties-panel-warning:not(:empty):last-child',
+    '.bio-properties-panel-checkbox-entry .bio-properties-panel-info:not(:empty):last-child',
+    '.bio-properties-panel-entry .bio-properties-panel-error .bio-properties-panel-diagnostic-action:not(:hover)',
+    '.bio-properties-panel-entry .bio-properties-panel-warning .bio-properties-panel-diagnostic-action:not(:hover)',
+    '.bio-properties-panel-entry .bio-properties-panel-info .bio-properties-panel-diagnostic-action:not(:hover)',
     '.bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before',
     '.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)::before',
     '.bio-properties-panel-entry .bio-properties-panel-info:not(:empty)::before',

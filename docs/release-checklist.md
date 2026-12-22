@@ -247,8 +247,8 @@ the token itself.
 
 ### The tarball
 
-With issue #76 on 2026-12-22 `npm pack --dry-run` listed 97 files with about
-453 kB unpacked.
+With issue #85 on 2026-12-22 `npm pack --dry-run` listed 97 files with about
+455 kB unpacked.
 
 | Part | Files |
 |---|---|
@@ -780,6 +780,10 @@ Notes:
   the order above and merge only `feat/76-application-findings-first` into `dev` with a
   merge commit. The other pull requests of this table and #52 and #54 are then closed
   by hand. This is a decision of the maintainers.
+- The stack is merged. #77 brought it into `dev` on 2026-12-22. A later pull request
+  targets `dev` directly and has no row in the table. `feat/85-panel-message-box` is one of
+  them. It draws a box around a message of the properties panel. It adds no export and no
+  option.
 
 - [x] Merge the stack into `dev`.
 - [x] Check that `validate` is green on `dev`, with both peer sets.

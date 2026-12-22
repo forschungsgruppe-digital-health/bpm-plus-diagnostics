@@ -1,9 +1,10 @@
 /**
- * The severity icons of the messages in the properties panel.
+ * The box and the severity icon of the messages in the properties panel.
  *
- * The panel renders its messages itself. This file only draws an icon in front
- * of them. It covers every message inside an entry, also one of another
- * extension. The host imports the file. Without it the panel looks as before.
+ * The panel renders its messages itself. This file draws a box in the colour of
+ * the severity around them and an icon in front of the text. It covers every
+ * message inside an entry, also one of another extension. The host imports the
+ * file. Without it the panel looks as before.
  *
  * The panel has no class of this library. So the selectors name the classes of
  * `@bpmn-io/properties-panel`. This is an exception to the rule that every
@@ -19,17 +20,66 @@
  * The file loads no image, so a content security policy needs no `img-src`.
  */
 
-/* Message ---------------------------------------------------------------- */
+/* Box -------------------------------------------------------------------- */
 
-/* Room for the icon in front of the text. Each line of a long message and an
-   action below it start at the same edge. An element without any content is no
-   message. It gets no icon. The start is the right edge in a right-to-left
-   panel, as in the displays of the library. */
+/* The start of the text has room for the icon. Each line of a long message and
+   an action below it start at the same edge. An element without any content is
+   no message. It gets no box and no icon. The start is the right edge in a
+   right-to-left panel, as in the displays of the library.
+
+   The rule has three classes. A rule of the panel for a message has one class,
+   and two in version 3.35.1. So this one wins in every order of the files.
+
+   The minimum height of the panel counts the content of the box. A message then
+   keeps its height when its action comes or goes. */
 .bio-properties-panel-entry .bio-properties-panel-error:not(:empty),
 .bio-properties-panel-entry .bio-properties-panel-warning:not(:empty),
 .bio-properties-panel-entry .bio-properties-panel-info:not(:empty) {
-  padding-inline-start: 20px;
+  box-sizing: content-box;
+  margin-block: 4px;
+  border: 1px solid;
+  border-inline-start-width: 3px;
+  border-radius: var(--bio-radius-md, 3px);
+  padding-block: 5px;
+  padding-inline: 28px 8px;
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  overflow-wrap: anywhere;
 }
+
+.bio-properties-panel-entry .bio-properties-panel-error:not(:empty) {
+  border-color: var(--bio-danger, hsl(360, 100%, 45%));
+  background-color: var(--bio-danger-surface-subtle, hsl(360, 100%, 97%));
+}
+
+.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty) {
+  border-color: var(--bio-warning-marker, hsl(28, 100%, 45%));
+  background-color: var(--bio-warning-surface, hsl(38, 100%, 96%));
+}
+
+.bio-properties-panel-entry .bio-properties-panel-info:not(:empty) {
+  border-color: var(--bio-info, hsl(205, 100%, 40%));
+  background-color: var(--bio-info-surface, hsl(205, 100%, 95%));
+}
+
+/* The panel pulls a checkbox 8 pixels up to the checkbox before it. It would
+   cover the lower edge of the box. The margin leaves the usual 6 pixels. */
+.bio-properties-panel-checkbox-entry .bio-properties-panel-error:not(:empty):last-child,
+.bio-properties-panel-checkbox-entry .bio-properties-panel-warning:not(:empty):last-child,
+.bio-properties-panel-checkbox-entry .bio-properties-panel-info:not(:empty):last-child {
+  margin-block-end: 14px;
+}
+
+/* Action ----------------------------------------------------------------- */
+
+/* The panel draws the button. Its text colour is too light for the background
+   of the box. A hovered button keeps the colours of the panel. */
+.bio-properties-panel-entry .bio-properties-panel-error .bio-properties-panel-diagnostic-action:not(:hover),
+.bio-properties-panel-entry .bio-properties-panel-warning .bio-properties-panel-diagnostic-action:not(:hover),
+.bio-properties-panel-entry .bio-properties-panel-info .bio-properties-panel-diagnostic-action:not(:hover) {
+  color: var(--bio-primary-hover, hsl(205, 100%, 35%));
+}
+
+/* Icon ------------------------------------------------------------------- */
 
 /* The icon of the panel makes room for this one. The current panel has one for
    an info only. A later panel may have one for each severity. */
@@ -38,8 +88,6 @@
 .bio-properties-panel-entry .bio-properties-panel-info .bio-properties-panel-diagnostic-icon {
   display: none;
 }
-
-/* Icon ------------------------------------------------------------------- */
 
 /* The negative margin moves the icon into the padding. The float then takes no
    width from the text. The message itself gets no `position`, so an absolute
@@ -74,6 +122,8 @@
 
 /* High contrast ---------------------------------------------------------- */
 
+/* The browser replaces the colours of the border, of the text and of the
+   background itself. It keeps the background of generated content. */
 @media (forced-colors: active) {
   .bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before,
   .bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)::before,

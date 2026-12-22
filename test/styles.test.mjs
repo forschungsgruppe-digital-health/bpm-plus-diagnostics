@@ -132,7 +132,7 @@ describe('style check', () => {
   });
 
   // The panel gives its messages no class of this library. So one stylesheet
-  // may name the classes of the panel. See ADR-0009 and issue #73.
+  // may name the classes of the panel. See ADR-0009 and the issues #73 and #85.
   describe('the exception for the properties panel', () => {
     const STYLESHEET = 'src/properties-panel/properties-panel.css';
 
@@ -152,11 +152,11 @@ describe('style check', () => {
     });
 
     it('names a message inside an entry in every selector', () => {
-      assert.equal(selectors.length, 9);
-      assert.equal(new Set(selectors).size, 9);
+      assert.equal(selectors.length, 15);
+      assert.equal(new Set(selectors).size, 15);
 
       for (const selector of selectors) {
-        assert.match(selector, /^\.bio-properties-panel-entry \.bio-properties-panel-(error|warning|info)\b/);
+        assert.match(selector, /^\.bio-properties-panel-(checkbox-)?entry \.bio-properties-panel-(error|warning|info)\b/);
       }
     });
 

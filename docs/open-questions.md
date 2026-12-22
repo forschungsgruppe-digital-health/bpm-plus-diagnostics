@@ -10,10 +10,11 @@ Issue #62 made the findings list collapsible. Issue #63 added the display
 switches. Issue #64 added the action of application findings to the list. Issue
 #65 added the own text of a mirrored hint. Issue #66 added the recommended set of
 displays. Issue #72 made that set the default of the library. Issue #73 added one icon
-per severity, also in the properties panel. Their own questions are at the end of the
-page. Issue #76 applied the decision of question 72-2 and raised no question. Issue
-#80 applied the decisions of the questions 47-2 and 47-3 and raised no question. Issue
-#86 added the release candidates and raised no question.
+per severity, also in the properties panel. Issue #85 added the box around a message in
+the properties panel. Their own questions are at the end of the page. Issue #76 applied
+the decision of question 72-2 and raised no question. Issue #80 applied the decisions of
+the questions 47-2 and 47-3 and raised no question. Issue #86 added the release
+candidates and raised no question.
 
 How to read an entry:
 
@@ -45,7 +46,7 @@ Issue #46 added
 [ADR-0008](adr/0008-own-package-and-host-render-hook.md). It records the
 package boundary, the two registries and the hook into the host renderers.
 Issue #73 added [ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md). It
-records the stylesheet for the properties panel.
+records the stylesheet for the properties panel. Issue #85 added the box to it.
 
 ## Maintainer decisions of 2026-12-22
 
@@ -78,6 +79,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Lint sources | BPMN lint next to DMN lint. CMMN lint if a linter exists. | none | `./bpmnlint` exists since issue #8. Issue #57 found no CMMN linter. |
 | Default displays | The markers, the properties panel and the findings list are on. The banner, the toast and the counter are switches that a host turns on. This holds in the library itself. The list of the recommended set starts expanded. | none | issue #72 |
 | Severity icons | Every severity has an icon of its own: circle with a cross, triangle with `!`, circle with `i`. This holds in every display and in the properties panel. The panel gets a stylesheet with a new subpath export. | none | issue #73 |
+| Box around a panel message | A message in the properties panel stands in a box in the colour of its severity. The edge at the start is thicker. The text is dark for the contrast. The stylesheet of the icons draws it. | none | issue #85 |
 | Order of the findings list | An application finding comes first among the findings of its severity. There is no option. | 72-2 | issue #76 |
 | Architecture next to the terminology extension | The library stays a release package of its own. The host renderers take a configurable hook, the option `render`. | 2-1, 2-5, 10-1 | issue #46 |
 
@@ -128,10 +130,11 @@ is named below says the same.
 | #80 | 47-2 One job or two for the two registries | Option 2. The jobs are `publish-github-packages` and `stage-npmjs`. A failed one can run again alone. |
 | #80 | 47-3 Token or trusted publishing for npmjs.com | Option 2, together with staged publishing. No file uses the secret `NPM_TOKEN` any more. It is replaced. |
 | #86 | The decision "Release candidates and SemVer" | Implemented in the release check, in `tools/dist-tag.mjs` and in both publish jobs. The Git tag has no package name, for example `v0.1.0-rc.2`. |
+| #85 | The decision "Box around a panel message" | Implemented in the stylesheet of issue #73, `./properties-panel/properties-panel.css`. It adds no export and no option. |
 
-The four issues and the issues #49, #57, #62 to #66, #72 and #73 raised questions of
-their own. They are entries of this page with the status `open`. Six of them are
-closed already: 46-11, 47-2, 47-3, 47-9, 47-12 and 72-2.
+The four issues and the issues #49, #57, #62 to #66, #72, #73 and #85 raised
+questions of their own. They are entries of this page with the status `open`. Six of
+them are closed already: 46-11, 47-2, 47-3, 47-9, 47-12 and 72-2.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
 - [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
@@ -146,6 +149,7 @@ closed already: 46-11, 47-2, 47-3, 47-9, 47-12 and 72-2.
 - [Issue #66](#issue-66-recommended-set-of-displays): 66-1 and 66-2
 - [Issue #72](#issue-72-default-displays): 72-1 to 72-3
 - [Issue #73](#issue-73-severity-icons): 73-1 to 73-3
+- [Issue #85](#issue-85-box-around-a-panel-message): 85-1
 
 ### Status values
 
@@ -163,7 +167,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 73-3 came after the decisions. They belong to no group.
+The entries 45-1 to 85-1 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. There are six
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 47-2, 47-3, 47-12 and 72-2.
@@ -177,9 +181,9 @@ exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 79 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-3, 73-1, 73-2, 73-3 |
+| open | 80 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-3, 73-1, 73-2, 73-3, 85-1 |
 
-The page has 187 entries.
+The page has 188 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -2654,6 +2658,29 @@ without "Error" or "Warning".
 - Default taken: option 1. The issue says that the icons are decorative. Option 2 breaks
   the rule that every text passes through `translate`.
 - Status: open. Issue #73 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #85: box around a panel message
+
+The maintainer asked for a rectangle around a message below an input, in the colour of the
+severity. The maintainer approved a prototype on 2026-12-22. The guide is
+[Message box](properties-panel-adapter.md#message-box).
+[ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md) records the technique.
+
+### 85-1 A switch for the box
+
+A host that imports `./properties-panel/properties-panel.css` gets the box and the icons
+together.
+
+- Options:
+  1. There is no switch. A host that wants the icons without the box adds the rule of the
+     guide to an own stylesheet.
+  2. A display switch or an option of the adapter turns the box off. The adapter then has to
+     mark the panel for the stylesheet. ADR-0009 describes why it cannot do this.
+  3. The box and the icons get one stylesheet each. This needs one more subpath export.
+- Default taken: option 1. The issue leaves the switch out. The guide shows the rule that
+  takes the box away, and a browser test runs it.
+- Status: open. Issue #85 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration
