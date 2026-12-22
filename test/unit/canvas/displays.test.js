@@ -194,6 +194,9 @@ describe('displays.markers: false', () => {
 
     await expect(bootstrap({ options: { displays: { markers: false }, markers: { visible: 'no' } } }))
       .rejects.toThrow(/markers\.visible" must be a boolean/);
+
+    await expect(bootstrap({ options: { displays: { markers: false }, markers: { corner: 'middle' } } }))
+      .rejects.toThrow(/markers\.corner" must be one of/);
   });
 
   it('leaves the overlays of an active lint plugin alone and does not watch the plugin', async () => {

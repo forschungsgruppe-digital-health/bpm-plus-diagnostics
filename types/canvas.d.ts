@@ -8,6 +8,9 @@ import type { Finding, Severity, SeverityCounts, Translate } from './index.js';
 
 export type { Translate };
 
+/** A corner of a shape. */
+export type MarkerCorner = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+
 /** The options under `config.bpmPlusDiagnostics.markers`. */
 export interface MarkersConfig {
 
@@ -22,6 +25,12 @@ export interface MarkersConfig {
 
   /** Whether the markers are shown at the start. The default is `true`. */
   visible?: boolean;
+
+  /**
+   * The corner of a shape that carries the marker. The default is `'top-right'`.
+   * A connection has no corner. It carries the marker on the middle of its path.
+   */
+  corner?: MarkerCorner;
 }
 
 /** The key of the marker options below `config.bpmPlusDiagnostics`. */
@@ -150,6 +159,9 @@ export interface MarkerOptions {
   document: Document;
   translate?: Translate;
   getBoundary?: () => MarkerBoundary | null;
+
+  /** The side on which the list opens if there is room. The default is `'above'`. */
+  listSide?: 'above' | 'below';
 }
 
 /** One marker with its findings list. */

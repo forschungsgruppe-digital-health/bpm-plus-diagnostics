@@ -10,6 +10,7 @@ import CanvasModule, {
   BpmPlusDiagnosticsMarkers,
   LINT_SOURCES,
   MARKERS_CONFIG_KEY,
+  MARKER_SIZE,
   MarkersModule
 } from '../../../src/canvas/index.js';
 import { MARKER_OVERLAY_TYPE, SERVICES } from '../../../src/core/index.js';
@@ -280,6 +281,82 @@ describe('markers', () => {
     expect(service.getMarker('Task_1')).toBeNull();
     expect(marker.classList.contains('bpd-marker--open')).toBe(false);
     expect(() => service.refresh()).not.toThrow();
+  });
+});
+
+describe('marker corner (issue #83)', () => {
+
+  const HALF = MARKER_SIZE / 2;
+
+  const positionOf = ({ get }, elementId) => get('overlays')
+    .get({ element: elementId, type: MARKER_OVERLAY_TYPE })[0].position;
+
+  const withCorner = (corner) => bootstrap({ config: { bpmPlusDiagnostics: { markers: { corner } } } });
+
+  it('is the top right one by default', async () => {
+    for (const result of [ await bootstrap(), await withCorner(undefined), await withCorner(null) ]) {
+      result.diagnostics.set('sample-a', [ finding('a1', 'Task_1') ]);
+
+      expect(positionOf(result, 'Task_1')).toEqual({ top: -HALF, right: HALF });
+    }
+  });
+
+  it('is the one that the host names', async () => {
+    const expected = {
+      'top-right': { top: -HALF, right: HALF },
+      'top-left': { top: -HALF, left: -HALF },
+      'bottom-right': { bottom: HALF, right: HALF },
+      'bottom-left': { bottom: HALF, left: -HALF }
+    };
+
+    for (const [ corner, position ] of Object.entries(expected)) {
+      const result = await withCorner(corner);
+
+      result.diagnostics.set('sample-a', [ finding('a1', 'Task_1') ]);
+
+      expect(positionOf(result, 'Task_1')).toEqual(position);
+    }
+  });
+
+  it('keeps the marker and its overlay while the findings and the diagram change', async () => {
+    const result = await withCorner('bottom-left');
+    const { diagnostics, get, markerOf } = result;
+
+    diagnostics.set('sample-a', [ finding('a1', 'Task_1') ]);
+
+    const marker = markerOf('Task_1');
+    const [ overlay ] = get('overlays').get({ element: 'Task_1', type: MARKER_OVERLAY_TYPE });
+
+    diagnostics.set('sample-a', [ finding('a1', 'Task_1', 'warning') ]);
+    get('modeling').moveElements([ get('elementRegistry').get('Task_1') ], { x: 10, y: 10 });
+
+    expect(markerOf('Task_1')).toBe(marker);
+    expect(get('overlays').get({ element: 'Task_1', type: MARKER_OVERLAY_TYPE })).toEqual([ overlay ]);
+  });
+
+  it('comes out of a configuration that several editors share', async () => {
+    const shared = Object.freeze({ markers: Object.freeze({ corner: 'bottom-left' }) });
+
+    for (const result of [
+      await bootstrap({ config: { bpmPlusDiagnostics: shared } }),
+      await bootstrap({ config: { bpmPlusDiagnostics: shared } })
+    ]) {
+      result.diagnostics.set('sample-a', [ finding('a1', 'Task_1') ]);
+
+      expect(positionOf(result, 'Task_1')).toEqual({ bottom: HALF, left: -HALF });
+    }
+  });
+
+  it('rejects an unknown corner and names the option', async () => {
+    for (const corner of [ 'top', 'left-top', 'Top-Right', 'constructor', '', 0, true, {}, [ 'top-left' ] ]) {
+      const error = await withCorner(corner).catch((reason) => reason);
+
+      expect(error).toBeInstanceOf(TypeError);
+      expect(error.message).toBe(
+        '"config.bpmPlusDiagnostics.markers.corner" must be one of '
+        + '\'top-right\', \'top-left\', \'bottom-right\', \'bottom-left\'.'
+      );
+    }
   });
 });
 

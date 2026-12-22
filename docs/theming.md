@@ -48,11 +48,23 @@ of `--bio-danger`.
   use system colours such as `CanvasText` and `Highlight`. They are the right
   values in the high contrast mode of the operating system. Outside that block
   a system colour fails the check.
-- **One foreign class.** `.djs-overlay:has(> .bpd-marker--open)` names the
-  overlay box of diagram-js. The box needs the stacking order of the open
-  marker list. The selector only matches a box that contains a marker of this
-  library. `FOREIGN_CLASSES` in `tools/check-styles.mjs` lists the class with
-  its reason.
+- **Five foreign classes.** They set the stacking order while a marker list is open.
+  Every selector needs `:has(.bpd-marker--open)`. So nothing changes while no list is
+  open. The rules set `z-index` and nothing else. `FOREIGN_CLASSES` in
+  `tools/check-styles.mjs` lists the classes with their reasons.
+
+  | Class | Role | `z-index` while a list is open |
+  |---|---|---|
+  | `djs-overlay` | the box of one overlay | 600, under the pointer 700. Both only count inside of the box of all overlays. |
+  | `djs-overlay-container` | the box of all overlays | 2 |
+  | `djs-container` | the canvas. It only scopes the rules of the next two. | none |
+  | `djs-context-pad` | the context pad | 1 instead of 100 |
+  | `djs-direct-editing-parent` | the box for direct editing | 3 |
+
+  The values 1 to 3 stay below the search pad (10), the logo of bpmn.io (100) and a popup
+  menu (200). The values 600 and 700 only count between overlays. They lie above a
+  badge of bpmn-js-bpmnlint (500) and below a badge under the pointer (1000). See
+  [What an open list covers](canvas-markers.md#what-an-open-list-covers).
 - **One stylesheet for foreign elements.** `properties-panel/properties-panel.css`
   draws an icon at the messages that the panel renders. They have no `bpd-` class.
   `FOREIGN_SELECTORS` in `tools/check-styles.mjs` lists the nine selectors of the

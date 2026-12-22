@@ -120,8 +120,14 @@ describe('style check', () => {
       assert.equal(theme.tokens.get('--bio-warning-marker'), 'hsl(28, 100%, 45%)');
     });
 
-    it('name no foreign class besides the documented one', () => {
-      assert.deepEqual(Object.keys(FOREIGN_CLASSES), [ 'djs-overlay' ]);
+    it('name no foreign class besides the documented ones', () => {
+      assert.deepEqual(Object.keys(FOREIGN_CLASSES), [
+        'djs-overlay',
+        'djs-overlay-container',
+        'djs-container',
+        'djs-context-pad',
+        'djs-direct-editing-parent'
+      ]);
     });
   });
 
@@ -248,9 +254,13 @@ describe('style check', () => {
       });
     }
 
-    it('accepts the documented foreign class only next to an own class', () => {
+    it('accepts a documented foreign class only next to an own class', () => {
       assert.deepEqual(messagesOf('.djs-overlay:has(> .bpd-marker--open) { z-index: 10; }'), []);
       assert.match(messagesOf('.djs-overlay { z-index: 10; }').join('\n'), /is global/);
+      assert.deepEqual(messagesOf('.djs-overlay-container:has(.bpd-marker--open) { z-index: 1; }'), []);
+      assert.match(messagesOf('.djs-overlay-container { z-index: 1; }').join('\n'), /is global/);
+      assert.deepEqual(messagesOf('.djs-container:has(.bpd-marker--open) .djs-context-pad { z-index: 1; }'), []);
+      assert.match(messagesOf('.djs-container .djs-context-pad { z-index: 1; }').join('\n'), /is global/);
     });
 
     it('accepts own classes in pseudo-functions and next to sibling combinators', () => {

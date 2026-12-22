@@ -16,10 +16,11 @@
  * ```
  *
  * The list follows the tooltip pattern of the ARIA Authoring Practices. It
- * opens above the marker, on hover and on focus. Escape closes it. Near an
- * edge of the canvas it opens to the other side. The button references the
- * list through `aria-describedby`, so assistive technology reads the findings
- * after the label. The pointer can move onto the list (WCAG 1.4.13).
+ * opens above the marker, or below it on a bottom corner, on hover and on focus.
+ * Escape closes it. Near an edge of the canvas it opens to the other side. The
+ * button references the list through `aria-describedby`, so assistive technology
+ * reads the findings after the label. The pointer can move onto the list
+ * (WCAG 1.4.13).
  *
  * Messages are set as text. No finding can inject markup.
  *
@@ -39,6 +40,8 @@ import { describeCounts, safeTranslate, severityName } from './texts.js';
  * @property {Translate} [translate]
  * @property {() => ({ left: number, top: number, right: number, bottom: number } | null)} [getBoundary]
  *   the box that the open list should stay in, in viewport coordinates
+ * @property {'above' | 'below'} [listSide]   the side on which the list opens if there is room.
+ *   Default `'above'`
  *
  * @typedef {Object} Marker
  * @property {HTMLElement} root     the element to hand to the overlay
@@ -114,7 +117,7 @@ function createItem(document, finding, translate) {
  *
  * @return {Marker}
  */
-export function createMarker({ document, translate: hostTranslate, getBoundary }) {
+export function createMarker({ document, translate: hostTranslate, getBoundary, listSide = 'above' }) {
   const translate = safeTranslate(hostTranslate);
 
   const root = createElement(document, 'div', ROOT_CLASS);
@@ -158,7 +161,11 @@ export function createMarker({ document, translate: hostTranslate, getBoundary }
   }
 
   function place() {
-    list.classList.remove(LIST_END_CLASS, LIST_BELOW_CLASS);
+    const prefersBelow = listSide === 'below';
+
+    list.classList.remove(LIST_END_CLASS);
+    list.classList.toggle(LIST_BELOW_CLASS, prefersBelow);
+    list.style.transform = '';
 
     const boundary = typeof getBoundary === 'function' ? getBoundary() : null;
 
@@ -174,8 +181,25 @@ export function createMarker({ document, translate: hostTranslate, getBoundary }
       list.classList.add(LIST_END_CLASS);
     }
 
-    if (box.top < boundary.top && anchor.bottom + box.height <= boundary.bottom) {
-      list.classList.add(LIST_BELOW_CLASS);
+    const roomAbove = anchor.top - box.height >= boundary.top;
+    const roomBelow = anchor.bottom + box.height <= boundary.bottom;
+
+    if (prefersBelow ? !roomBelow && roomAbove : !roomAbove && roomBelow) {
+      list.classList.toggle(LIST_BELOW_CLASS);
+    }
+
+    // The list lines up with the marker. An edge of the canvas can still cut it,
+    // because the edge cuts the marker or because the canvas is narrow. The list
+    // moves back to the inside. If it is wider than the canvas, its start stays
+    // visible. It does not follow a marker that is out of sight.
+    if (anchor.right > boundary.left && anchor.left < boundary.right) {
+      const { left, right } = list.getBoundingClientRect();
+      const shift = Math.max(boundary.left - left, Math.min(boundary.right - right, 0));
+
+      // The overlay can be scaled. The boxes are measured after the scaling.
+      const scale = root.offsetWidth ? anchor.width / root.offsetWidth : 1;
+
+      list.style.transform = shift ? `translateX(${shift / scale}px)` : '';
     }
   }
 

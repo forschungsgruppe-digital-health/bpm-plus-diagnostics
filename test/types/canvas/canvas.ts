@@ -25,6 +25,7 @@ import CanvasModule, {
 import type {
   Counter,
   Marker,
+  MarkerCorner,
   MarkersConfig,
   MarkersToggledEvent,
   Translate
@@ -116,6 +117,19 @@ const hiddenAtStart: MarkersConfig = { visible: false };
 // @ts-expect-error `visible` is a boolean
 const wrongVisible: MarkersConfig = { visible: 'no' };
 
+// The corner of a shape (issue #83).
+assertType<Equal<MarkerCorner, 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'>>();
+
+const atCorner: MarkersConfig = { corner: 'bottom-left' };
+
+// @ts-expect-error the middle of an edge is no corner
+const wrongCorner: MarkersConfig = { corner: 'top' };
+
+createMarker({ document, listSide: 'below' });
+
+// @ts-expect-error the list opens above or below
+createMarker({ document, listSide: 'left' });
+
 const visible: boolean = markers.isVisible();
 const afterSet: boolean = markers.setVisible(false);
 const afterToggle: boolean = markers.toggle();
@@ -149,8 +163,8 @@ const empty: string = COUNTER_TEXTS.empty;
 describeSeverityCounts({ warn: 1 });
 
 export {
-  CounterService, afterSet, afterToggle, counterButton, counterInit, counterNothing, counterRoot, counts, empty,
-  hiddenAtStart, toggled, wrongVisible
+  CounterService, afterSet, afterToggle, atCorner, counterButton, counterInit, counterNothing, counterRoot, counts, empty,
+  hiddenAtStart, toggled, wrongCorner, wrongVisible
 };
 
 export {
