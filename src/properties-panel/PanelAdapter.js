@@ -21,7 +21,8 @@
  *
  * This class connects the parts of arc42 5.4 to one diagram. `map.js` builds the
  * maps. `channel.js` sends them. `interception.js` holds the foreign messages.
- * `echo.js` recognises own messages that come back.
+ * `duplicates.js` merges the ones that say the same. `echo.js` recognises own
+ * messages that come back.
  *
  * This file imports no bpmn.io package.
  */
@@ -33,6 +34,7 @@ import { entryIdResolverOf, resolveEntryIds } from '../shared/entries.js';
 import { PANEL_CHANNELS, createChannel } from './channel.js';
 import { describeWithCheckedAt } from './checkedAt.js';
 import { SET_DIAGNOSTICS_EVENT, SET_ERRORS_EVENT, isInterceptedFinding } from './diagnostics.js';
+import { orderByTarget, splitDuplicates } from './duplicates.js';
 import { createEchoMemory } from './echo.js';
 import { createInterception } from './interception.js';
 import { buildPanelMaps } from './map.js';
@@ -272,12 +274,22 @@ export default class PanelAdapter {
   /**
    * Resolve the entries at which a finding appears. See {@link resolveEntryIds}.
    *
+   * A foreign message can appear at several entries. The one that the user
+   * should get to comes first. The method then reads the document of the panel.
+   * See `orderByTarget` in `duplicates.js`.
+   *
    * @param {Finding} finding
    * @param {Object} [element]   the diagram element. `propertiesPanel.getEntryId` needs it.
    *
    * @return {string[]}
    */
   resolveEntryIds(finding, element) {
+    if (isInterceptedFinding(finding) && finding.panelEntries) {
+      const entryIds = [ finding, ...finding.panelEntries ].map(({ scope }) => scope.entryId);
+
+      return orderByTarget([ ...new Set(entryIds) ], this._getDocument());
+    }
+
     return resolveEntryIds(finding, {
       element,
       getEntryId: entryIdResolverOf(this._propertiesPanel),
@@ -378,9 +390,13 @@ export default class PanelAdapter {
     // A display that is switched off adds nothing to a foreign map.
     const shown = this._enabled && elementId !== null;
 
-    // The snapshot of another panel belongs to that panel only.
-    const findings = (shown ? this._diagnostics.getByElement(elementId) : [])
-      .filter((finding) => !isInterceptedFinding(finding) || this._interception.owns(finding));
+    const findings = shown ? this._diagnostics.getByElement(elementId) : [];
+
+    const own = findings.filter((finding) => !isInterceptedFinding(finding));
+
+    // The snapshot of another panel belongs to that panel only. The panel shows
+    // a message at every entry that its sender named.
+    const adopted = splitDuplicates(findings.filter((finding) => this._interception.owns(finding)));
 
     // An application finding shows as one hint at each configured entry. The
     // core service has de-duplicated the findings by key already.
@@ -390,7 +406,7 @@ export default class PanelAdapter {
 
     return buildPanelMaps({
       element: element || null,
-      findings,
+      findings: [ ...adopted, ...own ],
       foreign,
       resolveEntryIds: (finding) => this.resolveEntryIds(finding, element),
       collectHints,
@@ -468,6 +484,13 @@ export default class PanelAdapter {
     }
 
     return this._echo.resolve(eventName, elementId, entryId, diagnostic);
+  }
+
+  // The document of the editor. A host can render it into another window.
+  _getDocument() {
+    const canvas = this._injector.get('canvas', false);
+
+    return canvas ? canvas.getContainer().ownerDocument : globalThis.document;
   }
 
   // The message of an own finding in the panel. It ends with the check time.

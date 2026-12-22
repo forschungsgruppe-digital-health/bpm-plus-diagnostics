@@ -36,7 +36,21 @@ export const FOREIGN_CLASSES = Object.freeze({
 
   // diagram-js wraps a scaled overlay in this box. The open marker list must
   // raise the box, not only the marker inside it. See docs/theming.md.
-  'djs-overlay': 'the overlay box of diagram-js'
+  'djs-overlay': 'the overlay box of diagram-js',
+
+  // The box of all overlays. An open marker list must lie in front of the context pad
+  // and of the controls at the edge of the canvas. See docs/theming.md.
+  'djs-overlay-container': 'the box of all overlays of diagram-js',
+
+  // The canvas. It holds the next two, and the box of all overlays.
+  'djs-container': 'the canvas of diagram-js',
+
+  // It steps back while a marker list is open. The list then needs no place in front
+  // of the logo of bpmn.io, which has the same z-index.
+  'djs-context-pad': 'the context pad of diagram-js',
+
+  // It has no z-index of its own. An open marker list must not cover it.
+  'djs-direct-editing-parent': 'the box of diagram-js-direct-editing'
 });
 
 /**
@@ -45,14 +59,21 @@ export const FOREIGN_CLASSES = Object.freeze({
  * The list is exact. Another selector in the file fails, and so does an entry
  * that no rule of the file uses. Another file gains nothing from the list.
  *
- * `properties-panel.css` draws an icon at the messages that the properties
- * panel renders. The panel gives them no class of this library. See ADR-0009.
+ * `properties-panel.css` draws a box and an icon at the messages that the
+ * properties panel renders. The panel gives them no class of this library. See
+ * ADR-0009.
  */
 export const FOREIGN_SELECTORS = Object.freeze({
   'src/properties-panel/properties-panel.css': Object.freeze([
     '.bio-properties-panel-entry .bio-properties-panel-error:not(:empty)',
     '.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)',
     '.bio-properties-panel-entry .bio-properties-panel-info:not(:empty)',
+    '.bio-properties-panel-checkbox-entry .bio-properties-panel-error:not(:empty):last-child',
+    '.bio-properties-panel-checkbox-entry .bio-properties-panel-warning:not(:empty):last-child',
+    '.bio-properties-panel-checkbox-entry .bio-properties-panel-info:not(:empty):last-child',
+    '.bio-properties-panel-entry .bio-properties-panel-error .bio-properties-panel-diagnostic-action:not(:hover)',
+    '.bio-properties-panel-entry .bio-properties-panel-warning .bio-properties-panel-diagnostic-action:not(:hover)',
+    '.bio-properties-panel-entry .bio-properties-panel-info .bio-properties-panel-diagnostic-action:not(:hover)',
     '.bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before',
     '.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)::before',
     '.bio-properties-panel-entry .bio-properties-panel-info:not(:empty)::before',

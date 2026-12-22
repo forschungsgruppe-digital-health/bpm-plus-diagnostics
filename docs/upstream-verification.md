@@ -206,6 +206,7 @@ Facts that follow from the source:
 - Several diagnostics per entry are allowed. The panel **renders only the most severe one** (`useDisplayedDiagnostic` → `getMostSevere`, `:710-727` and `:839-841`). Ties go to the first one. An entry's own local validation result competes in the same ranking, and external diagnostics win ties.
 - Rendering (`DiagnosticMessage`, `:2083-2111`): wrapper class `bio-properties-panel-error`, `bio-properties-panel-warning` or `bio-properties-panel-info`. Entry state classes are `has-error` and `has-warning`. Info does not mark the entry. The action is a `<button type="button">` with `onClick: action.onClick`, `aria-label: action.ariaLabel` and text `action.label`.
 - Icon and text: only an info has an icon, `<svg class="bio-properties-panel-diagnostic-icon">` inside the text element (`:2071-2110`). The wrapper is a direct child of `bio-properties-panel-entry` in all entry types of the package. No other element of the package has one of the three wrapper classes. The FEEL popup and the tooltips render outside of the entry or with other classes. Issue #73 checked it.
+- The entry kind `ToggleSwitchEntry` renders no message. The kind `FeelToggleSwitchEntry` does. The stylesheet of the panel pulls a checkbox entry up to the checkbox entry before it with `margin-top: -8px`. Issue #85 checked both in 3.62.0 and in 3.35.1.
 - Group badge: `useGroupDiagnostic(entries)` picks the most severe diagnostic over the group's entry ids (`:1250`). Dot classes are `bio-properties-panel-dot--error` and `bio-properties-panel-dot--warning` (`:1316-1328`). List groups use `bio-properties-panel-list-badge--error|--warning` (`:1920-1921`).
 - Legacy bridge: `errorsContext` is derived from the diagnostics (`createErrors`, `:1651-1663`). It contains only severity `error` and only the message string. Old consumers of `useError`/`useErrors` keep working.
 - Version differences: 3.56.0 has `DiagnosticAction = { label, tooltip?, onClick }` and a required `message`. `ariaLabel` and the optional `message` exist in 3.60.2 and 3.62.0. The exact introducing version between 3.56.1 and 3.60.2 was not bisected.
@@ -220,6 +221,10 @@ eventBus.fire('propertiesPanel.showEntry', { id: entryId });
 ```
 
 The handler compares `event.id === id`, calls `onShow()` (opens the group) and then focuses and selects the input. The JSDoc mentions `context.focus`, but the handler does not read it. `@camunda/linting` fires it inside a `setTimeout` after changing the selection (`lib/modeler/Linting.js:52-56`), with a TODO that names a panel timing issue.
+
+Only a component that calls `useShowEntryEvent(id)` reacts. The input entries of the package do. A component of an extension has to call it itself.
+
+Every entry type of the package puts its id into the attribute `data-entry-id` of its element. The package looks entries up by it in the whole document, for example in `Group` and in `ListItem` (3.62.0 `:1237` and `:1896`, 3.35.1 `:797` and `:1392`). A closed group or a closed list item keeps its entries in the DOM. A stylesheet rule hides the element around them: `bio-properties-panel-group-entries`, `bio-properties-panel-list` or `bio-properties-panel-collapsible-entry-entries`. Issue #84 checked both versions.
 
 ### 4.4 `getEntryId` (`bpmn-js-properties-panel` ≥ 5.63.0)
 

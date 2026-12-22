@@ -120,13 +120,19 @@ describe('style check', () => {
       assert.equal(theme.tokens.get('--bio-warning-marker'), 'hsl(28, 100%, 45%)');
     });
 
-    it('name no foreign class besides the documented one', () => {
-      assert.deepEqual(Object.keys(FOREIGN_CLASSES), [ 'djs-overlay' ]);
+    it('name no foreign class besides the documented ones', () => {
+      assert.deepEqual(Object.keys(FOREIGN_CLASSES), [
+        'djs-overlay',
+        'djs-overlay-container',
+        'djs-container',
+        'djs-context-pad',
+        'djs-direct-editing-parent'
+      ]);
     });
   });
 
   // The panel gives its messages no class of this library. So one stylesheet
-  // may name the classes of the panel. See ADR-0009 and issue #73.
+  // may name the classes of the panel. See ADR-0009 and the issues #73 and #85.
   describe('the exception for the properties panel', () => {
     const STYLESHEET = 'src/properties-panel/properties-panel.css';
 
@@ -146,11 +152,11 @@ describe('style check', () => {
     });
 
     it('names a message inside an entry in every selector', () => {
-      assert.equal(selectors.length, 9);
-      assert.equal(new Set(selectors).size, 9);
+      assert.equal(selectors.length, 15);
+      assert.equal(new Set(selectors).size, 15);
 
       for (const selector of selectors) {
-        assert.match(selector, /^\.bio-properties-panel-entry \.bio-properties-panel-(error|warning|info)\b/);
+        assert.match(selector, /^\.bio-properties-panel-(checkbox-)?entry \.bio-properties-panel-(error|warning|info)\b/);
       }
     });
 
@@ -248,9 +254,13 @@ describe('style check', () => {
       });
     }
 
-    it('accepts the documented foreign class only next to an own class', () => {
+    it('accepts a documented foreign class only next to an own class', () => {
       assert.deepEqual(messagesOf('.djs-overlay:has(> .bpd-marker--open) { z-index: 10; }'), []);
       assert.match(messagesOf('.djs-overlay { z-index: 10; }').join('\n'), /is global/);
+      assert.deepEqual(messagesOf('.djs-overlay-container:has(.bpd-marker--open) { z-index: 1; }'), []);
+      assert.match(messagesOf('.djs-overlay-container { z-index: 1; }').join('\n'), /is global/);
+      assert.deepEqual(messagesOf('.djs-container:has(.bpd-marker--open) .djs-context-pad { z-index: 1; }'), []);
+      assert.match(messagesOf('.djs-container .djs-context-pad { z-index: 1; }').join('\n'), /is global/);
     });
 
     it('accepts own classes in pseudo-functions and next to sibling combinators', () => {

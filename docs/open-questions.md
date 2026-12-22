@@ -10,8 +10,12 @@ Issue #62 made the findings list collapsible. Issue #63 added the display
 switches. Issue #64 added the action of application findings to the list. Issue
 #65 added the own text of a mirrored hint. Issue #66 added the recommended set of
 displays. Issue #72 made that set the default of the library. Issue #73 added one icon
-per severity, also in the properties panel. Their own questions are at the end of the
-page. Issue #76 applied the decision of question 72-2 and raised no question.
+per severity, also in the properties panel. Issue #85 added the box around a message in
+the properties panel. The first test of a release candidate in a real host led to the
+issues #83, #84, #91 and #92. Their own questions are at the end of the page. Issue #76 applied
+the decision of question 72-2 and raised no question. Issue #80 applied the decisions of
+the questions 47-2 and 47-3 and raised no question. Issue #86 added the release
+candidates and raised no question. Issue #91 raised none either.
 
 How to read an entry:
 
@@ -43,7 +47,7 @@ Issue #46 added
 [ADR-0008](adr/0008-own-package-and-host-render-hook.md). It records the
 package boundary, the two registries and the hook into the host renderers.
 Issue #73 added [ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md). It
-records the stylesheet for the properties panel.
+records the stylesheet for the properties panel. Issue #85 added the box to it.
 
 ## Maintainer decisions of 2026-12-22
 
@@ -59,10 +63,12 @@ and the documentation. Nothing was merged, tagged or published for it.
 | GitHub Pages | Enabled. `pages.yml` deploys the demo on a push to `main` and on demand. | 1-2 | issue #47 |
 | Screenshots | No screenshots in the repository. The guides link the hosted demo. Tests write to a git-ignored folder. CI uploads artifacts. | 11-8, 16-8, 17-9 | issue #47 |
 | Fonts | No extra fonts. The mockup and the demo use the default font stack of bpmn-js. No request to a font host. | 1-4 | issue #47 |
-| Release check | All three options. The manual script stays. The job `publish` runs it. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
-| Copyright holder | Left open on purpose. | 1-1 | nobody yet |
-| Registry | GitHub Packages and npmjs.com. The npm step needs the secret `NPM_TOKEN`. | 1-3 | issue #47. The maintainer creates the secret and the scope. |
+| Release check | All three options. The manual script stays. Both publish jobs run it. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
+| Copyright holder | 2026 Technische Universität Dresden, Forschungsgruppe Digital Health. This is the line of `bpmn-extension-medical-terminology`. | 1-1 | a later commit of 2026-12-22 |
+| Registry | GitHub Packages and npmjs.com. | 1-3 | issue #47 |
+| Way to npmjs.com | Trusted publishing and staged publishing. A job of its own signs in with OIDC and only stages the version. A maintainer approves it with 2FA. No npm token is stored. | 47-2, 47-3 | issue #80. The maintainer sets up npmjs.com. |
 | First version | `0.1.0`, through the commit footer `Release-As: 0.1.0`. | 21-1 | issue #47 |
+| Release candidates and SemVer | Every version follows SemVer 2.0.0. A candidate `X.Y.Z-rc.N` goes through the normal release workflow with the tag `rc`. The first one is `0.1.0-rc.2`, through the commit footer `Release-As: 0.1.0-rc.2`. `0.1.0` follows it. | none | issue #86 |
 | Histories of `main` and `dev` | `dev` is set up again on top of `main`. | 21-2, 47-12 | done on 2026-12-22 with the approval of the maintainer. |
 | Lock file | `package-lock.json` is committed. CI uses `npm ci`. The job for the `lowest` set still installs its pinned versions. | I-4 | issue #47 |
 | Peer ranges | They stay open at the top. | I-2, 21-3 | already the case |
@@ -74,6 +80,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Lint sources | BPMN lint next to DMN lint. CMMN lint if a linter exists. | none | `./bpmnlint` exists since issue #8. Issue #57 found no CMMN linter. |
 | Default displays | The markers, the properties panel and the findings list are on. The banner, the toast and the counter are switches that a host turns on. This holds in the library itself. The list of the recommended set starts expanded. | none | issue #72 |
 | Severity icons | Every severity has an icon of its own: circle with a cross, triangle with `!`, circle with `i`. This holds in every display and in the properties panel. The panel gets a stylesheet with a new subpath export. | none | issue #73 |
+| Box around a panel message | A message in the properties panel stands in a box in the colour of its severity. The edge at the start is thicker. The text is dark for the contrast. The stylesheet of the icons draws it. | none | issue #85 |
 | Order of the findings list | An application finding comes first among the findings of its severity. There is no option. | 72-2 | issue #76 |
 | Architecture next to the terminology extension | The library stays a release package of its own. The host renderers take a configurable hook, the option `render`. | 2-1, 2-5, 10-1 | issue #46 |
 
@@ -103,16 +110,16 @@ is named below says the same.
 | #46 | The decision "own release package with a configurable hook into the host renderer" | Implemented as the option `render` of `createBanner` and of `createImportToast`. |
 | #47 | I-2, 21-3 | The peer ranges stay open at the top. Option 1. |
 | #47 | I-4 | `package-lock.json` is committed and CI uses `npm ci`. Option 2. |
-| #47 | 1-1 | The holder in `LICENSE` stays open on purpose. It still blocks the release. |
+| #47 | 1-1 | Issue #47 left the holder in `LICENSE` open. The maintainer named it later on the same day. |
 | #47 | 1-2 | GitHub Pages is enabled. `pages.yml` deploys on a push to `main` and on demand. Option 2. |
-| #47 | 1-3 | The job publishes to GitHub Packages and to npmjs.com. The npm step runs only with the secret `NPM_TOKEN`. |
+| #47 | 1-3 | The workflow publishes to GitHub Packages and to npmjs.com. The npm step needed the secret `NPM_TOKEN`. Issue #80 replaced it. |
 | #47 | 1-4 | No external font. The mockup and the demo use the default font stack of bpmn-js. Option 2. |
 | #47 | 11-8, 16-8, 17-9 | No screenshots in the repository. The guides link the hosted demo and CI uploads artifacts. |
 | #47 | 16-1 | English is the default language. The German translation stays a copyable example. Option 1. |
 | #47 | 18-1 | The test double of the medical terminology extension stays in CI. Option 1. |
 | #47 | 21-1 | The first version is 0.1.0, through the commit footer `Release-As: 0.1.0`. Option 2. |
 | #47 | 21-2, 47-12 | `dev` was set up again on top of `main`. The stack was grafted and force-pushed. The maintainer approved the push. |
-| #47 | 21-4 | All three options of the release check are available: the manual script, the job `publish` and `npm run verify` behind a switch. |
+| #47 | 21-4 | All three options of the release check are available: the manual script, the publish jobs and `npm run verify` behind a switch. |
 | #47 | 7-1, 17-7, 18-3 | The precedence between own and foreign findings becomes a configurable option of the API. Its default adopts foreign results. Issue #47 recorded it. Issue #45 implemented it. |
 | #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. Issue #57 took 17-1 out of the API shape. |
 | #57 | 17-1 Subpath of the DMN coordinator | Option 2. The coordinator lives in `./dmn`. `./dmnlint` has no alias for it. |
@@ -121,10 +128,14 @@ is named below says the same.
 | #73 | 11-1 Stylesheet exports | Option 1 stays. The maintainer approved a fourth export of the same kind, `./properties-panel/properties-panel.css`. |
 | #73 | The decision "Severity icons" | Implemented in `src/shared/severity-icon.js` for the displays and in the new stylesheet for the panel. The cross replaces the `!` of the sketch for an error. |
 | #76 | 72-2 An application finding below the visible rows | Option 2. `sortFindings` of `./findings-list` puts it first among the findings of its severity. |
+| #80 | 47-2 One job or two for the two registries | Option 2. The jobs are `publish-github-packages` and `stage-npmjs`. A failed one can run again alone. |
+| #80 | 47-3 Token or trusted publishing for npmjs.com | Option 2, together with staged publishing. No file uses the secret `NPM_TOKEN` any more. It is replaced. |
+| #86 | The decision "Release candidates and SemVer" | Implemented in the release check, in `tools/dist-tag.mjs` and in both publish jobs. The Git tag has no package name, for example `v0.1.0-rc.2`. |
+| #85 | The decision "Box around a panel message" | Implemented in the stylesheet of issue #73, `./properties-panel/properties-panel.css`. It adds no export and no option. |
 
-The four issues and the issues #49, #57, #62 to #66, #72 and #73 raised questions of
-their own. They are entries of this page with the status `open`. Four of them are
-closed already: 46-11, 47-9, 47-12 and 72-2.
+The four issues and the issues #49, #57, #62 to #66, #72, #73, #83 to #85 and #92 raised
+questions of their own. They are entries of this page with the status `open`. Six of
+them are closed already: 46-11, 47-2, 47-3, 47-9, 47-12 and 72-2.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
 - [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
@@ -139,6 +150,10 @@ closed already: 46-11, 47-9, 47-12 and 72-2.
 - [Issue #66](#issue-66-recommended-set-of-displays): 66-1 and 66-2
 - [Issue #72](#issue-72-default-displays): 72-1 to 72-3
 - [Issue #73](#issue-73-severity-icons): 73-1 to 73-3
+- [Issue #83](#issue-83-corner-of-the-markers): 83-1
+- [Issue #84](#issue-84-one-row-for-a-repeated-message): 84-1
+- [Issue #85](#issue-85-box-around-a-panel-message): 85-1
+- [Issue #92](#issue-92-open-marker-list-in-front): 92-1 and 92-2
 
 ### Status values
 
@@ -156,23 +171,23 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 73-3 came after the decisions. They belong to no group.
-They are `open` until the maintainers go through them. There are four
+The entries 45-1 to 92-2 came after the decisions. They belong to no group.
+They are `open` until the maintainers go through them. There are six
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
-47-12 and 72-2.
+47-2, 47-3, 47-12 and 72-2.
 
 | Status | Count | Questions |
 |---|---|---|
-| decided | 21 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-1, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4, 47-12, 72-2 |
+| decided | 23 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-1, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4, 47-2, 47-3, 47-12, 72-2 |
 | accepted, visible behaviour | 31 | 8-4, 9-1, 9-2, 9-3, 10-2, 10-3, 11-2, 11-5, 11-6, 11-7, 11-11, 12-2, 12-3, 12-4, 12-6, 13-3, 14-1, 14-2, 14-3, 14-4, 14-5, 15-1, 15-2, 15-3, 15-5, 16-4, 16-6, 16-7, 17-4, 17-6, 20-1 |
 | accepted, API shape | 36 | I-3, 2-3, 2-4, 3-1, 5-1, 5-2, 5-3, 6-1, 6-2, 6-3, 6-4, 6-5, 6-6, 7-7, 8-1, 8-2, 8-3, 8-6, 9-4, 9-5, 9-6, 11-1, 12-1, 12-5, 14-6, 15-4, 16-2, 16-3, 16-5, 17-2, 17-3, 17-5, 17-8, 18-6, 20-2, 20-3 |
 | accepted, architecture | 1 | 10-1 |
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 81 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-3, 73-1, 73-2, 73-3 |
+| open | 84 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-3, 73-1, 73-2, 73-3, 83-1, 84-1, 85-1, 92-1, 92-2 |
 
-The page has 187 entries.
+The page has 192 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -234,8 +249,8 @@ versions.
 
 ### 1-1 Copyright holder in `LICENSE`
 
-`LICENSE` still holds the template placeholder `<year> <your name>`. The file
-ships in the package.
+`LICENSE` held the template placeholder `<year> <your name>` at the time of
+issue #1. The file ships in the package.
 
 - Options:
   1. `2026 Technische Universität Dresden, Forschungsgruppe Digital Health`, as
@@ -243,9 +258,9 @@ ships in the package.
   2. Another holder.
   3. Keep the placeholder for now.
 - Default taken: option 3.
-- Status: decided on 2026-12-22: option 3 for now. The holder stays open on
-  purpose. It still blocks the release. See
-  [release-checklist.md](release-checklist.md).
+- Status: decided on 2026-12-22: option 1. The maintainer first kept the holder
+  open and named it later on the same day. The switch of the release gate is on
+  since then. See [release-checklist.md](release-checklist.md).
 
 ### 1-2 GitHub Pages workflow
 
@@ -266,11 +281,12 @@ Pages was not enabled for the repository at the time of issue #1.
   2. npmjs.org with `NPM_TOKEN` and provenance, as in the template.
 - Default taken: option 1. `--provenance` was dropped. The job cannot be
   exercised before the first release.
-- Status: decided on 2026-12-22: both registries. The job publishes to GitHub
-  Packages as before. It also publishes to npmjs.com when the secret
-  `NPM_TOKEN` exists, with `--access public` and a provenance statement. Issue
-  #47 did this. The maintainer creates the secret and the organisation scope on
-  npmjs.com. ADR-0008 of issue #46 records the decision.
+- Status: decided on 2026-12-22: both registries. The workflow publishes to
+  GitHub Packages as before. The version also goes to npmjs.com, with `--access
+  public` and a provenance statement. Issue #47 did this with the secret
+  `NPM_TOKEN`. Issue #80 replaced the secret, see the questions 47-2 and 47-3.
+  The organisation of the scope exists on npmjs.com. ADR-0008 of issue #46
+  records the decision.
 
 ### 1-4 External font in the editor mockup
 
@@ -392,8 +408,9 @@ from 2020 and predates `@bpmn-io/lint-core`. 1.0.0 has another report contract.
 - Default taken: not queried, so that the project name is not sent to an
   outside service. `collision-scan.md` lists this as a limit.
 - Status: open. No decision of 2026-12-22 covers it. The default stays in
-  effect. The registry decision makes it due for npmjs.com. The maintainer
-  creates the organisation scope there. See
+  effect. The registry decision makes it due for npmjs.com. The organisation of
+  the scope exists there and already holds another package. Nobody outside of it
+  can take a name in the scope. See
   [release-checklist.md](release-checklist.md).
 
 ### 3-3 Guard tests for the research documents
@@ -980,9 +997,10 @@ tests and a contrast calculation for the own stylesheets cover the rest.
 
 - A marker that is hovered, not focused, while its connection overlay is placed
   again may keep a stale hover state until the pointer moves.
-- `canvas.css` has one selector that names a foreign class,
-  `.djs-overlay:has(> .bpd-marker--open)`. It is scoped by a `bpd-` class and
-  needs `:has()` support.
+- `canvas.css` has selectors that name foreign classes, for example
+  `.djs-overlay:has(> .bpd-marker--open)`. Each one is scoped by a `bpd-` class
+  and needs `:has()` support. Issue #92 added three of them. The list is in
+  `tools/check-styles.mjs`.
 - With the deprecated host setting `keyboard.bindTo: document`, key presses on a
   focused marker other than Escape reach the editor.
 - Options:
@@ -1481,7 +1499,9 @@ marker with two errors of the same text.
 - Default taken: option 1. The matrix asserts this behaviour in case c.
 - Status: decided on 2026-12-22: option 1. A foreign panel message stays
   visible as a marker and as a list row. Issue #45 confirmed it. A foreign
-  message stays a finding of the source `external` with every precedence.
+  message stays a finding of the source `external` with every precedence. The
+  first test in a real host showed the doubled row as a defect. Issue #84 then
+  added option 3 for the messages of one sender with the same severity and text.
 
 ### 18-4 Two senders that run the hook
 
@@ -1599,8 +1619,9 @@ release. With the current history it proposes `0.1.1` as the first release.
 - Default taken: none of them. The preparation changed no version file and
   added no footer. Without a decision the result is option 1.
 - Status: decided on 2026-12-22: option 2. One commit of the branch
-  `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. The
-  footer must survive every merge on the way to `main`. See
+  `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. Issue
+  #86 put the candidate `0.1.0-rc.2` in front of it. A new footer
+  `Release-As: 0.1.0` then makes the stable version. See
   [release-checklist.md](release-checklist.md).
 
 ### 21-2 Unrelated histories of `main` and `dev`
@@ -1636,7 +1657,7 @@ A new major of a peer is inside the range before any test ran against it.
 
 ### 21-4 Release blockers in the publish job
 
-`npm run release:check` fails while `LICENSE` holds the placeholder. At the
+`npm run release:check` fails while `LICENSE` holds a placeholder. At the
 time of issue #21 it was not a step of `npm run verify` and not a step of the
 publish job.
 
@@ -1646,8 +1667,8 @@ publish job.
      tag and a GitHub Release without a package.
   3. Make it a step of `npm run verify` once the holder is named.
 - Default taken: option 1.
-- Status: decided on 2026-12-22: all three options. The script stays. The job
-  `publish` runs it before `npm publish`. The step `release:gate` of `npm run
+- Status: decided on 2026-12-22: all three options. The script stays. Both
+  publish jobs run it before they publish. The step `release:gate` of `npm run
   verify` runs it once the switch in `tools/release-gate.json` is on. Issue #47
   did this.
 
@@ -1906,7 +1927,7 @@ proposed. `publishConfig` and the publish workflow named GitHub Packages alone.
 - Status: settled earlier. A later commit of issue #46 corrected the
   introduction of this page. Issue #47 added the publish to npmjs.com to the
   workflow. `publishConfig` still names GitHub Packages. That is the registry
-  of the first publish step.
+  of the job `publish-github-packages`.
 
 ## Issue #47: maintainer decisions
 
@@ -1932,21 +1953,24 @@ documentation. These questions came up in it.
 - Options:
   1. Two steps in the existing job `publish`.
   2. A separate job for npmjs.com that can run again alone.
-- Default taken: option 1, as the issue says. If the npm step fails, a second
-  run fails at the publish to GitHub Packages, because the version exists
-  there. The checklist documents this.
-- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
-  default stays in effect.
+- Default taken: option 1, as the issue says. If the npm step failed, a second
+  run failed at the publish to GitHub Packages, because the version existed
+  there.
+- Status: decided on 2026-12-22: option 2. The jobs `publish-github-packages`
+  and `stage-npmjs` do not depend on each other. A failed one can run again
+  alone. Issue #80 did this.
 
 ### 47-3 Token or trusted publishing for npmjs.com
 
 - Options:
   1. The secret `NPM_TOKEN`.
   2. Trusted publishing through OIDC without a long-lived token.
-- Default taken: option 1, as decided. The maintainer creates the organisation
-  scope and the token on npmjs.com and stores the secret.
-- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
-  default stays in effect.
+- Default taken: option 1. On 2026-12-22 the repository had no such secret.
+- Status: decided on 2026-12-22: option 2, together with staged publishing. The
+  secret `NPM_TOKEN` is replaced. The job `stage-npmjs` signs in with OIDC and
+  only stages the version. The job summary shows the stage id. A maintainer
+  approves the version with 2FA. Issue #80 did this. [release-checklist.md](release-checklist.md#one-time-setup-of-npmjscom)
+  describes the setup.
 
 ### 47-4 Folder of the screenshots that tests write
 
@@ -2641,6 +2665,90 @@ without "Error" or "Warning".
 - Default taken: option 1. The issue says that the icons are decorative. Option 2 breaks
   the rule that every text passes through `translate`.
 - Status: open. Issue #73 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #83: corner of the markers
+
+The marker covered the badge of `bpmn-extension-medical-terminology`, which has the same
+size and the same corner. The option `corner` moves the markers to another corner. The
+guide is [Canvas markers](canvas-markers.md).
+
+### 83-1 Name of the option
+
+- Options:
+  1. `corner`, with the four corners as values.
+  2. `position`. The overlays of diagram-js have an option of this name with another
+     shape.
+- Default taken: option 1. A connection has no corner, and the option does not move its
+  marker.
+- Status: open. Issue #83 raised it after the decisions of 2026-12-22. The
+  default stays in effect. A change is only free of a break before 0.1.0.
+
+## Issue #84: one row for a repeated message
+
+An extension can report one message for a group entry and for the field in it. The adapter
+makes one finding of the two. The guide is
+[Properties panel adapter](properties-panel-adapter.md).
+
+### 84-1 Two separate fields with the same message
+
+Two visible fields of one element can have the same message, for example "Required". They
+also become one finding. The panel still shows the message at both fields.
+
+- Options:
+  1. One finding for the same severity and text at one element.
+  2. One finding only when one entry lies inside the other. The adapter then needs the
+     document when it stores a message.
+- Default taken: option 1.
+- Status: open. Issue #84 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #85: box around a panel message
+
+The maintainer asked for a rectangle around a message below an input, in the colour of the
+severity. The maintainer approved a prototype on 2026-12-22. The guide is
+[Message box](properties-panel-adapter.md#message-box).
+[ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md) records the technique.
+
+### 85-1 A switch for the box
+
+A host that imports `./properties-panel/properties-panel.css` gets the box and the icons
+together.
+
+- Options:
+  1. There is no switch. A host that wants the icons without the box adds the rule of the
+     guide to an own stylesheet.
+  2. A display switch or an option of the adapter turns the box off. The adapter then has to
+     mark the panel for the stylesheet. ADR-0009 describes why it cannot do this.
+  3. The box and the icons get one stylesheet each. This needs one more subpath export.
+- Default taken: option 1. The issue leaves the switch out. The guide shows the rule that
+  takes the box away, and a browser test runs it.
+- Status: open. Issue #85 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #92: open marker list in front
+
+The context pad covered a part of an open marker list. An open list now lies in front of
+the context pad. The guide is [Canvas markers](canvas-markers.md).
+
+### 92-1 A class for a marker on a lower corner
+
+- Options:
+  1. There is no class `bpd-marker--below`. No rule of the library needs it.
+  2. The marker gets the class. A host can then style a marker on a lower corner.
+- Default taken: option 1. The class was never released.
+- Status: open. Issue #92 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 92-2 A list that stays open through the focus
+
+A click on a marker gives it the focus. Its list then stays open without the pointer.
+
+- Options:
+  1. The list lies in front of the context pad, like a hovered list.
+  2. Only a hovered list lies in front of the context pad.
+- Default taken: option 1. The Escape key or a click elsewhere closes the list.
+- Status: open. Issue #92 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration

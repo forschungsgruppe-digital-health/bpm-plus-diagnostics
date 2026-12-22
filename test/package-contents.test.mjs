@@ -5,7 +5,7 @@
 // type declarations, the README and the licence. The changelog is tolerated.
 // npm 11 does not pack it, because "files" does not name it.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { before, describe, it } from 'node:test';
@@ -56,7 +56,7 @@ describe('package contents', () => {
     ].sort();
 
     // Whether npm packs an existing CHANGELOG.md depends on the npm version.
-    // The publish job runs this test after Release Please wrote the file.
+    // The publish jobs run this test after Release Please wrote the file.
     assert.deepEqual(pack.files.filter((file) => !OPTIONAL_TOP_LEVEL.includes(file)), expected);
   });
 
@@ -121,6 +121,27 @@ describe('package contents', () => {
   it('the tarball stays small', () => {
     assert.ok(pack.unpackedSize > 0);
     assert.ok(pack.unpackedSize < MAX_UNPACKED_BYTES, `${pack.unpackedSize} bytes unpacked`);
+  });
+
+  it('the release checklist names the files of the tarball', () => {
+    const files = pack.files.filter((file) => !OPTIONAL_TOP_LEVEL.includes(file));
+    const count = (pattern) => files.filter((file) => pattern.test(file)).length;
+
+    const checklist = readFileSync(resolve(ROOT, 'docs/release-checklist.md'), 'utf8').replace(/\s+/g, ' ');
+    const [ , total, size ] = /`npm pack --dry-run` listed (\d+) files with about (\d+) kB unpacked/.exec(checklist) || [];
+
+    assert.equal(Number(total), files.length);
+
+    // The size moves with every change of a source file. A rough value is enough.
+    assert.ok(Math.abs(Number(size) * 1000 - pack.unpackedSize) < pack.unpackedSize / 10, `${size} kB, ${pack.unpackedSize} bytes`);
+
+    for (const row of [
+      `| \`package.json\`, \`README.md\`, \`LICENSE\` | ${count(/^[^/]+$/)} |`,
+      `| \`src/\` | ${count(/^src\/.*\.js$/)} JavaScript files and ${count(/^src\/.*\.css$/)} stylesheets |`,
+      `| \`types/\` | ${count(/^types\/.*\.d\.ts$/)} declaration files |`
+    ]) {
+      assert.ok(checklist.includes(row), row);
+    }
   });
 
   it('the package is public by its manifest and has no install hooks', () => {

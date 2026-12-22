@@ -63,7 +63,8 @@ dmn-js.
   of its findings.
 - Findings with the same key count once. The rules of
   [`dedupeFindings`](finding-contract.md) decide which one is shown.
-- A shape carries the marker on its top right corner.
+- A shape carries the marker on its top right corner. A host can choose
+  [another corner](#the-corner-of-the-marker).
 - A connection carries the marker on the middle of its path.
 - Findings with the scope `diagram` or `application` get no marker.
 - An element without a shape gets no marker. The root element, such as the
@@ -73,6 +74,135 @@ Markers follow the findings. A change of the findings updates the marker in
 place. The marker keeps its focus and its open list. A marker disappears when
 its element has no findings left. Markers also follow the diagram through
 import, delete, undo and move.
+
+## The corner of the marker
+
+The option `corner` sets the corner of a shape that carries the marker. Use it when
+another extension draws something on the top right corner.
+
+```js
+new BpmnModeler({
+  additionalModules: [ CanvasModule ],
+  bpmPlusDiagnostics: {
+    markers: {
+      corner: 'bottom-left'
+    }
+  }
+});
+```
+
+| Value | Place of the marker on a shape |
+|---|---|
+| `'top-right'` | The default. |
+| `'top-left'` | The top left corner. |
+| `'bottom-right'` | The bottom right corner. |
+| `'bottom-left'` | The bottom left corner. This is the recommended value when the default does not fit. |
+
+- The value is plain JSON. It can come from the
+  [configuration file](displays.md#the-configuration-file) of the host.
+- The option holds for every shape. It is read once, when the editor starts.
+- Another value throws a `TypeError` that names the option and the four values.
+- A connection has no corner. Its marker stays on the middle of the path.
+- The option also holds for the DRD of dmn-js. Set it in `common` or in `drd`.
+- The list opens away from the shape. It opens above a marker on a top corner and
+  below a marker on a bottom corner. So an open list hides neither the shape nor a
+  badge on it. Near an edge of the canvas it opens to the other side and can cover
+  both until it closes.
+- An open list lies in front of the context pad on every corner. See
+  [What an open list covers](#what-an-open-list-covers).
+- A closed marker lies behind the palette. A click on a row of the
+  [findings list](findings-list.md#navigation) brings the element and its marker out from
+  behind it.
+
+### Which corner is free
+
+At the zoom 1 the centre of the marker lies on the corner. The table names what else
+can sit there. It covers bpmn-js, dmn-js and their lint plugins.
+
+| Corner | What else sits there | Use it when |
+|---|---|---|
+| `top-right` | No overlay of bpmn-js or dmn-js. Extensions such as bpmn-extension-medical-terminology put a badge there. The context pad of a selected shape reaches it when the user zooms out. | No extension draws a badge there. |
+| `top-left` | The overlay of bpmn-js-bpmnlint and of dmn-js-dmnlint. The icon of a task type, for example a user task. The button of the DRD that opens a decision. | The editor has no lint plugin and is no DRD. |
+| `bottom-right` | The button of a collapsed sub-process that opens its content. The context pad when the user zooms out. The label below an event, a gateway or a data object. | The diagrams have no collapsed sub-processes. |
+| `bottom-left` | The label below an event, a gateway or a data object. | The top right corner is taken. **This is the recommendation.** |
+
+- The marker touches a label below an event by about 5 pixels at the zoom 1. The
+  user can move the label.
+- The resize handles sit on all four corners of a selected pool, lane, group or
+  expanded sub-process. The marker covers the inner part of the handle. The outer
+  edge of the handle stays free, so the user can still resize the shape. This is
+  the same on every corner.
+- The loop marker and the plus sign of a sub-process sit in the middle of the lower
+  edge. They reach no corner.
+- A boundary event can sit anywhere on the edge of its host, also on a corner. No
+  value avoids that.
+- The marker keeps its 24 pixels when the user zooms out. It then reaches further to
+  the right and further down. A drawn badge gets smaller with its shape. With
+  `bottom-left` the marker and a badge on the top right corner stay apart at every
+  zoom. With `top-left` they meet on a small shape, for example on an event at the
+  zoom 0.5.
+
+### Next to bpmn-extension-medical-terminology
+
+The extension draws its round `MT` badge on the top right corner of a shape with an
+annotation. The badge and the marker have the same size and the same centre. By
+default the marker covers the badge.
+
+**Both are visible and both are usable when the host sets `corner`.** The library has
+no rule for the badge of a single extension. So the host decides. This configuration
+file moves the marker to the free corner.
+
+```json
+{
+  "markers": {
+    "corner": "bottom-left"
+  }
+}
+```
+
+```js
+import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
+
+import diagnostics from './diagnostics.json' with { type: 'json' };
+
+new BpmnModeler({
+  // `terminologyModules` stands for the modules of the extension. Its setup stays as it is.
+  additionalModules: [ ...terminologyModules, CanvasModule ],
+  bpmPlusDiagnostics: diagnostics
+});
+```
+
+`top-left` also frees the badge of a task. It is the second choice, because the
+extension puts the badge of its generated comments on the top left corner.
+
+## What an open list covers
+
+An open list can be read and used as a whole, also while its element is selected. This
+holds for each corner, for bpmn-js and for the DRD of dmn-js.
+
+| The open list lies in front of | The open list lies behind |
+|---|---|
+| the context pad | the box for direct editing |
+| the palette | the search pad |
+| the [counter](canvas-counter.md) | the logo of bpmn.io |
+| the button and the badges of bpmn-js-bpmnlint | a popup menu |
+| the breadcrumbs of a sub-process | |
+| the name and the ID of a DRD | |
+
+- The order only changes while a list is open. The stylesheet does it. A closed marker
+  lies behind the context pad, so every entry of the pad stays usable.
+- An open list can cover entries of the context pad. The list closes when the pointer
+  and the focus leave the marker. Escape closes it too.
+- The box of all overlays moves as a whole. So the overlays of other elements also lie
+  in front of the context pad while a list is open.
+- Two lists can be open at once. The focus keeps the one, for example after a click. The
+  pointer opens the other. The list under the pointer lies in front.
+- A badge of bpmn-js-bpmnlint shows its own list under the pointer. That list lies in front
+  of an open list of a marker. Below the zoom 0.7 it lies behind, because diagram-js scales
+  the badge there.
+- The licence of bpmn.io asks for a logo that nothing covers. The logo has the same
+  `z-index` as the context pad. So the context pad steps back while a list is open. The
+  list does not rise above the logo.
 
 ## Next to a lint plugin (K3)
 
@@ -103,7 +233,8 @@ The result follows the plugin.
 
 Findings of other sources always get their marker. An element can then carry
 the overlay of the plugin on its top left corner and the marker of this library
-on its top right corner.
+on its top right corner. Do not set `corner: 'top-left'` next to a lint plugin. The
+two would cover each other.
 
 The option `skipSources` overrides the detection.
 
@@ -156,8 +287,10 @@ overlays of the type `linting`. They never remove the markers of this library.
 - Its accessible description is the list of findings. The button references the
   list through `aria-describedby`. The list has `role="tooltip"`. A screen reader
   reads the name first and then every finding with its severity.
-- The list opens on hover and on focus. It opens above the marker. Near an edge
-  of the canvas it opens to the other side.
+- The list opens on hover and on focus. It opens above the marker. On a bottom
+  corner it opens below the marker. Near an edge of the canvas it opens to the other
+  side. If the left or the right edge would still cut the list, it moves sideways to
+  the inside. The start of a list that is wider than the canvas stays visible.
 - Escape closes the list. The focus stays on the button. Enter, Space or a click
   opens the list again.
 - With the focus on the marker, Escape does not reach the editor. With the focus
@@ -220,12 +353,12 @@ covers an old diagram-js that does not set the class.
 |---|---|
 | `bpd-marker` | the root of a marker. Modifiers `--error`, `--warning`, `--info` and `--open`. The attribute `data-severity` holds the same severity. |
 | `bpd-marker__button` | the button |
-| `bpd-marker__list` | the box of the list. Modifiers `--end` and `--below` near an edge of the canvas. |
+| `bpd-marker__list` | the box of the list. Modifiers `--end` and `--below` near an edge of the canvas. A marker on a bottom corner has `--below` as its normal state. |
 | `bpd-marker__items` | the `<ul>` |
 | `bpd-marker__item` | one finding. Modifiers per severity. The attributes `data-severity` and `data-source`. |
 | `bpd-marker__message`, `bpd-marker__detail`, `bpd-marker__source` | the parts of a finding |
 | `bpd-icon` | a severity icon. Modifiers per severity. Parts `__shape` and `__glyph`. |
-| `bpd-visually-hidden` | text for assistive technology only |
+| `bpd-visually-hidden` | text for assistive technology only. The box around it has a CSS position. A long list then never enlarges the canvas or the page. |
 
 ## API
 
@@ -244,7 +377,7 @@ import CanvasModule, {
 | `MarkersModule` | The module of the markers alone. It also registers the editor action. |
 | `CounterModule`, `BpmPlusDiagnosticsCounter`, `createCounter` | The counter. See [Canvas counter](canvas-counter.md). |
 | `BpmPlusDiagnosticsMarkers` | The class of the service `bpmPlusDiagnosticsMarkers` |
-| `createMarker`, `createSeverityIcon`, `sortFindings` | The building blocks of a marker, for hosts that render findings elsewhere |
+| `createMarker`, `createSeverityIcon`, `sortFindings` | The building blocks of a marker, for hosts that render findings elsewhere. The option `listSide` of `createMarker` is `'above'` (default) or `'below'`. |
 | `describeCounts`, `severityName`, `safeTranslate`, `fallbackTranslate` | The text helpers |
 | `COUNT_TEMPLATES`, `SEVERITY_NAMES` | The templates to translate |
 | `LINT_SOURCES`, `MARKERS_CONFIG_KEY`, `MARKERS_TOGGLED_EVENT`, `MARKER_SIZE` | Constants |
@@ -264,6 +397,10 @@ The service `bpmPlusDiagnosticsMarkers` has these methods.
 
 - The action of a finding is not shown in the list. The properties panel shows
   it. A list that opens on hover is no place for a control.
+- The corner is one setting for all shapes. There is no value per element type and no
+  search for a free corner.
+- A long list in a low canvas can find no room on either side of the marker. It then
+  opens on its usual side, and the canvas cuts it.
 - bpmn-js-bpmnlint attaches results of elements without a shape to the root or
   to the participant. This library does not. See "What gets a marker".
 - `@camunda/linting` draws markers of its own. The detection does not recognise

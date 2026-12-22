@@ -22,24 +22,19 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  # Publish runs in the SAME workflow, gated on a release being created.
+  # Both publish jobs run in the SAME workflow, gated on a release being created.
   # A tag pushed by GITHUB_TOKEN does not trigger a separate workflow, so a
   # tag-triggered publish would never fire.
   #
-  # The package goes to two registries (maintainer decision of 2026-12-22):
-  # GitHub Packages always, npmjs.com only when the secret NPM_TOKEN exists.
-  publish:
+  # The package goes to two registries (maintainer decisions of 2026-12-22).
+  # The two jobs do not need each other. A failed one can run again alone.
+  publish-github-packages:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write   # required to publish to GitHub Packages
-      id-token: write   # required for the provenance statement on npmjs.com
-    env:
-      # A step cannot read `secrets` in its `if`. The job copies the fact that
-      # the secret exists, not its value.
-      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -56,31 +51,80 @@ jobs:
       - name: Verify (lint, conventions, smoke tests)
         run: npm run verify
 
-      # Fails while a blocker is left, for example the unnamed copyright holder
-      # in LICENSE. The tag and the GitHub Release exist at this point. See
+      # Fails while a blocker is left, for example a version that is not valid
+      # SemVer. The tag and the GitHub Release exist at this point. See
       # docs/release-checklist.md.
       - name: Release blockers
         run: npm run release:check
 
+      # npm refuses a prerelease version without a tag. tools/dist-tag.mjs gives
+      # `latest` to a stable version and `rc` to a release candidate.
       - name: Publish to GitHub Packages
-        run: npm publish
+        run: tag="$(node tools/dist-tag.mjs)" && npm publish --tag "$tag"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # The scope registry of the user configuration wins over --registry.
-      # This step points the scope to npmjs.com for the second publish.
-      - name: Point the scope to npmjs.com
-        if: ${{ env.HAS_NPM_TOKEN == 'true' }}
-        uses: actions/setup-node@v6
+  # npmjs.com only gets a staged version. A maintainer approves it with 2FA.
+  # GitHub Actions signs in with a short-lived OIDC token (trusted publishing).
+  # No npm token is stored. The trusted publisher on npmjs.com names this
+  # repository, the file name release-please.yml and the environment `npm`. A
+  # change of one of them breaks the sign-in. See docs/release-checklist.md.
+  #
+  # The job runs only when the repository variable NPM_STAGED_PUBLISH is `true`.
+  # A missing variable is an empty string. The job is then skipped and the
+  # workflow passes. A variable of the environment does not work here, because
+  # GitHub reads the condition before the environment.
+  stage-npmjs:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' && vars.NPM_STAGED_PUBLISH == 'true' }}
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write   # required for the sign-in and the provenance statement
+    steps:
+      - uses: actions/checkout@v7
+
+      # npm signs in to the registry that the scope points to. The scope
+      # registry of the user configuration wins over --registry. So this step
+      # points the scope to npmjs.com. A release build uses no package cache.
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
           scope: '@forschungsgruppe-digital-health'
+          package-manager-cache: false
 
-      # The command line flag wins over publishConfig.registry. A scoped
-      # package is private on npmjs.com unless --access public is set.
-      - name: Publish to npmjs.com
-        if: ${{ env.HAS_NPM_TOKEN == 'true' }}
-        run: npm publish --registry https://registry.npmjs.org --access public --provenance
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify (lint, conventions, smoke tests)
+        run: npm run verify
+
+      - name: Release blockers
+        run: npm run release:check
+
+      # The command line flag wins over publishConfig.registry. --access public
+      # makes the scoped package public. The tag comes from the same script as in
+      # the other job.
+      #
+      # setup-node exports a placeholder as NODE_AUTH_TOKEN. The step replaces it
+      # by an empty string, so that only the OIDC sign-in can give npm a token.
+      # npm goes on after a refused sign-in as long as it has any token. With the
+      # placeholder it would first sign the provenance statement into the public
+      # transparency log and then fail at the registry. Without a token it stops
+      # before that with the error ENEEDAUTH.
+      #
+      # npm names the reason of a refused sign-in only at the log level verbose.
+      # `shell: bash` turns on pipefail. The step then fails when npm fails.
+      - name: Stage on npmjs.com
+        run: tag="$(node tools/dist-tag.mjs)" && npm stage publish --registry https://registry.npmjs.org --tag "$tag" --access public --provenance --json | tee "$RUNNER_TEMP/npm-stage.json"
+        shell: bash
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ''
+          NPM_CONFIG_LOGLEVEL: verbose
+
+      # Shows the version, the tag, the stage id and the commands to approve or to
+      # reject. The workflow never approves by itself.
+      - name: Show the staged version in the job summary
+        run: node tools/stage-summary.mjs "$RUNNER_TEMP/npm-stage.json" >> "$GITHUB_STEP_SUMMARY"

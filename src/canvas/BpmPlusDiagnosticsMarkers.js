@@ -36,6 +36,8 @@ import { safeTranslate } from './texts.js';
  *   `'auto'` (default) skips the lint sources while a lint plugin shows its own markers.
  *   `false` skips nothing. A list of source names is always skipped.
  * @property {boolean} [visible]   whether the markers are shown at the start. Default `true`.
+ * @property {'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'} [corner]   the corner of a
+ *   shape that carries the marker. Default `'top-right'`. A connection has no corner.
  */
 
 /**
@@ -70,6 +72,18 @@ const HIGH_PRIORITY = 2000;
 const LOW_PRIORITY = 250;
 
 const HALF = MARKER_SIZE / 2;
+
+const DEFAULT_CORNER = 'top-right';
+
+// The place of a marker on a shape, by corner. The centre of the marker lies on
+// the corner. diagram-js measures `right` and `bottom` from the right and the
+// bottom edge of the shape to the left and the top edge of the overlay.
+const CORNERS = Object.freeze({
+  'top-right': Object.freeze({ top: -HALF, right: HALF }),
+  'top-left': Object.freeze({ top: -HALF, left: -HALF }),
+  'bottom-right': Object.freeze({ bottom: HALF, right: HALF }),
+  'bottom-left': Object.freeze({ bottom: HALF, left: -HALF })
+});
 
 // The marker never gets smaller than its target size. It grows a little when
 // the user zooms in.
@@ -113,18 +127,40 @@ function readSkipSources(config) {
   );
 }
 
+function readCorner(config) {
+  const value = readOptions(config).corner;
+
+  if (value === undefined || value === null) {
+    return DEFAULT_CORNER;
+  }
+
+  const known = Object.keys(CORNERS);
+
+  if (known.includes(value)) {
+    return value;
+  }
+
+  throw new TypeError(
+    `"config.${CONFIG_KEY}.${MARKERS_CONFIG_KEY}.corner" must be one of ${known.map((name) => `'${name}'`).join(', ')}.`
+  );
+}
+
+function isConnection(element) {
+  return Array.isArray(element.waypoints) && element.waypoints.length > 1;
+}
+
 /**
  * Where the marker sits, relative to the box of the element.
  *
- * A shape carries it on its top right corner. A connection carries it on the
+ * A shape carries it on the configured corner. A connection carries it on the
  * middle of its path.
  */
-function positionOf(element) {
-  const waypoints = element.waypoints;
-
-  if (!Array.isArray(waypoints) || waypoints.length < 2) {
-    return { top: -HALF, right: HALF };
+function positionOf(element, corner) {
+  if (!isConnection(element)) {
+    return CORNERS[corner];
   }
+
+  const waypoints = element.waypoints;
 
   const first = Math.floor((waypoints.length - 1) / 2);
   const a = waypoints[first];
@@ -139,8 +175,16 @@ function positionOf(element) {
   };
 }
 
+/**
+ * The side of the marker on which its list opens. It leads away from the shape.
+ * So an open list covers neither the shape nor what else sits on its corners.
+ */
+function listSideOf(element, corner) {
+  return !isConnection(element) && corner.startsWith('bottom') ? 'below' : 'above';
+}
+
 function samePosition(a, b) {
-  return a.top === b.top && a.left === b.left && a.right === b.right;
+  return a.top === b.top && a.left === b.left && a.right === b.right && a.bottom === b.bottom;
 }
 
 export default class BpmPlusDiagnosticsMarkers {
@@ -165,6 +209,9 @@ export default class BpmPlusDiagnosticsMarkers {
 
     /** @type {'auto' | string[]} */
     this._skipSources = readSkipSources(config);
+
+    /** The corner of a shape that carries the marker. It never changes. */
+    this._corner = readCorner(config);
 
     this._overlays = injector.get('overlays', false);
     this._elementRegistry = injector.get('elementRegistry', false);
@@ -323,13 +370,13 @@ export default class BpmPlusDiagnosticsMarkers {
         continue;
       }
 
-      const position = positionOf(element);
+      const position = positionOf(element, this._corner);
 
       let record = this._markers.get(elementId);
       let refocus = false;
 
       if (!record) {
-        record = { marker: this._createMarker(), overlayId: null, element, position };
+        record = { marker: this._createMarker(element), overlayId: null, element, position };
 
         this._markers.set(elementId, record);
       } else if (!samePosition(record.position, position)) {
@@ -446,12 +493,13 @@ export default class BpmPlusDiagnosticsMarkers {
     editorActions.register(TOGGLE_MARKERS_ACTION, () => this.toggle());
   }
 
-  _createMarker() {
+  _createMarker(element) {
     const canvas = this._canvas;
 
     return createMarker({
       document: canvas.getContainer().ownerDocument,
       translate: this._translate,
+      listSide: listSideOf(element, this._corner),
       getBoundary: () => canvas.getContainer().getBoundingClientRect()
     });
   }

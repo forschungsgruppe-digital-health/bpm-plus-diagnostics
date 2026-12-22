@@ -19,9 +19,15 @@ export const TEXT_RATIO = 4.5;
 export const GRAPHIC_RATIO = 3;
 
 const SEVERITY_TOKENS = Object.freeze({
-  error: { marker: '--bio-danger-marker', surface: '--bio-danger-surface-subtle', line: '--bio-danger' },
-  warning: { marker: '--bio-warning-marker', surface: '--bio-warning-surface', line: '--bio-warning' },
-  info: { marker: '--bio-info-marker', surface: '--bio-info-surface', line: '--bio-info' }
+  error: {
+    marker: '--bio-danger-marker', surface: '--bio-danger-surface-subtle', line: '--bio-danger', box: '--bio-danger'
+  },
+  warning: {
+    marker: '--bio-warning-marker', surface: '--bio-warning-surface', line: '--bio-warning', box: '--bio-warning-marker'
+  },
+  info: {
+    marker: '--bio-info-marker', surface: '--bio-info-surface', line: '--bio-info', box: '--bio-info'
+  }
 });
 
 // Surfaces below a severity icon, besides the surface of its own severity.
@@ -55,11 +61,11 @@ export const PAIRS = Object.freeze([
     ...ICON_SURFACES.map(([ surface, kind, use ]) => (
       pair('severity', tokens.marker, surface, kind, `${severity} icon: ${use}`)
     )),
-    pair('severity', tokens.marker, '--bio-surface', 'graphic', `${severity} icon: message in the properties panel, icon and glyph`),
     pair('severity', tokens.marker, tokens.surface, 'graphic', `${severity} icon and border: banner, counter`),
     pair('severity', '--bio-text', tokens.surface, 'text', `${severity} banner and counter: text`),
     pair('severity', '--bio-text-subtle', tokens.surface, 'text', `${severity} banner: detail and close button`),
-    pair('severity', tokens.line, tokens.surface, 'decorative', `${severity} banner: bottom line`)
+    pair('severity', tokens.line, tokens.surface, 'decorative', `${severity} banner: bottom line`),
+    ...panelBox(severity, tokens)
   ]),
   pair('neutral', '--bio-text', '--bio-surface', 'text', 'text of the list, the counter and the notices'),
   pair('neutral', '--bio-text', '--bio-surface-overlay', 'text', 'text of the marker list and the toast'),
@@ -76,10 +82,30 @@ export const PAIRS = Object.freeze([
   pair('neutral', '--bio-primary', '--bio-primary-surface', 'graphic', 'bar of the selected row'),
   pair('neutral', '--bio-focus', '--bio-surface', 'graphic', 'focus outline'),
   pair('neutral', '--bio-focus', '--bio-surface-subtle', 'graphic', 'focus outline in the list header'),
+  pair('neutral', '--bio-text-on-primary', '--bio-primary', 'text', 'hovered action in the properties panel'),
   pair('neutral', '--bio-border', '--bio-surface', 'decorative', 'border of the idle filter, the toast and the marker list'),
   pair('neutral', '--bio-border-input', '--bio-surface', 'decorative', 'border of the source filter'),
   pair('neutral', '--bio-border-subtle', '--bio-surface', 'decorative', 'row lines of the list')
 ]);
+
+// The box of a message in the properties panel. The panel around the box has the
+// colour `--bio-surface`. The glyph of the icon is a hole, so it shows the
+// background of the box. The panel draws the border and the focus outline of the
+// action.
+function panelBox(severity, tokens) {
+  const use = (part) => `${severity} box in the properties panel: ${part}`;
+
+  return [
+    pair('severity', tokens.box, '--bio-surface', 'graphic', use('border next to the panel')),
+    pair('severity', tokens.box, tokens.surface, 'graphic', use('border next to the background')),
+    pair('severity', tokens.marker, '--bio-surface', 'graphic', use('icon next to the panel')),
+    pair('severity', tokens.marker, tokens.surface, 'graphic', use('icon and its glyph')),
+    pair('severity', '--bio-text', tokens.surface, 'text', use('text')),
+    pair('severity', '--bio-primary-hover', tokens.surface, 'text', use('text of the action')),
+    pair('severity', '--bio-primary', tokens.surface, 'graphic', use('border of the action')),
+    pair('severity', '--bio-focus', tokens.surface, 'graphic', use('focus outline of the action'))
+  ];
+}
 
 function pair(group, foreground, background, kind, use) {
   return Object.freeze({ group, foreground, background, kind, use });

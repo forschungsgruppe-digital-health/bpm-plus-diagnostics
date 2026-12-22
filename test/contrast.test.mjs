@@ -77,7 +77,7 @@ describe('contrast', () => {
   it('measures every colour token that the stylesheets read', () => {
 
     // These tokens carry no colour pair: a size, and a shadow that no state relies on.
-    const unmeasured = [ '--bio-radius-sm', '--bio-radius-lg', '--bio-shadow' ];
+    const unmeasured = [ '--bio-radius-sm', '--bio-radius-md', '--bio-radius-lg', '--bio-shadow' ];
 
     const read = new Set(
       findStylesheets().flatMap((file) => checkStylesheet(readFileSync(file, 'utf8')).uses.map((use) => use.token))
@@ -118,28 +118,51 @@ describe('contrast', () => {
     }
   });
 
-  // The glyph of a panel icon is a hole in the shape. So the background of the
-  // panel is the colour of the glyph and the colour around the icon.
-  it('measures an icon of the properties panel against the background of the panel', () => {
+  // The border and the icon stand next to the background of the box and next to
+  // the panel. The glyph is a hole in the icon, so it shows the background of the
+  // box.
+  describe('the box of a message in the properties panel', () => {
     const css = readFileSync(resolve(ROOT, 'src/properties-panel/properties-panel.css'), 'utf8');
 
-    const panel = results.filter((result) => /properties panel/.test(result.use));
+    for (const [ severity, border, marker, surface ] of [
+      [ 'error', '--bio-danger', '--bio-danger-marker', '--bio-danger-surface-subtle' ],
+      [ 'warning', '--bio-warning-marker', '--bio-warning-marker', '--bio-warning-surface' ],
+      [ 'info', '--bio-info', '--bio-info-marker', '--bio-info-surface' ]
+    ]) {
 
-    assert.deepEqual(
-      panel.map(({ foreground, background, kind }) => [ foreground, background, kind ]),
-      [
-        [ '--bio-danger-marker', '--bio-surface', 'graphic' ],
-        [ '--bio-warning-marker', '--bio-surface', 'graphic' ],
-        [ '--bio-info-marker', '--bio-surface', 'graphic' ]
-      ]
-    );
+      it(`is measured in every role: ${severity}`, () => {
+        const box = results.filter((result) => result.use.startsWith(`${severity} box in the properties panel: `));
 
-    for (const { foreground, use, pass } of panel) {
-      assert.ok(css.includes(`background-color: var(${foreground}, `), foreground);
-      assert.ok(pass, use);
+        assert.deepEqual(
+          box.map(({ foreground, background, required }) => [ foreground, background, required ]),
+          [
+            [ border, '--bio-surface', 3 ],
+            [ border, surface, 3 ],
+            [ marker, '--bio-surface', 3 ],
+            [ marker, surface, 3 ],
+            [ '--bio-text', surface, 4.5 ],
+            [ '--bio-primary-hover', surface, 4.5 ],
+            [ '--bio-primary', surface, 3 ],
+            [ '--bio-focus', surface, 3 ]
+          ]
+        );
+
+        assert.ok(box.every((result) => result.pass));
+      });
+
+      it(`uses the measured colours: ${severity}`, () => {
+        assert.ok(css.includes(`border-color: var(${border}, `), border);
+        assert.ok(css.includes(`background-color: var(${surface}, `), surface);
+        assert.ok(css.includes(`background-color: var(${marker}, `), marker);
+      });
     }
 
-    assert.doesNotMatch(css, /--bio-text-on-primary/);
+    it('takes the text colours from the measured tokens', () => {
+      assert.deepEqual(
+        [ ...css.matchAll(/^\s*color: var\((--[\w-]+), /gm) ].map(([ , token ]) => token),
+        [ '--bio-text', '--bio-primary-hover' ]
+      );
+    });
   });
 
   describe('docs/theming.md', () => {

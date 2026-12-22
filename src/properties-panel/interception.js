@@ -2,6 +2,9 @@
  * The interception of the panel adapter (ADR-0003). It takes foreign panel
  * maps over as findings of the source `external`.
  *
+ * One message that a sender reports for several entries is one finding. See
+ * `duplicates.js`.
+ *
  * It keeps one snapshot per foreign event name. A snapshot belongs to the
  * element that the panel showed when the map arrived. Several panels can share
  * one findings store. Each interception then touches the snapshots of its own
@@ -13,6 +16,7 @@
 import { SOURCES } from '../core/names.js';
 
 import { isInterceptedFinding, readPanelPayload } from './diagnostics.js';
+import { mergeDuplicates } from './duplicates.js';
 import { PANEL_TEXTS } from './texts.js';
 
 /**
@@ -25,7 +29,7 @@ import { PANEL_TEXTS } from './texts.js';
  *
  * @typedef {Object} Interception
  * @property {(eventName: string, payload: unknown, elementId: string | null, resolveEcho?: EchoResolver) =>
- *   Finding[]} read   reads a foreign map. It stores nothing.
+ *   Finding[]} read   reads a foreign map, one finding per entry. It stores nothing.
  * @property {(eventName: string, payload: unknown, elementId: string, resolveEcho?: EchoResolver) => void} take
  *   reads a foreign map and replaces the snapshot of the event
  * @property {(finding: Finding) => boolean} owns   tells whether a finding is a snapshot of this panel
@@ -124,7 +128,10 @@ export function createInterception(diagnostics, { shared, translate }) {
           // back unchanged and tell the two foreign events apart.
           panelEvent: eventName,
           panelOwner: ownerId,
-          diagnostic
+          diagnostic,
+
+          // The place among several diagnostics of one entry.
+          ...(count ? { panelIndex: count } : {})
         });
       }
     }
@@ -137,15 +144,18 @@ export function createInterception(diagnostics, { shared, translate }) {
     owns,
 
     take(eventName, payload, elementId, resolveEcho) {
-      const findings = read(eventName, payload, elementId, resolveEcho);
+      const messages = read(eventName, payload, elementId, resolveEcho);
 
       // One snapshot per foreign event name. The other one stays. So does
       // everything that another adapter or another producer holds in the source.
-      const others = diagnostics.getBySource(SOURCES.EXTERNAL).filter(
-        (finding) => !owns(finding) || finding.panelEvent !== eventName
-      );
+      const isReplaced = (finding) => owns(finding) && finding.panelEvent === eventName;
 
-      store([ ...others, ...findings ]);
+      const external = diagnostics.getBySource(SOURCES.EXTERNAL);
+
+      store([
+        ...external.filter((finding) => !isReplaced(finding)),
+        ...mergeDuplicates(messages, external.filter(isReplaced))
+      ]);
     },
 
     keepOnly(elementId) {

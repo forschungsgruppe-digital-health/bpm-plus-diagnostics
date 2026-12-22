@@ -24,10 +24,13 @@ allow-list. `npm run pack:check` runs `npm pack --dry-run` against it. The
 check is a step of `npm run verify`.
 
 The package goes to two registries. GitHub Packages is the first.
-`publishConfig.registry` and the publish job name it. npmjs.com is the second.
-The publish job adds it when the secret `NPM_TOKEN` exists, with public access
-and a provenance statement. The package has no runtime dependencies.
-`diagram-js` is the only required peer.
+`publishConfig.registry` and the job `publish-github-packages` name it.
+npmjs.com is the second. The job `stage-npmjs` stages the version there with
+public access and a provenance statement. A maintainer approves it with 2FA. The
+job runs only when the repository variable `NPM_STAGED_PUBLISH` is `true`. It
+signs in through trusted publishing with a short-lived OIDC token. No npm token
+is stored. The package has no runtime dependencies. `diagram-js` is the only
+required peer.
 
 ## Peer matrix
 
@@ -58,12 +61,22 @@ Release Please owns the version, the changelog and the tag. See
 1. A push to `main` starts `release-please.yml`.
 2. Release Please opens or updates the release PR.
 3. A maintainer merges the release PR. Release Please tags the commit and
-   creates the GitHub Release.
-4. The job `publish` of the same workflow installs the lock file with
-   `npm ci`. It runs `npm run verify` and `npm run release:check`. It then
-   runs `npm publish` for GitHub Packages and, with the secret `NPM_TOKEN`,
-   for npmjs.com.
+   creates the GitHub Release. It marks a release candidate and every version
+   below 1.0.0 as a pre-release.
+4. Two jobs of the same workflow start side by side. They do not depend on each
+   other. Each one installs the lock file with `npm ci` and runs
+   `npm run verify` and `npm run release:check`.
+   - `publish-github-packages` then runs `npm publish`. GitHub Packages has the
+     version at once.
+   - `stage-npmjs` then runs `npm stage publish`. It uses the GitHub environment
+     `npm`. The provenance statement goes to a public transparency log in this
+     step. The job summary shows the stage id.
+5. A maintainer reviews the staged version on npmjs.com and approves it with
+   2FA. npmjs.com has the version only after that.
+
+`tools/dist-tag.mjs` gives both jobs the tag. A stable version gets `latest`. A
+release candidate such as `0.1.0-rc.2` gets `rc`.
 
 Nothing is published before step 3.
 [release-checklist.md](../release-checklist.md) lists what the maintainers
-decide and do before the first release.
+decide and do for the first candidate and for `0.1.0`.

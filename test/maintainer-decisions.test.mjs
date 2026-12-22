@@ -341,7 +341,9 @@ describe('maintainer decisions of 2026-12-22', () => {
         'Release check',
         'Copyright holder',
         'Registry',
+        'Way to npmjs.com',
         'First version',
+        'Release candidates and SemVer',
         'Lock file',
         'Peer ranges',
         'Matrix case c',
@@ -349,6 +351,7 @@ describe('maintainer decisions of 2026-12-22', () => {
         'API shape',
         'Default displays',
         'Severity icons',
+        'Box around a panel message',
         'Order of the findings list'
       ]) {
         assert.match(text, new RegExp(`^\\| ${topic} \\| `, 'm'), topic);
@@ -374,7 +377,7 @@ describe('maintainer decisions of 2026-12-22', () => {
     for (const [ id, expected ] of Object.entries({
       'I-2': /option 1/,
       'I-4': /option 2/,
-      '1-1': /option 3/,
+      '1-1': /option 1/,
       '1-2': /option 2/,
       '1-3': /both registries/,
       '1-4': /option 2/,
@@ -388,6 +391,8 @@ describe('maintainer decisions of 2026-12-22', () => {
       '21-2': /option 2/,
       '21-3': /option 1/,
       '21-4': /all three options/,
+      '47-2': /option 2/,
+      '47-3': /option 2/,
       '72-2': /option 2/
     })) {
 

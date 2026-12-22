@@ -90,6 +90,10 @@ library.
    that moment. The adapter keeps one snapshot per foreign event name. A foreign
    `setErrors` event replaces only the `setErrors` snapshot. A foreign
    `setDiagnostics` event replaces only the `setDiagnostics` snapshot.
+
+   Added with issue #84: a sender can report the same severity and the same text for
+   several entries of the element. The adapter stores one finding for them. The panel
+   still gets the message at every entry.
 5. The adapter stops the propagation of the foreign event. The panel never
    renders the partial foreign map.
 6. The adapter sends the merged map as its own event.

@@ -353,6 +353,9 @@ The editor plugin dmn-js-dmnlint brings its own linter. See
 
 The module `./canvas` draws the markers. Nothing is specific to DMN.
 
+- The option `markers.corner` works in the DRD too. dmn-js puts the button that opens
+  a decision on the top left corner. See
+  [the corner of the marker](canvas-markers.md#which-corner-is-free).
 - dmn-js clears the DRD when another view opens. The overlays are lost.
 - The DRD imports the model again when it opens. It fires `import.done` on its
   own event bus. The markers are drawn again from the shared store then.
@@ -448,7 +451,7 @@ adapter marks the snapshots that it took from its panel.
 - An adapter shows its own snapshots only.
 - With a shared store the key holds the owner:
   `external:<owner>:<event>:<element>:<entry>`. Two views can show an element
-  with the same id.
+  with the same id. A message at several entries has the key of one of them.
 - An adapter withdraws its snapshots on `diagram.clear` and on
   `diagram.destroy`. So a foreign message of the DRD panel leaves when another
   view opens.

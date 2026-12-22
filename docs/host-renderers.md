@@ -475,6 +475,8 @@ A hook that adjusts the notice keeps the severity text and the close button.
 - Colours come from the `--bio-*` tokens of `@bpmn-io/theme`. Each token falls
   back to its value in `@bpmn-io/theme` 0.3.0. The file works without the theme.
 - The font family is inherited from the host.
+- `bpd-notice__message` has a CSS position. It keeps the hidden severity text at its
+  message. A banner in a scrolling area of the host then never enlarges the page.
 
 ## Translation
 
