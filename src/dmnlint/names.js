@@ -5,6 +5,7 @@
  * This file imports no bpmn.io package.
  */
 import { SOURCES } from '../core/names.js';
+import { lintFailedKey } from '../lint/reports.js';
 
 /**
  * The source name of the findings.
@@ -14,7 +15,7 @@ export const DMNLINT_SOURCE = SOURCES.DMNLINT;
 /**
  * The key of the finding that says that the linter itself failed.
  */
-export const DMNLINT_FAILED_KEY = `${SOURCES.DMNLINT}:failed`;
+export const DMNLINT_FAILED_KEY = lintFailedKey(DMNLINT_SOURCE);
 
 /**
  * The name of the optional peer. It is never a literal inside `import()`.

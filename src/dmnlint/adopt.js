@@ -18,7 +18,7 @@
  */
 
 /**
- * @typedef {import('../bpmnlint/findings.js').LintReport} LintReport
+ * @typedef {import('../lint/reports.js').LintReport} LintReport
  */
 
 /**

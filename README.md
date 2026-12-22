@@ -178,6 +178,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   ├── canvas/                # "./canvas"
 │   ├── findings-list/         # "./findings-list"
 │   ├── host/                  # "./host"
+│   ├── lint/                  # internal, code that both lint sources need
 │   ├── shared/                # internal, code that several displays need
 │   └── types/                 # runtime stub of "./types"
 ├── types/                     # TypeScript declarations, one file per export

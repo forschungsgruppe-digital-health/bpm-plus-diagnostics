@@ -25,12 +25,14 @@ const MAY_IMPORT = {
   core: [],
   types: [],
 
-  // Internal. No subpath export names it. Only the displays import it.
+  // Internal. No subpath export names them. `lint` is for the lint sources,
+  // `shared` is for the displays.
+  lint: [ 'core' ],
   shared: [ 'core' ],
 
   // Sources
-  bpmnlint: [ 'core' ],
-  dmnlint: [ 'core' ],
+  bpmnlint: [ 'core', 'lint' ],
+  dmnlint: [ 'core', 'lint' ],
   import: [ 'core' ],
 
   // Displays
@@ -41,7 +43,7 @@ const MAY_IMPORT = {
 };
 
 /** The folders that no subpath export names. */
-const INTERNAL = [ 'shared' ];
+const INTERNAL = [ 'lint', 'shared' ];
 
 /**
  * The files that import more than the table allows.
@@ -56,18 +58,14 @@ const ALLOW_LIST = {
     'findings-list/list.js',
     'findings-list/module.js',
     'import/dmn.js'
-  ],
-
-  // Edges that issue #49 removes.
-  'dmnlint/DmnlintSource.js': [ 'bpmnlint/findings.js' ],
-  'dmnlint/linter.js': [ 'bpmnlint/linter.js' ]
+  ]
 };
 
 /**
  * The files that load an optional peer on demand. The name of the peer is a
  * variable there, so no bundler resolves it.
  */
-const LOADS_ON_DEMAND = [ 'bpmnlint/linter.js' ];
+const LOADS_ON_DEMAND = [ 'lint/linter.js' ];
 
 const FILES = readdirSync(resolve(ROOT, 'src'), { recursive: true })
   .map((file) => String(file).replaceAll('\\', '/'))

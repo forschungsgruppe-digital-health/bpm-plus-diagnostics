@@ -1,81 +1,40 @@
 /**
- * Conversion of lint reports to findings.
+ * Conversion of bpmnlint results to findings of the source `bpmnlint`.
  *
- * Pure functions. This file imports no bpmn.io package. dmnlint reports have
- * the same shape, because both linters build on `@bpmn-io/lint-core`.
+ * Pure functions. This file imports no bpmn.io package. The conversion of a
+ * report is shared with the dmnlint source, see `src/lint/reports.js`. The
+ * functions here bind the source name.
  */
 import { SOURCES } from '../core/names.js';
-import { safeTranslate } from '../core/safe-translate.js';
-import { severityFromLintCategory } from '../core/severity.js';
-
-import { BPMNLINT_TEXTS } from './texts.js';
+import {
+  findingFromReport as convertReport,
+  findingsFromReports as convertReports,
+  lintFailedFinding as failedFinding,
+  lintFailedKey,
+  lintKey,
+  reportsFromLintResults
+} from '../lint/reports.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
- * @typedef {import('../core/severity.js').LintCategory} LintCategory
- *
- * @typedef {Object} LintReport
- * @property {string} rule   the name of the rule
- * @property {LintCategory} category
- * @property {string} message   as the rule reported it, not translated
- * @property {string} [id]   the element that the rule reported
- * @property {Array<string | number>} [path]   the path from the element to the property
- * @property {{ entryIds?: string[] }} [propertiesPanel]
- * @property {{ documentation?: { url?: string } }} [meta]
- *
- * @typedef {Finding & { report: Readonly<LintReport> }} LintFinding
- *
  * @typedef {import('../core/safe-translate.js').Translate} Translate
+ * @typedef {import('../lint/reports.js').LintFinding} LintFinding
+ * @typedef {import('../lint/reports.js').LintReport} LintReport
  *
  * @typedef {Object} FindingFromReportOptions
  * @property {string | null} [elementId]   the element that shows the finding.
  *   Without it the finding gets the scope `diagram`.
  * @property {Translate} [translate]   the default replaces the placeholders only
- * @property {string} [source]   the source of the finding. The default is `bpmnlint`.
- *   The dmnlint source passes `dmnlint`.
  */
+
+export { lintKey, reportsFromLintResults };
+
+const source = SOURCES.BPMNLINT;
 
 /**
  * The key of the finding that says that the linter itself failed.
  */
-export const LINT_FAILED_KEY = 'bpmnlint:failed';
-
-const RULE_ERROR = 'rule-error';
-
-/**
- * Build the stable key of a lint finding from rule, element and message.
- *
- * @param {string} rule
- * @param {string | null | undefined} elementId   the element that the rule reported
- * @param {string} message   the message of the rule, not translated
- *
- * @return {string}
- */
-export function lintKey(rule, elementId, message) {
-  return [ rule, elementId || '', message ].join(':');
-}
-
-/**
- * Flatten the result of `Linter#lint`.
- *
- * The linter returns the reports per rule. The name of the rule is the key of
- * that map. This function copies every report and adds the name as `rule`.
- *
- * @param {Record<string, Object[]> | null | undefined} results
- *
- * @return {LintReport[]}
- */
-export function reportsFromLintResults(results) {
-  const reports = [];
-
-  for (const rule of Object.keys(results || {})) {
-    for (const report of asList(results[rule])) {
-      reports.push({ ...report, rule });
-    }
-  }
-
-  return reports;
-}
+export const LINT_FAILED_KEY = lintFailedKey(source);
 
 /**
  * Flatten the `issues` of the event `linting.completed` of bpmn-js-bpmnlint.
@@ -96,8 +55,6 @@ export function reportsFromLintingIssues(issues) {
 
   for (const shownAt of Object.keys(issues || {})) {
     for (const issue of asList(issues[shownAt])) {
-
-      // eslint-disable-next-line no-unused-vars
       const { isChildIssue, actualElementId, ...report } = issue;
 
       if (isChildIssue) {
@@ -133,98 +90,31 @@ export function reportsFromLintingIssues(issues) {
  * @return {LintFinding | null} `null` for a report with an unknown category
  */
 export function findingFromReport(report, options) {
-  const { elementId = null, source = SOURCES.BPMNLINT } = options || {};
-
-  const translate = safeTranslate(options && options.translate);
-
-  const severity = severityFromLintCategory(report.category);
-
-  if (severity === null) {
-    return null;
-  }
-
-  const rule = String(report.rule);
-  const reported = typeof report.message === 'string' ? report.message : String(report.message);
-
-  const finding = {
-    key: lintKey(rule, report.id, reported),
-    source,
-    severity,
-    scope: hasText(elementId) ? { type: 'element', elementId } : { type: 'diagram' },
-    message: translate(reported),
-    report: Object.freeze({ ...report, rule })
-  };
-
-  // The message of a failed rule is the message of a JavaScript error. It is
-  // technical detail.
-  if (report.category === RULE_ERROR) {
-    finding.message = translate(BPMNLINT_TEXTS.RULE_FAILED, { rule });
-
-    if (reported) {
-      finding.detail = reported;
-    }
-  }
-
-  if (!finding.message) {
-    finding.message = translate(BPMNLINT_TEXTS.RULE_PROBLEM, { rule });
-  }
-
-  return finding;
+  return convertReport(report, { ...options, source });
 }
 
 /**
  * Convert lint reports to findings. Reports with an unknown category are left out.
  *
  * @param {Iterable<{ report: LintReport, elementId?: string | null }>} entries
- * @param {{ translate?: Translate, source?: string }} [options]
+ * @param {{ translate?: Translate }} [options]
  *
  * @return {LintFinding[]}
  */
 export function findingsFromReports(entries, options) {
-  const { translate, source } = options || {};
-
-  const findings = [];
-
-  for (const { report, elementId } of entries) {
-    const finding = findingFromReport(report, { elementId, translate, source });
-
-    if (finding) {
-      findings.push(finding);
-    }
-  }
-
-  return findings;
+  return convertReports(entries, { ...options, source });
 }
 
 /**
  * The finding that says that the linter itself could not run.
  *
  * @param {unknown} error
- * @param {{ translate?: Translate, source?: string }} [options]   the key of
- *   the finding is `<source>:failed`
+ * @param {{ translate?: Translate }} [options]
  *
  * @return {Finding}
  */
 export function lintFailedFinding(error, options) {
-  const { source = SOURCES.BPMNLINT } = options || {};
-
-  const translate = safeTranslate(options && options.translate);
-
-  const detail = error instanceof Error ? error.message : String(error);
-
-  const finding = {
-    key: `${source}:failed`,
-    source,
-    severity: 'error',
-    scope: { type: 'diagram' },
-    message: translate(BPMNLINT_TEXTS.LINT_FAILED)
-  };
-
-  if (detail) {
-    finding.detail = detail;
-  }
-
-  return finding;
+  return failedFinding(error, { ...options, source });
 }
 
 function asList(value) {

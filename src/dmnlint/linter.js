@@ -1,21 +1,21 @@
 /**
- * Creation of the dmnlint linter.
+ * Creation of the standalone dmnlint linter.
  *
- * dmnlint is an optional peer. This file never imports it statically. It
- * loads it on demand, and only if the host passed neither a linter nor the
- * `Linter` class.
+ * dmnlint is an optional peer. It is loaded on demand, and only if the host
+ * passed neither a linter nor the `Linter` class. The code is shared with the
+ * bpmnlint source, see `src/lint/linter.js`.
  */
 import {
   assertLinterOptions as assertOptions,
   createLinter as create,
   hasLinterOptions
-} from '../bpmnlint/linter.js';
+} from '../lint/linter.js';
 
 import { DMNLINT_PEER } from './names.js';
 
 /**
- * @typedef {import('../bpmnlint/linter.js').LinterLike} LinterLike
- * @typedef {import('../bpmnlint/linter.js').LinterOptions} LinterOptions
+ * @typedef {import('../lint/linter.js').LinterLike} LinterLike
+ * @typedef {import('../lint/linter.js').LinterOptions} LinterOptions
  */
 
 export { hasLinterOptions };

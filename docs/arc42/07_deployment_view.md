@@ -10,7 +10,7 @@ ships ES modules without a build step.
 
 | Part of the tarball | Content |
 |---|---|
-| `src/` | The library source and three stylesheets. One folder per subpath export, plus the internal folder `shared`. |
+| `src/` | The library source and three stylesheets. One folder per subpath export, plus the internal folders `lint` and `shared`. |
 | `types/` | The TypeScript declarations. One file per subpath export. |
 | `package.json`, `README.md`, `LICENSE` | npm adds them on its own. |
 

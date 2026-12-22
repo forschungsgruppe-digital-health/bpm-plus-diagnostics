@@ -11,6 +11,7 @@ flowchart TB
     BL["./bpmnlint"]
     DL["./dmnlint"]
     IM["./import"]
+    LI["src/lint<br/>(internal)"]
   end
 
   CORE[". (core)<br/>contract, helpers, service"]
@@ -33,8 +34,11 @@ flowchart TB
   FL --> CORE
   HO --> CORE
   SH --> CORE
+  LI --> CORE
   TY -.-> CORE
 
+  BL --> LI
+  DL --> LI
   PA --> SH
   CA --> SH
   FL --> SH
@@ -58,6 +62,7 @@ See the exception in 5.2.
 | `./findings-list` | Display. The accessible list of all findings with filters and navigation. | properties panel, for `showEntry` | #13 |
 | `./host` | Optional default renderers for banner and toast. Never registered automatically. A host adjusts, replaces or suppresses a notice through the render hook. See [ADR-0008](../adr/0008-own-package-and-host-render-hook.md). | none | #14, #46 |
 | `./types` | TypeScript declarations for the contract and the public API. | none | #5 |
+| `src/lint` (internal) | What both lint sources need. The conversion of lint reports to findings, the creation of the linter and the texts. It loads the optional peer on demand. | bpmnlint, dmnlint | #49 |
 | `src/shared` (internal) | What several displays need and no source needs. The geometry of the severity icons, the texts that name and count severities, and the entry resolution of the panel. | none | #49 |
 
 ## 5.2 Dependency rules
@@ -67,9 +72,10 @@ See the exception in 5.2.
 - Sources and displays do not depend on each other. They meet only through the
   core service and its events. A source imports no other source. A display
   imports no other display.
-- Code that several displays need lives in `src/shared`. The folder depends on
-  the core only. Only displays import it. No subpath export names it, so it is
-  no public API.
+- Code that both lint sources need lives in `src/lint`. Code that several
+  displays need lives in `src/shared`. Both folders depend on the core only.
+  Only lint sources import `src/lint`. Only displays import `src/shared`. No
+  subpath export names them, so they are no public API.
 - One file is the exception. The DMN coordinator
   `src/dmnlint/DmnDiagnostics.js` composes the import source, the dmnlint
   source and the findings list for dmn-js

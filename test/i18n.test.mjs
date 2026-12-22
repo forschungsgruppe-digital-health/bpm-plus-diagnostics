@@ -30,6 +30,18 @@ import { ROOT, SUBPATHS, pkg } from './helpers.mjs';
 
 const TOOL = resolve(ROOT, 'tools/check-i18n.mjs');
 
+// Every text catalogue under `src`, with the subpath exports that use it.
+const TEXT_MODULES = {
+  'bpmnlint/texts.js': [ './bpmnlint' ],
+  'canvas/texts.js': [ './canvas' ],
+  'findings-list/texts.js': [ './findings-list' ],
+  'host/translate.js': [ './host' ],
+  'import/texts.js': [ './import' ],
+  'lint/texts.js': [ './bpmnlint', './dmnlint' ],
+  'properties-panel/texts.js': [ './properties-panel' ],
+  'shared/severity-texts.js': [ './canvas', './findings-list' ]
+};
+
 const directory = mkdtempSync(join(tmpdir(), 'bpd-i18n-test-'));
 
 after(() => rmSync(directory, { recursive: true, force: true }));
@@ -172,25 +184,17 @@ describe('i18n', () => {
     });
 
     it('collects every texts module under src', () => {
-      const modules = readdirSync(resolve(ROOT, 'src'), { recursive: true })
-        .map(String)
-        .filter((file) => /(^|\/)(texts|translate)\.js$/.test(file))
-        .map((file) => `./${file.split('/')[0]}`)
+      const files = readdirSync(resolve(ROOT, 'src'), { recursive: true })
+        .map((file) => String(file).replaceAll('\\', '/'))
+        .filter((file) => /(^|[/-])texts\.js$|(^|\/)translate\.js$/.test(file))
         .sort();
 
-      assert.deepEqual(modules, Object.keys(KEYS_BY_SUBPATH).sort());
+      assert.deepEqual(files, Object.keys(TEXT_MODULES).sort());
+      assert.deepEqual([ ...new Set(Object.values(TEXT_MODULES).flat()) ].sort(), Object.keys(KEYS_BY_SUBPATH).sort());
     });
 
     it('contains every text literal of the texts modules', () => {
-      for (const file of [
-        'canvas/texts.js',
-        'findings-list/texts.js',
-        'host/translate.js',
-        'import/texts.js',
-        'bpmnlint/texts.js',
-        'properties-panel/texts.js',
-        'shared/severity-texts.js'
-      ]) {
+      for (const [ file, subpaths ] of Object.entries(TEXT_MODULES)) {
         const source = readFileSync(resolve(ROOT, 'src', file), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 
         const literals = [ ...source.matchAll(/(?<![\w.])'((?:[^'\\\n]|\\.)*)'/g) ]
@@ -199,11 +203,30 @@ describe('i18n', () => {
           // A lower-case word alone is a value of the code, such as 'error' or 'function'.
           .filter((text) => /\p{L}/u.test(text) && !/^\.{1,2}\//.test(text) && !/^[a-z]+$/.test(text));
 
-        assert.ok(literals.length > 0, file);
+        assert.ok(literals.length > 0 || /^export \{[^}]*\} from /m.test(source), file);
 
         for (const literal of literals) {
-          assert.ok(KEYS.includes(literal), `${file}: ${JSON.stringify(literal)} is not in the catalogue`);
+          for (const subpath of subpaths) {
+            assert.ok(
+              KEYS_BY_SUBPATH[subpath].includes(literal),
+              `${file}: ${JSON.stringify(literal)} is not in the catalogue of ${subpath}`
+            );
+          }
         }
+      }
+    });
+
+    it('is the table of docs/i18n.md', () => {
+      const guide = readFileSync(resolve(ROOT, 'docs/i18n.md'), 'utf8');
+
+      const rows = [ ...guide.matchAll(/^\| `([^`]+)` \| `[^`]+` \| ((?:`\.\/[a-z-]+`(?:, )?)+) \|$/gm) ];
+
+      assert.deepEqual(rows.map(([ , key ]) => key).sort(), [ ...KEYS ].sort());
+
+      for (const [ , key, usedBy ] of rows) {
+        const subpaths = Object.keys(KEYS_BY_SUBPATH).filter((subpath) => KEYS_BY_SUBPATH[subpath].includes(key));
+
+        assert.deepEqual([ ...usedBy.matchAll(/`([^`]+)`/g) ].map((match) => match[1]).sort(), subpaths.sort(), key);
       }
     });
 

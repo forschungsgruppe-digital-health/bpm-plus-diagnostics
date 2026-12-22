@@ -19,12 +19,7 @@
 import { SERVICE_NAME } from '../core/names.js';
 import { safeTranslate } from '../core/safe-translate.js';
 import { isDiagnosticsStore } from '../core/store.js';
-
-import {
-  findingsFromReports,
-  lintFailedFinding,
-  reportsFromLintResults
-} from '../bpmnlint/findings.js';
+import { findingsFromReports, lintFailedFinding, reportsFromLintResults } from '../lint/reports.js';
 
 import {
   LINTING_COMPLETED_EVENT,
@@ -40,8 +35,8 @@ import { CHANGE_EVENTS, DESTROY_EVENTS, assertDmnModeler, watchViewers } from '.
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
  * @typedef {import('../core/store.js').DiagnosticsStore} DiagnosticsStore
- * @typedef {import('../bpmnlint/findings.js').LintFinding} LintFinding
- * @typedef {import('../bpmnlint/findings.js').Translate} Translate
+ * @typedef {import('../core/safe-translate.js').Translate} Translate
+ * @typedef {import('../lint/reports.js').LintFinding} LintFinding
  * @typedef {import('./linter.js').LinterOptions} LinterOptions
  *
  * @typedef {'adopt' | 'standalone'} DmnlintSourceMode

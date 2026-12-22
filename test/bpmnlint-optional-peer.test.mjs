@@ -14,7 +14,10 @@ import { ROOT, pkg, specifier } from './helpers.mjs';
 
 const BPMNLINT = specifier('./bpmnlint');
 
-const SOURCE_FOLDER = resolve(ROOT, 'src/bpmnlint');
+// `src/lint` holds the loader of the optional peer.
+const SOURCE_FILES = [ 'src/bpmnlint', 'src/lint' ].flatMap((folder) => (
+  readdirSync(resolve(ROOT, folder)).map((file) => join(ROOT, folder, file))
+));
 
 function run(cwd, code) {
   return execFileSync(process.execPath, [ '--input-type=module', '--eval', code ], {
@@ -27,8 +30,8 @@ function run(cwd, code) {
 describe('"./bpmnlint" sources', () => {
 
   it('never import bpmnlint or bpmn-js-bpmnlint statically', () => {
-    for (const file of readdirSync(SOURCE_FOLDER)) {
-      const code = readFileSync(join(SOURCE_FOLDER, file), 'utf8');
+    for (const file of SOURCE_FILES) {
+      const code = readFileSync(file, 'utf8');
 
       // Relative imports are fine. So are the type imports in JSDoc comments.
       assert.ok(!/from\s+['"][^.'"]/.test(code), `${file} imports a package statically`);

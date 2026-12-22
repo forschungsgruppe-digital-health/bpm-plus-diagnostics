@@ -4,9 +4,8 @@
  * Every building block passes what it gets from the injector or from an option
  * through `safeTranslate`. So the same function works the same way everywhere.
  *
- * Pure functions. This file imports nothing. It holds no text, so its name does
- * not end in `texts.js` or `translate.js` alone. Those names mark a catalogue
- * for the i18n check.
+ * Pure functions. This file imports nothing. It holds no text. A file named
+ * `translate.js` would count as a text catalogue in `test/i18n.test.mjs`.
  */
 
 /**

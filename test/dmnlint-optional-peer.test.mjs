@@ -14,7 +14,10 @@ import { ROOT, pkg, specifier } from './helpers.mjs';
 
 const DMNLINT = specifier('./dmnlint');
 
-const SOURCE_FOLDER = resolve(ROOT, 'src/dmnlint');
+// `src/lint` holds the loader of the optional peer.
+const SOURCE_FILES = [ 'src/dmnlint', 'src/lint' ].flatMap((folder) => (
+  readdirSync(resolve(ROOT, folder)).map((file) => join(ROOT, folder, file))
+));
 
 function run(cwd, code) {
   return execFileSync(process.execPath, [ '--input-type=module', '--eval', code ], {
@@ -27,8 +30,8 @@ function run(cwd, code) {
 describe('"./dmnlint" sources', () => {
 
   it('never import dmnlint or dmn-js statically', () => {
-    for (const file of readdirSync(SOURCE_FOLDER)) {
-      const code = readFileSync(join(SOURCE_FOLDER, file), 'utf8');
+    for (const file of SOURCE_FILES) {
+      const code = readFileSync(file, 'utf8');
 
       // Relative imports are fine. So are the type imports in JSDoc comments.
       assert.ok(!/from\s+['"][^.'"]/.test(code), `${file} imports a package statically`);
@@ -38,8 +41,8 @@ describe('"./dmnlint" sources', () => {
   });
 
   it('never patch dmn-js', () => {
-    for (const file of readdirSync(SOURCE_FOLDER)) {
-      const code = readFileSync(join(SOURCE_FOLDER, file), 'utf8');
+    for (const file of SOURCE_FILES) {
+      const code = readFileSync(file, 'utf8');
 
       // The private fields of the manager stay untouched (K7).
       assert.ok(!/dmnModeler\._/.test(code), `${file} reads a private field of dmn-js`);

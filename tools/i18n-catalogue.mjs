@@ -4,11 +4,11 @@
 // The English text is the key of a translation.
 //
 // The command line is `tools/check-i18n.mjs`.
-import { BPMNLINT_TEXTS } from '../src/bpmnlint/texts.js';
 import { COUNTER_TEXTS } from '../src/canvas/texts.js';
 import { TEXTS } from '../src/findings-list/texts.js';
 import { HOST_TEXTS } from '../src/host/translate.js';
 import { IMPORT_TEXTS } from '../src/import/texts.js';
+import { LINT_TEXTS } from '../src/lint/texts.js';
 import { PANEL_TEXTS } from '../src/properties-panel/texts.js';
 import { COUNT_TEMPLATES, SEVERITY_NAMES } from '../src/shared/severity-texts.js';
 
@@ -36,7 +36,8 @@ export const KEYS_BY_SUBPATH = Object.freeze({
   './findings-list': keysOf(TEXTS, COUNT_TEMPLATES, SEVERITY_NAMES),
   './host': keysOf(HOST_TEXTS),
   './import': keysOf(IMPORT_TEXTS),
-  './bpmnlint': keysOf(BPMNLINT_TEXTS),
+  './bpmnlint': keysOf(LINT_TEXTS),
+  './dmnlint': keysOf(LINT_TEXTS),
   './properties-panel': keysOf(PANEL_TEXTS)
 });
 
