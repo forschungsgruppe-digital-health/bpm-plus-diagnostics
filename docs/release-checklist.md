@@ -32,10 +32,14 @@ Release Please owns the version, the changelog and the tag.
    Release Please does not read the footer that sets the version. See
    [blocker 3](#3-the-next-version-number).
    - [x] The whole library reached `main` on 2026-12-22 with #78.
-   - [ ] Merge #90, the pull request of issue #86, into `dev` with a merge
-     commit. It contains the commits of #81 and #82. Those two need no merge.
-   - [ ] Decide which other open pull requests belong to the candidate. Merge
-     them into `dev` now. A later merge belongs to the next version. See
+   - [ ] Merge #96 into `dev` with a merge commit. It contains the commits of
+     #81, #82, #87, #88, #89, #90, #94 and #95. Do not merge those eight one by
+     one. GitHub writes the title of a pull request into its merge commit. Release
+     Please reads this title too, and `CHANGELOG.md` would name five changes twice.
+   - [ ] Close #95 by hand. Its base is not `dev`. GitHub marks the other seven as
+     merged.
+   - [ ] Merge any other open pull request into `dev` now when it belongs to the
+     candidate. A later merge belongs to the next version. See
      [A branch from before the last release](#a-branch-from-before-the-last-release).
    - [ ] Open a pull request from `dev` to `main`. Merge it with a merge commit.
      `pages.yml` then deploys the demo.
@@ -330,9 +334,9 @@ The newest commit with such a footer wins. Two branches carry one.
 | `chore/47-maintainer-decisions` | `Release-As: 0.1.0` | It is older and has no effect any more. |
 | `ci/86-release-candidates` | `Release-As: 0.1.0-rc.2` | It is the newest one. The commit is "chore: set the next release version to 0.1.0-rc.2". |
 
-The footer must survive every merge on the way to `main`. The pull request of
-issue #86 and the one from `dev` to `main` therefore need a merge commit. Do not
-squash them.
+The footer must survive every merge on the way to `main`. The pull request #96
+and the one from `dev` to `main` therefore need a merge commit. Do not squash
+them. #96 contains the branch of issue #86.
 
 - A merge commit keeps the commit and its message.
 - A rebase keeps the message. The graft of blocker 2 kept it too.

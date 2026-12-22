@@ -822,7 +822,7 @@ describe('release preparation', () => {
       const text = checklist.replace(/\s+/g, ' ');
 
       for (const sentence of [
-        'Decide which other open pull requests belong to the candidate. Merge them into `dev` now.',
+        'Merge any other open pull request into `dev` now when it belongs to the candidate.',
         'See [A branch from before the last release](#a-branch-from-before-the-last-release).',
         '#### A branch from before the last release',
         'A commit that is older than the release but reaches `main` after it is not read.',
@@ -883,9 +883,28 @@ describe('release preparation', () => {
 
       assert.ok(text.includes('The footer must survive every merge on the way to `main`.'));
       assert.ok(text.includes('Release Please then does not read it and proposes `0.1.0`.'));
-      assert.ok(text.includes('The pull request of issue #86 and the one from `dev` to `main` therefore need a merge commit. Do not squash them.'));
+      assert.ok(text.includes('The pull request #96 and the one from `dev` to `main` therefore need a merge commit. Do not squash them.'));
       assert.ok(text.includes('The newest commit with such a footer wins.'));
       assert.match(checklist, /^\| `ci\/86-release-candidates` \| `Release-As: 0\.1\.0-rc\.2` \|/m);
+    });
+
+    it('brings the changes for the candidate to dev with one pull request', () => {
+      const steps = checklist.slice(checklist.indexOf('2. Bring the changes to `main`.'), checklist.indexOf('3. Read the release PR.'))
+        .replace(/\s+/g, ' ');
+
+      // GitHub writes the title of a pull request into its merge commit. Release
+      // Please reads the title as one more commit. The eight pull requests one by
+      // one would therefore repeat entries in CHANGELOG.md.
+      for (const sentence of [
+        'Merge #96 into `dev` with a merge commit.',
+        'It contains the commits of #81, #82, #87, #88, #89, #90, #94 and #95.',
+        'Do not merge those eight one by one.',
+        'Close #95 by hand.'
+      ]) {
+        assert.ok(steps.includes(sentence), sentence);
+      }
+
+      assert.deepEqual([ ...steps.matchAll(/\bMerge (#\d+)/g) ].map((match) => match[1]), [ '#96' ]);
     });
 
     it('checks the footer in the way Release Please reads it, so that a squash merge does not pass', () => {
