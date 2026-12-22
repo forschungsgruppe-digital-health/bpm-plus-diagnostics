@@ -247,13 +247,13 @@ the token itself.
 
 ### The tarball
 
-With issue #85 on 2026-12-22 `npm pack --dry-run` listed 97 files with about
-455 kB unpacked.
+With the pull request #96 on 2026-12-22 `npm pack --dry-run` listed 98 files with
+about 470 kB unpacked.
 
 | Part | Files |
 |---|---|
 | `package.json`, `README.md`, `LICENSE` | 3 |
-| `src/` | 80 JavaScript files and 4 stylesheets |
+| `src/` | 81 JavaScript files and 4 stylesheets |
 | `types/` | 10 declaration files |
 
 Release Please writes `CHANGELOG.md` with the first release. The file does not
