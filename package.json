@@ -1,6 +1,6 @@
 {
   "name": "@forschungsgruppe-digital-health/bpm-plus-diagnostics",
-  "version": "0.1.0",
+  "version": "0.1.0-rc.2",
   "description": "Findings (diagnostics) layer for bpmn.io editors. Covers BPMN and DMN, not CMMN.",
   "type": "module",
   "license": "MIT",
