@@ -3,7 +3,9 @@
  * host bar, banner area, canvas, findings list below, properties panel right.
  *
  * Colours come from the --bio-* tokens with the fallbacks of @bpmn-io/theme.
- * The font is a system font. The demo loads nothing from another host.
+ * The font stack is the bpmn-js default (--bjs-font-family in bpmn-js.css and
+ * the label font of its text renderer). @bpmn-io/theme 0.3.0 has no font
+ * token. The demo loads no font and nothing from another host.
  */
 html,
 body {
@@ -14,7 +16,7 @@ body {
 body {
   background: var(--bio-surface, hsl(0, 0%, 100%));
   color: var(--bio-text, hsl(225, 10%, 15%));
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: Arial, sans-serif;
   font-size: 13px;
   line-height: 1.3;
 }
