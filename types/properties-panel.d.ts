@@ -76,8 +76,76 @@ export interface EntryResolutionContext {
  */
 export function resolveEntryIds(finding: Readonly<PanelFinding>, context?: EntryResolutionContext): string[];
 
+/** The options of `toDiagnostic`. */
+export interface ToDiagnosticOptions {
+
+  /** Yields the message of the diagnostic. The default is `finding.message`. */
+  describe?: (finding: Readonly<Finding>) => string;
+}
+
 /** Convert a finding to a diagnostic. `finding.action` becomes `Diagnostic.action`. */
-export function toDiagnostic(finding: Readonly<Finding>): Diagnostic;
+export function toDiagnostic(finding: Readonly<Finding>, options?: ToDiagnosticOptions): Diagnostic;
+
+/** The entries of a mirror rule, or a function that picks them per finding and element. */
+export type MirrorEntryIds =
+  | string
+  | string[]
+  | ((finding: Readonly<Finding>, element: object | undefined) => string | string[] | null | undefined);
+
+/**
+ * A mirror rule. It names the entries that show a finding with the scope
+ * `application` as a hint. A rule needs `source` or `key`. With both, both
+ * must match.
+ */
+export interface MirrorRule {
+
+  /** The sources that the rule covers. The default is every source. */
+  source?: string | string[];
+
+  /** A text must equal the key of the finding. A pattern must match it. */
+  key?: string | RegExp;
+
+  /** The entries that show the hint. */
+  entryIds: MirrorEntryIds;
+}
+
+/** A checked mirror rule. The result of `normalizeMirrorRules`. */
+export interface NormalizedMirrorRule {
+  sources: string[] | null;
+  key: string | RegExp | null;
+  entryIds: MirrorEntryIds;
+}
+
+/** The severity of every mirrored hint. */
+export const MIRROR_SEVERITY: 'info';
+
+/** Check the option `mirror`. Throws a `TypeError` for an invalid rule. */
+export function normalizeMirrorRules(
+  mirror: MirrorRule | MirrorRule[] | null | undefined,
+  path?: string
+): NormalizedMirrorRule[];
+
+/**
+ * The entries at which a finding is mirrored. Only a finding with the scope
+ * `application` is mirrored.
+ */
+export function resolveMirrorEntryIds(
+  rules: NormalizedMirrorRule[],
+  finding: Readonly<Finding>,
+  element?: object
+): string[];
+
+/** Formats the check time of a finding. An empty result hides the check time. */
+export type CheckedAtFormatter = (checkedAt: number, finding: Readonly<Finding>) => string | null | undefined;
+
+/** The message template of a finding with a check time. It runs through `translate`. */
+export const CHECKED_AT_TEMPLATE: '{message} (checked at {time})';
+
+/**
+ * The default format of a check time. The same day yields the time only.
+ * Another day yields the date and the time.
+ */
+export function formatCheckedAt(checkedAt: number, options?: { now?: number; locale?: string | string[] }): string;
 
 /** Pick the most severe item. Among equals the first one wins. */
 export function pickMostSevere<T extends { severity: Severity }>(findings: Iterable<T>): T | null;
@@ -124,6 +192,12 @@ export interface PanelAdapterConfig {
 
   /** The entry of findings that resolve to no entry. */
   fallbackEntryId?: FallbackEntryId | null;
+
+  /** The entries that show application findings as hints. The default is none. */
+  mirror?: MirrorRule | MirrorRule[] | null;
+
+  /** Formats the check time that the message ends with. `false` hides it. */
+  formatCheckedAt?: CheckedAtFormatter | false | null;
 }
 
 /** The part of the diagram-js injector that the adapter needs. */
@@ -138,7 +212,7 @@ export class PanelAdapter {
   constructor(
     eventBus: EventBusLike,
     injector: InjectorLike,
-    bpmPlusDiagnostics: Pick<BpmPlusDiagnostics, 'getByElement' | 'getBySource' | 'set'>,
+    bpmPlusDiagnostics: Pick<BpmPlusDiagnostics, 'getAll' | 'getByElement' | 'getBySource' | 'set'>,
     config?: { bpmPlusDiagnostics?: { propertiesPanel?: PanelAdapterConfig } } | null
   );
 
@@ -154,6 +228,9 @@ export class PanelAdapter {
 
   /** Resolve the entries at which a finding appears. */
   resolveEntryIds(finding: Readonly<PanelFinding>, element?: object): string[];
+
+  /** The entries at which an application finding is mirrored as a hint. */
+  getMirrorEntryIds(finding: Readonly<Finding>, element?: object): string[];
 
   /** The diagnostics map of an element. The default is the element that the panel shows. */
   getDiagnostics(element?: { id: string } | null): DiagnosticsMap;
