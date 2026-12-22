@@ -13,7 +13,7 @@
 | CSS classes carry the prefix `bpd-` | No global selectors. Colours use `--bio-*` tokens with fallbacks (K8). |
 | All user-facing texts go through `translate` | English is the default language. |
 | New upstream APIs are feature-detected at runtime | The library never assumes `propertiesPanel.setDiagnostics` or `propertiesPanel.getEntryId`. |
-| Publication through GitHub Packages | Only the release workflow publishes. |
+| Publication through GitHub Packages and npmjs.com | Only the release workflow publishes. |
 
 ## 2.2 Compatibility baseline
 

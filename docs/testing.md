@@ -16,7 +16,8 @@ builds on it.
 | `npm run contrast` | `tools/contrast.mjs` | the colour pairs of the stylesheets | Node |
 | `npm run i18n` | `tools/check-i18n.mjs` | `examples/i18n/de.js` | Node |
 | `npm run pack:check` | `tools/check-package-contents.mjs` | the file list of `npm pack --dry-run` | Node |
-| `npm run verify` | | lint, conventions, package contents, styles, contrast, i18n, `npm run test:types`, `npm test` | |
+| `npm run release:gate` | `tools/check-release-blockers.mjs --gate` | `LICENSE`, the version files, the lock file. Only when the switch in `tools/release-gate.json` is on | Node |
+| `npm run verify` | | lint, conventions, package contents, release gate, styles, contrast, i18n, `npm run test:types`, `npm test` | |
 
 `npm run verify` is the quality gate. It does not start a browser.
 `npm run styles`, `npm run contrast` and `npm run i18n` are steps of the gate.
@@ -26,6 +27,10 @@ compares the file list with an allow-list. Nothing is written or published.
 `test/types-coverage.test.mjs` compares the runtime exports of every subpath
 with its declaration file. [release-checklist.md](release-checklist.md)
 describes both.
+`npm run release:gate` is a step of the gate. It skips the release check while
+the switch `verify` in `tools/release-gate.json` is off. The switch goes on
+with the commit that names the copyright holder in `LICENSE`.
+[release-checklist.md](release-checklist.md) describes it.
 `npm run test:types` is a step of the gate. It compiles `test/types` and every
 subfolder with a `tsconfig.json`. `test/types` compiles without the DOM
 library. The display modules name DOM types. Their consumers live in
@@ -199,8 +204,11 @@ two arguments. That is the form that every dmnlint version understands.
 npm run matrix:install -- lowest   # npm install --no-save with the exact versions
 BPD_PEER_SET=lowest npm run test:unit
 BPD_PEER_SET=lowest npm run test:browser
-npm install                        # back to the default (latest)
+npm ci                             # back to the lock file (latest)
 ```
+
+`npm run matrix:install` changes `node_modules` only. It writes neither
+`package.json` nor `package-lock.json`.
 
 `BPD_PEER_SET` makes Vitest compare `node_modules` with the set before any
 test runs. A mismatch stops the run. The browser tests also compare the
@@ -216,7 +224,24 @@ a version.
    view packages under `companions` to the same version.
 2. Change the range in `package.json` to match. `peerDependencies` use
    `>=<lowest>`. `devDependencies` use `^<latest>`.
-3. Run `npm install`, `npm run verify` and `npm run test:browser`.
+3. Run `npm install`. It updates `package-lock.json`. Commit the lock file
+   with the change.
+4. Run `npm run verify` and `npm run test:browser`.
+
+### Lock file
+
+`package-lock.json` is committed (maintainer decision of 2026-12-22). It holds
+the `latest` set. `test/maintainer-decisions.test.mjs` compares the lock file
+with `test/matrix.json`.
+
+- Every workflow installs with `npm ci`. A run then uses the same versions as
+  the last commit of the lock file.
+- The job for the `lowest` set runs `npm ci` first. It then installs the
+  pinned versions of its set on top with `npm run matrix:install -- lowest`.
+- A change of a dependency needs `npm install` and a commit of the lock file.
+  `npm ci` fails if `package.json` and the lock file disagree.
+- Create the lock file with the public npm registry. The test fails on a lock
+  file that names another host.
 
 Raising a `lowest` version narrows the public peer range. Record the reason in
 [`upstream-verification.md`](upstream-verification.md), section 6. That
@@ -337,11 +362,35 @@ No test double exists for it. A double of code that is not merged would prove
 nothing. Case c covers the hook that those branches copy. The matrix gains a
 case once the extension ships an error path.
 
+## Screenshots
+
+The repository holds no screenshots (maintainer decision of 2026-12-22). The
+guides link the
+[hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/)
+instead. `test/maintainer-decisions.test.mjs` fails on a tracked file under
+`docs/screenshots` and on a guide that embeds one.
+
+Tests still write screenshots. The folder `docs/screenshots/` is git-ignored.
+
+| Command | Writes |
+|---|---|
+| `VITE_BPD_SCREENSHOTS=1 npm run test:browser` | The display screenshots of the browser tests, to `docs/screenshots/`. A run without the variable skips these tests. |
+| `npm --prefix demo run screenshots` | One screenshot per state of the demo, to `docs/screenshots/demo/`. |
+
+CI uploads both folders as artifacts. The job `browser` of the `latest` set
+uploads `screenshots-displays`. The job `demo` uploads `screenshots-demo`.
+Download them from the page of the workflow run. A screenshot depends on the
+system fonts of the machine that wrote it.
+
 ## Continuous integration
 
-`.github/workflows/validate.yml` has two jobs.
+`.github/workflows/validate.yml` has three jobs. Each one installs with
+`npm ci` from the committed lock file.
 
 - **`verify`** runs `npm run verify` on Node 24. This includes the type tests
-  and the unit tests.
+  and the unit tests. It also builds the demo and runs its static checks.
+- **`demo`** opens every scenario of the built demo in headless Chromium. It
+  writes the screenshots of the demo and uploads them as an artifact.
 - **`browser`** runs once per peer set. It installs the set with its companions, installs Chromium
-  and runs the unit and the browser tests with `BPD_PEER_SET`.
+  and runs the unit and the browser tests with `BPD_PEER_SET`. The run of the
+  `latest` set writes the display screenshots and uploads them as an artifact.

@@ -6,7 +6,7 @@ and follow the commit convention.
 ## Development setup
 
 ```bash
-npm install        # Node 24+. Sets up the demo workspace too.
+npm ci             # Node 24+. Installs the committed lock file and the demo workspace.
 npm run verify     # lint, package conventions, style and text checks, tests
 npm run demo       # optional: demo playground at http://localhost:5173
 ```
@@ -23,7 +23,7 @@ npm run demo       # optional: demo playground at http://localhost:5173
 | `npm run i18n` | The German example covers every text. See [docs/i18n.md](docs/i18n.md). |
 | `npm test` | Node test runner and Vitest unit tests in jsdom. Includes the smoke test that imports every subpath export. |
 | `npm run test:browser` | Vitest Browser Mode in headless Chromium. Run `npx playwright install chromium` once. |
-| `npm run matrix:install -- <lowest\|latest>` | Installs a peer set of `test/matrix.json`. `npm install` restores the default. |
+| `npm run matrix:install -- <lowest\|latest>` | Installs a peer set of `test/matrix.json`. `npm ci` restores the default. |
 | `npm run demo` | Optional demo playground. Not a pass/fail gate. |
 
 See [docs/testing.md](docs/testing.md) for where a test belongs, the test helpers and the peer version matrix.
@@ -40,7 +40,14 @@ See [docs/testing.md](docs/testing.md) for where a test belongs, the test helper
 - User-facing texts go through the diagram-js `translate` service. English is
   the default. A new text goes into the `texts.js` of its module and into
   `examples/i18n/de.js`. The lint rule `bpd/translated-text` checks it.
-- Documentation uses short, standalone sentences.
+- Documentation uses short, standalone sentences. It is written in English.
+- `package-lock.json` is committed. A change of a dependency needs
+  `npm install` and a commit of the lock file. CI installs with `npm ci`.
+- No screenshots and no other binary images in the repository. Link the
+  [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/)
+  instead. See [docs/testing.md](docs/testing.md#screenshots).
+- No fonts from a font host. The demo and the mockup use the default font
+  stack of bpmn-js.
 
 ## Pull requests
 
@@ -95,8 +102,9 @@ Release-As: 1.0.0
    `CHANGELOG.md`.
 3. When a maintainer merges that release PR, Release Please tags the commit and
    creates a GitHub Release.
-4. The same workflow then publishes to GitHub Packages (gated on
-   `release_created`).
+4. The same workflow then runs `npm run verify` and `npm run release:check`
+   and publishes to GitHub Packages (gated on `release_created`). It also
+   publishes to npmjs.com when the secret `NPM_TOKEN` exists.
 
 > Publishing runs inside `release-please.yml`, not on a tag trigger. A tag
 > pushed by `GITHUB_TOKEN` does not start a second workflow, so a tag-triggered
@@ -107,4 +115,6 @@ owns it. Never publish by hand.
 
 [docs/release-checklist.md](docs/release-checklist.md) lists what the
 maintainers decide and do before the first release. `npm run release:check`
-reports the blockers that a script can see.
+reports the blockers that a script can see. The job `publish` runs it. The
+step `release:gate` of `npm run verify` runs it too, once the switch in
+`tools/release-gate.json` is on.

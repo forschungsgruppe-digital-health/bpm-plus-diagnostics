@@ -10,7 +10,8 @@ alongside other extensions and never overwrites their messages.
 > displays, the findings list and the host renderers. Theming and the
 > translation of every text are checked. The integration matrix runs next to
 > other extensions on two peer sets. The [demo](docs/demo.md) reproduces the
-> states 1 to 9 of the editor mockup. Nothing is published yet. The
+> states 1 to 9 of the editor mockup. It is hosted at
+> <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/> once `main` holds it. Nothing is published yet. The
 > [release checklist](docs/release-checklist.md) lists what is left before the
 > first release.
 
@@ -48,8 +49,10 @@ The numbers match the editor mockup.
 - Node 24 or newer for development and tooling.
 - `diagram-js` is the only required peer. All other peers are optional.
 - No runtime dependencies.
-- Published to GitHub Packages through the release workflow. The tarball holds
-  `src/`, `types/`, the README and the licence.
+- Published to GitHub Packages and to npmjs.com through the release workflow.
+  The tarball holds `src/`, `types/`, the README and the licence.
+- English is the default language of every text. The German translation is a
+  copyable example under `examples/i18n/`.
 
 ### Subpath exports
 
@@ -112,7 +115,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | [Producer API](docs/producer-api.md) | How an extension reports findings. The example for `medicalTerminology.error` |
 | [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
 | [Translation](docs/i18n.md) | Every translation key and the German example |
-| [Demo](docs/demo.md) | The demo host with a BPMN and a DMN tab. The states 1 to 9 with screenshots |
+| [Demo](docs/demo.md) | The demo host with a BPMN and a DMN tab. The states 1 to 9 with links into the hosted demo |
 
 ### Building blocks
 
@@ -154,6 +157,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ├── CONTRIBUTING.md            # dev workflow, Conventional Commits, releases
 ├── LICENSE                    # MIT
 ├── package.json               # exports, peers, scripts
+├── package-lock.json          # committed lock file, CI installs it with `npm ci`
 ├── eslint.config.js           # ESLint flat config
 ├── release-please-config.json # SemVer release automation (Release Please v4)
 ├── .release-please-manifest.json
@@ -180,14 +184,14 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   ├── upstream-verification.md, collision-scan.md, testing.md
 │   ├── arc42/                 # architecture documentation
 │   ├── adr/                   # architecture decision records (TEMPLATE.md)
-│   ├── screenshots/           # display screenshots from the browser tests
+│   ├── screenshots/           # git-ignored output of the screenshot tests, never committed
 │   └── mockups/               # editor mockup with the display spots 1 to 9
 ├── demo/                      # demo playground (private, not published)
 ├── skills/                    # agent skills
 ├── .devcontainer/             # reproducible dev environment / Codespaces
 └── .github/workflows/
     ├── validate.yml           # runs `npm run verify` on every push and PR
-    ├── pages.yml              # builds demo/ for GitHub Pages, on demand
+    ├── pages.yml              # deploys demo/ to GitHub Pages on a push to main and on demand
     └── release-please.yml     # release PR and publish on merge
 ```
 
@@ -196,7 +200,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ## Development
 
 ```bash
-npm install        # Node 24+
+npm ci             # Node 24+. Installs the committed lock file. `npm install` works too.
 npm run verify     # lint, package conventions, package contents, style and text checks, type tests, tests
 ```
 
@@ -212,7 +216,8 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | All of the above. This is the quality gate. |
 | `npm run validate` | Alias of `verify`. |
-| `npm run release:check` | No known release blocker is left, for example the unnamed copyright holder in `LICENSE`. Not part of `verify`. See the [release checklist](docs/release-checklist.md). |
+| `npm run release:check` | No known release blocker is left, for example the unnamed copyright holder in `LICENSE`. The job `publish` runs it before it publishes. See the [release checklist](docs/release-checklist.md). |
+| `npm run release:gate` | The same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. The switch is off until `LICENSE` names the copyright holder. |
 | `npm run demo` | Starts the demo playground. Not a gate. |
 
 The tools are the source of truth. Their exit code decides pass or fail.
@@ -231,12 +236,16 @@ decision.
 - **`validate.yml`** runs `npm run verify` on Node 24 for every push and every
   pull request. PRs are stacked, so there is no branch filter. A second
   job runs the unit and the browser tests against the peer sets `lowest` and
-  `latest`.
+  `latest`. A third job checks the states of the demo. The jobs upload their
+  screenshots as artifacts. The repository holds none.
 - **`release-please.yml`** runs on every push to `main`. It maintains a release
   PR from the Conventional Commits. After a maintainer merges that PR, it tags
-  the release and publishes to GitHub Packages.
-- **`pages.yml`** builds the `demo/` playground for GitHub Pages. It only runs
-  on demand, because Pages is not enabled for this repository.
+  the release and publishes to GitHub Packages. It also publishes to npmjs.com
+  when the secret `NPM_TOKEN` exists.
+- **`pages.yml`** deploys the `demo/` playground to GitHub Pages. It runs on
+  every push to `main` and on demand.
+
+Every workflow installs with `npm ci` from the committed `package-lock.json`.
 
 ## Versioning
 

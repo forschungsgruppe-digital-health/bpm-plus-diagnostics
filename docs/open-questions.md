@@ -1,15 +1,17 @@
 # Open questions for the maintainers
 
-This page is the decision list of the milestones M0 to M4. The issues #1 to #15
-were implemented as stacked pull requests (#23 to #37). The issues #16 and #17
-follow the same pattern. Each implementation took
-the most conservative option where the specification left a choice. This page
-collects those choices. Questions that several reports raised appear once.
+This page is the decision list of the milestones M0 to M5. The issues #1 to #21
+were implemented as stacked pull requests (#23 to #44). Each implementation
+took the most conservative option where the specification left a choice. This
+page collects those choices. Questions that several reports raised appear once.
 
 How to read an entry:
 
 - **Options** lists the answers that were considered.
-- **Default taken** is what the code or the documentation does today.
+- **Default taken** is what the implementation of the issue did.
+- **Status** says whether the maintainers decided the question, and when.
+  [Maintainer decisions of 2026-12-22](#maintainer-decisions-of-2026-12-22)
+  explains the values.
 - A decision that differs from the default needs a follow-up issue. A decision
   that changes the contract, a name or the panel ownership also needs an ADR.
 
@@ -29,6 +31,65 @@ The proposed ADRs are part of the list. They have the status `proposed`. See
 - [ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md): DMN coordinator on
   manager level
 
+## Maintainer decisions of 2026-12-22
+
+The maintainers went through this page on 2026-12-22. Issue #47 recorded the
+result here and applied the decisions that concern the repository, the release
+and the documentation. Nothing was merged, tagged or published for it.
+
+### Decisions
+
+| Topic | Decision | Questions | Applied by |
+|---|---|---|---|
+| Language | English is the default language. The German translation stays a copyable example. | 16-1 | already the case |
+| GitHub Pages | Enabled. `pages.yml` deploys the demo on a push to `main` and on demand. | 1-2 | issue #47 |
+| Screenshots | No screenshots in the repository. The guides link the hosted demo. Tests write to a git-ignored folder. CI uploads artifacts. | 11-8, 16-8, 17-9 | issue #47 |
+| Fonts | No extra fonts. The mockup and the demo use the default font stack of bpmn-js. No request to a font host. | 1-4 | issue #47 |
+| Release check | All three options. The manual script stays. The job `publish` runs it. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
+| Copyright holder | Left open on purpose. | 1-1 | nobody yet |
+| Registry | GitHub Packages and npmjs.com. The npm step needs the secret `NPM_TOKEN`. | 1-3 | issue #47. The maintainer creates the secret and the scope. |
+| First version | `0.1.0`, through the commit footer `Release-As: 0.1.0`. | 21-1 | issue #47 |
+| Histories of `main` and `dev` | `dev` is set up again on top of `main`. | 21-2 | a maintainer. Not done yet. |
+| Lock file | `package-lock.json` is committed. CI uses `npm ci`. The job for the `lowest` set still installs its pinned versions. | I-4 | issue #47 |
+| Peer ranges | They stay open at the top. | I-2, 21-3 | already the case |
+| Matrix case c | The test double stays in CI. | 18-1 | already the case |
+| Visible behaviour | The defaults are accepted. | see the groups below | already the case |
+| API shape | The defaults are accepted. | see the groups below | already the case |
+| Interplay with foreign findings | A configurable precedence rule in the API. By default the library adopts foreign results, for example lint results. | 7-1, 17-7, 18-3 and the group below | issue #45 |
+| Architecture next to the terminology extension | The library stays a release package of its own. A configurable hook into the host renderers follows. | 2-1, 2-5, 10-1 | issue #46 |
+
+The maintainers look at the visible behaviour and the API shape again in the
+local demo of issue #48. A change after that needs a follow-up issue.
+
+### Status values
+
+Every entry of this page ends with a status line.
+
+| Status | Meaning |
+|---|---|
+| `decided on <date>` | The maintainers decided this question by itself. The line names the option. |
+| `accepted on <date>` | The default was accepted with its group. The line names the group. |
+| `assigned on <date>` | The decision of the group is implemented in another issue. The line names the issue. That issue may change the default. |
+| `settled earlier` | A later issue of the stack closed the question before 2026-12-22. |
+| `open` | No decision covers the question. The default stays in effect. |
+
+The decisions named five groups. The entries carry no group of their own. Issue
+#47 assigned each entry to a group. A wrong assignment is a mistake of that
+pass, not a decision.
+
+| Status | Count | Questions |
+|---|---|---|
+| decided | 18 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4 |
+| accepted, visible behaviour | 31 | 8-4, 9-1, 9-2, 9-3, 10-2, 10-3, 11-2, 11-5, 11-6, 11-7, 11-11, 12-2, 12-3, 12-4, 12-6, 13-3, 14-1, 14-2, 14-3, 14-4, 14-5, 15-1, 15-2, 15-3, 15-5, 16-4, 16-6, 16-7, 17-4, 17-6, 20-1 |
+| accepted, API shape | 37 | I-3, 2-3, 2-4, 3-1, 5-1, 5-2, 5-3, 6-1, 6-2, 6-3, 6-4, 6-5, 6-6, 7-7, 8-1, 8-2, 8-3, 8-6, 9-4, 9-5, 9-6, 11-1, 12-1, 12-5, 14-6, 15-4, 16-2, 16-3, 16-5, 17-1, 17-2, 17-3, 17-5, 17-8, 18-6, 20-2, 20-3 |
+| accepted, architecture | 1 | 10-1 |
+| assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
+| assigned to issue #46 | 2 | 2-1, 2-5 |
+| settled earlier | 3 | 7-6, 13-2, 14-7 |
+| open | 16 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 13-1, 18-2, 18-4, 20-4, 21-5 |
+
+The page has 117 entries.
+
 ## Integration (M0 to M3 stack)
 
 ### I-1 Number of the ADR for the lint report
@@ -43,6 +104,8 @@ repository.
   2. Renumber the local ADR, for example to 0006, and leave 0005 unused.
 - Default taken: option 1. 0005 is the next free number. No two files share a
   number. Every reference to the foreign ADR now names its repository.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect.
 
 ### I-2 Upper bound for `bpmn-js-properties-panel`
 
@@ -54,6 +117,8 @@ The 6.0.x line is deprecated upstream. An open range admits it.
   2. Use `>=5.45.0 <6` and adapt `test/unit/peer-matrix.test.js`, which expects
      `>=<lowest>`.
 - Default taken: option 1. `package.json` follows the tested matrix exactly.
+- Status: decided on 2026-12-22: option 1. The peer ranges stay open at the
+  top.
 
 ### I-3 Upstream event names
 
@@ -66,17 +131,20 @@ that fire them hold them as constants.
   2. Move them into `src/core/names.js` next to the names of this library.
 - Default taken: option 1. `src/core/names.js` holds only names that this
   library owns.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### I-4 Lock file
 
-`package-lock.json` is git-ignored. `npm ci` cannot run. The `verify` job
-resolves caret ranges at install time. Only the two `browser` jobs pin exact
+`package-lock.json` was git-ignored. `npm ci` could not run. The `verify` job
+resolved caret ranges at install time. Only the two `browser` jobs pinned exact
 versions.
 
 - Options:
   1. Keep it ignored, as in the template.
   2. Commit the lock file and switch CI to `npm ci`.
 - Default taken: option 1.
+- Status: decided on 2026-12-22: option 2. `package-lock.json` is committed.
+  Every workflow installs with `npm ci`. Issue #47 did this.
 
 ## Issue #1: convert the template
 
@@ -91,16 +159,21 @@ ships in the package.
   2. Another holder.
   3. Keep the placeholder for now.
 - Default taken: option 3.
+- Status: decided on 2026-12-22: option 3 for now. The holder stays open on
+  purpose. It still blocks the release. See
+  [release-checklist.md](release-checklist.md).
 
 ### 1-2 GitHub Pages workflow
 
-Pages is not enabled for the private repository.
+Pages was not enabled for the repository at the time of issue #1.
 
 - Options:
   1. Keep the deploy on demand only (`workflow_dispatch`).
   2. Enable Pages and restore the push trigger for `main`.
   3. Remove `pages.yml`.
 - Default taken: option 1.
+- Status: decided on 2026-12-22: option 2. Pages is enabled. `pages.yml`
+  deploys the demo on a push to `main` and on demand. Issue #47 did this.
 
 ### 1-3 Registry of the publish job
 
@@ -109,16 +182,24 @@ Pages is not enabled for the private repository.
   2. npmjs.org with `NPM_TOKEN` and provenance, as in the template.
 - Default taken: option 1. `--provenance` was dropped. The job cannot be
   exercised before the first release.
+- Status: decided on 2026-12-22: both registries. The job publishes to GitHub
+  Packages as before. It also publishes to npmjs.com when the secret
+  `NPM_TOKEN` exists, with `--access public` and a provenance statement. Issue
+  #47 did this. The maintainer creates the secret and the organisation scope on
+  npmjs.com.
 
 ### 1-4 External font in the editor mockup
 
-`docs/mockups/editor-mockup.html` is a verbatim copy. It loads IBM Plex Sans
-from fonts.googleapis.com.
+`docs/mockups/editor-mockup.html` was a verbatim copy. It loaded the font IBM
+Plex Sans from a font host.
 
 - Options:
   1. Keep the copy verbatim.
   2. Remove the external font link.
 - Default taken: option 1.
+- Status: decided on 2026-12-22: option 2. No font is loaded. The mockup and
+  the demo use `Arial, sans-serif`, the default font stack of bpmn-js. Issue
+  #47 did this. See [demo.md](demo.md#fonts).
 
 ### 1-5 Strictness of two guards
 
@@ -132,6 +213,8 @@ from fonts.googleapis.com.
   1. Keep both as they are.
   2. Require the boolean `true` and narrow the docs guard to template names.
 - Default taken: option 1.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect.
 
 ## Issue #2: arc42 and ADRs
 
@@ -144,6 +227,8 @@ ADR-0002 (contract), ADR-0003 (panel ownership), ADR-0004 (names) and ADR-0005
   1. Accept them as written.
   2. Accept them with the changes that follow from this page.
 - Default taken: none. The status stays `proposed`.
+- Status: assigned on 2026-12-22 to issue #46. The ADRs 0002 to 0007 become
+  accepted there.
 
 ### 2-2 Stop or observe foreign panel events in the mode `owner`
 
@@ -160,6 +245,8 @@ event. The hook `usePropertiesPanelErrors` of
 - Default taken: option 1. ADR-0003 names option 2 as the fallback. Issue #18
   proved option 1 with the real extension on both peer sets. The hook keeps
   working next to the adapter. See question 18-1.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
+  until that issue changes it.
 
 ### 2-3 Is a finding key unique per source or across sources?
 
@@ -172,6 +259,7 @@ Also raised in issue #5.
      `application` findings in host channels.
 - Default taken: option 1. `dedupeFindings` has the option `keyOf` for
   option 2. Producers that want no merge put their source name into the key.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 2-4 Name of the editor action
 
@@ -179,6 +267,7 @@ Also raised in issue #5.
   1. `toggleBpmPlusDiagnosticsMarkers`.
   2. `toggleBpmPlusDiagnostics`, as the collision scan recommends.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 2-5 The proposed ADR-0005 in `bpmn-extension-medical-terminology`
 
@@ -188,6 +277,9 @@ It is superseded by ADR-0002 of this repository but still proposed there.
   1. The maintainers mark it as superseded in that repository.
   2. Leave it as it is.
 - Default taken: nothing was changed in another repository.
+- Status: assigned on 2026-12-22 to issue #46 (architecture). The library stays
+  a package of its own. Issue #46 records that in the ADR of the package
+  boundary. Nothing changes in the other repository.
 
 ## Issue #3: upstream verification
 
@@ -203,6 +295,7 @@ from 2020 and predates `@bpmn-io/lint-core`. 1.0.0 has another report contract.
 - Default taken: option 3, since issue #17. The report shape of 0.2.0 and
   1.0.0 fits the dmnlint source. The `lowest` set tests 0.2.0. See question
   17-3.
+- Status: accepted on 2026-12-22 (API shape). The range `>=0.2.0` stays.
 
 ### 3-2 Check of the package name against the registries
 
@@ -212,6 +305,10 @@ from 2020 and predates `@bpmn-io/lint-core`. 1.0.0 has another report contract.
   2. No query. The scoped name under the organisation is sufficient.
 - Default taken: not queried, so that the project name is not sent to an
   outside service. `collision-scan.md` lists this as a limit.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect. The registry decision makes it due for npmjs.com. The maintainer
+  creates the organisation scope there. See
+  [release-checklist.md](release-checklist.md).
 
 ### 3-3 Guard tests for the research documents
 
@@ -220,6 +317,8 @@ from 2020 and predates `@bpmn-io/lint-core`. 1.0.0 has another report contract.
   2. A test that every claim row has one of the three statuses.
 - Default taken: option 1. `test/docs.test.mjs` guards the table of peer ranges
   and the `ids` note only.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect.
 
 ### 3-4 Unmerged branches of `bpmn-extension-fhir-mapping`
 
@@ -229,6 +328,8 @@ checked again when they merge. Two independent `propertiesPanel.setErrors`
 senders then run side by side. Matrix case c in issue #18 should gain a variant
 with two senders. Issue #18 added none, because the branches are not merged.
 See question 18-4.
+
+- Status: open. It is a follow-up, not a choice.
 
 ## Issue #4: test infrastructure
 
@@ -240,6 +341,8 @@ See question 18-4.
      results then change without a commit.
   3. Pinned versions plus a scheduled CI job against the dist-tag.
 - Default taken: option 1.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect. The committed lock file now pins the `latest` set as well.
 
 ### 4-2 Browsers
 
@@ -247,6 +350,8 @@ See question 18-4.
   1. Chromium only.
   2. Add Firefox and WebKit instances to the browser job.
 - Default taken: option 1.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect.
 
 ### 4-3 The `ids` companion of the `lowest` set
 
@@ -260,6 +365,8 @@ See question 18-4.
   3. Leave the view packages unpinned and accept that `lowest` tests the newest
      dmn-js 17.x internals.
 - Default taken: option 1.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect.
 
 ### 4-4 Editor bootstrap tests under machine load
 
@@ -270,6 +377,8 @@ heavily loaded. They pass in CI and on a quiet machine.
   1. Leave the timeout.
   2. Raise `testTimeout` for the bootstrap tests.
 - Default taken: option 1.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect. The timeout was hit again on 2026-12-22 on a heavily loaded machine.
 
 ## Issue #5: finding contract
 
@@ -280,6 +389,7 @@ heavily loaded. They pass in CI and on a quiet machine.
   2. It throws a `TypeError`.
   3. It falls back to `warning`.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 5-2 Frozen findings
 
@@ -289,6 +399,7 @@ heavily loaded. They pass in CI and on a quiet machine.
   2. It returns a plain mutable copy.
 - Default taken: option 1. Only the finding, its scope and its action are
   frozen. Properties outside the contract are not frozen in depth.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 5-3 The property `actions`
 
@@ -299,6 +410,7 @@ heavily loaded. They pass in CI and on a quiet machine.
   1. Keep the strict rejection.
   2. Ignore `actions: undefined`.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ## Issue #6: diagnostics service
 
@@ -308,6 +420,7 @@ heavily loaded. They pass in CI and on a quiet machine.
   1. Clear silently.
   2. Fire one last `bpmPlusDiagnostics.changed` event.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 6-2 Writes after `diagram.destroy`
 
@@ -319,6 +432,7 @@ same way. See 8-6.
   1. Leave it.
   2. A destroyed service ignores writes.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 6-3 Identity of `action.onClick`
 
@@ -327,6 +441,7 @@ same way. See 8-6.
   2. Compare actions by label only and swap the handler silently.
 - Default taken: option 1. The docs tell producers to keep the handler in a
   constant.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 6-4 Order of `getAll()`
 
@@ -335,6 +450,7 @@ same way. See 8-6.
   2. Severity first, then source and report order.
   3. The order in which sources first reported.
 - Default taken: option 1. Displays sort by severity themselves.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 6-5 Reserved source names
 
@@ -344,6 +460,7 @@ same way. See 8-6.
   2. `set` rejects them for foreign callers, with an internal token for the
      sources of the library.
 - Default taken: option 1. The names are exported as `SOURCES` only.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 6-6 Meaning of `added` and `removed` in the change event
 
@@ -353,6 +470,7 @@ same way. See 8-6.
   3. Both, as separate payload fields.
 - Default taken: option 1. Renderers read `findings` from the payload for the
   de-duplicated state.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ## Issue #7: properties panel adapter
 
@@ -368,6 +486,8 @@ compete.
   3. The first in core-service order wins (sources by name).
 - Default taken: option 1. The review changed it from option 3. It needs
   confirmation, because an own error is then hidden in the panel.
+- Status: decided on 2026-12-22: the precedence becomes an option of the API.
+  By default the library adopts the foreign result. Issue #45 implements it.
 
 ### 7-2 Foreign findings after the panel shows another element
 
@@ -377,6 +497,8 @@ compete.
   2. Keep them per element until the sender sends again. Senders that never
      clean up then leave stale entries.
 - Default taken: option 1.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
+  until that issue changes it.
 
 ### 7-3 Late echo in the channel `diagnostics`
 
@@ -391,6 +513,8 @@ element as `external` until the next selection change. The channels `auto` and
      element. An identical foreign message is then dropped, which touches K2.
   3. Remove the channel `diagnostics`.
 - Default taken: option 1.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
+  until that issue changes it.
 
 ### 7-4 Echo memory
 
@@ -401,6 +525,8 @@ dropped until the selection changes.
   1. Keep the memory for the time the panel shows the element.
   2. Limit it to the last sent map and accept a stale restore.
 - Default taken: option 1.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
+  until that issue changes it.
 
 ### 7-5 Lists of diagnostics per entry
 
@@ -412,6 +538,8 @@ most severe diagnostic shown.
   1. Keep one diagnostic per entry.
   2. Follow-up issue to send lists where the panel supports them.
 - Default taken: option 1.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
+  until that issue changes it.
 
 ### 7-6 The source `external` in a shared store
 
@@ -425,6 +553,7 @@ or show the foreign snapshot of another view. This concerns the DMN views.
 - Default taken: option 1. Issue #17 settled it. Each adapter marks its
   snapshots and touches only its own. See question 17-5 and
   [ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md).
+- Status: settled earlier by issue #17. See question 17-5.
 
 ### 7-7 Host callbacks that throw
 
@@ -437,6 +566,7 @@ reach the panel for that send.
   1. Keep it. A faulty host callback is a host bug.
   2. Catch the error, skip the hint or the time and log once.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ## Issue #8: bpmnlint source
 
@@ -452,6 +582,7 @@ Also raised in the issues #2, #5 and #7. The panel adapter needs `path` and
   4. Resolve the entry inside the source and report the scope `entry`.
 - Default taken: option 1. The typedefs of ADR-0002 are unchanged.
   `normalizeFinding` passes unknown properties through.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 8-2 Key of a lint finding
 
@@ -463,6 +594,7 @@ collapse into one finding. The first one wins.
   2. Add `path` to the key when present.
   3. Append a counter on collision.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 8-3 Loading bpmnlint on demand
 
@@ -476,6 +608,7 @@ must pass `Linter` or `linter`.
      bpmnlint.
   3. Drop the on-demand path and always require `Linter` or `linter`.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 8-4 A linter that fails as a whole
 
@@ -484,6 +617,7 @@ must pass `Linter` or `linter`.
   2. The scope `application`, so that a host banner shows it.
   3. An event instead of a finding.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 8-5 Which `linting` service the mode `auto` adopts
 
@@ -492,6 +626,8 @@ must pass `Linter` or `linter`.
   2. Any `linting` service, including `@camunda/linting`.
 - Default taken: option 1. The explicit `mode: 'adopt'` accepts any `linting`
   service.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
+  until that issue changes it.
 
 ### 8-6 Lint findings in a shared store after `diagram.destroy`
 
@@ -500,6 +636,7 @@ must pass `Linter` or `linter`.
   2. The source clears its findings on `diagram.destroy`.
   3. `lint()` becomes a no-op after destroy.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ## Issue #9: import source
 
@@ -511,6 +648,7 @@ Examples are a DI element or a process inside a collaboration.
   1. The scope `diagram` with `element: <id>` in `detail`.
   2. The scope `element` with the model id, although no shape exists.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 9-2 Summary for a clean import
 
@@ -519,6 +657,7 @@ Examples are a DI element or a process inside a collaboration.
      toast renderer can then remove the old toast.
   2. Fire only for warnings or errors.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 9-3 Import findings on `diagram.clear`
 
@@ -530,6 +669,7 @@ longer exist.
   2. Clear the source on `diagram.clear`. This costs a second change event on
      every import.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 9-4 A failed dmn-js import without a shared store
 
@@ -541,6 +681,7 @@ binding (`getFindings()`, `onSummary`).
   2. `bindDmnImport` creates and exposes its own store when none is given.
   3. Make `options.store` mandatory.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 9-5 Summary channel in dmn-js
 
@@ -553,6 +694,7 @@ fire after a failed parse.
   2. Also fire on the event bus of the manager. That needs the private
      `Manager._emit`.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 9-6 A subscriber that throws during the import
 
@@ -565,6 +707,7 @@ that fired the error event.
   1. Leave it as a host error.
   2. Catch and log inside the import listener and inside the producer example.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ## Issue #10: producer API
 
@@ -576,6 +719,8 @@ that fired the error event.
   3. Move it into `bpmn-extension-medical-terminology`.
 - Default taken: option 1. The guard in `test/repository.test.mjs` was narrowed
   to `examples/valid` and `examples/invalid` for it.
+- Status: accepted on 2026-12-22 (architecture). The library stays a package of
+  its own. The example stays a copyable file under `examples/`.
 
 ### 10-2 An error without `kind`
 
@@ -584,6 +729,7 @@ that fired the error event.
   2. A separate kind `unknown` with a warning banner.
   3. No banner at all.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 10-3 Clear signal for `medicalTerminology.error`
 
@@ -596,6 +742,7 @@ dismissed.
   2. Clear on the next `import.done`.
   3. Add a success event to `bpmn-extension-medical-terminology`.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ## Issue #11: canvas markers
 
@@ -609,6 +756,7 @@ Also raised in the issues #13 and #14.
   2. One aggregated stylesheet export, introduced in issue #16.
   3. A wildcard export for all stylesheets under `src`.
 - Default taken: option 1. `test/exports.test.mjs` holds the list.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 11-2 Markers for the root element and for elements without a shape
 
@@ -618,6 +766,7 @@ Also raised in the issues #13 and #14.
   3. Attach to the participant or parent as bpmn-js-bpmnlint does, marked as a
      child finding.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 11-3 Sources that are skipped next to an active lint plugin
 
@@ -625,6 +774,8 @@ Also raised in the issues #13 and #14.
   1. Skip `bpmnlint` and `dmnlint`.
   2. Skip only `bpmnlint` and decide `dmnlint` in issue #17.
 - Default taken: option 1.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
+  until that issue changes it.
 
 ### 11-4 `@camunda/linting/modeler`
 
@@ -638,6 +789,8 @@ behaviour is not verified.
 - Default taken: option 1. Matrix case d ran the real package. It fires no
   `linting.completed`, so the detection does not see it. A test proves
   `skipSources` next to it.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
+  until that issue changes it.
 
 ### 11-5 Actions outside the panel
 
@@ -649,6 +802,7 @@ not render `finding.action`.
   2. Turn the hover list into a popover with focus management and add an
      action column to the findings list.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 11-6 Lint rule name in the hover list
 
@@ -660,6 +814,7 @@ The sketch shows it. The contract has no field for it.
   3. Let the lint source put the rule name into `detail`.
 - Default taken: option 1. `finding.report.rule` holds the name outside the
   contract. See 8-1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 11-7 Tab stops
 
@@ -672,12 +827,13 @@ list is a tab stop. A diagram with many findings has many stops.
   3. The grid pattern for the list. Markers that are focusable only through the
      list.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 11-8 Screenshots from the demo
 
-Also raised in the issues #13 and #14. The acceptance criteria ask for a
-screenshot from the demo. The demo is a placeholder until issue #19. The
-screenshots in `docs/screenshots/` come from the browser tests.
+Also raised in the issues #13 and #14. The acceptance criteria asked for a
+screenshot from the demo. The demo was a placeholder until issue #19. The
+screenshots in `docs/screenshots/` came from the browser tests.
 
 - Options:
   1. Accept the browser-test screenshots until issue #19 and tick the boxes
@@ -685,6 +841,10 @@ screenshots in `docs/screenshots/` come from the browser tests.
   2. Keep the browser-test screenshots as the reference for good.
   3. Block the pull requests on issue #19.
 - Default taken: option 1.
+- Status: decided on 2026-12-22: none of the options. The repository holds no
+  screenshots. The guides link the hosted demo. Tests write screenshots to the
+  git-ignored folder `docs/screenshots/` and CI uploads them as artifacts.
+  Issue #47 did this. See [testing.md](testing.md#screenshots).
 
 ### 11-9 Which decisions need an ADR
 
@@ -701,6 +861,8 @@ guides only.
   2. One ADR each.
   3. Amend ADR-0002 and ADR-0003.
 - Default taken: option 1.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect. Issue #46 accepts the existing ADRs.
 
 ### 11-10 Accessibility checks that were not done by hand
 
@@ -712,6 +874,8 @@ tests and a contrast calculation for the own stylesheets cover the rest.
   1. Do the manual checks in issue #16 or #19.
   2. Accept the automated checks.
 - Default taken: none. The boxes are unticked in the pull requests.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect. The manual checks are still not done.
 
 ### 11-11 Known edge cases of the markers
 
@@ -726,6 +890,7 @@ tests and a contrast calculation for the own stylesheets cover the rest.
   1. Accept them as documented limits.
   2. Fix them in issue #16.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ## Issue #12: canvas counter
 
@@ -738,6 +903,7 @@ from the other events, which have one camel-case segment.
   1. Keep `bpmPlusDiagnostics.markers.toggled`.
   2. Rename it to `bpmPlusDiagnostics.markersToggled`.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 12-2 Position of the counter
 
@@ -749,6 +915,7 @@ The bpmn-js palette reaches the bottom left corner in a canvas lower than about
   2. Move it to the bottom centre next to the lint button.
   3. Add a position option to the config.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 12-3 The counter without findings
 
@@ -757,6 +924,7 @@ The bpmn-js palette reaches the bottom left corner in a canvas lower than about
   2. Hide the counter.
   3. A config option.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 12-4 What the counter counts
 
@@ -766,6 +934,7 @@ The bpmn-js palette reaches the bottom left corner in a canvas lower than about
   2. Only findings that have a marker.
   3. Both numbers.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 12-5 The editor action in views without markers
 
@@ -776,6 +945,7 @@ exists. This includes the dmn-js decision table view.
   1. Keep it. The toggle does nothing there.
   2. Register it only when the overlays service exists.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 12-6 Focus when the markers are hidden
 
@@ -787,6 +957,7 @@ affected.
   1. Keep it.
   2. Move the focus to the counter.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ## Issue #13: findings list
 
@@ -799,6 +970,8 @@ their own severity icons.
   1. Keep the copies until issue #16 (theming and i18n) merges them.
   2. Move them to the core now.
 - Default taken: option 1.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect. Issue #49 inspects the structure of `src`.
 
 ### 13-2 Test with a second plane
 
@@ -810,6 +983,7 @@ collapsed sub-process.
   2. Add a fixture and a browser test now.
 - Default taken: option 1. Matrix case a follows a finding into the plane of a
   collapsed sub-process.
+- Status: settled earlier by issue #18. Matrix case a covers it.
 
 ### 13-3 Filter behaviour
 
@@ -819,6 +993,7 @@ Toggling all three severity filters resets the filter to "All".
   1. Keep it.
   2. Allow an empty selection that shows nothing.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ## Issue #14: host renderers
 
@@ -828,6 +1003,7 @@ Toggling all three severity filters resets the filter to "All".
   1. No toast, unless the host sets `showFailed: true`.
   2. A toast with `role="alert"` by default.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 14-2 A closed banner whose key returns
 
@@ -836,6 +1012,7 @@ Toggling all three severity filters resets the filter to "All".
   2. It stays closed for the rest of the session.
   3. It comes back only after a configurable quiet time.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 14-3 A closed banner whose finding escalates
 
@@ -846,6 +1023,7 @@ message. Only a new key reopens it.
   1. Keep it. This follows the issue text.
   2. Reopen on a severity escalation.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 14-4 Default action of the toast
 
@@ -854,6 +1032,7 @@ message. Only a new key reopens it.
   2. Switch to "Show in findings list" when the findings list service is
      present.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 14-5 Focus after a notice is closed by keyboard
 
@@ -863,6 +1042,7 @@ Closing removes the focused button. The focus falls back to the document.
   1. Leave it to the host through `onClose`.
   2. Add a default focus target.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 14-6 The toast after `modeler.destroy()`
 
@@ -870,12 +1050,15 @@ Closing removes the focused button. The focus falls back to the document.
   1. The toast stays until the host calls `toast.destroy()`. The host owns it.
   2. Clear it on `diagram.destroy`.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 14-7 Fallback values of the theme tokens
 
 The CSS fallback values were first compared with the research notes, not with
 the package. Issue #16 closed this. `@bpmn-io/theme` 0.3.0 is a devDependency
 and `npm run styles` compares every fallback with it. This is not a choice.
+
+- Status: settled earlier by issue #16. It is not a choice.
 
 ## Issue #15: mirrored hints and panel states
 
@@ -886,6 +1069,7 @@ and `npm run styles` compares every fallback with it. This is not a choice.
   2. Always copy the action to the hint.
   3. A rule option `action: true`.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 15-2 The hint after the banner was closed
 
@@ -894,6 +1078,7 @@ and `npm run styles` compares every fallback with it. This is not a choice.
   2. The hint disappears, through a dismissal state in the core service that
      the banner writes.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 15-3 A hint in a collapsed group
 
@@ -905,6 +1090,7 @@ without `setDiagnostics` a hint is not visible at all.
   2. Mirror with the severity `warning`, so that the group badge appears.
   3. A rule option `severity`.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 15-4 Key patterns of a mirror rule
 
@@ -912,6 +1098,7 @@ without `setDiagnostics` a hint is not visible at all.
   1. Exact text or `RegExp`.
   2. Glob patterns such as `network:*` in addition.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 15-5 Presentation of `checkedAt`
 
@@ -920,6 +1107,7 @@ without `setDiagnostics` a hint is not visible at all.
   2. Put it into the tooltip of the action.
   3. A relative time with a periodic refresh.
 - Default taken: option 1. A screen reader reads the time with the message.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ## Issue #16: theming and i18n
 
@@ -932,6 +1120,8 @@ without `setDiagnostics` a hint is not visible at all.
 - Default taken: option 1. The issue calls the translation an example. A new
   subpath export is public API and needs a maintainer decision. The producer
   example lives under `examples/` too. See [i18n.md](i18n.md).
+- Status: decided on 2026-12-22: option 1. English is the default language. The
+  German translation stays a copyable example.
 
 ### 16-2 Token placement for `bpmn-io-theme-validate`
 
@@ -944,6 +1134,7 @@ without `setDiagnostics` a hint is not visible at all.
 - Default taken: option 1. The block is a selector without the prefix `bpd-`
   and acts on roots of other libraries. K8 excludes it.
   [ADR-0006](adr/0006-theme-tokens-through-fallbacks.md) records the decision.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 16-3 The class `bio-theme-parent` on the roots
 
@@ -958,6 +1149,7 @@ without `setDiagnostics` a hint is not visible at all.
 - Default taken: option 1. Option 2 was tried. It broke the tests of the issues
   #11 and #14 that set a token on a plain ancestor. Option 1 changes no
   behaviour and keeps the `bpd-` prefix rule. See [theming.md](theming.md).
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 16-4 Dark values
 
@@ -967,6 +1159,7 @@ without `setDiagnostics` a hint is not visible at all.
   2. Own dark fallbacks behind `prefers-color-scheme: dark`.
 - Default taken: option 1. The editor stays light without a host theme. A
   browser test proves that a theme recolours every display.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 16-5 Plural forms beyond two
 
@@ -979,6 +1172,7 @@ without `setDiagnostics` a hint is not visible at all.
 - Default taken: option 1. The `translate` service of diagram-js maps one
   template to one text. Option 2 would need a parser and a different contract
   for translations.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 16-6 Translated technical detail of import warnings
 
@@ -989,6 +1183,7 @@ without `setDiagnostics` a hint is not visible at all.
 - Default taken: option 1. The detail is shown to the user in the marker list,
   the findings list and the toast. It was the only text that bypassed
   `translate` before issue #16.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 16-7 Outline of the icons in the findings list
 
@@ -1000,6 +1195,7 @@ without `setDiagnostics` a hint is not visible at all.
   3. Accept the lower contrast. The icon has its own shape and a hidden text.
 - Default taken: option 1. It keeps the look of the states and meets 3:1
   against the outline. [theming.md](theming.md) records the numbers.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 16-8 Screenshots
 
@@ -1009,6 +1205,8 @@ without `setDiagnostics` a hint is not visible at all.
   2. Screenshots from the demo.
 - Default taken: option 1. The demo of issue #19 does not exist yet. This
   matches question 11-8.
+- Status: decided on 2026-12-22: none of the options. The repository holds no
+  screenshots. See question 11-8.
 
 ## Issue #17: DMN
 
@@ -1026,6 +1224,7 @@ of this issue. [dmn.md](dmn.md) is the guide.
      source only.
 - Default taken: option 1. A new subpath export is public API and needs a
   maintainer decision. A move is cheap before the first release.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 17-2 One call or two steps
 
@@ -1038,6 +1237,7 @@ dmn-js reads the view options when it creates an editor.
      first import.
 - Default taken: option 1. Option 2 writes to a private field of the manager.
   That breaks K7.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 17-3 Lower bound of `dmnlint`
 
@@ -1047,6 +1247,7 @@ dmn-js reads the view options when it creates an editor.
   2. `>=2.0.0`, the only version on `@bpmn-io/lint-core`.
 - Default taken: option 1. The `lowest` set proves it. dmnlint 1.0.0 is inside
   the range and has the linter code of 0.2.0. It is not part of the matrix.
+- Status: accepted on 2026-12-22 (API shape). The range `>=0.2.0` stays.
 
 ### 17-4 Which element a finding inside a decision names
 
@@ -1057,6 +1258,7 @@ dmn-js reads the view options when it creates an editor.
   3. A new scope type for parts of a decision table.
 - Default taken: option 1. Option 3 changes the contract and belongs to cell
   highlighting, which is not part of v0.1.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 17-5 Foreign panel snapshots in a shared store
 
@@ -1066,6 +1268,7 @@ dmn-js reads the view options when it creates an editor.
   2. The owner is always part of the key.
   3. One source name per diagram.
 - Default taken: option 1. It changes nothing for bpmn-js hosts.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 17-6 Where a row of the list leads for a decision itself
 
@@ -1078,6 +1281,7 @@ The issue says that a row opens the view of the affected decision.
   2. Every finding of a decision opens its decision table or expression.
 - Default taken: option 1. Only the DRD has a properties panel. A finding with
   the scope `entry` needs it.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 17-7 Results of the editor plugin dmn-js-dmnlint
 
@@ -1087,6 +1291,8 @@ The issue says that a row opens the view of the affected decision.
 - Default taken: option 1. The plugin was not installed and its events are not
   verified. The canvas markers skip the source `dmnlint` while a lint plugin
   shows its own markers (question 11-3).
+- Status: decided on 2026-12-22: option 2. The results of the plugin are
+  adopted when the plugin is present. Issue #45 implements it.
 
 ### 17-8 Custom view types of dmn-js
 
@@ -1095,6 +1301,7 @@ The issue says that a row opens the view of the affected decision.
   2. An option that lists further view types.
 - Default taken: option 1. No consumer has a custom view provider. A host
   configures such a view by hand.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 17-9 Screenshots
 
@@ -1104,6 +1311,8 @@ The issue says that a row opens the view of the affected decision.
   2. Screenshots of the DRD from the browser test.
   3. Screenshots from the demo of issue #19.
 - Default taken: option 1. Issue #17 adds no control and no style.
+- Status: decided on 2026-12-22: option 1. The repository holds no screenshots
+  at all. See question 11-8.
 
 ## Issue #18: integration matrix
 
@@ -1122,6 +1331,7 @@ both peer sets.
      checkout needs its own install with the FHIR packages of the extension.
 - Default taken: option 1. Repository settings and tokens are not changed
   without the maintainers.
+- Status: decided on 2026-12-22: option 1. The test double stays in CI.
 
 ### 18-2 Version of `@camunda/linting` in the `lowest` set
 
@@ -1134,6 +1344,8 @@ cannot join the `lowest` set.
   2. Skip case d in the `lowest` set with a logged reason.
 - Default taken: option 1. Case d then runs against a real foreign linter in
   both sets. `test/matrix.json` pins both versions as a companion.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect.
 
 ### 18-3 Foreign panel messages as markers and list rows
 
@@ -1147,6 +1359,9 @@ marker with two errors of the same text.
   2. Leave the source `external` out of the markers and the counter.
   3. Count foreign messages with the same text at one element once.
 - Default taken: option 1. The matrix asserts this behaviour in case c.
+- Status: decided on 2026-12-22: option 1. A foreign panel message stays
+  visible as a marker and as a list row. Issue #45 keeps this under the default
+  precedence.
 
 ### 18-4 Two senders that run the hook
 
@@ -1158,6 +1373,7 @@ The unmerged branches of `bpmn-extension-fhir-mapping` copy the hook
      installed or checked out.
   2. Add a second double now.
 - Default taken: option 1. A double of unmerged code would prove nothing.
+- Status: open. It is a follow-up. The branches are still not merged.
 
 ### 18-5 A foreign map that arrives while a diagram is imported
 
@@ -1170,6 +1386,8 @@ import clears the selection. The next own event replaces it.
   2. Stop such an event as well and drop its content.
 - Default taken: option 1. The matrix records the panel events after the
   import only.
+- Status: assigned on 2026-12-22 to issue #45 (interplay). The default stays
+  until that issue changes it.
 
 ### 18-6 `propertiesPanel.showEntry` without a properties panel
 
@@ -1182,6 +1400,7 @@ element of a finding. It does so in a host without the service
   2. Fire the event only if the service `propertiesPanel` exists.
 - Default taken: option 1. The event changes no state. The adapter still
   sends no panel map without a panel (K4).
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ## Issue #20: integration and migration guide
 
@@ -1197,6 +1416,7 @@ then goes with the selection, like the error of the hook did.
      then stays while another element is selected.
 - Default taken: option 1 in the sample. The guide names option 2 as the next
   step.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
 
 ### 20-2 Replacing one finding of a source
 
@@ -1209,6 +1429,7 @@ helper for that.
   2. Add a method to the core service that replaces one key. This extends the
      contract and needs an ADR.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 20-3 Entry ids in lint rules
 
@@ -1222,6 +1443,7 @@ extension. They are the only way to an entry on bpmn-js-properties-panel before
   2. Recommend `path` and `getEntryId` only. Lint findings then show at no
      entry on the baseline panel.
 - Default taken: option 1.
+- Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 20-4 The hook file of the samples
 
@@ -1233,6 +1455,8 @@ verbatim copy under `test/browser/support/`.
   1. One copy of the hook. The stand-in file re-exports it.
   2. A second copy under `examples/migration/`.
 - Default taken: option 1. Two copies could drift apart.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect.
 
 ## Issue #21: release preparation
 
@@ -1253,6 +1477,10 @@ release. With the current history it proposes `0.1.1` as the first release.
      remove it afterwards.
 - Default taken: none of them. The preparation changed no version file and
   added no footer. Without a decision the result is option 1.
+- Status: decided on 2026-12-22: option 2. One commit of the branch
+  `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. The
+  footer must survive every merge on the way to `main`. See
+  [release-checklist.md](release-checklist.md).
 
 ### 21-2 Unrelated histories of `main` and `dev`
 
@@ -1267,6 +1495,10 @@ no pull request between them.
   3. Make `dev` the default branch and let Release Please run on it. This
      changes `release-please.yml` and the documented flow.
 - Default taken: none. The preparation pushes neither `main` nor `dev`.
+- Status: decided on 2026-12-22: option 2. `dev` is set up again on top of
+  `main`. Only a maintainer can push that. It is not done yet.
+  [release-checklist.md](release-checklist.md) holds a way that was tried
+  locally.
 
 ### 21-3 Upper bounds of the peer ranges
 
@@ -1280,11 +1512,14 @@ A new major of a peer is inside the range before any test ran against it.
      `>=18.9.1 <19`. A new major then needs a release of this library.
   3. Bound only `bpmn-js-properties-panel`, see question I-2.
 - Default taken: option 1. `test/unit/peer-matrix.test.js` pins this form.
+- Status: decided on 2026-12-22: option 1. The peer ranges stay open at the
+  top.
 
 ### 21-4 Release blockers in the publish job
 
-`npm run release:check` fails while `LICENSE` holds the placeholder. It is not
-a step of `npm run verify` and not a step of the publish job.
+`npm run release:check` fails while `LICENSE` holds the placeholder. At the
+time of issue #21 it was not a step of `npm run verify` and not a step of the
+publish job.
 
 - Options:
   1. Keep it a manual step of the checklist.
@@ -1292,6 +1527,10 @@ a step of `npm run verify` and not a step of the publish job.
      tag and a GitHub Release without a package.
   3. Make it a step of `npm run verify` once the holder is named.
 - Default taken: option 1.
+- Status: decided on 2026-12-22: all three options. The script stays. The job
+  `publish` runs it before `npm publish`. The step `release:gate` of `npm run
+  verify` runs it once the switch in `tools/release-gate.json` is on. Issue #47
+  did this.
 
 ### 21-5 `CHANGELOG.md` in the tarball
 
@@ -1307,6 +1546,8 @@ Older npm versions packed it on their own.
      once it exists.
 - Default taken: option 1. The manifest is unchanged. The package contents
   check tolerates the file in both cases.
+- Status: open. No decision of 2026-12-22 covers it. The default stays in
+  effect.
 
 ## Settled during the integration
 
