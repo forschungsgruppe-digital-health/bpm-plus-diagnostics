@@ -288,6 +288,29 @@ describe('panel adapter, mode owner', () => {
       expect(panelState.diagnostics).toEqual({ id: { severity: 'error', message: 'Synthetic finding at id.' } });
     });
 
+    it('auto drops the second event if a listener of the first one causes a newer map', () => {
+      const { diagnostics, eventBus, events, select } = createDiagram();
+
+      diagnostics.set('sample', [ entryFinding('name', { message: 'Early.' }) ]);
+
+      eventBus.on(SET_ERRORS_EVENT, () => {
+        diagnostics.set('late', [ entryFinding('id', { key: 'late', severity: 'warning', message: 'Late.' }) ]);
+      });
+
+      events.length = 0;
+
+      select('Task_1');
+
+      const name = { severity: 'error', message: 'Early.' };
+
+      // The older map never reaches the panel as the full map.
+      expect(events).toEqual([
+        { type: SET_ERRORS_EVENT, own: true, errors: { name: 'Early.' } },
+        { type: SET_ERRORS_EVENT, own: true, errors: { name: 'Early.' } },
+        { type: SET_DIAGNOSTICS_EVENT, own: true, diagnostics: { id: { severity: 'warning', message: 'Late.' }, name } }
+      ]);
+    });
+
     it('diagnostics sends setDiagnostics only', () => {
       const { adapter, diagnostics, events, select } = createDiagram({ panel: { channel: 'diagnostics' } });
 
@@ -543,6 +566,24 @@ describe('panel adapter, mode owner', () => {
       expect(events).toEqual([ { type: SET_ERRORS_EVENT, own: false, errors: { id: 'Foreign error.' } } ]);
       expect(diagnostics.getBySource('external')).toEqual([]);
     });
+
+    it('sends again after a foreign event passed, although its own map did not change', () => {
+      const { diagram, eventBus, events, shapes } = createDiagram();
+
+      diagram.get('selection').select([ shapes.Task_1, shapes.Task_2 ]);
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+      events.length = 0;
+
+      // Task_1 has no findings, so the map is empty like the last own one. The
+      // panel shows the foreign error meanwhile.
+      diagram.get('selection').select(shapes.Task_1);
+
+      expect(events).toEqual([
+        { type: SET_ERRORS_EVENT, own: true, errors: {} },
+        { type: SET_DIAGNOSTICS_EVENT, own: true, diagnostics: {} }
+      ]);
+    });
   });
 
   describe('echoes and loops', () => {
@@ -673,6 +714,25 @@ describe('panel adapter, mode owner', () => {
 
       expect(panelState.diagnostics).toEqual({ name: { severity: 'error', message: 'Own error.' } });
       expect(diagnostics.getBySource('external')).toHaveLength(1);
+    });
+
+    it('remembers the last eight messages of an entry', () => {
+      const { diagnostics, eventBus, select } = createDiagram();
+
+      select('Task_1');
+
+      for (let index = 1; index <= 9; index++) {
+        diagnostics.set('sample', [ entryFinding('name', { message: `Own error ${index}.` }) ]);
+      }
+
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { name: 'Own error 2.' } });
+
+      expect(diagnostics.getBySource('external')).toEqual([]);
+
+      // The ninth message pushed the first one out. It counts as foreign.
+      eventBus.fire(SET_ERRORS_EVENT, { errors: { name: 'Own error 1.' } });
+
+      expect(diagnostics.getBySource('external').map((finding) => finding.message)).toEqual([ 'Own error 1.' ]);
     });
 
     it.each([ 'auto', 'diagnostics', 'errors' ])('ends after one round with a sender that echoes every event (%s)', (channel) => {
