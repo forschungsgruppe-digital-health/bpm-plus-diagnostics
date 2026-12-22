@@ -104,6 +104,11 @@ Release Please owns the version, the changelog and the tag.
      scope to GitHub Packages. That entry wins over `--registry`.
 
    - [ ] The numbered steps 5 and 6 of the setup are done.
+   - [ ] Decide the visibility of the package on GitHub Packages. It starts
+     private, although the repository is public. Only an account with read access
+     can install it then. To change that, open the package under "Packages" on the
+     page of the organisation. Choose "Package settings", then "Change visibility"
+     in the "Danger Zone". A public package can never become private again.
    - [ ] A host can install the candidate from each registry. See
      [Install a candidate](#install-a-candidate).
    - [ ] Merge `main` into `dev` with a merge commit. `dev` then holds the
@@ -225,7 +230,8 @@ npm install --save-exact @forschungsgruppe-digital-health/bpm-plus-diagnostics@0
 From GitHub Packages a host needs a token, also for a public package. It is a
 personal access token (classic) with the scope `read:packages`. The host adds
 these lines to its `.npmrc` and puts the token into the environment variable. The
-two commands above are then the same.
+two commands above are then the same. As long as the package is private, the
+account of the token also needs read access to it.
 
 ```ini
 @forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
@@ -440,8 +446,11 @@ The package is published to GitHub Packages and to npmjs.com. See the questions
 These points are left to do for GitHub Packages and for the consumers.
 
 - [ ] Decide the visibility of the package on GitHub Packages. A new package
-  takes the visibility of the repository or starts private, depending on the
-  settings of the organisation.
+  starts private, also when the repository is public. It takes over the access
+  permissions of the repository, but not the visibility. See the
+  [GitHub docs](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
+  The package exists after the first release. Step 8 of the
+  [release steps](#release-steps) says where to change it.
 - [ ] Tell consumers how to install. [Install a candidate](#install-a-candidate)
   has the commands for both registries. From `0.1.0` on, a plain `npm install`
   is enough on npmjs.com. GitHub Packages always needs the two lines in `.npmrc`

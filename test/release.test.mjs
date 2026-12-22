@@ -778,6 +778,24 @@ describe('release preparation', () => {
       assert.deepEqual(text.match(/_authToken=.*/g), [ '_authToken=${GITHUB_PACKAGES_TOKEN}' ]);
     });
 
+    it('decides the visibility on GitHub Packages before a host installs from there', () => {
+      const steps = checklist.slice(checklist.indexOf('8. After the release:'), checklist.indexOf('### The way to 0.1.0\n'))
+        .replace(/\s+/g, ' ');
+
+      const decide = steps.indexOf('- [ ] Decide the visibility of the package on GitHub Packages. It starts private');
+      const install = steps.indexOf('- [ ] A host can install the candidate from each registry.');
+
+      assert.ok(decide !== -1 && decide < install, `${decide}, ${install}`);
+      assert.ok(steps.includes('"Change visibility"'));
+      assert.ok(steps.includes('A public package can never become private again.'));
+
+      // A package takes over the access permissions of its repository only.
+      const text = checklist.replace(/\s+/g, ' ');
+
+      assert.doesNotMatch(text, /takes the visibility of the repository/);
+      assert.ok(text.includes('As long as the package is private, the account of the token also needs read access to it.'));
+    });
+
     it('asks each registry for the tags, also when the scope points to the other one', () => {
       const commands = [ ...checklist.matchAll(/^ *npm view (.+)$/gm) ].map((match) => match[1]);
       const scope = pkg.name.split('/')[0];
