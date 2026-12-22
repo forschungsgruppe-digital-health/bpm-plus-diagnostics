@@ -56,8 +56,8 @@ export const TEXTS = Object.freeze({
  *
  * @return {string}
  */
-export function describeSeverityCount(severity, count, translate = fallbackTranslate) {
-  return translate(COUNT_TEMPLATES[severity][count === 1 ? 0 : 1], { count: String(count) });
+export function describeSeverityCount(severity, count, translate) {
+  return safeTranslate(translate)(COUNT_TEMPLATES[severity][count === 1 ? 0 : 1], { count: String(count) });
 }
 
 /**
@@ -69,16 +69,18 @@ export function describeSeverityCount(severity, count, translate = fallbackTrans
  *
  * @return {string}
  */
-export function describeStatus(shown, total, translate = fallbackTranslate) {
+export function describeStatus(shown, total, translate) {
+  const translateText = safeTranslate(translate);
+
   if (total === 0) {
-    return translate(TEXTS.COUNT_NONE);
+    return translateText(TEXTS.COUNT_NONE);
   }
 
   if (shown === total) {
-    return translate(total === 1 ? TEXTS.COUNT_ONE : TEXTS.COUNT_MANY, { count: String(total) });
+    return translateText(total === 1 ? TEXTS.COUNT_ONE : TEXTS.COUNT_MANY, { count: String(total) });
   }
 
-  return translate(
+  return translateText(
     total === 1 ? TEXTS.COUNT_FILTERED_ONE : TEXTS.COUNT_FILTERED_MANY,
     { shown: String(shown), total: String(total), count: String(total) }
   );

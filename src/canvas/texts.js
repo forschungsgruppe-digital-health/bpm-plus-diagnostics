@@ -42,13 +42,15 @@ export const COUNTER_TEXTS = Object.freeze({
  *
  * @return {string} the empty string if every count is zero
  */
-export function describeSeverityCounts(counts, translate = fallbackTranslate) {
+export function describeSeverityCounts(counts, translate) {
+  const translateText = safeTranslate(translate);
+
   return SEVERITIES
     .filter((severity) => counts[severity] > 0)
     .map((severity) => {
       const count = counts[severity];
 
-      return translate(COUNT_TEMPLATES[severity][count === 1 ? 0 : 1], { count: String(count) });
+      return translateText(COUNT_TEMPLATES[severity][count === 1 ? 0 : 1], { count: String(count) });
     })
     .join(', ');
 }
@@ -62,6 +64,6 @@ export function describeSeverityCounts(counts, translate = fallbackTranslate) {
  *
  * @return {string}
  */
-export function describeCounts(findings, translate = fallbackTranslate) {
+export function describeCounts(findings, translate) {
   return describeSeverityCounts(countBySeverity(findings), translate);
 }

@@ -89,6 +89,21 @@ const TEXTS = [
     findingsList.describeScope(finding(), { translate })
   ), 'Application' ],
 
+  // The functions that build a text are public. A host passes its own translate.
+  [ 'canvas text functions', (translate) => [
+    canvas.severityName('error', translate),
+    canvas.describeSeverityCounts({ error: 1, info: 2 }, translate),
+    canvas.describeCounts([ finding() ], translate)
+  ], [ 'Error', '1 error, 2 infos', '1 warning' ] ],
+
+  [ 'findings list text functions', (translate) => [
+    findingsList.severityName('error', translate),
+    findingsList.describeSeverityCount('info', 0, translate),
+    findingsList.describeStatus(0, 0, translate),
+    findingsList.describeStatus(2, 2, translate),
+    findingsList.describeStatus(1, 2, translate)
+  ], [ 'Error', '0 infos', 'No findings', '2 findings', '1 of 2 findings' ] ],
+
   [ 'host banner', (translate) => {
     const banner = createBanner({ container: container(), translate });
 

@@ -5,9 +5,10 @@
  * severity with other texts, so they keep their own.
  *
  * Internal. `src/shared` belongs to the displays. No subpath export names it.
- * Pure functions. This file imports no bpmn.io package.
+ * A host may pass its own `translate`, so every function wraps it. Pure
+ * functions. This file imports no bpmn.io package.
  */
-import { fallbackTranslate } from '../core/safe-translate.js';
+import { safeTranslate } from '../core/safe-translate.js';
 
 /**
  * @typedef {import('../core/severity.js').Severity} Severity
@@ -44,6 +45,6 @@ export const SEVERITY_NAMES = Object.freeze({
  *
  * @return {string}
  */
-export function severityName(severity, translate = fallbackTranslate) {
-  return translate(SEVERITY_NAMES[severity]);
+export function severityName(severity, translate) {
+  return safeTranslate(translate)(SEVERITY_NAMES[severity]);
 }
