@@ -79,7 +79,9 @@
     "styles": "node tools/check-styles.mjs",
     "contrast": "node tools/contrast.mjs",
     "i18n": "node tools/check-i18n.mjs",
-    "verify": "npm run lint && npm run conventions && npm run styles && npm run contrast && npm run i18n && npm run test:types && npm run test",
+    "pack:check": "node tools/check-package-contents.mjs",
+    "release:check": "node tools/check-release-blockers.mjs",
+    "verify": "npm run lint && npm run conventions && npm run pack:check && npm run styles && npm run contrast && npm run i18n && npm run test:types && npm run test",
     "validate": "npm run verify",
     "demo": "npm --prefix demo run dev",
     "demo:build": "npm --prefix demo run build"

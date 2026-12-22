@@ -23,7 +23,8 @@ describe('test infrastructure', () => {
   it('keeps lint, conventions, the style and text checks and the unit tests in verify, without a browser', () => {
     assert.equal(
       pkg.scripts.verify,
-      'npm run lint && npm run conventions && npm run styles && npm run contrast && npm run i18n && ' +
+      'npm run lint && npm run conventions && npm run pack:check && ' +
+      'npm run styles && npm run contrast && npm run i18n && ' +
       'npm run test:types && npm run test'
     );
     assert.doesNotMatch(pkg.scripts.test, /browser/);
