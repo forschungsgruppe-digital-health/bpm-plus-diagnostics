@@ -291,7 +291,7 @@ before its merge.
 | 24 | #69 | `feat/65-mirror-text` | `feat/63-display-switches` |
 | 25 | #71 | `docs/66-recommended-display-set` | `feat/64-list-application-action` |
 | 26 | #74 | `feat/72-default-displays` | `docs/66-recommended-display-set` |
-| 27 | the pull request of issue #73 | `feat/73-severity-icons` | `feat/72-default-displays` |
+| 27 | #75 | `feat/73-severity-icons` | `feat/72-default-displays` |
 
 Notes:
 
