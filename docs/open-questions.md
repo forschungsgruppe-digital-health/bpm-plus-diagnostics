@@ -12,7 +12,8 @@ switches. Issue #64 added the action of application findings to the list. Issue
 displays. Issue #72 made that set the default of the library. Issue #73 added one icon
 per severity, also in the properties panel. Their own questions are at the end of the
 page. Issue #76 applied the decision of question 72-2 and raised no question. Issue
-#80 applied the decisions of the questions 47-2 and 47-3 and raised no question.
+#80 applied the decisions of the questions 47-2 and 47-3 and raised no question. Issue
+#86 added the release candidates and raised no question.
 
 How to read an entry:
 
@@ -65,6 +66,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Registry | GitHub Packages and npmjs.com. | 1-3 | issue #47 |
 | Way to npmjs.com | Trusted publishing and staged publishing. A job of its own signs in with OIDC and only stages the version. A maintainer approves it with 2FA. No npm token is stored. | 47-2, 47-3 | issue #80. The maintainer sets up npmjs.com. |
 | First version | `0.1.0`, through the commit footer `Release-As: 0.1.0`. | 21-1 | issue #47 |
+| Release candidates and SemVer | Every version follows SemVer 2.0.0. A candidate `X.Y.Z-rc.N` goes through the normal release workflow with the tag `rc`. The first one is `0.1.0-rc.2`, through the commit footer `Release-As: 0.1.0-rc.2`. `0.1.0` follows it. | none | issue #86 |
 | Histories of `main` and `dev` | `dev` is set up again on top of `main`. | 21-2, 47-12 | done on 2026-12-22 with the approval of the maintainer. |
 | Lock file | `package-lock.json` is committed. CI uses `npm ci`. The job for the `lowest` set still installs its pinned versions. | I-4 | issue #47 |
 | Peer ranges | They stay open at the top. | I-2, 21-3 | already the case |
@@ -125,6 +127,7 @@ is named below says the same.
 | #76 | 72-2 An application finding below the visible rows | Option 2. `sortFindings` of `./findings-list` puts it first among the findings of its severity. |
 | #80 | 47-2 One job or two for the two registries | Option 2. The jobs are `publish-github-packages` and `stage-npmjs`. A failed one can run again alone. |
 | #80 | 47-3 Token or trusted publishing for npmjs.com | Option 2, together with staged publishing. No file uses the secret `NPM_TOKEN` any more. It is replaced. |
+| #86 | The decision "Release candidates and SemVer" | Implemented in the release check, in `tools/dist-tag.mjs` and in both publish jobs. The Git tag has no package name, for example `v0.1.0-rc.2`. |
 
 The four issues and the issues #49, #57, #62 to #66, #72 and #73 raised questions of
 their own. They are entries of this page with the status `open`. Six of them are
@@ -1605,8 +1608,9 @@ release. With the current history it proposes `0.1.1` as the first release.
 - Default taken: none of them. The preparation changed no version file and
   added no footer. Without a decision the result is option 1.
 - Status: decided on 2026-12-22: option 2. One commit of the branch
-  `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. The
-  footer must survive every merge on the way to `main`. See
+  `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. Issue
+  #86 put the candidate `0.1.0-rc.2` in front of it. A new footer
+  `Release-As: 0.1.0` then makes the stable version. See
   [release-checklist.md](release-checklist.md).
 
 ### 21-2 Unrelated histories of `main` and `dev`

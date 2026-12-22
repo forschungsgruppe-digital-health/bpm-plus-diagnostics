@@ -343,6 +343,7 @@ describe('maintainer decisions of 2026-12-22', () => {
         'Registry',
         'Way to npmjs.com',
         'First version',
+        'Release candidates and SemVer',
         'Lock file',
         'Peer ranges',
         'Matrix case c',
