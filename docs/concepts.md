@@ -77,7 +77,7 @@ The scope has four levels.
 | `entry` | One properties panel entry of one element | Field in the panel |
 | `element` | One diagram element | Marker in the canvas |
 | `diagram` | The whole diagram | Findings list |
-| `application` | The host application, for example a failed service | Banner |
+| `application` | The host application, for example a failed service | Findings list, and the banner if the host turns it on |
 
 The contract is specified in [ADR-0002](adr/0002-finding-contract.md).
 Changes to the contract need an ADR. [finding-contract.md](finding-contract.md)

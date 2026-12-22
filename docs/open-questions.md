@@ -2544,10 +2544,11 @@ file gets the same displays, but its list has no button.
 
 ### 72-2 An application finding below the visible rows
 
-Without the banner the list is the only display of a finding about the whole
-application. The list orders by severity and then by the order of the service. In the
-demo at 1280 by 720 pixels the row of the unreachable server is the fourth one. The
-user has to scroll to it and to "Retry".
+Without the banner the list is the only display that shows a finding about the whole
+application with its action. A mirrored hint in the panel has no action. The list
+orders by severity and then by the order of the service. In the demo at 1280 by 720
+pixels the row of the unreachable server is the fourth one. The user has to scroll to
+it and to "Retry".
 
 - Options:
   1. The order stays. The guide names the limit. A host that wants the state in view

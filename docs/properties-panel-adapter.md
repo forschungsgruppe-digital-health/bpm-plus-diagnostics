@@ -57,9 +57,10 @@ All options live under `config.bpmPlusDiagnostics.propertiesPanel`.
 An unknown value throws a `TypeError` when the editor starts.
 
 The display is on by default. The switch
-`config.bpmPlusDiagnostics.displays.propertiesPanel` turns it off in both modes. The adapter then sends nothing and stops nothing. The
-messages of other plugins stay in the panel. They become no findings of the
-source `external`. See [Display switches](displays.md).
+`config.bpmPlusDiagnostics.displays.propertiesPanel` turns it off in both modes.
+The adapter then sends nothing and stops nothing. The messages of other plugins
+stay in the panel. They become no findings of the source `external`. See
+[Display switches](displays.md).
 
 ## What the adapter sends
 
@@ -306,8 +307,9 @@ the time elsewhere.
 ## Mirrored hints (number 7)
 
 An application-wide problem such as an unreachable server has no entry. The
-banner of the host shows it. The option `mirror` also shows it as a hint at the
-entries that depend on the cause.
+findings list shows it. So does the banner of the host, if the host turns it on. The
+banner is off by default. The option `mirror` also shows the problem as a hint at
+the entries that depend on the cause.
 
 ```js
 const modeler = new BpmnModeler({
@@ -336,10 +338,11 @@ position, for example `config.bpmPlusDiagnostics.propertiesPanel.mirror[0]`.
 The rules of the mirror:
 
 - Only a finding with the scope `application` is mirrored.
-- The hint has the severity `info`. The banner carries the real severity.
+- The hint has the severity `info`. The findings list and the banner carry the real
+  severity.
 - The hint shows the message of the finding, or the `message` of the rule. The
   check time of the finding follows. The hint carries no action. The action
-  stays at the banner. One cause offers one action.
+  stays at the row of the findings list and at the banner.
 - The hint is no finding. The adapter never stores it in the core service. The
   banner, the findings list and the counter still see one finding per `key`.
   This is how the hint is de-duplicated with the banner.
@@ -356,9 +359,9 @@ The rules of the mirror:
 
 ### Own text of a hint
 
-The banner says what happened. The hint says what it means for the field. With
+The finding says what happened. The hint says what it means for the field. With
 `message` a rule gives the hint a text of its own. Without it the hint repeats
-the message of the banner.
+the message that the findings list and the banner show.
 
 The rule works in a JSON file:
 

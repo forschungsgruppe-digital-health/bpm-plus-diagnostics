@@ -506,6 +506,22 @@ describe('docs samples', () => {
 
       assert.equal(rows.length, 6);
       assert.deepEqual(Object.fromEntries(rows), { ...readDisplays() });
+
+      // The first file on the page writes the defaults out.
+      const [ , file ] = read('docs/displays.md').match(/```json\n([\s\S]*?)\n```/);
+
+      assert.deepEqual(JSON.parse(file).displays, readDisplays());
+    });
+
+    it('the guides name the findings list as the place of an application finding', () => {
+      const scopes = read('docs/concepts.md').match(/^\| `application` \|.*$/m)[0];
+
+      assert.ok(scopes.includes('| Findings list, and the banner if the host turns it on |'), scopes);
+
+      const adapter = read('docs/properties-panel-adapter.md');
+      const mirror = adapter.slice(adapter.indexOf('\n## Mirrored hints (number 7)\n')).replace(/\s+/g, ' ');
+
+      assert.ok(mirror.includes('The findings list shows it. So does the banner of the host, if the host turns it on.'));
     });
 
     it('no document says that a missing switch means on', () => {
@@ -514,7 +530,7 @@ describe('docs samples', () => {
       for (const file of [ ...files, ...listFiles('src'), ...listFiles('types'), ...listFiles('demo/src') ]) {
         assert.doesNotMatch(
           read(file).replace(/\s+(\*|\/\/)?\s*/g, ' '),
-          /missing (name|key|switch) means on\b|every display is on\b|on by default, all of them|gets every display\b/i,
+          /missing (name|key|switch) means on\b|every display is on\b|on by default, all of them|gets every display\b|finding now reaches every display\b(?! that is on)/i,
           file
         );
       }
