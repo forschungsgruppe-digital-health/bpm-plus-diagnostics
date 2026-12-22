@@ -55,6 +55,7 @@ import { createDmnDiagnostics, withDmnDiagnostics }
 
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css';
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list/findings-list.css';
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel/properties-panel.css';
 
 const store = createDiagnosticsStore();
 

@@ -45,7 +45,8 @@ already lists every subpath.
 - Run `npm run verify` before proposing a commit or PR. `npm run validate` is an alias.
 - Keep every subpath importable on its own. Only `diagram-js` may be assumed to be installed. Never import an optional peer statically from an entry that must work without it.
 - Route every user-facing text through the diagram-js `translate` service. English is the default. Put the template into the `texts.js` of the module and its German text into `examples/i18n/de.js`. See `docs/i18n.md`.
-- Prefix CSS classes with `bpd-`. Use `--bio-*` tokens with the fallbacks of `@bpmn-io/theme` for colours. No global selectors. See `docs/theming.md`.
+- Prefix CSS classes with `bpd-`. Use `--bio-*` tokens with the fallbacks of `@bpmn-io/theme` for colours. No global selectors. The one exception is `src/properties-panel/properties-panel.css` with the selectors that `FOREIGN_SELECTORS` in `tools/check-styles.mjs` lists (ADR-0009). See `docs/theming.md`.
+- Keep the shapes of the severity icons in `src/shared/severity-icon.js` only. After a change run `node tools/panel-icons.mjs` and copy the paths into `src/properties-panel/properties-panel.css`. A test compares the two.
 - Treat `tools/` and test output as the decision. Do not declare conformance from your own reading.
 - Verify upstream API facts in the `node_modules` source before relying on them.
 - Take every code sample of `docs/integration-guide.md` and `docs/migration-guide.md`, and the render hook sample of `docs/host-renderers.md`, from a region of a file under `examples/`. A JSON file is shown as a whole. A test under `test/unit/docs-samples` or `test/browser/docs-samples` runs that file. `test/docs-samples.test.mjs` compares the guide with the file.

@@ -3,7 +3,8 @@
 The panel adapter shows findings at the entries of the properties panel. It
 covers the sketch numbers 4, 5, 6 and 7 of the
 [editor mockup](mockups/editor-mockup.html). The panel renders the messages
-itself. The adapter only tells it which message belongs to which entry.
+itself. The adapter only tells it which message belongs to which entry. A
+stylesheet draws the [severity icon](#severity-icons) at each message.
 
 [ADR-0003](adr/0003-panel-ownership-and-compatibility-modes.md)
 describes the decision. This page describes the implementation and the
@@ -16,6 +17,8 @@ channel `auto` from this page.
 import BpmnModeler from 'bpmn-js/lib/Modeler';
 import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js-properties-panel';
 import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel/properties-panel.css';
 
 const modeler = new BpmnModeler({
   container: '#canvas',
@@ -39,7 +42,8 @@ modeler.get('bpmPlusDiagnostics').set('sample-source', [
 
 The module registers the service `bpmPlusDiagnosticsPanelAdapter`. It brings
 the core module along. It imports no properties panel package. The panel stays
-an optional peer.
+an optional peer. The stylesheet is optional too. Without it the panel looks as it
+does without this library.
 
 ## Options
 
@@ -262,6 +266,10 @@ The hosted demo shows each state:
 | 6 | Warning with an action | The message, the class `has-warning` and one button. |
 | 7 | Hint at an entry | The message with an info icon. No class at the entry and no badge. |
 
+The table describes the panel without the stylesheet of this library. With it each of
+the messages 5 to 7 has the icon of its severity. See
+[Severity icons](#severity-icons).
+
 - A hint with the severity `info` marks neither the entry nor the group. That
   is the behaviour of `@bpmn-io/properties-panel` 3.62.0.
 - A closed group hides its entries. An error or a warning still shows as the
@@ -270,6 +278,52 @@ The hosted demo shows each state:
 - The warning badge, hints and actions need a panel with `setDiagnostics`
   (3.56.0 or later). The baseline 3.35.1 shows the error badge and the field
   error only.
+
+### Severity icons
+
+The panel draws an icon for an info only. An error and a warning are coloured text. The
+stylesheet `properties-panel/properties-panel.css` draws one icon per severity in front
+of the message. They are the icons of the markers and of the findings list.
+
+| Severity | Icon | Panel that shows it |
+|---|---|---|
+| `error` | circle with a cross | every supported version |
+| `warning` | triangle with `!` | `@bpmn-io/properties-panel` 3.56.0 or later |
+| `info` | circle with `i` | `@bpmn-io/properties-panel` 3.56.0 or later |
+
+- The host imports the file. No JavaScript of the library does. The switch
+  `displays.propertiesPanel` has no effect on it. A host without the adapter can import
+  it as well.
+- **It covers every message in an entry.** This includes a finding of this library, a
+  mirrored hint, a message of another extension and the result of the validation of a
+  field. The severity decides, not the sender.
+- A message has exactly one icon. The stylesheet hides the info icon of the panel.
+- A long message and its action start at the same left edge, next to the icon. A message
+  without a text shows the icon and its action. An element without any content gets no
+  icon.
+- The icon stands only at a message inside an entry. The badge of a group, the marked
+  field, a tooltip and the FEEL popup stay as they are.
+- The icon is decorative. It has no name for a screen reader. Write the message so that
+  it makes sense without the icon.
+- Colours come from the tokens of `@bpmn-io/theme`. The contrast is at least 3:1. In
+  forced colours the icon has the text colour. See [theming.md](theming.md#severity-icons).
+- The file loads no image and no font.
+
+The stylesheet names classes of the panel. They are no documented API of bpmn.io.
+[ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md) explains this and lists the
+limits. An own stylesheet of the host can change an icon with the same selectors:
+
+```css
+.bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before {
+  display: none;
+}
+
+.bio-properties-panel-entry .bio-properties-panel-error:not(:empty) {
+  padding-left: 0;
+}
+```
+
+Load it after the stylesheet of the library.
 
 ### Check time (number 6)
 
@@ -635,6 +689,8 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/browser/panel-mirror.test.js` | the sketch numbers 4 to 7 in the real panel: group badge, field error, warning with one action and the check time, mirrored hint |
 | `test/browser/panel-mirror-message.test.js` | the own text of a hint in a BPMN host and in a DMN host with the banner, the findings list and the real panel, next to a copy of the hook, in both modes |
 | `test/browser/panel-adapter.test.js` | rendering in the real panel in both modes, K2 with both foreign events, the legacy path on the `lowest` set, the DRD of dmn-js |
+| `test/panel-icons.test.mjs` | the stylesheet and `src/shared/severity-icon.js` have the same shapes. It changes nothing but the padding and the icon, and it loads nothing. |
+| `test/browser/panel-icons.test.js` | the severity icons in the real panels of bpmn-js and dmn-js: one icon per message for own, mirrored and foreign messages, the layout, the contrast of the rendered pixels, forced colours, the panel without the stylesheet |
 | `test/browser/matrix/` | the integration matrix: K2 next to a double and the real bpmn-extension-medical-terminology (case c), next to the real `@camunda/linting/modeler` in both modes (case d) and in dmn-js-properties-panel (case e). See [testing.md](testing.md#integration-matrix-a-to-e). |
 | `test/browser/panel-adapter-echo.test.js` | a copy of the hook `usePropertiesPanelErrors` inside the real panel: its errors survive, no echo of own findings, no event loop, no stale message when the hook and a finding share an entry |
 

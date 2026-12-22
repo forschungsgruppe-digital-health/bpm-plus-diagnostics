@@ -512,7 +512,7 @@ synthetic.
 | A hint "Click a row to select the element and open the field" | No hint. The row buttons say what they do. A source filter takes this place. The issue asks for it. |
 | No column headers | Column headers "Message", "Element", "Source". The table pattern needs them. |
 | A severity icon, the message, the element, the source | Same |
-| Round icons for all severities, told apart by colour and glyph | The warning has a triangle. Shape, glyph and colour tell the severities apart. |
+| Round icons for all severities, told apart by colour and glyph | The error has a cross instead of the `!` of the sketch. The warning has a triangle. Shape, glyph and colour tell the severities apart. See [severity icons](theming.md#severity-icons). |
 | "Diagram" and "Application" in the element column | Same |
 | The source with a time, "terminology check, 10:42" | The source and "checked at 10:42" in a second line |
 | No action in a row | An application finding with an action shows a button below its source. Issue #64 added it. |

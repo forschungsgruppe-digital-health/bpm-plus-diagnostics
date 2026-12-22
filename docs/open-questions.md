@@ -9,8 +9,9 @@ Issue #49 inspected the structure of `src`. Issue #57 moved the DMN coordinator.
 Issue #62 made the findings list collapsible. Issue #63 added the display
 switches. Issue #64 added the action of application findings to the list. Issue
 #65 added the own text of a mirrored hint. Issue #66 added the recommended set of
-displays. Issue #72 made that set the default of the library. Their own questions
-are at the end of the page.
+displays. Issue #72 made that set the default of the library. Issue #73 added one icon
+per severity, also in the properties panel. Their own questions are at the end of the
+page.
 
 How to read an entry:
 
@@ -41,6 +42,8 @@ These ADRs are part of the list. The maintainer accepted them on 2026-12-22. See
 Issue #46 added
 [ADR-0008](adr/0008-own-package-and-host-render-hook.md). It records the
 package boundary, the two registries and the hook into the host renderers.
+Issue #73 added [ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md). It
+records the stylesheet for the properties panel.
 
 ## Maintainer decisions of 2026-12-22
 
@@ -70,6 +73,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Subpath of the DMN coordinator | It moves to `./dmn`. `./dmnlint` holds the lint source only. | 17-1 | issue #57 |
 | Lint sources | BPMN lint next to DMN lint. CMMN lint if a linter exists. | none | `./bpmnlint` exists since issue #8. Issue #57 found no CMMN linter. |
 | Default displays | The markers, the properties panel and the findings list are on. The banner, the toast and the counter are switches that a host turns on. This holds in the library itself. The list of the recommended set starts expanded. | none | issue #72 |
+| Severity icons | Every severity has an icon of its own: circle with a cross, triangle with `!`, circle with `i`. This holds in every display and in the properties panel. The panel gets a stylesheet with a new subpath export. | none | issue #73 |
 | Architecture next to the terminology extension | The library stays a release package of its own. The host renderers take a configurable hook, the option `render`. | 2-1, 2-5, 10-1 | issue #46 |
 
 The maintainers look at the visible behaviour and the API shape again in the
@@ -113,9 +117,11 @@ is named below says the same.
 | #57 | 17-1 Subpath of the DMN coordinator | Option 2. The coordinator lives in `./dmn`. `./dmnlint` has no alias for it. |
 | #64 | 11-5 Actions outside the panel | The default stays with one exception. The findings list shows the action of a finding with the scope `application`. |
 | #72 | The decision "Default displays" | Implemented in `readDisplays` and in every module that reads a switch. The recommended file equals the defaults. |
+| #73 | 11-1 Stylesheet exports | Option 1 stays. The maintainer approved a fourth export of the same kind, `./properties-panel/properties-panel.css`. |
+| #73 | The decision "Severity icons" | Implemented in `src/shared/severity-icon.js` for the displays and in the new stylesheet for the panel. The cross replaces the `!` of the sketch for an error. |
 
-The four issues and the issues #49, #57, #62 to #66 and #72 raised questions of their
-own. They are entries of this page with the status `open`. Two of them are
+The four issues and the issues #49, #57, #62 to #66, #72 and #73 raised questions of
+their own. They are entries of this page with the status `open`. Two of them are
 closed already.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
@@ -130,6 +136,7 @@ closed already.
 - [Issue #65](#issue-65-own-text-of-a-mirrored-hint): 65-1 and 65-2
 - [Issue #66](#issue-66-recommended-set-of-displays): 66-1 and 66-2
 - [Issue #72](#issue-72-default-displays): 72-1 to 72-3
+- [Issue #73](#issue-73-severity-icons): 73-1 to 73-3
 
 ### Status values
 
@@ -147,7 +154,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 72-3 came after the decisions. They belong to no group.
+The entries 45-1 to 73-3 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. There are three
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 47-12.
@@ -161,9 +168,9 @@ exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 79 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-2, 72-3 |
+| open | 82 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-2, 72-3, 73-1, 73-2, 73-3 |
 
-The page has 184 entries.
+The page has 187 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -836,6 +843,8 @@ Also raised in the issues #13 and #14.
   2. One aggregated stylesheet export, introduced in issue #16.
   3. A wildcard export for all stylesheets under `src`.
 - Default taken: option 1. `test/exports.test.mjs` holds the list.
+- Addition: the maintainer approved `./properties-panel/properties-panel.css` on
+  2026-12-22. It follows option 1. Issue #73 added it.
 - Status: accepted on 2026-12-22 (API shape). The default stays.
 
 ### 11-2 Markers for the root element and for elements without a shape
@@ -2574,6 +2583,60 @@ only as a mirrored hint.
   of the file has to know a second rule. With option 3 a host that shows such findings
   in a channel of its own gets a warning without a reason.
 - Status: open. Issue #72 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #73: severity icons
+
+The maintainer decided on 2026-12-22 that every severity has an icon of its own, in the
+displays and in the properties panel. An error has a circle with a cross. A warning has
+a triangle with `!`. An info has a circle with `i`. The maintainer also approved the
+subpath export `./properties-panel/properties-panel.css`. The guide is
+[Severity icons](properties-panel-adapter.md#severity-icons).
+[ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md) records the technique.
+
+### 73-1 Depth of the message inside an entry
+
+The panel puts its message directly into the entry. An extension can wrap it.
+`bpmn-extension-fhir-mapping` puts an error into an element of its own inside the entry.
+
+- Options:
+  1. A message at any depth inside an entry gets the icon.
+  2. Only a direct child of the entry gets the icon.
+- Default taken: option 1. The issue asks for the messages of other extensions. The
+  colour rule of the panel 3.35.1 has the same reach. No use of the three classes with
+  another meaning inside an entry was found in the panel or in the FGDH extensions. A
+  later one would get an icon with option 1.
+- Status: open. Issue #73 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 73-2 Alignment of a message with an icon
+
+- Options:
+  1. Every line of the text and the action start next to the icon.
+  2. The first line starts next to the icon. The next lines and the action start below
+     the icon. The panel does this with its own info icon.
+- Default taken: option 1. The icon stays the first thing that a user sees at the left
+  edge. The action belongs to the text. The price is 20 pixels less width for a long
+  message.
+- Status: open. Issue #73 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 73-3 Severity of a panel message for a screen reader
+
+The icon is decorative and has no name. The displays of the library name the severity
+as hidden text. The message in the panel does not name it. A user of a screen reader hears the message
+without "Error" or "Warning".
+
+- Options:
+  1. The panel keeps its texts. The guide asks a producer for a message that makes
+     sense without the icon.
+  2. The stylesheet gives the icon a text alternative with `content: "" / "Error"`. The
+     text would not pass through `translate`.
+  3. The adapter puts the severity in front of the message. The text of every own
+     message changes. An echo of it has to be recognised.
+- Default taken: option 1. The issue says that the icons are decorative. Option 2 breaks
+  the rule that every text passes through `translate`.
+- Status: open. Issue #73 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration

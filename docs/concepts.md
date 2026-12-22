@@ -128,7 +128,7 @@ The library must work next to other extensions. These rules are binding.
 | K5 | Peer ranges only reach as far as the tests cover them |
 | K6 | Integration tests with the extensions of the research group |
 | K7 | No global side effects and no monkey-patching |
-| K8 | CSS only through `--bio-*` tokens with fallbacks. No global selectors. Class prefix `bpd-`. |
+| K8 | CSS only through `--bio-*` tokens with fallbacks. No global selectors. Class prefix `bpd-`. [ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md) holds the one exception. |
 | K9 | Every subpath is importable on its own |
 
 The smoke test in `test/exports.test.mjs` enforces K4 and K9 for the entry

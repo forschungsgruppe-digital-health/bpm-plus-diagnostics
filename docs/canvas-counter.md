@@ -250,7 +250,7 @@ VITE_BPD_SCREENSHOTS=1 npm run test:browser -- canvas-counter
 |---|---|
 | A button in the bottom left corner of the canvas | Same |
 | The text "1 error, 2 warnings, 2 infos" | Same |
-| A round red icon with `!` before the text | Same |
+| A round red icon with `!` before the text | A round red icon with a cross. See [severity icons](theming.md#severity-icons). |
 | A red border | Same |
 | A light red background | Same. Each severity has the tint of its surface token. |
 | The state of the toggle is not drawn | The second screenshot shows it. The border is dashed and the markers are gone. |

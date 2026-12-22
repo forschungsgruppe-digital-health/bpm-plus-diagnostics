@@ -164,8 +164,8 @@ overlays of the type `linting`. They never remove the markers of this library.
   elsewhere, Escape closes a hovered list and goes on to the page.
 - The pointer can move from the marker onto the list. The list has no gap to the
   marker (WCAG 1.4.13).
-- Severity is never shown by colour alone (WCAG 1.4.1). The icons differ in shape
-  or glyph. Every list item also names its severity as text for assistive
+- Severity is never shown by colour alone (WCAG 1.4.1). Each icon has its own
+  glyph, and the warning has its own shape. Every list item also names its severity as text for assistive
   technology.
 - The marker is 24 by 24 CSS pixels. It never shrinks when the user zooms out
   (WCAG 2.5.8). It grows up to 36 pixels when the user zooms in.
@@ -175,7 +175,7 @@ overlays of the type `linting`. They never remove the markers of this library.
 
 | Severity | Shape | Glyph | Token | Contrast of the fallback against white |
 |---|---|---|---|---|
-| `error` | circle | `!` | `--bio-danger-marker` | 4.8 : 1 |
+| `error` | circle | cross | `--bio-danger-marker` | 4.8 : 1 |
 | `warning` | triangle | `!` | `--bio-warning-marker` | 3.2 : 1 |
 | `info` | circle | `i` | `--bio-info-marker` | 4.7 : 1 |
 
@@ -284,10 +284,10 @@ VITE_BPD_SCREENSHOTS=1 npm run test:browser -- canvas-markers
 
 | Sketch number 2 | Screenshot |
 |---|---|
-| A round red marker with `!` on the top right corner of the first task | Same |
+| A round red marker with `!` on the top right corner of the first task | A round red marker with a cross. The maintainer decided on 2026-12-22 that each severity has a glyph of its own. |
 | A round blue marker with `i` on the second task | Same |
 | The list opens above and to the right of the marker | Same. Its left edge lines up with the marker. |
-| List items with a red circle and an orange triangle | Same |
+| List items with a red circle and an orange triangle | Same. The red circle has a cross. |
 | The first item names the lint rule in a second line | The second line names the source of the finding. The contract has no field for the rule name. |
 | The second item has one line | Every item names its source. |
 | The task with the open list is selected | The marker has the keyboard focus. The focus ring shows it. |

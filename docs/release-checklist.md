@@ -25,13 +25,13 @@ Release Please owns the version, the changelog and the tag.
 
 ### The tarball
 
-With issue #72 on 2026-12-22 `npm pack --dry-run` listed 96 files with about
-446 kB unpacked.
+With issue #73 on 2026-12-22 `npm pack --dry-run` listed 97 files with about
+452 kB unpacked.
 
 | Part | Files |
 |---|---|
 | `package.json`, `README.md`, `LICENSE` | 3 |
-| `src/` | 80 JavaScript files and 3 stylesheets |
+| `src/` | 80 JavaScript files and 4 stylesheets |
 | `types/` | 10 declaration files |
 
 Release Please writes `CHANGELOG.md` with the first release. The file does not
@@ -291,6 +291,7 @@ before its merge.
 | 24 | #69 | `feat/65-mirror-text` | `feat/63-display-switches` |
 | 25 | #71 | `docs/66-recommended-display-set` | `feat/64-list-application-action` |
 | 26 | #74 | `feat/72-default-displays` | `docs/66-recommended-display-set` |
+| 27 | the pull request of issue #73 | `feat/73-severity-icons` | `feat/72-default-displays` |
 
 Notes:
 
@@ -333,9 +334,12 @@ Notes:
 - `feat/72-default-displays` follows `docs/66-recommended-display-set` in one line. It
   changes what a missing display switch means. That is no breaking change for Release
   Please, because no version was released before. The commits carry no `!`.
-- A shorter way exists. `feat/72-default-displays` contains every commit of
+- `feat/73-severity-icons` follows `feat/72-default-displays` in the same line. It adds
+  the subpath export `./properties-panel/properties-panel.css`. The maintainer approved
+  it.
+- A shorter way exists. `feat/73-severity-icons` contains every commit of
   every branch of this table, and those of #52 and #54. Review the pull requests in
-  the order above and merge only `feat/72-default-displays` into `dev` with a
+  the order above and merge only `feat/73-severity-icons` into `dev` with a
   merge commit. The other pull requests of this table and #52 and #54 are then closed
   by hand. This is a decision of the maintainers.
 

@@ -18,7 +18,7 @@ npm run demo       # optional: demo playground at http://localhost:5173
 | `npm run lint` | ESLint over the sources, tools and tests |
 | `npm run conventions` | `package.json` follows the packaging rules |
 | `npm run pack:check` | `npm pack --dry-run` lists only intended files |
-| `npm run styles` | The stylesheets use `bpd-` classes and `--bio-*` tokens with the fallbacks of `@bpmn-io/theme`. See [docs/theming.md](docs/theming.md). |
+| `npm run styles` | The stylesheets use `bpd-` classes and `--bio-*` tokens with the fallbacks of `@bpmn-io/theme`. The stylesheet for the properties panel uses a fixed list of panel selectors. See [docs/theming.md](docs/theming.md). |
 | `npm run contrast` | Every colour pair meets WCAG 2.2 AA with the default values |
 | `npm run i18n` | The German example covers every text. See [docs/i18n.md](docs/i18n.md). |
 | `npm test` | Node test runner and Vitest unit tests in jsdom. Includes the smoke test that imports every subpath export. |

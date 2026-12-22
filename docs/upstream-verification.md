@@ -205,6 +205,7 @@ Facts that follow from the source:
 - Normalization (`toDiagnostic`, `:683-700`): a plain string becomes `{ severity: 'error', message }`. An unknown severity becomes `error`. Falsy entries are dropped. A single value is wrapped into an array.
 - Several diagnostics per entry are allowed. The panel **renders only the most severe one** (`useDisplayedDiagnostic` → `getMostSevere`, `:710-727` and `:839-841`). Ties go to the first one. An entry's own local validation result competes in the same ranking, and external diagnostics win ties.
 - Rendering (`DiagnosticMessage`, `:2083-2111`): wrapper class `bio-properties-panel-error`, `bio-properties-panel-warning` or `bio-properties-panel-info`. Entry state classes are `has-error` and `has-warning`. Info does not mark the entry. The action is a `<button type="button">` with `onClick: action.onClick`, `aria-label: action.ariaLabel` and text `action.label`.
+- Icon and text: only an info has an icon, `<svg class="bio-properties-panel-diagnostic-icon">` inside the text element (`:2071-2110`). The wrapper is a direct child of `bio-properties-panel-entry` in all entry types of the package. No other element of the package has one of the three wrapper classes. The FEEL popup and the tooltips render outside of the entry or with other classes. Issue #73 checked it.
 - Group badge: `useGroupDiagnostic(entries)` picks the most severe diagnostic over the group's entry ids (`:1250`). Dot classes are `bio-properties-panel-dot--error` and `bio-properties-panel-dot--warning` (`:1316-1328`). List groups use `bio-properties-panel-list-badge--error|--warning` (`:1920-1921`).
 - Legacy bridge: `errorsContext` is derived from the diagnostics (`createErrors`, `:1651-1663`). It contains only severity `error` and only the message string. Old consumers of `useError`/`useErrors` keep working.
 - Version differences: 3.56.0 has `DiagnosticAction = { label, tooltip?, onClick }` and a required `message`. `ariaLabel` and the optional `message` exist in 3.60.2 and 3.62.0. The exact introducing version between 3.56.1 and 3.60.2 was not bisected.
@@ -257,6 +258,7 @@ getEntryId(element, path) {
 
 - No `getEntryId`. No direct use of the diagnostics events.
 - It passes its viewer's `eventBus` to `PropertiesPanel` (`dist/index.esm.js:350`). The diagnostics events therefore work when fired on the **DRD viewer's EventBus** and when the host has `@bpmn-io/properties-panel >= 3.56.0`.
+- Its stylesheet `dist/assets/properties-panel.css` is an older copy. It colours an error and a warning. It has no rule for the info message and its icon.
 - The README documents the module only under `drd.additionalModules`.
 - The renderer injects `dmnjs` (the Manager) and listens to `detach` on it.
 - Known entry ids in the bundle: `id`, `name`, `documentation`, `description`, `question`, `allowedAnswers`, `typeRef`, `versionTag`, `historyTimeToLive`. Group ids include `general`, `documentation`, `variable`.
@@ -471,7 +473,9 @@ needs against the baseline versions.
   the error text of the entry.
 - Entries read their value with `useError(id)` (`:508-513`). An entry with a
   value gets the class `has-error` and a child with the class
-  `bio-properties-panel-error`.
+  `bio-properties-panel-error`. The child holds the plain text. It has no inner
+  element and no icon. The colour comes from the rule
+  `.bio-properties-panel-entry .bio-properties-panel-error`.
 - Groups read the whole map with `useErrors()` (`:810-811`). A group with at
   least one affected entry shows `bio-properties-panel-dot--error` (`:876`).
   List groups use `bio-properties-panel-list-badge--error` (`:1507`).
