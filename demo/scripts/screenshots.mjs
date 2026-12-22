@@ -256,6 +256,45 @@ const heightOf = async (page, selector) => (await page.locator(selector).boundin
 
 const expanded = (page) => page.locator('#demo-findings .bpd-list__toggle').getAttribute('aria-expanded');
 
+// The user sees the whole row of the server and its button without scrolling
+// (issue #76). Both lie inside the scroll area of the list, below its sticky
+// header, and nothing covers the button.
+async function checkServerRowInView(page) {
+  const view = await page.locator('#demo-findings').evaluate((host, [ row, action ]) => {
+    const document = host.ownerDocument;
+    const body = host.querySelector('.bpd-list__body');
+
+    const box = (node) => {
+      const { top, bottom, height } = node.getBoundingClientRect();
+
+      return { top, bottom, height };
+    };
+
+    return {
+      scrolled: body.scrollTop + host.scrollTop + document.scrollingElement.scrollTop,
+
+      // The part of the rows that a user can see: below the header, above the
+      // lower edge of the list, of its container and of the window.
+      top: box(host.querySelector('.bpd-list thead th')).bottom,
+      bottom: Math.min(
+        box(body).top + body.clientHeight,
+        box(host).bottom,
+        document.defaultView.innerHeight
+      ),
+      parts: { row: box(document.querySelector(row)), button: box(document.querySelector(action)) }
+    };
+  }, [ SERVER_ROW, `${SERVER_ROW} .bpd-list__action` ]);
+
+  assert(view.scrolled === 0, `the findings list was scrolled by ${view.scrolled} pixels`);
+
+  for (const [ name, { top, bottom, height } ] of Object.entries(view.parts)) {
+    assert(height > 0 && top >= view.top && bottom <= view.bottom,
+      `the ${name} of the server lies at ${top} to ${bottom}, the visible rows at ${view.top} to ${view.bottom}`);
+  }
+
+  await assertUncovered(page, `${SERVER_ROW} .bpd-list__action`);
+}
+
 // The diagram keeps enough room next to the expanded list: the canvas gets all
 // that the list leaves, more than half of the editor, and no element is cut off.
 async function checkDiagramRoom(page) {
@@ -595,6 +634,7 @@ const CHECKS = {
     await assertVisible(page, `${SERVER_ROW} .bpd-list__action`);
     await assertText(page, SERVER_ROW, /tx\.example\.org is unreachable \(synthetic\)/);
     await assertText(page, SERVER_ROW, /Retry/);
+    await checkServerRowInView(page);
     await assertVisible(page, '#demo-findings tr:has-text("demo:foo")');
 
     await checkDiagramRoom(page);

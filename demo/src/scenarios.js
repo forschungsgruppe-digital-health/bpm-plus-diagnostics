@@ -58,7 +58,7 @@ export const SCENARIOS = Object.freeze([
   {
     id: 'recommended',
     label: 'Recommended set',
-    hint: 'The findings of "All states" with the defaults of the library: markers, panel and findings list. Only the list shows the import warning and, further down, "Retry" for the unreachable server. The switches 1, 3 and 9 turn on the banner, the counter and the toast.',
+    hint: 'The findings of "All states" with the defaults of the library: markers, panel and findings list. Only the list shows "Retry" for the unreachable server, above all other warnings, and the import warning. The switches 1, 3 and 9 turn on the banner, the counter and the toast.',
     diagram: EVERYTHING,
     serverUnreachable: true,
     recommended: true,
