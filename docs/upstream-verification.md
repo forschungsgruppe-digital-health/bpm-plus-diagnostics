@@ -708,7 +708,7 @@ yet. Issue #17 built the source and lowered the floor to the baseline.
 | Feature | Needs | Behaviour below that version |
 |---|---|---|
 | Warnings and infos in the panel (sketch items 6 and 7) | `@bpmn-io/properties-panel >= 3.56.0` | Only errors reach the panel, through `setErrors`. |
-| Action button on a diagnostic (sketch item 6) | `@bpmn-io/properties-panel >= 3.56.0` | No action in the panel. The findings list still offers it. |
+| Action button on a diagnostic (sketch item 6) | `@bpmn-io/properties-panel >= 3.56.0` | No action in the panel. The findings list shows the action of an application finding only. |
 | `action.ariaLabel` and optional `message` | later than 3.56.0, present in 3.60.2 | The fields are ignored by older panels. |
 | Entry resolution through `propertiesPanel.getEntryId` | `bpmn-js-properties-panel >= 5.63.0` | The step is skipped. The fallback ID applies. |
 | Theme tokens in the bpmn-js-bpmnlint overlays | `bpmn-js-bpmnlint >= 0.25.0` | Older stylesheets use their own colours. |
