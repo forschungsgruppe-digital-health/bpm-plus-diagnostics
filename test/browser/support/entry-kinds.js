@@ -2,7 +2,8 @@
 // tests of the message box (issue #85). It works in bpmn-js and in dmn-js.
 //
 // An entry kind that the installed panel does not have is left out. The panel
-// 3.35.1 has no JSON editor.
+// 3.35.1 has no JSON editor and no checkbox group. `SimpleEntry` is missing,
+// because the panel renders no message for it.
 import * as Panel from '@bpmn-io/properties-panel';
 import { jsx } from '@bpmn-io/properties-panel/preact/jsx-runtime';
 
@@ -21,15 +22,20 @@ const KINDS = {
   'kind-described': [ 'TextFieldEntry', { description: 'Synthetic description.' } ],
   'kind-tooltip': [ 'TextFieldEntry', { tooltip: 'Synthetic tooltip.' } ],
   'kind-feel': [ 'FeelEntry', { feel: 'required' } ],
+  'kind-feel-number': [ 'FeelNumberEntry', { feel: 'optional' } ],
   'kind-feel-textarea': [ 'FeelTextAreaEntry', { feel: 'optional' } ],
   'kind-feel-checkbox': [ 'FeelCheckboxEntry', { feel: 'optional' } ],
   'kind-feel-toggle': [ 'FeelToggleSwitchEntry', { feel: 'optional' } ],
   'kind-templating': [ 'TemplatingEntry', {} ],
+  'kind-feel-templating': [ 'FeelTemplatingEntry', { feel: 'optional' } ],
   'kind-json': [ 'JsonEditorEntry', {} ]
 };
 
 /** The panel renders no message for a toggle switch, in both peer sets. */
 export const TOGGLE_ID = 'kind-toggle';
+
+/** The panel renders a message at a checkbox of a group, not at the group itself. */
+const GROUP_ID = 'kind-group';
 
 const NESTED = { 'text': 'TextFieldEntry', 'checkbox-1': 'CheckboxEntry', 'checkbox-2': 'CheckboxEntry' };
 
@@ -59,6 +65,9 @@ const nestedEntries = (prefix) => (
 
 /** The entries with a message, in the order of the panel. */
 export const ENTRY_IDS = Object.keys(KINDS).filter((id) => Panel[KINDS[id][0]]);
+
+/** The checkboxes of a checkbox group. */
+export const GROUP_ENTRY_IDS = Panel.CheckboxGroup ? options().map(({ value }) => `${GROUP_ID}-${value}`) : [];
 
 /** The entries inside a collapsible entry, inside a list entry and inside a list group. */
 export const NESTED_ENTRY_IDS = [ 'collapsible', 'list', 'item' ].flatMap(
@@ -107,6 +116,7 @@ class EntryKindsProvider {
         component: Panel.Group,
         entries: [
           ...ENTRY_IDS.map((id) => entryOf(id, ...KINDS[id])),
+          ...(Panel.CheckboxGroup ? [ entryOf(GROUP_ID, 'CheckboxGroup', { options: options() }) ] : []),
           entryOf(TOGGLE_ID, 'ToggleSwitchEntry'),
           collapsible,
           list

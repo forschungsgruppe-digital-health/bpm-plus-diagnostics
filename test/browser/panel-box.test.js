@@ -11,7 +11,7 @@ import guide from '../../docs/properties-panel-adapter.md?raw';
 
 import { SERVICES } from '../../src/core/index.js';
 
-import EntryKindsModule, { ENTRY_IDS, NESTED_ENTRY_IDS, TOGGLE_ID } from './support/entry-kinds.js';
+import EntryKindsModule, { ENTRY_IDS, GROUP_ENTRY_IDS, NESTED_ENTRY_IDS, TOGGLE_ID } from './support/entry-kinds.js';
 import { entryFinding, hasSetDiagnostics, settle, waitFor } from './matrix/support/host.js';
 import {
   LONG_MESSAGE,
@@ -476,7 +476,7 @@ for (const notation of Object.keys(NOTATIONS)) {
 
       const boxesOf = async (options) => {
         const panel = await bootstrapPanel(notation, { adapter: false, modules: [ EntryKindsModule ], ...options });
-        const ids = [ ...ENTRY_IDS, ...NESTED_ENTRY_IDS ];
+        const ids = [ ...ENTRY_IDS, ...GROUP_ENTRY_IDS, ...NESTED_ENTRY_IDS ];
 
         await panel.send(Object.fromEntries([ ...ids, TOGGLE_ID ].map((id) => [
           id, { severity: SHOWN_SEVERITIES.at(-1), message: LONG_MESSAGE, action: action() }
