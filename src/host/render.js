@@ -87,10 +87,18 @@ export function resolveNotice({ hook, kind, context, build, region }) {
 
 // An element that can go into the live region.
 function isUsable(value, region) {
-  return typeof value === 'object' &&
-    value.nodeType === 1 &&
-    typeof value.contains === 'function' &&
-    !value.contains(region);
+  if (typeof value !== 'object' || value.nodeType !== 1) {
+    return false;
+  }
+
+  // The `contains` of the region only runs on a real node. An object that
+  // merely looks like an element makes it throw. Inserting such an object
+  // would fail after the hook returned, outside of the guard.
+  try {
+    return !region.contains.call(value, region);
+  } catch {
+    return false;
+  }
 }
 
 // The library has no error channel of its own. An error of a hook is a host

@@ -632,7 +632,8 @@ describe('render hook', () => {
         [ 'true', () => true ],
         [ 'a number', () => 0 ],
         [ 'a text node', () => document.createTextNode('Synthetic') ],
-        [ 'a plain object', () => ({ element: document.createElement('div') }) ]
+        [ 'a plain object', () => ({ element: document.createElement('div') }) ],
+        [ 'an object that looks like an element', () => ({ nodeType: 1, contains: () => false }) ]
       ])('treats %s as a failure', (name, render) => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -1239,7 +1240,8 @@ describe('render hook', () => {
       it.each([
         [ 'a string', () => 'Synthetic' ],
         [ 'true', () => true ],
-        [ 'a document fragment', () => document.createDocumentFragment() ]
+        [ 'a document fragment', () => document.createDocumentFragment() ],
+        [ 'an object that looks like an element', () => ({ nodeType: 1, contains: () => false }) ]
       ])('treats %s as a failure', (name, render) => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
