@@ -25,13 +25,13 @@ Release Please owns the version, the changelog and the tag.
 
 ### The tarball
 
-With issue #57 on 2026-12-22 `npm pack --dry-run` listed 93 files with about
-416 kB unpacked.
+With issue #66 on 2026-12-22 `npm pack --dry-run` listed 96 files with about
+445 kB unpacked.
 
 | Part | Files |
 |---|---|
 | `package.json`, `README.md`, `LICENSE` | 3 |
-| `src/` | 77 JavaScript files and 3 stylesheets |
+| `src/` | 80 JavaScript files and 3 stylesheets |
 | `types/` | 10 declaration files |
 
 Release Please writes `CHANGELOG.md` with the first release. The file does not
@@ -286,6 +286,10 @@ before its merge.
 | 19 | #59 | `refactor/49-solid-panel-and-lint` | `refactor/49-solid-foundation` |
 | 20 | #60 | `test/50-coverage-gate` | `refactor/49-solid-panel-and-lint` |
 | 21 | the pull request of issue #57 | `refactor/57-dmn-subpath` | `test/50-coverage-gate` |
+| 22 | #67, #68 | `feat/62-collapsible-findings-list`, `feat/63-display-switches` | `refactor/57-dmn-subpath` |
+| 23 | #70 | `feat/64-list-application-action` | `feat/62-collapsible-findings-list` |
+| 24 | #69 | `feat/65-mirror-text` | `feat/63-display-switches` |
+| 25 | the pull request of issue #66 | `docs/66-recommended-display-set` | `feat/64-list-application-action` |
 
 Notes:
 
@@ -315,9 +319,14 @@ Notes:
 - `refactor/57-dmn-subpath` moves the DMN coordinator to the subpath `./dmn`. It
   removes exports from `./dmnlint`. That is no breaking change for Release
   Please, because no version was released before. The commits carry no `!`.
-- A shorter way exists. `refactor/57-dmn-subpath` contains every commit of every
-  branch of this table, and those of #52 and #54. Review the pull requests in
-  the order above and merge only `refactor/57-dmn-subpath` into `dev` with a
+- The issues #62 to #66 form two lines on `refactor/57-dmn-subpath`. One line is
+  #67 and #70. The other line is #68 and #69. `docs/66-recommended-display-set`
+  joins them with a merge commit. That commit resolves the one conflict, in
+  `docs/open-questions.md`. The diff of its pull request also shows the commits of
+  #68 and #69, until they are merged.
+- A shorter way exists. `docs/66-recommended-display-set` contains every commit of
+  every branch of this table, and those of #52 and #54. Review the pull requests in
+  the order above and merge only `docs/66-recommended-display-set` into `dev` with a
   merge commit. The other pull requests of this table and #52 and #54 are then closed
   by hand. This is a decision of the maintainers.
 

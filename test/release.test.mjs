@@ -374,13 +374,21 @@ describe('release preparation', () => {
       assert.ok(checklist.includes('`feat/45-precedence`') && checklist.includes('`feat/46-host-render-hook`'));
 
       // The notice of the README and the issues #49, #50 and #57 follow in one
-      // line.
+      // line. The issues #62 to #66 fork into two lines. The last branch joins them.
       assert.deepEqual(rows.slice(16), [
         { step: 17, branches: [ 'docs/readme-disclaimer-stack' ], base: 'feat/48-docker-demo' },
         { step: 18, branches: [ 'refactor/49-solid-foundation' ], base: 'docs/readme-disclaimer-stack' },
         { step: 19, branches: [ 'refactor/49-solid-panel-and-lint' ], base: 'refactor/49-solid-foundation' },
         { step: 20, branches: [ 'test/50-coverage-gate' ], base: 'refactor/49-solid-panel-and-lint' },
-        { step: 21, branches: [ 'refactor/57-dmn-subpath' ], base: 'test/50-coverage-gate' }
+        { step: 21, branches: [ 'refactor/57-dmn-subpath' ], base: 'test/50-coverage-gate' },
+        {
+          step: 22,
+          branches: [ 'feat/62-collapsible-findings-list', 'feat/63-display-switches' ],
+          base: 'refactor/57-dmn-subpath'
+        },
+        { step: 23, branches: [ 'feat/64-list-application-action' ], base: 'feat/62-collapsible-findings-list' },
+        { step: 24, branches: [ 'feat/65-mirror-text' ], base: 'feat/63-display-switches' },
+        { step: 25, branches: [ 'docs/66-recommended-display-set' ], base: 'feat/64-list-application-action' }
       ]);
 
       // A branch is merged after the branch it targets.
