@@ -7,8 +7,8 @@
  * The host creates the toast. Nothing here runs on import.
  * This file imports no bpmn.io package.
  */
+import { IMPORT_SUMMARY_EVENT } from '../core/names.js';
 import { isSeverity } from '../core/severity.js';
-import { IMPORT_SUMMARY_EVENT } from '../import/names.js';
 
 import { createElement, createNotice, isAction, requireContainer, roleOf } from './notice.js';
 import { requireRenderHook, resolveNotice } from './render.js';

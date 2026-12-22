@@ -55,8 +55,7 @@ const ALLOW_LIST = {
   // Edges that issue #49 removes.
   'dmnlint/DmnlintSource.js': [ 'bpmnlint/findings.js' ],
   'dmnlint/linter.js': [ 'bpmnlint/linter.js' ],
-  'findings-list/BpmPlusDiagnosticsFindingsList.js': [ 'properties-panel/entries.js' ],
-  'host/toast.js': [ 'import/names.js' ]
+  'findings-list/BpmPlusDiagnosticsFindingsList.js': [ 'properties-panel/entries.js' ]
 };
 
 /**
