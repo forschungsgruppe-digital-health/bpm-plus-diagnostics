@@ -128,9 +128,10 @@ describe('canvas stylesheet', () => {
   it('uses the prefix bpd- for every class', () => {
     const classes = new Set([ ...css.replace(/\{[^{}]*\}/g, '{}').matchAll(/\.([A-Za-z_][\w-]*)/g) ].map((match) => match[1]));
 
-    // The wrapper that diagram-js puts around an overlay. It is only used
-    // together with a class of this library.
+    // The wrappers that diagram-js puts around an overlay and around all of them.
+    // They are only used together with a class of this library.
     classes.delete('djs-overlay');
+    classes.delete('djs-overlay-container');
 
     assert.ok(classes.size > 10);
     assert.deepEqual([ ...classes ].filter((name) => !name.startsWith('bpd-')), []);

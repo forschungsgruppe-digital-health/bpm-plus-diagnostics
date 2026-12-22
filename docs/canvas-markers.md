@@ -108,6 +108,9 @@ new BpmnModeler({
   below a marker on a bottom corner. So an open list hides neither the shape nor a
   badge on it. Near an edge of the canvas it opens to the other side and can cover
   both until it closes.
+- A list that opens below lies in front of the [counter](canvas-counter.md), the button
+  of bpmn-js-bpmnlint and the palette until it closes. The logo of bpmn.io stays
+  in front.
 
 ### Which corner is free
 
@@ -317,7 +320,7 @@ covers an old diagram-js that does not set the class.
 
 | Class | Element |
 |---|---|
-| `bpd-marker` | the root of a marker. Modifiers `--error`, `--warning`, `--info` and `--open`. The attribute `data-severity` holds the same severity. |
+| `bpd-marker` | the root of a marker. Modifiers `--error`, `--warning`, `--info`, `--open` and `--below`. A marker on a bottom corner has `--below`. The attribute `data-severity` holds the same severity. |
 | `bpd-marker__button` | the button |
 | `bpd-marker__list` | the box of the list. Modifiers `--end` and `--below` near an edge of the canvas. A marker on a bottom corner has `--below` as its normal state. |
 | `bpd-marker__items` | the `<ul>` |

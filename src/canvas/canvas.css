@@ -37,6 +37,13 @@
   z-index: 10;
 }
 
+/* The counter and the button of a lint plugin sit at the lower edge of the canvas,
+   after the overlays. A list that opens below its marker can reach them. The box of
+   all overlays is raised while such a list is open. */
+.djs-overlay-container:has(.bpd-marker--below.bpd-marker--open) {
+  z-index: 1;
+}
+
 .bpd-marker__button {
   display: block;
   width: 24px;

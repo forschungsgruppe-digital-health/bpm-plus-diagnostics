@@ -84,10 +84,10 @@ async function waitFor(check, timeout = 2000) {
   }
 }
 
-async function bootstrap(corner, { modules = [], config = {}, xml = simpleBpmn } = {}) {
+async function bootstrap(corner, { modules = [], config = {}, options = {}, xml = simpleBpmn } = {}) {
 
   // The option comes out of a JSON file, like in a host.
-  const file = JSON.parse(JSON.stringify({ markers: corner ? { corner } : {} }));
+  const file = JSON.parse(JSON.stringify({ ...options, markers: corner ? { corner } : {} }));
 
   const result = await bootstrapBpmnModeler({
     modules: [ CanvasModule, ...modules ],
@@ -360,6 +360,54 @@ describe('the list of a marker on a corner', () => {
 
     expect(box.width).toBeGreaterThan(280);
     expect(box.left).toBeCloseTo(boxOf(get('canvas').getContainer()).left, 0);
+  });
+
+  // The counter and the button of bpmn-js-bpmnlint sit at the lower edge of the
+  // canvas. A list that opens below a marker can reach them.
+  it.each([
+    [ 'the counter', '.bpd-counter', { displays: { counter: true } }, {} ],
+    [ 'the button of bpmn-js-bpmnlint', '.bjsl-button', {}, { modules: [ LintModule ] } ]
+  ])('opens in front of %s', async (name, selector, options, extra) => {
+    const { diagnostics, buttonOf, listOf, container, get } = await bootstrap('bottom-left', { ...extra, options });
+
+    diagnostics.set('sample-a', [ finding('a1', 'Task_1', { message: LONG }), finding('a2', 'Task_1') ]);
+
+    const task = get('elementRegistry').get('Task_1');
+    const { outer } = get('canvas').viewbox();
+    const node = container.querySelector(selector);
+    const offset = boxOf(node).left - boxOf(container).left;
+
+    buttonOf('Task_1').focus({ preventScroll: true });
+
+    const { height } = boxOf(listOf('Task_1'));
+
+    buttonOf('Task_1').blur();
+
+    // The list ends 10 pixels above the lower edge of the canvas.
+    get('canvas').viewbox({
+      x: task.x - offset - 12,
+      y: task.y + task.height + 12 + height + 10 - outer.height,
+      width: outer.width,
+      height: outer.height
+    });
+
+    const a = boxOf(node);
+    const hit = () => document.elementFromPoint(
+      Math.max(a.left, offset + boxOf(container).left) + 10,
+      a.top + 5
+    );
+
+    expect(node.contains(hit())).toBe(true);
+
+    buttonOf('Task_1').focus({ preventScroll: true });
+
+    expect(overlap(boxOf(listOf('Task_1')), a)).toBe(true);
+    expect(listOf('Task_1').contains(hit())).toBe(true);
+
+    // The button is back as soon as the list is closed.
+    buttonOf('Task_1').blur();
+
+    expect(node.contains(hit())).toBe(true);
   });
 
   it('lets the pointer move onto a list that opens below the marker', async () => {

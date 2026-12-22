@@ -48,11 +48,13 @@ of `--bio-danger`.
   use system colours such as `CanvasText` and `Highlight`. They are the right
   values in the high contrast mode of the operating system. Outside that block
   a system colour fails the check.
-- **One foreign class.** `.djs-overlay:has(> .bpd-marker--open)` names the
+- **Two foreign classes.** `.djs-overlay:has(> .bpd-marker--open)` names the
   overlay box of diagram-js. The box needs the stacking order of the open
-  marker list. The selector only matches a box that contains a marker of this
-  library. `FOREIGN_CLASSES` in `tools/check-styles.mjs` lists the class with
-  its reason.
+  marker list. `.djs-overlay-container:has(.bpd-marker--below.bpd-marker--open)`
+  names the box of all overlays. It lies in front of the controls at the lower edge
+  of the canvas while a list is open below its marker. Both selectors only match a
+  box that contains a marker of this library. `FOREIGN_CLASSES` in
+  `tools/check-styles.mjs` lists the classes with their reasons.
 - **One stylesheet for foreign elements.** `properties-panel/properties-panel.css`
   draws an icon at the messages that the panel renders. They have no `bpd-` class.
   `FOREIGN_SELECTORS` in `tools/check-styles.mjs` lists the nine selectors of the

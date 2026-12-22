@@ -36,7 +36,11 @@ export const FOREIGN_CLASSES = Object.freeze({
 
   // diagram-js wraps a scaled overlay in this box. The open marker list must
   // raise the box, not only the marker inside it. See docs/theming.md.
-  'djs-overlay': 'the overlay box of diagram-js'
+  'djs-overlay': 'the overlay box of diagram-js',
+
+  // The box of all overlays. A list that opens below its marker must lie in front
+  // of the controls at the lower edge of the canvas. See docs/theming.md.
+  'djs-overlay-container': 'the box of all overlays of diagram-js'
 });
 
 /**
