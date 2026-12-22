@@ -56,6 +56,11 @@ All options live under `config.bpmPlusDiagnostics.propertiesPanel`.
 
 An unknown value throws a `TypeError` when the editor starts.
 
+The switch `config.bpmPlusDiagnostics.displays.propertiesPanel` turns the
+display off in both modes. The adapter then sends nothing and stops nothing. The
+messages of other plugins stay in the panel. They become no findings of the
+source `external`. See [Display switches](displays.md).
+
 ## What the adapter sends
 
 The panel map is keyed by entry id. It holds no element id. The adapter

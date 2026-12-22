@@ -28,7 +28,9 @@ const list = modeler.get('bpmPlusDiagnosticsFindingsList').mount(document.queryS
 
 The module brings the core module along. It registers the service
 `bpmPlusDiagnosticsFindingsList` and nothing else. It renders nothing until the
-host calls `mount`. The host decides where the list lives.
+host calls `mount`. The host decides where the list lives. A host with a
+configuration file asks `readDisplays` first. See
+[Display switches](displays.md).
 
 The JavaScript never imports the stylesheet. The host imports it itself. The
 list fills its container and scrolls its rows. Give the container a height.

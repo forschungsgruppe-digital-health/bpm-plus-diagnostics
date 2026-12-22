@@ -128,6 +128,9 @@ new BpmnModeler({
 The option `visible` sets whether the markers are shown at the start. The
 default is `true`. See [Canvas counter](canvas-counter.md#toggle).
 
+The switch `displays.markers` turns the markers off for good. The counter goes
+with them. See [Display switches](displays.md).
+
 The overlays of this library have the type `bpd-marker`. The lint plugins remove
 overlays of the type `linting`. They never remove the markers of this library.
 

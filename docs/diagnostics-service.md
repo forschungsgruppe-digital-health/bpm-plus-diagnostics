@@ -189,6 +189,15 @@ const modeler = new DmnModeler({
 - The store has the same methods as the service, plus `subscribe(listener)`.
   It knows no editor and can be used without one.
 
+## Display switches
+
+The service reads `config.bpmPlusDiagnostics.displays` once, when the editor
+starts. It shows nothing itself. It only checks the names and the values. So a
+wrong name is reported in every editor that has a module of this library.
+
+`readDisplays(config)` returns the switches to the host. See
+[Display switches](displays.md).
+
 ## Names
 
 All public names live in `src/core/names.js`. The `.` export re-exports them.

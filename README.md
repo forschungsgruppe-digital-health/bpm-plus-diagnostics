@@ -66,7 +66,7 @@ The numbers match the editor mockup.
 
 | Export | Content | Status | Guide |
 |---|---|---|---|
-| `.` | Finding contract, helpers, core module | implemented | [finding contract](docs/finding-contract.md), [diagnostics service](docs/diagnostics-service.md), [producer API](docs/producer-api.md) |
+| `.` | Finding contract, helpers, core module | implemented | [finding contract](docs/finding-contract.md), [diagnostics service](docs/diagnostics-service.md), [display switches](docs/displays.md), [producer API](docs/producer-api.md) |
 | `./properties-panel` | Panel adapter for BPMN and DMN | implemented | [properties panel adapter](docs/properties-panel-adapter.md), [DMN](docs/dmn.md) |
 | `./bpmnlint` | Source: bpmnlint results | implemented | [bpmnlint source](docs/bpmnlint-source.md) |
 | `./dmnlint` | Source: dmnlint results | implemented | [DMN](docs/dmn.md) |
@@ -138,6 +138,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 |---|---|
 | [Concepts](docs/concepts.md) | What a finding is and how the parts fit |
 | [Integration guide](docs/integration-guide.md) | A complete BPMN host and a DMN host. Every subpath, the modes `owner` and `consumer`, the option `precedence`, the compatibility baseline |
+| [Display switches](docs/displays.md) | How a host switches the six displays on and off with a configuration file |
 | [Migration guide](docs/migration-guide.md) | From `usePropertiesPanelErrors` and `propertiesPanel.setErrors` to findings, with a before and after example |
 | [Producer API](docs/producer-api.md) | How an extension reports findings. The example for `medicalTerminology.error` |
 | [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
