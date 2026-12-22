@@ -149,6 +149,28 @@ describe('displays.markers: false', () => {
       .rejects.toThrow(/markers\.visible" must be a boolean/);
   });
 
+  it('leaves the overlays of an active lint plugin alone and does not watch the plugin', async () => {
+    const lintPlugin = { linting: [ 'value', { isActive: () => true } ] };
+
+    const run = async (displays) => {
+      const { get, markers, markerNodes } = await bootstrap({
+        modules: [ CanvasModule, lintPlugin ],
+        options: { displays }
+      });
+
+      get('overlays').add('Task_1', 'linting', { position: { top: 0, left: 0 }, html: '<div></div>' });
+      get('eventBus').fire('linting.completed', { issues: {} });
+      markers.refresh();
+
+      expect(get('overlays').get({ element: 'Task_1', type: 'linting' })).toHaveLength(1);
+
+      return { markers: markerNodes().length, skipped: markers.getSkippedSources() };
+    };
+
+    expect(await run({ markers: true })).toEqual({ markers: 2, skipped: [ 'bpmnlint', 'dmnlint' ] });
+    expect(await run({ markers: false })).toEqual({ markers: 0, skipped: [] });
+  });
+
   it('registers no listener and fires nothing', () => {
     const eventBus = { on: vi.fn(), fire: vi.fn() };
     const injector = { get: () => null };

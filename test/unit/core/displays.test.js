@@ -104,6 +104,14 @@ describe('readDisplays', () => {
     expect(readDisplays({ displays: { markers: true, counter: false } })).toMatchObject({ markers: true, counter: false });
   });
 
+  it('resolves each of the 64 combinations on its own', () => {
+    for (let bits = 0; bits < 2 ** NAMES.length; bits++) {
+      const displays = Object.fromEntries(NAMES.map((name, index) => [ name, Boolean(bits & (1 << index)) ]));
+
+      expect(readDisplays({ displays })).toEqual({ ...displays, counter: displays.counter && displays.markers });
+    }
+  });
+
   it('throws a TypeError with the known names for an unknown name', () => {
     for (const name of [ 'marker', 'Counter', '', 'constructor', 'hasOwnProperty' ]) {
       const error = errorOf(() => readDisplays({ displays: { [name]: false } }));

@@ -58,7 +58,10 @@ export class BpmPlusDiagnosticsMarkers {
     config?: { bpmPlusDiagnostics?: { markers?: MarkersConfig; displays?: DisplaysConfig } } | null
   );
 
-  /** The sources that get no marker right now. */
+  /**
+   * The sources that get no marker right now. With `skipSources: 'auto'` the
+   * list is empty while `displays.markers` is off.
+   */
   getSkippedSources(): string[];
 
   /** The root of the marker of an element. `null` if the element has none. */

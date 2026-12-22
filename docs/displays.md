@@ -52,7 +52,8 @@ It is off without one.
   the library brings the core service along. So a wrong name is reported with
   any of them, also in a host that never calls `readDisplays`.
 - The switches are read once, when the editor starts. A later change of the
-  object has no effect.
+  object has no effect. dmn-js starts the editor of a view when it opens the
+  view for the first time.
 - The order of `additionalModules` does not matter.
 - `counter` is off whenever `markers` is off. The counter toggles the markers.
   Without them it would be a button that does nothing. This also holds for a
@@ -185,7 +186,7 @@ that writes. Its other options are still checked.
 
 | Service | Behaviour |
 |---|---|
-| `bpmPlusDiagnosticsMarkers` | `isVisible()`, `setVisible()` and `toggle()` return `false`. `getMarker()` returns `null`. `getSkippedSources()` works as before. The event `bpmPlusDiagnostics.markers.toggled` never fires. |
+| `bpmPlusDiagnosticsMarkers` | `isVisible()`, `setVisible()` and `toggle()` return `false`. `getMarker()` returns `null`. `getSkippedSources()` returns the list of the option `markers.skipSources`. With the default `auto` it returns an empty list, because the service does not watch the lint plugin. The event `bpmPlusDiagnostics.markers.toggled` never fires. |
 | Editor action `toggleBpmPlusDiagnosticsMarkers` | It stays registered. It does nothing and returns `false`. `editorActions.trigger` throws for an unknown name. A shortcut of the host would otherwise fail because of a line in a configuration file. |
 | `bpmPlusDiagnosticsCounter` | `getElement()` returns `null`. `refresh()` does nothing. |
 | `bpmPlusDiagnosticsPanelAdapter` | It sends nothing and stops nothing. `isActive()` returns `false`. `getDiagnostics()` returns an empty map. `mergeDiagnostics(foreign)` and `mergeErrors(foreign)` return the foreign messages only. |

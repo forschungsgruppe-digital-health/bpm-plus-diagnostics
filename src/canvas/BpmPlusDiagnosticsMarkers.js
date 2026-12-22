@@ -266,6 +266,9 @@ export default class BpmPlusDiagnosticsMarkers {
   /**
    * The sources that get no marker right now (K3).
    *
+   * A display that is switched off does not watch the lint plugins. With
+   * `'auto'` the list is empty then.
+   *
    * @return {string[]}
    */
   getSkippedSources() {
