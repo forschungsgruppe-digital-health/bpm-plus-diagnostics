@@ -1,0 +1,148 @@
+// The BPMN tab: bpmn-js with every module of the library.
+import BpmnModeler from 'bpmn-js/lib/Modeler';
+import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js-properties-panel';
+import { Linter } from 'bpmnlint';
+
+import BpmnlintSourceModule from '../../src/bpmnlint/index.js';
+import CanvasModule from '../../src/canvas/index.js';
+import FindingsListModule from '../../src/findings-list/index.js';
+import { createBanner, createImportToast } from '../../src/host/index.js';
+import ImportModule from '../../src/import/index.js';
+import PanelAdapterModule from '../../src/properties-panel/index.js';
+
+import { CODING, bpmnDemoModdle } from './data.js';
+import { bpmnLint } from './lint.js';
+import { createProviderModule } from './provider.js';
+import { CHECK_SOURCE, MIRROR_RULE, REQUEST_SOURCE, checkCodings, checkServer } from './terminology.js';
+
+/**
+ * Mount the BPMN editor into the slots of the host shell.
+ *
+ * @param {Object} slots
+ * @param {HTMLElement} slots.banner
+ * @param {HTMLElement} slots.canvas
+ * @param {HTMLElement} slots.list
+ * @param {HTMLElement} slots.panel
+ *
+ * @return {Object} the editor handle that the scenarios drive
+ */
+export function mountBpmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: listSlot, panel: panelSlot }) {
+  const modeler = new BpmnModeler({
+    container: canvasSlot,
+    propertiesPanel: { parent: panelSlot },
+    moddleExtensions: { demo: bpmnDemoModdle },
+    additionalModules: [
+      BpmnPropertiesPanelModule,
+      BpmnPropertiesProviderModule,
+      createProviderModule('bpmn:Task'),
+
+      // The library. Every module brings the core module along.
+      CanvasModule,
+      FindingsListModule,
+      ImportModule,
+      BpmnlintSourceModule,
+      PanelAdapterModule
+    ],
+    bpmPlusDiagnostics: {
+
+      // No bpmn-js-bpmnlint in this demo. The source runs the linter itself.
+      bpmnlint: { mode: 'standalone', Linter, ...bpmnLint },
+
+      // Sketch number 7: the finding about the server shows at the search entry.
+      propertiesPanel: { mirror: [ MIRROR_RULE ] }
+    }
+  });
+
+  const get = (name) => modeler.get(name);
+
+  const diagnostics = get('bpmPlusDiagnostics');
+  const eventBus = get('eventBus');
+  const translate = get('translate');
+
+  // Sketch number 8.
+  const list = get('bpmPlusDiagnosticsFindingsList').mount(listSlot);
+
+  // Sketch number 1. The host owns the banner slot.
+  const banner = createBanner({ container: bannerSlot, diagnostics, translate });
+
+  // Sketch number 9. The single action of the toast leads to the findings list.
+  const toast = createImportToast({
+    container: canvasSlot,
+    eventBus,
+    translate,
+    action: {
+      label: translate('Show in findings list'),
+      onClick(summary) {
+        list.setFilter({ severities: [], source: summary.source });
+        list.element.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  });
+
+  // The synthetic producer. It writes two sources and nothing else.
+  let reachable = true;
+
+  function updateServer() {
+    diagnostics.set(REQUEST_SOURCE, checkServer({
+      reachable,
+      retry() {
+        reachable = true;
+        updateServer();
+      }
+    }));
+  }
+
+  function updateCodings() {
+    const items = get('elementRegistry')
+      .filter((element) => element.businessObject && element.businessObject.$instanceOf('bpmn:Task'))
+      .map((element) => ({ id: element.id, coding: element.businessObject.get(CODING) }));
+
+    diagnostics.set(CHECK_SOURCE, checkCodings(items, {
+      useCode(elementId, code) {
+        get('modeling').updateProperties(get('elementRegistry').get(elementId), { [CODING]: code });
+      }
+    }));
+  }
+
+  eventBus.on([ 'import.done', 'elements.changed' ], updateCodings);
+
+  return {
+    notation: 'bpmn',
+    modeler,
+    diagnostics,
+    list,
+    banner,
+    toast,
+
+    async importXML(xml) {
+      await modeler.importXML(xml);
+
+      get('canvas').zoom('fit-viewport', 'auto');
+    },
+
+    setServerReachable(value) {
+      reachable = value;
+      updateServer();
+    },
+
+    lint: () => get('bpmPlusDiagnosticsBpmnlintSource').lint(),
+
+    select(elementId) {
+      get('selection').select(get('elementRegistry').get(elementId));
+    },
+
+    showEntry(entryId) {
+      eventBus.fire('propertiesPanel.showEntry', { id: entryId });
+    },
+
+    getMarker: (elementId) => get('bpmPlusDiagnosticsMarkers').getMarker(elementId),
+
+    getCounter: () => get('bpmPlusDiagnosticsCounter').getElement(),
+
+    destroy() {
+      banner.destroy();
+      toast.destroy();
+      modeler.destroy();
+    }
+  };
+}

@@ -3,18 +3,49 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>bpm-plus-diagnostics demo</title>
+    <title>bpm-plus-diagnostics demo (synthetic data)</title>
   </head>
   <body>
-    <main>
-      <h1>bpm-plus-diagnostics demo</h1>
-      <p>
-        This is a placeholder. The BPMN and DMN demo with the states 1 to 9 of
-        the editor sketch follows in issue #19.
-      </p>
-      <p>Library subpaths loaded by this page:</p>
-      <ul id="subpaths"></ul>
-    </main>
+    <div class="demo-app">
+      <header class="demo-hostbar">
+        <h1 class="demo-hostbar__title">Synthetic Process Editor</h1>
+
+        <div class="demo-tabs" role="tablist" aria-label="Notation">
+          <button type="button" class="demo-tab" role="tab" id="demo-tab-bpmn" data-demo-tab="bpmn" aria-controls="demo-main">BPMN</button>
+          <button type="button" class="demo-tab" role="tab" id="demo-tab-dmn" data-demo-tab="dmn" aria-controls="demo-main">DMN</button>
+        </div>
+
+        <label class="demo-scenario">
+          <span>Scenario</span>
+          <select id="demo-scenario"></select>
+        </label>
+
+        <span class="demo-hostbar__tag">Host application, synthetic data</span>
+      </header>
+
+      <!-- Sketch number 1. The host owns this slot. The banner renderer fills it. -->
+      <div id="demo-banner" class="demo-banner"></div>
+
+      <main class="demo-content">
+        <div id="demo-main" class="demo-main" role="tabpanel">
+          <div class="demo-editor">
+            <!-- Sketch numbers 2, 3 and 9: markers, counter and toast live in the canvas. -->
+            <div id="demo-canvas" class="demo-canvas"></div>
+
+            <!-- Sketch number 8. -->
+            <div id="demo-findings" class="demo-findings"></div>
+          </div>
+
+          <!-- Sketch numbers 4 to 7. -->
+          <aside id="demo-panel" class="demo-panel" aria-label="Properties"></aside>
+        </div>
+      </main>
+
+      <footer class="demo-footer">
+        <p id="demo-hint" class="demo-footer__hint"></p>
+      </footer>
+    </div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
