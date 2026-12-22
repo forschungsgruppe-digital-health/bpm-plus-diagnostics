@@ -360,6 +360,10 @@ pattern expects. The arrow keys skip the action of a finding.
 - A row keeps its DOM node while its finding stays the same. The focus stays
   on it when other findings change. This also holds when an application finding
   appears above it or goes away.
+- A finding that appears above the focused row moves that row down. In a list that
+  is not scrolled the row can then lie below the visible rows. The list does not
+  scroll by itself. The focus stays on the row, and the next arrow key or Tab
+  scrolls to the new focus.
 - If the focused row goes away, the focus moves to the same finding, else to a
   neighbour row, else to the list itself. It never falls back to the page.
 - If the action of a finding has the focus and the finding goes away, the focus
