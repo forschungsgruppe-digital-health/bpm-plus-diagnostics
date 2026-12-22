@@ -1,16 +1,210 @@
 # Release checklist for 0.1.0
 
-This page lists what the maintainers decide and do before the first release.
-It covers issue #21. Issue #47 applied the maintainer decisions of 2026-12-22
-to it. Issue #80 moved npmjs.com to trusted and staged publishing. No tag, no
-release and no package exists. None of these issues merged, tagged or published
+This page lists what the maintainers decide and do for the release candidate
+`0.1.0-rc.2` and then for `0.1.0`. The steps come first. The rules, the
+decisions and the one-time setup follow.
+
+It covers issue #21. Issue #47 applied the maintainer decisions of 2026-12-22 to
+it. Issue #80 moved npmjs.com to trusted and staged publishing. Issue #86 added
+the release candidates. None of these issues merged, tagged or published
 anything.
+
+| Version | State on 2026-12-22 |
+|---|---|
+| `0.1.0-rc.1` | Built by hand for a trial. It is staged on npmjs.com with the tag `rc`. It is not approved. Its number is used. |
+| `0.1.0-rc.2` | The next version. It is the first one that goes through the release workflow. |
+| `0.1.0` | The first stable version. It follows the last candidate. |
 
 [open-questions.md](open-questions.md) records each decision with its date.
 
 Release Please owns the version, the changelog and the tag.
 [ADR-0001](adr/0001-versioning-and-release-please.md) records that.
 [CONTRIBUTING.md](../CONTRIBUTING.md) describes the flow.
+
+## Release steps
+
+### The way to the candidate 0.1.0-rc.2
+
+1. Prepare the accounts and the environment `npm`. They are the first list of
+   the [setup of npmjs.com](#one-time-setup-of-npmjscom). They have no time
+   limit.
+2. Bring the changes to `main`. Use merge commits only. A squash merge can lose
+   the footer that sets the version. See
+   [blocker 3](#3-the-next-version-number).
+   - [x] The whole library reached `main` on 2026-12-22 with #78.
+   - [ ] Merge the pull request of issue #86 into `dev` with a merge commit. It
+     contains the commits of #81 and #82.
+   - [ ] Merge `dev` into `main` with a merge commit. `pages.yml` then deploys
+     the demo.
+   - [ ] Check the footer. This command must print `Release-As: 0.1.0-rc.2`.
+
+     ```sh
+     git fetch origin
+     git log origin/main --format=%B | grep -m 1 "^Release-As: "
+     ```
+
+3. Read the release PR. Release Please updates the open pull request #79. The
+   number and the branch stay. The title changes from
+   `chore(main): release bpm-plus-diagnostics 0.1.0` to
+   `chore(main): release 0.1.0-rc.2`. Do not merge #79 before that.
+   - [ ] The title names `0.1.0-rc.2`.
+   - [ ] It changes `package.json`, `package-lock.json`,
+     `.release-please-manifest.json` and `CHANGELOG.md`, and no other file.
+   - [ ] `CHANGELOG.md` lists features, fixes and documentation.
+4. Run the checks on the branch of the release PR.
+   - [ ] `npm ci`
+   - [ ] `npm run verify`
+   - [ ] `npm run test:browser` with both peer sets, see [testing.md](testing.md)
+   - [ ] `npm run release:check`. Both publish jobs run it again and fail on a
+     blocker.
+   - [ ] `npm run pack:check` passes. `npm pack --dry-run` lists nothing
+     unexpected. `CHANGELOG.md` is listed only if question 21-5 was decided
+     that way.
+5. Do the numbered steps 1 and 2 of the
+   [setup of npmjs.com](#one-time-setup-of-npmjscom) now.
+6. Merge the release PR. This is the point of no return. Release Please tags
+   the commit with `v0.1.0-rc.2` and creates the GitHub Release. It marks the
+   release as a pre-release. The jobs `publish-github-packages` and
+   `stage-npmjs` of the same workflow then run side by side. Each one runs
+   `npm ci`, `npm run verify` and `npm run release:check`. The first one
+   publishes to GitHub Packages. The second one stages the version on npmjs.com.
+   Both use the tag `rc`.
+7. Review and approve the staged version. See
+   [Steps on npmjs.com for each release](#steps-on-npmjscom-for-each-release).
+   This ends the 2 days of the trusted publisher.
+8. After the release:
+   - [ ] The GitHub Release `v0.1.0-rc.2` is marked as a pre-release.
+   - [ ] The package page on GitHub Packages shows the version and the README.
+   - [ ] The package page on npmjs.com shows the version, the README and the
+     provenance statement. Without the variable `NPM_STAGED_PUBLISH` the
+     workflow run shows the job `stage-npmjs` as skipped.
+   - [ ] The tag `rc` names `0.1.0-rc.2`. This command shows it.
+
+     ```sh
+     npm view @forschungsgruppe-digital-health/bpm-plus-diagnostics dist-tags --registry https://registry.npmjs.org
+     ```
+
+   - [ ] The numbered steps 5 and 6 of the setup are done.
+   - [ ] A host can install the candidate from each registry. See
+     [Install a candidate](#install-a-candidate).
+   - [ ] Merge `main` into `dev` with a merge commit. `dev` then holds the
+     version and `CHANGELOG.md`.
+
+### The way to 0.1.0
+
+1. Try the candidate in a host. A mistake gets a fix and the next candidate. The
+   footer is then `Release-As: 0.1.0-rc.3`. The steps 2 to 8 above repeat
+   without the setup.
+2. Write a commit with the footer `Release-As: 0.1.0`. Write it after the
+   release PR of the last candidate was merged. Release Please reads the commits
+   since the last release only. The older footers with `0.1.0` do not count any
+   more. The commit can also update the status note at the top of the
+   [README](../README.md). The README is part of the package.
+
+   ```
+   chore: set the next release version to 0.1.0
+
+   Release-As: 0.1.0
+   ```
+
+3. Do the steps 2, 3, 4, 6, 7 and 8 above for `0.1.0`. These points differ.
+
+   | Point | `0.1.0-rc.2` | `0.1.0` |
+   |---|---|---|
+   | Release PR | #79, which is updated | A new pull request |
+   | Title | `chore(main): release 0.1.0-rc.2` | `chore(main): release 0.1.0` |
+   | Entry in `CHANGELOG.md` | Every change so far | Only the changes since the last candidate. The entries of the candidates stay below it. |
+   | Git tag | `v0.1.0-rc.2` | `v0.1.0` |
+   | GitHub Release | Marked as a pre-release | Marked as a pre-release too. Release Please does this for every version below 1.0.0. That fits the notice at the top of the [README](../README.md). |
+   | Tag on both registries | `rc` | `latest` |
+
+4. After the release a plain `npm install` gives `0.1.0`. The tag `rc` still
+   names the last candidate.
+
+Do not merge a release PR that names another version than the decided one. A
+missing footer after a candidate gives a wrong version. See
+[blocker 3](#3-the-next-version-number).
+
+Do not create the tag, the release or the release PR by hand. Do not run
+`npm publish` by hand.
+
+## Versions
+
+### SemVer
+
+Every version follows [SemVer 2.0.0](https://semver.org/). The maintainer
+decided this on 2026-12-22.
+
+- A stable version has the form `X.Y.Z`. A candidate has the form `X.Y.Z-rc.N`.
+  `N` counts up from 1.
+- The order is `0.1.0-rc.1`, `0.1.0-rc.2`, `0.1.0`. A candidate comes before its
+  stable version.
+- A published or staged version is never replaced. A change gets the next number.
+  This also holds for a version that was rejected on npmjs.com. GitHub Packages
+  may already have it.
+- `npm run release:check` fails for a version that is not valid SemVer and for a
+  prerelease with another form than `rc.N`. It also fails for build metadata
+  such as `0.1.0+build.1`, because npm drops it. Both publish jobs run it before
+  they publish.
+- `tools/dist-tag.mjs` gives the tag for both registries. A stable version gets
+  `latest`. A candidate gets `rc`. npm refuses a candidate without a tag.
+
+### What a breaking change is
+
+The public API of this library has these parts.
+
+- The subpath exports and the names that they export.
+- The service names and the event names. The other names in section 3 of
+  [ADR-0004](adr/0004-name-scope-and-naming-conventions.md) belong to them.
+- The options.
+- The types.
+- The lower end of each peer range.
+
+It is a breaking change to remove or rename one of the first four or to change
+it so that a host has to adapt. It is also a breaking change to raise the lower
+end of a peer range.
+
+| Change | Commit | Below 1.0.0 | From 1.0.0 on |
+|---|---|---|---|
+| Breaking change | `feat!:` or the footer `BREAKING CHANGE:` | Minor, `0.1.0` to `0.2.0` | Major, `1.0.0` to `2.0.0` |
+| New feature | `feat:` | Patch, `0.1.0` to `0.1.1` | Minor, `1.0.0` to `1.1.0` |
+| Fix | `fix:` | Patch, `0.1.0` to `0.1.1` | Patch, `1.0.0` to `1.0.1` |
+
+SemVer allows any change below 1.0.0. This library still raises the minor version
+for a breaking change. The range `^0.1.0` of a host does not reach `0.2.0`, so a
+breaking change does not arrive by itself.
+
+### Install a candidate
+
+A host names the tag `rc` or the exact version. A range such as `^0.1.0` does not
+match a candidate.
+
+From npmjs.com, after the approval:
+
+```sh
+npm install --save-exact @forschungsgruppe-digital-health/bpm-plus-diagnostics@rc
+npm install --save-exact @forschungsgruppe-digital-health/bpm-plus-diagnostics@0.1.0-rc.2
+```
+
+- `--save-exact` writes the exact version into `package.json`. Without it npm
+  writes `^0.1.0-rc.2`. That range also matches the later candidates of `0.1.0`,
+  `0.1.0` itself and `0.1.1`.
+- Do not leave out the tag before `0.1.0` is approved. npm then takes `latest`.
+  On 2026-12-22 `latest` names `0.0.0-stage`, an empty placeholder. npm created
+  it together with the first staged version.
+
+From GitHub Packages a host needs a token, also for a public package. It is a
+personal access token (classic) with the scope `read:packages`. The host adds
+these lines to its `.npmrc` and puts the token into the environment variable. The
+two commands above are then the same.
+
+```ini
+@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
+```
+
+The first line sends every package of the scope to GitHub Packages. Never commit
+the token itself.
 
 ## What is proven today
 
@@ -22,7 +216,9 @@ Release Please owns the version, the changelog and the tag.
 | The Release Please files are consistent. | `test/release.test.mjs` checks the configuration, the manifest and the workflow. |
 | CI installs the committed lock file. | Every workflow runs `npm ci`. `test/maintainer-decisions.test.mjs` compares `package-lock.json` with the `latest` set. |
 | The repository holds no screenshots and loads no font. | `test/maintainer-decisions.test.mjs` fails on a tracked file under `docs/screenshots` and on the name of a font host. |
-| Nothing is published. | No tag and no release exists. The two publish jobs only run after a merged release PR. |
+| The release steps pass for a candidate and for a stable version. | On 2026-12-22 the files of the release PR were written into a copy of the repository, for `0.1.0-rc.2`, `0.1.0` and `0.2.0-rc.1`. `npm ci`, `npm run verify`, `npm run release:check` and the dry runs of both publish commands passed. The dry runs named the tags `rc`, `latest` and `rc`. |
+| A wrong version stops the release. | The same steps failed for `0.1.0-beta.1`. No publish command reached npm. |
+| Nothing is released. | No tag and no GitHub Release exists. The two publish jobs only run after a merged release PR. On npmjs.com only the placeholder `0.0.0-stage` is public. |
 
 ### The tarball
 
@@ -95,44 +291,65 @@ them. Fetch and reset each local branch to its remote branch.
 - [x] Push `dev` and every branch of the stack with a lease.
 - [x] Check that every open pull request still shows only its own commits.
 
-### 3. The first version number
+### 3. The next version number
 
-Decided on 2026-12-22: the first version is `0.1.0`. See question 21-1 in
-[open-questions.md](open-questions.md).
+Decided on 2026-12-22: the first stable version is `0.1.0`. See question 21-1 in
+[open-questions.md](open-questions.md). The candidate `0.1.0-rc.2` comes before
+it. Issue #86 records that.
 
-`.release-please-manifest.json` and `package.json` already hold `0.1.0`. No tag
-`v0.1.0` exists. Release Please then treats `0.1.0` as the last release. This
-was read in the source of Release Please 17.13.1 (`manifest.js`, "backfill
-latest release tags from manifest"). Without help the first release PR would
-propose `0.1.1`.
+Release Please takes the version from the commit footer `Release-As: <version>`.
+The newest commit with such a footer wins. Two branches carry one.
 
-The footer `Release-As: 0.1.0` overrides that. One commit of the branch
-`chore/47-maintainer-decisions` carries it. Its subject is
-"chore: set the first release version to 0.1.0". Release Please reads the footer
-once the commit is part of `main`. The last commit of the branch repeats the
-footer. The squash message that GitHub proposes for the branch then ends with
-it.
+| Branch | Footer | Effect |
+|---|---|---|
+| `chore/47-maintainer-decisions` | `Release-As: 0.1.0` | It is older and has no effect any more. |
+| `ci/86-release-candidates` | `Release-As: 0.1.0-rc.2` | It is the newest one. The commit is "chore: set the next release version to 0.1.0-rc.2". |
 
-The footer must survive every merge on the way to `main`.
+The footer must survive every merge on the way to `main`. The pull request of
+issue #86 and the one from `dev` to `main` therefore need a merge commit. Do not
+squash them.
 
 - A merge commit keeps the commit and its message.
 - A rebase keeps the message. The graft of blocker 2 kept it too.
 - A squash merge replaces the commits by one new commit. Its body must hold
-  the line `Release-As: 0.1.0`. GitHub proposes the messages of the squashed
-  commits as the body. Do not delete the line there.
+  the line `Release-As: 0.1.0-rc.2`. GitHub proposes the messages of the
+  squashed commits as the body. Do not delete the line there.
 - The line must start at the first column, in the last paragraph of the
   message. Release Please does not read the footer when it is indented or when
-  other text follows that paragraph. Move the line to the end of a squash
-  message if later commits follow it.
+  other text follows that paragraph. A line `Co-Authored-By:` in the same
+  paragraph does no harm.
 
-The commit parser of Release Please 17.13.1 was run on the commits of the
-branch on 2026-12-22. It reads the note "RELEASE AS 0.1.0" from the commit. It
-reads the same note from the squash message that GitHub proposes for the
-branch. It reads nothing from a message with the footer in the middle.
+The next version depends on the last release and on the commits since then.
 
-- [ ] After `dev` reached `main`, check the footer:
-  `git log origin/main --format=%B | grep -x "Release-As: 0.1.0"`.
-- [ ] Check that the release PR proposes `0.1.0`.
+| Last release | Commits since then | Next version |
+|---|---|---|
+| none | The footer `Release-As: 0.1.0-rc.2` | `0.1.0-rc.2` |
+| `0.1.0-rc.2` | The footer `Release-As: 0.1.0-rc.3` | `0.1.0-rc.3` |
+| `0.1.0-rc.2` | The footer `Release-As: 0.1.0` | `0.1.0` |
+| `0.1.0-rc.2` | A fix, a feature or documentation without a footer | `0.1.1-rc.2`, which nobody wants |
+| `0.1.0-rc.2` | A breaking change without a footer | `0.2.0-rc.2`, which nobody wants |
+| `0.1.0` | A fix, a feature or documentation | `0.1.1` |
+| `0.1.0` | A breaking change | `0.2.0` |
+| `0.1.0` | The footer `Release-As: 0.2.0-rc.1` | `0.2.0-rc.1` |
+
+So every version after a candidate needs a footer. The release check does not
+find a missing one, because `0.1.1-rc.2` is a valid form. A stable version needs
+no footer for the next one.
+
+The first row is a dry run of Release Please 17.13.1 against the branch of issue
+#86. The other rows come from a run of its code against a repository in memory.
+The version 17.3.0, which `googleapis/release-please-action@v4` contained on
+2026-12-22, gave the same result.
+
+- [ ] After `dev` reached `main`, check the footer. Step 2 of the
+  [release steps](#release-steps) has the command.
+- [ ] Check that the release PR proposes `0.1.0-rc.2`.
+
+The Git tag is the version with a leading `v`, for example `v0.1.0-rc.2`. The
+option `include-component-in-tag` is `false`, because the repository holds one
+package. The compare link in the first entry of `CHANGELOG.md` starts at
+`v0.1.0`, the version in the manifest. That tag does not exist yet, so the link
+does not work before `0.1.0` is released.
 
 Nobody edits the version by hand. Release Please also updates the version in
 `package-lock.json`.
@@ -159,9 +376,9 @@ The package is published to GitHub Packages and to npmjs.com. See the questions
 - The job `stage-npmjs` runs only when the repository variable
   `NPM_STAGED_PUBLISH` is `true`. Without the variable the job is skipped and
   the workflow passes.
-- The job runs `npm stage publish --registry https://registry.npmjs.org
-  --access public --provenance --json`. It has the permission `id-token: write`
-  for the sign-in and for the provenance statement.
+- The job runs `npm stage publish` with `--registry https://registry.npmjs.org`,
+  `--tag`, `--access public`, `--provenance` and `--json`. It has the permission
+  `id-token: write` for the sign-in and for the provenance statement.
 - The job summary shows the version, the tag, the stage id and the two commands
   to approve or to reject. The job never approves by itself.
 - The repository is public. A provenance statement needs that.
@@ -174,9 +391,10 @@ These points are left to do for GitHub Packages and for the consumers.
 - [ ] Decide the visibility of the package on GitHub Packages. A new package
   takes the visibility of the repository or starts private, depending on the
   settings of the organisation.
-- [ ] Tell consumers how to install. From npmjs.com a plain `npm install` is
-  enough. A consumer of GitHub Packages needs an `.npmrc` entry for the scope
-  `@forschungsgruppe-digital-health` and a token with `read:packages`.
+- [ ] Tell consumers how to install. [Install a candidate](#install-a-candidate)
+  has the commands for both registries. From `0.1.0` on, a plain `npm install`
+  is enough on npmjs.com. GitHub Packages always needs the two lines in `.npmrc`
+  and the token.
 
 Know these limits.
 
@@ -188,13 +406,14 @@ Know these limits.
   the same release PR. Both publish jobs are then skipped.
 - A second run uses the same commit. It helps against a failure from outside,
   for example a registry that does not answer or a wrong field of the trusted
-  publisher. A mistake in the repository needs a patch version. Do not publish
-  the missing registry by hand. A publish from a local machine carries no
-  provenance statement.
+  publisher. A mistake in the repository needs the next version. That is the next
+  candidate or a patch version. Do not publish the missing registry by hand. A
+  publish from a local machine carries no provenance statement.
 - A registry takes each version once. On npmjs.com a staged version counts like
   a published one. If the job failed after the staging, a second run fails too.
   Look for the staged version before you run the job again. npm takes the same
-  version again after you rejected it.
+  version again after you rejected it. That only helps a second run of the same
+  commit. A changed version gets the next number.
 - The two jobs cannot be exercised before the first release. The sign-in of
   GitHub Actions at npmjs.com is not tested for this package. It runs for the
   first time with the first release.
@@ -203,8 +422,8 @@ Know these limits.
   signed the provenance statement.
 - A dry run of the npm command was made on 2026-12-22 with npm 11.21.3, the
   version in CI, and the scope registry that `setup-node` writes. It named
-  `https://registry.npmjs.org`, the tag `latest` and public access. A dry run
-  on a computer does not sign in.
+  `https://registry.npmjs.org` and public access. A dry run on a computer does
+  not sign in. The tags were checked with npm 11.19.0.
 
 ### One-time setup of npmjs.com
 
@@ -215,11 +434,11 @@ A maintainer does this once. The sources are the npm pages
 
 Know these rules of npmjs.com first.
 
-- The package must exist before its settings can hold a trusted publisher. A
-  placeholder creates it.
+- The package must exist before its settings can hold a trusted publisher. The
+  staged `0.1.0-rc.1` created it on 2026-12-22.
 - A new trusted publisher expires after 2 days without a first successful
-  publish. The npm docs do not say whether staging counts. So approve the first
-  version inside these 2 days.
+  publish. The npm docs do not say whether staging counts. So approve
+  `0.1.0-rc.2` inside these 2 days.
 - An expired trusted publisher cannot be used or edited. Delete it and create a
   new one. The 2 days then start again.
 
@@ -229,7 +448,7 @@ The npm docs leave more points open.
   trusted publisher expired.
 - They do not say how long npm keeps a staged version.
 - They do not say what happens to a new package when its only staged version is
-  rejected. So keep the staged placeholder until the first release is approved.
+  rejected. So keep the staged `0.1.0-rc.1` until `0.1.0-rc.2` is approved.
 
 Prepare these points. They have no time limit.
 
@@ -247,56 +466,21 @@ Prepare these points. They have no time limit.
 - [ ] Install npm 11.15.0 or later and Node 22.14.0 or later on your computer.
   `npm --version` and `node --version` show the versions.
 
-Then do the [release steps](#release-steps) 1 to 4. These points must be true
-after them.
+Then do the [release steps](#release-steps) 1 to 4 of the candidate. These points
+must be true after them.
 
 - [ ] The blockers above are closed. With a blocker both publish jobs fail, and
   the 2 days pass.
 - [ ] `main` holds the job `stage-npmjs`. The release runs the workflow file of
   `main`.
-- [ ] The release PR is checked and still open.
+- [ ] The release PR names `0.1.0-rc.2`. It is checked and still open.
+- [ ] `0.1.0-rc.1` is still staged. Do not approve it. It was built on a computer
+  and has no provenance statement.
 
-Then follow this order for the first release. Finish the steps 3 to 5 inside the
-2 days after step 2.
+Then follow this order for the first release. Finish the steps 2 to 4 inside the
+2 days after step 1.
 
-1. Stage the placeholder package.
-   - [ ] Create an empty folder outside of this repository.
-   - [ ] Create the file `package.json` in it.
-
-     ```json
-     {
-       "name": "@forschungsgruppe-digital-health/bpm-plus-diagnostics",
-       "version": "0.0.0-bootstrap.0",
-       "description": "Placeholder without content. The release workflow stages the first real version.",
-       "repository": {
-         "type": "git",
-         "url": "git+https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics.git"
-       }
-     }
-     ```
-
-   - [ ] Create the file `.npmrc` in it. Your own npm configuration may point
-     the scope to GitHub Packages. That entry wins over `--registry`. This file
-     wins over that entry.
-
-     ```ini
-     @forschungsgruppe-digital-health:registry=https://registry.npmjs.org/
-     ```
-
-   - [ ] Sign in and stage the placeholder from this folder. The output must say
-     `Staging to https://registry.npmjs.org/ with tag bootstrap`. Add
-     `--dry-run` to the second command to see this line without a change.
-
-     ```sh
-     npm login --registry https://registry.npmjs.org
-     npm stage publish --access public --tag bootstrap --registry https://registry.npmjs.org
-     ```
-
-   - [ ] Check that the package page on npmjs.com exists. npm creates the public
-     placeholder version `0.0.0-stage` for a new package.
-   - [ ] Never approve the staged version `0.0.0-bootstrap.0`. You can reject it
-     after the first release.
-2. Create the trusted publisher. Open the settings of the package on npmjs.com.
+1. Create the trusted publisher. Open the settings of the package on npmjs.com.
    Choose "GitHub Actions" in the section "Trusted Publisher". Every field is
    case-sensitive. npm does not check the fields when you save them.
 
@@ -308,13 +492,14 @@ Then follow this order for the first release. Finish the steps 3 to 5 inside the
    | Environment name | `npm` |
    | Allowed actions | `npm stage publish` is always allowed. Leave `npm publish` and `npm dist-tag` off. |
 
-3. Create the repository variable `NPM_STAGED_PUBLISH` with the value `true` on
+2. Create the repository variable `NPM_STAGED_PUBLISH` with the value `true` on
    GitHub under Settings, Secrets and variables, Actions, Variables. A variable
    of the environment `npm` does not work. GitHub reads the condition of the job
    before the environment.
-4. Merge the release PR.
-5. Approve the staged version `0.1.0`. See
+3. Merge the release PR.
+4. Approve the staged version `0.1.0-rc.2`. See
    [Steps on npmjs.com for each release](#steps-on-npmjscom-for-each-release).
+5. Reject the staged version `0.1.0-rc.1`. Its number stays used.
 6. Open the settings of the package on npmjs.com. Choose "Require two-factor
    authentication and disallow tokens" under "Publishing access". Save it with
    "Update Package Settings". The trusted publisher keeps working.
@@ -332,34 +517,54 @@ again. Then choose "Re-run failed jobs" on GitHub.
 
 GitHub Packages has the version at once. npmjs.com has it after the approval.
 
-You need publish access to the package and 2FA on npmjs.com.
+You need publish access to the package and 2FA on npmjs.com. Merge the release PR
+and wait for the job `stage-npmjs`. The summary of the workflow run shows the
+version, the tag, the stage id and the two commands to approve or to reject.
 
-1. Merge the release PR and wait for the job `stage-npmjs`. The summary of the
-   workflow run shows the stage id and the two commands of step 3.
-2. Review the staged version. It is listed in the tab "Staged Packages" of your
-   account settings on npmjs.com. The command line shows the same. The last
-   command lists the files and saves the tarball in the current folder. You can
-   install that file in another project to test it before the approval.
+Review the version before you decide.
+
+- [ ] The version is the one of the release PR.
+- [ ] The tag is `rc` for a candidate and `latest` for a stable version.
+- [ ] The files are the ones that `npm pack --dry-run` lists in this repository.
+
+There are two ways. Both need 2FA for the decision. GitHub Actions can neither
+approve nor reject.
+
+**In the browser**
+
+1. Sign in at <https://www.npmjs.com/>.
+2. Open the avatar menu at the top right and choose "Staged Packages".
+3. Open the version and compare it with the three points above.
+4. Choose "Approve" or "Reject" and confirm it with 2FA.
+
+**On the command line**
+
+1. Sign in.
 
    ```sh
    npm login --registry https://registry.npmjs.org
+   ```
+
+2. Find the version and look at it. The first command lists the stage ids. The
+   third one saves the tarball in the current folder. You can install that file
+   in another project to test it before the approval.
+
+   ```sh
    npm stage list @forschungsgruppe-digital-health/bpm-plus-diagnostics --registry https://registry.npmjs.org
    npm stage view <stage-id> --registry https://registry.npmjs.org
    npm stage download <stage-id> --registry https://registry.npmjs.org
    ```
 
-   - [ ] The version is the one of the release PR.
-   - [ ] The tag is `latest`.
-   - [ ] The files are the ones that `npm pack --dry-run` lists in this
-     repository.
-3. Approve or reject it. Both need 2FA. GitHub Actions can do neither.
-   - Approve: the button "Approve" on npmjs.com or
-     `npm stage approve <stage-id> --registry https://registry.npmjs.org`. The
-     version is then public.
-   - Reject: npmjs.com or
-     `npm stage reject <stage-id> --registry https://registry.npmjs.org`. npm
-     deletes the staged version. The version stays on GitHub Packages. Fix the
-     problem and release a patch version for both registries.
+3. Approve or reject it. npm asks for 2FA.
+
+   ```sh
+   npm stage approve <stage-id> --registry https://registry.npmjs.org
+   npm stage reject <stage-id> --registry https://registry.npmjs.org
+   ```
+
+After an approval the version is public. After a rejection npm deletes the staged
+version. The version stays on GitHub Packages. Fix the problem and release the
+next version for both registries. After a candidate that is the next candidate.
 
 ### GitHub Pages
 
@@ -403,8 +608,9 @@ question I-4 in [open-questions.md](open-questions.md) and
 
 ### Release check
 
-`npm run release:check` runs in three places. See question 21-4 in
-[open-questions.md](open-questions.md).
+`npm run release:check` checks the copyright holder in `LICENSE`, the form of the
+version and that the three version files agree. It runs in three places. See
+question 21-4 in [open-questions.md](open-questions.md).
 
 | Place | When it checks |
 |---|---|
@@ -484,8 +690,8 @@ Notes:
 - `chore/21-release-prep` contains every commit of every branch of the steps 1
   to 14. It also contains the merge of `feat/19-demo` into the line of
   `docs/20-integration-guide`.
-- `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. See
-  blocker 3. Do not squash it without the footer.
+- `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. The
+  newer footer of issue #86 wins. See blocker 3.
 - The pull requests #52 (`feat/46-host-render-hook`) and #54
   (`feat/45-precedence`) of the milestone M6 stack on `chore/21-release-prep`
   as well. They are not part of this table.
@@ -530,48 +736,3 @@ Notes:
 
 - [x] Merge the stack into `dev`.
 - [x] Check that `validate` is green on `dev`, with both peer sets.
-
-## Release steps
-
-1. Close the blockers and finish what the decisions above leave to do. For the
-   first release, also prepare the accounts and the environment `npm`. They are
-   the first list of the [setup of npmjs.com](#one-time-setup-of-npmjscom).
-2. Bring `dev` to `main`. Release Please then opens the release PR by itself.
-   `pages.yml` deploys the demo.
-   - [x] The whole library reached `main` on 2026-12-22 with #78.
-   - [ ] The split of the publish jobs of issue #80 reached `main`.
-3. Read the release PR.
-   - [ ] The version is the decided one.
-   - [ ] `CHANGELOG.md` lists features, fixes and documentation.
-   - [ ] `package.json` and `.release-please-manifest.json` hold the same
-     version.
-4. Run the checks on the branch of the release PR.
-   - [ ] `npm ci`
-   - [ ] `npm run verify`
-   - [ ] `npm run test:browser` with both peer sets, see [testing.md](testing.md)
-   - [ ] `npm run release:check`. Both publish jobs run it again and fail on a
-     blocker.
-   - [ ] `npm run pack:check` passes. `npm pack --dry-run` lists nothing
-     unexpected. `CHANGELOG.md` is listed only if question 21-5 was decided
-     that way.
-5. For the first release, do the numbered steps 1 to 3 of the
-   [setup of npmjs.com](#one-time-setup-of-npmjscom) now.
-6. Merge the release PR. This is the point of no return. Release Please tags
-   the commit and creates the GitHub Release. The jobs `publish-github-packages`
-   and `stage-npmjs` of the same workflow then run side by side. Each one runs
-   `npm ci`, `npm run verify` and `npm run release:check`. The first one
-   publishes to GitHub Packages. The second one stages the version on npmjs.com.
-7. Review and approve the staged version. See
-   [Steps on npmjs.com for each release](#steps-on-npmjscom-for-each-release).
-   For the first release this ends the 2 days of the trusted publisher.
-8. After the release:
-   - [ ] The package page on GitHub Packages shows the version and the README.
-   - [ ] The package page on npmjs.com shows the version, the README and the
-     provenance statement. Without the variable `NPM_STAGED_PUBLISH` the
-     workflow run shows the job `stage-npmjs` as skipped.
-   - [ ] The settings of the package on npmjs.com disallow tokens.
-   - [ ] A consumer can install the package from each registry.
-   - [ ] Update the status note at the top of the [README](../README.md).
-
-Do not create the tag, the release or the release PR by hand. Do not run
-`npm publish` by hand.

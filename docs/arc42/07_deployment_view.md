@@ -61,7 +61,8 @@ Release Please owns the version, the changelog and the tag. See
 1. A push to `main` starts `release-please.yml`.
 2. Release Please opens or updates the release PR.
 3. A maintainer merges the release PR. Release Please tags the commit and
-   creates the GitHub Release.
+   creates the GitHub Release. It marks a release candidate and every version
+   below 1.0.0 as a pre-release.
 4. Two jobs of the same workflow start side by side. They do not depend on each
    other. Each one installs the lock file with `npm ci` and runs
    `npm run verify` and `npm run release:check`.
@@ -73,6 +74,9 @@ Release Please owns the version, the changelog and the tag. See
 5. A maintainer reviews the staged version on npmjs.com and approves it with
    2FA. npmjs.com has the version only after that.
 
+`tools/dist-tag.mjs` gives both jobs the tag. A stable version gets `latest`. A
+release candidate such as `0.1.0-rc.2` gets `rc`.
+
 Nothing is published before step 3.
 [release-checklist.md](../release-checklist.md) lists what the maintainers
-decide and do before the first release.
+decide and do for the first candidate and for `0.1.0`.

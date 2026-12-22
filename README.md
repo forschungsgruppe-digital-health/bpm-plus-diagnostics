@@ -19,9 +19,11 @@ alongside other extensions and never overwrites their messages.
 > Theming and the translation of every text are checked. The integration matrix
 > runs next to other extensions on two peer sets. The [demo](docs/demo.md)
 > reproduces the states 1 to 9 of the editor mockup. It is hosted at
-> <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/>. Nothing is published yet. The
-> [release checklist](docs/release-checklist.md) lists what is left before the
-> first release.
+> <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/>. No
+> stable version is published yet. A release candidate has the tag `rc`. The
+> [release checklist](docs/release-checklist.md) lists what is left before
+> `0.1.0`. It also says how to
+> [install a candidate](docs/release-checklist.md#install-a-candidate).
 
 CMMN is out of scope. cmmn-js has been dormant since 2020 and there is no
 cmmnlint.
@@ -185,7 +187,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | [Upstream verification](docs/upstream-verification.md) | The checked facts about the bpmn.io packages and the FGDH extensions |
 | [Collision scan](docs/collision-scan.md) | The scan for name collisions (K1) |
 | [Open questions](docs/open-questions.md) | The decisions that are left to the maintainers |
-| [Release checklist](docs/release-checklist.md) | The package contents and what the maintainers decide and do before the first release |
+| [Release checklist](docs/release-checklist.md) | The steps to the release candidate and to `0.1.0`. The rules for versions. How to install a candidate. The package contents |
 | [Contributing](CONTRIBUTING.md) | The workflow, Conventional Commits and releases |
 
 ---
@@ -224,7 +226,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   ├── concepts.md            # what a finding is and how the parts fit
 │   ├── *.md                   # one guide per building block, see the export table
 │   ├── open-questions.md      # decisions that are left to the maintainers
-│   ├── release-checklist.md   # what is left before the first release
+│   ├── release-checklist.md   # steps to the candidate and to 0.1.0
 │   ├── solid-review.md        # the SOLID review of src/ and its outcome
 │   ├── theming.md, i18n.md    # tokens, contrast numbers, translation keys
 │   ├── upstream-verification.md, collision-scan.md, testing.md
@@ -264,7 +266,7 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | All of the above. This is the quality gate. |
 | `npm run validate` | Alias of `verify`. |
-| `npm run release:check` | No known release blocker is left, for example the unnamed copyright holder in `LICENSE`. Both publish jobs run it before they publish. See the [release checklist](docs/release-checklist.md). |
+| `npm run release:check` | No known release blocker is left, for example an unnamed copyright holder in `LICENSE` or a version that is not valid SemVer. Both publish jobs run it before they publish. See the [release checklist](docs/release-checklist.md). |
 | `npm run release:gate` | The same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. The switch is on. |
 | `npm run demo` | Starts the demo playground. Not a gate. |
 | `docker compose up --build` | Builds the demo and serves it on <http://localhost:8080/> in a local container. Not a gate. See the [demo guide](docs/demo.md#run-it-in-docker). |

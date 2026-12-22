@@ -79,21 +79,42 @@ Releases and version bumps are automated by
 | Commit | Example | Release effect |
 |--------|---------|----------------|
 | `fix:` | `fix(canvas): keep marker on label move` | PATCH (`0.1.0` → `0.1.1`) |
-| `feat:` | `feat(host): add toast renderer` | MINOR (`0.1.0` → `0.2.0`) |
-| `feat!:` or `BREAKING CHANGE:` footer | `feat!: rename service` | MAJOR after 1.0. MINOR while pre-1.0. |
-| `docs:` `chore:` `refactor:` `test:` `ci:` `build:` `style:` | `docs: clarify panel ownership` | no release |
+| `feat:` | `feat(host): add toast renderer` | MINOR from 1.0 on. PATCH while pre-1.0. |
+| `feat!:` or `BREAKING CHANGE:` footer | `feat!: rename service` | MAJOR from 1.0 on. MINOR while pre-1.0 (`0.1.0` → `0.2.0`). |
+| `docs:` `perf:` | `docs: clarify panel ownership` | PATCH, because the changelog shows them |
+| `chore:` `refactor:` `test:` `ci:` `build:` `style:` | `test: cover the import source` | no release |
 
 While the package is below `1.0.0`, breaking changes bump the **minor** and
 features bump the **patch**. This is configured through `bump-minor-pre-major`
 and `bump-patch-for-minor-pre-major` in `release-please-config.json`.
 
-Force a specific version when needed with a `Release-As:` footer:
+## Versions — SemVer and release candidates
+
+Every version follows [SemVer 2.0.0](https://semver.org/).
+
+- A stable version has the form `X.Y.Z`. A release candidate has the form
+  `X.Y.Z-rc.N`, with `N` from 1. `npm run release:check` refuses every other
+  form.
+- A published or staged version is never replaced. A change gets the next number.
+- A breaking change changes one of these parts so that a host has to adapt: an
+  export, a service name, an event name, an option or a type. Raising the lower
+  end of a peer range is a breaking change too.
+- A candidate gets the tag `rc` on both registries. A stable version gets
+  `latest`.
+
+A commit footer `Release-As:` sets a version. It is the only way to a candidate
+and from a candidate to the stable version:
 
 ```
-chore: release 1.0.0
+chore: set the next release version to 0.1.0-rc.2
 
-Release-As: 1.0.0
+Release-As: 0.1.0-rc.2
 ```
+
+The newest footer since the last release wins. It must be in the last paragraph
+of the message. The pull requests on its way to `main` need a merge commit. A
+squash merge can lose it. The
+[release checklist](docs/release-checklist.md#versions) has the details.
 
 ## How a release happens
 
@@ -101,8 +122,9 @@ Release-As: 1.0.0
 2. Release Please opens (and keeps updating) a **release PR** that bumps the
    version in `package.json` and `.release-please-manifest.json` and writes the
    `CHANGELOG.md`.
-3. When a maintainer merges that release PR, Release Please tags the commit and
-   creates a GitHub Release.
+3. When a maintainer merges that release PR, Release Please tags the commit, for
+   example `v0.1.0-rc.2`, and creates a GitHub Release. It marks a candidate and
+   every version below 1.0.0 as a pre-release.
 4. Two jobs of the same workflow then run `npm run verify` and
    `npm run release:check` (gated on `release_created`). The job
    `publish-github-packages` publishes to GitHub Packages. The job `stage-npmjs`
@@ -119,7 +141,7 @@ Never hand-edit the version in `package.json` or the manifest. Release Please
 owns it. Never publish by hand.
 
 [docs/release-checklist.md](docs/release-checklist.md) lists what the
-maintainers decide and do before the first release. `npm run release:check`
-reports the blockers that a script can see. Both publish jobs run it. The
-step `release:gate` of `npm run verify` runs it too, once the switch in
-`tools/release-gate.json` is on.
+maintainers decide and do for the first candidate and for `0.1.0`.
+`npm run release:check` reports the blockers that a script can see. Both publish
+jobs run it. The step `release:gate` of `npm run verify` runs it too, once the
+switch in `tools/release-gate.json` is on.

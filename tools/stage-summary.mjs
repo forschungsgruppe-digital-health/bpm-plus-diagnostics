@@ -87,7 +87,7 @@ export function stageSummary(output) {
   if (!stageId) {
     lines.push(
       'npm staged the version, but its output names no stage id. Look for the version',
-      'in the tab "Staged Packages" on npmjs.com. Do not run this job again.',
+      'under "Staged Packages" in the avatar menu of npmjs.com. Do not run this job again.',
       ''
     );
   }

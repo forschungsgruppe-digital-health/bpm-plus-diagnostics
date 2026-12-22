@@ -623,7 +623,12 @@ describe('release preparation', () => {
     for (const topic of [
       'Copyright holder in `LICENSE`',
       'The common history of `main` and `dev`',
-      'The first version number',
+      'The next version number',
+      'SemVer',
+      'What a breaking change is',
+      'Install a candidate',
+      'The way to the candidate 0.1.0-rc.2',
+      'The way to 0.1.0',
       'Registry and package visibility',
       'One-time setup of npmjs.com',
       'Steps on npmjs.com for each release',
@@ -662,6 +667,7 @@ describe('release preparation', () => {
         'The sign-in of GitHub Actions at npmjs.com is not tested for this package.',
         'The provenance statement goes to a public transparency log when the version is staged. That is before the approval.',
         'The job summary shows the version, the tag, the stage id and the two commands to approve or to reject.',
+        'Release Please does this for every version below 1.0.0.',
         'A refused sign-in ends the step "Stage on npmjs.com" with the error `ENEEDAUTH`.',
         '"Require two-factor authentication and disallow tokens" under "Publishing access"'
       ]) {
@@ -685,22 +691,100 @@ describe('release preparation', () => {
       assert.ok(checklist.includes('Leave `npm publish` and `npm dist-tag` off.'));
     });
 
-    it('creates the package with a placeholder that is never approved', () => {
-      const [ , json ] = /```json\n([\s\S]*?)```/.exec(checklist);
-      const placeholder = JSON.parse(json);
+    it('shows the way of the candidate first and then the way to the stable version', () => {
+      const places = [
+        '## Release steps',
+        '### The way to the candidate 0.1.0-rc.2',
+        '### The way to 0.1.0',
+        '## Versions',
+        '## Blockers',
+        '### One-time setup of npmjs.com'
+      ].map((heading) => checklist.indexOf(`\n${heading}\n`));
 
-      assert.deepEqual(Object.keys(placeholder), [ 'name', 'version', 'description', 'repository' ]);
-      assert.equal(placeholder.name, pkg.name);
-      assert.equal(placeholder.version, '0.0.0-bootstrap.0');
-      assert.deepEqual(placeholder.repository, pkg.repository);
+      assert.ok(!places.includes(-1), String(places));
+      assert.deepEqual(places, [ ...places ].sort((a, b) => a - b));
+    });
 
-      for (const text of [
-        'npm login --registry https://registry.npmjs.org\n',
-        'npm stage publish --access public --tag bootstrap --registry https://registry.npmjs.org\n',
-        'Never approve the staged version `0.0.0-bootstrap.0`.'
+    it('uses the staged 0.1.0-rc.1 for the setup and keeps it until the next candidate is approved', () => {
+      const text = checklist.replace(/\s+/g, ' ');
+
+      for (const sentence of [
+        'The staged `0.1.0-rc.1` created it on 2026-12-22.',
+        '`0.1.0-rc.1` is still staged. Do not approve it.',
+        'So keep the staged `0.1.0-rc.1` until `0.1.0-rc.2` is approved.',
+        'Reject the staged version `0.1.0-rc.1`. Its number stays used.'
       ]) {
-        assert.ok(checklist.includes(text), text);
+        assert.ok(text.includes(sentence), sentence);
       }
+
+      assert.doesNotMatch(checklist, /bootstrap/);
+    });
+
+    it('describes both ways to approve or to reject a staged version', () => {
+      const text = checklist.slice(
+        checklist.indexOf('### Steps on npmjs.com for each release'),
+        checklist.indexOf('### GitHub Pages')
+      );
+      const registry = '--registry https://registry.npmjs.org\n';
+
+      assert.ok(text.includes('**In the browser**') && text.includes('**On the command line**'));
+      assert.match(text, /avatar menu at the top right and choose "Staged Packages"/);
+
+      for (const command of [ 'list \\S+', 'view <stage-id>', 'download <stage-id>', 'approve <stage-id>', 'reject <stage-id>' ]) {
+        assert.match(text, new RegExp(`^ +npm stage ${command} ${registry}`, 'm'), command);
+      }
+    });
+
+    it('says what SemVer means for this library', () => {
+      const text = checklist.slice(checklist.indexOf('## Versions\n'), checklist.indexOf('## What is proven today'))
+        .replace(/\s+/g, ' ');
+
+      for (const sentence of [
+        'Every version follows [SemVer 2.0.0](https://semver.org/).',
+        'The order is `0.1.0-rc.1`, `0.1.0-rc.2`, `0.1.0`.',
+        'A published or staged version is never replaced.',
+        'The subpath exports and the names that they export.',
+        'The service names and the event names.',
+        'The options.',
+        'The types.',
+        'The lower end of each peer range.',
+        'It is also a breaking change to raise the lower end of a peer range.',
+        'A range such as `^0.1.0` does not match a candidate.'
+      ]) {
+        assert.ok(text.includes(sentence), sentence);
+      }
+    });
+
+    it('says how a host installs a candidate from each registry', () => {
+      const text = checklist.slice(checklist.indexOf('### Install a candidate'), checklist.indexOf('## What is proven today'));
+
+      assert.ok(text.includes(`npm install --save-exact ${pkg.name}@rc\n`));
+      assert.ok(text.includes(`${pkg.name.split('/')[0]}:registry=${pkg.publishConfig.registry}\n`));
+      assert.match(text.replace(/\s+/g, ' '), /needs a token, also for a public package\..*`read:packages`/);
+
+      // A token never stands in the page. The host takes it from its environment.
+      assert.deepEqual(text.match(/_authToken=.*/g), [ '_authToken=${GITHUB_PACKAGES_TOKEN}' ]);
+    });
+
+    it('says which version follows with and without a footer', () => {
+      const rows = [ ...checklist.matchAll(/^\| (none|`[^`]+`) \| ([^|]+) \| `([^`]+)`(?:, which nobody wants)? \|$/gm) ]
+        .map(([ , last, commits, next ]) => [ last.replaceAll('`', ''), commits, next ]);
+
+      assert.equal(rows.length, 8);
+
+      for (const [ last, commits, next ] of rows) {
+        const [ , footer ] = /`Release-As: ([^`]+)`/.exec(commits) || [];
+
+        assert.deepEqual(checkVersionFormat(next), [], next);
+        assert.equal(footer || next, next, commits);
+
+        // The default strategy of Release Please keeps the prerelease part.
+        if (!footer) {
+          assert.equal(next.split('-')[1], last.split('-')[1], commits);
+        }
+      }
+
+      assert.ok(checklist.includes('So every version after a candidate needs a footer.'));
     });
 
     it('keeps the order of the first release inside the 2 days of the trusted publisher', () => {
@@ -713,16 +797,17 @@ describe('release preparation', () => {
       assert.deepEqual(steps.map(([ step ]) => step), [ 1, 2, 3, 4, 5, 6 ]);
 
       [
-        /^Stage the placeholder package/,
         /^Create the trusted publisher/,
         /^Create the repository variable/,
         /^Merge the release PR/,
-        /^Approve the staged version/
+        /^Approve the staged version `0/,
+        /^Reject the staged version `0/,
+        /^Open the settings of the package/
       ].forEach((pattern, index) => assert.match(steps[index][1], pattern));
 
       const text = setup.replace(/\s+/g, ' ');
 
-      assert.ok(text.includes('Finish the steps 3 to 5 inside the 2 days after step 2.'));
+      assert.ok(text.includes('Finish the steps 2 to 4 inside the 2 days after step 1.'));
       assert.ok(text.includes('The npm docs do not say whether staging counts.'));
     });
 
@@ -750,8 +835,10 @@ describe('release preparation', () => {
       const text = checklist.replace(/\s+/g, ' ');
 
       assert.ok(text.includes('The footer must survive every merge on the way to `main`.'));
-      assert.ok(text.includes('A squash merge replaces the commits by one new commit. Its body must hold the line `Release-As: 0.1.0`.'));
-      assert.ok(text.includes('`chore/47-maintainer-decisions`'));
+      assert.ok(text.includes('A squash merge replaces the commits by one new commit. Its body must hold the line `Release-As: 0.1.0-rc.2`.'));
+      assert.ok(text.includes('The pull request of issue #86 and the one from `dev` to `main` therefore need a merge commit. Do not squash them.'));
+      assert.ok(text.includes('The newest commit with such a footer wins.'));
+      assert.match(checklist, /^\| `ci\/86-release-candidates` \| `Release-As: 0\.1\.0-rc\.2` \|/m);
     });
 
     it('names the three places of the release check', () => {
@@ -853,9 +940,10 @@ describe('release preparation', () => {
 
     it('does not claim a published version before the first release', () => {
 
-      // Release Please writes CHANGELOG.md with the first release.
+      // Release Please writes CHANGELOG.md with the first release. The README
+      // is part of the package. So the sentence also fits a candidate.
       if (!existsSync(resolve(ROOT, 'CHANGELOG.md'))) {
-        assert.match(readme, /Nothing is published yet\./);
+        assert.match(readme.replace(/\n> /g, ' '), /No stable version is published yet\. A release candidate has the tag `rc`\./);
       }
     });
 
