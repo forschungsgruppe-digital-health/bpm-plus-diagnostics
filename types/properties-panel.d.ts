@@ -206,8 +206,8 @@ export interface PanelPrecedenceContext {
   /** The entry that both sides claim. */
   entryId: string;
 
-  /** The diagram element that the panel shows. */
-  element: object | undefined;
+  /** The diagram element that the panel shows. `null` without one. */
+  element: object | null;
 
   /** The foreign panel messages at the entry, the most severe one first. Their source is `external`. */
   foreign: ReadonlyArray<Readonly<Finding>>;
@@ -254,7 +254,7 @@ export function applyPrecedence(
   precedence: PanelPrecedence,
   context: {
     entryId: string;
-    element?: object;
+    element?: object | null;
     foreign: ReadonlyArray<Readonly<Finding>>;
     own: ReadonlyArray<Readonly<Finding>>;
   }

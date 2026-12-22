@@ -153,6 +153,10 @@ const rule: PanelPrecedenceRule = ({ entryId, element, foreign, own }: PanelPrec
 
 const ruled: PanelAdapterConfig = { precedence: rule };
 
+// Without an element the context holds `null`, as the rule receives it.
+assertType<Equal<PanelPrecedenceContext['element'], object | null>>();
+applyPrecedence(rule, { entryId: 'name', element: null, foreign: [ finding ], own: [ finding ] });
+
 // A rule may return nothing at all. The default decides then.
 const silent: PanelAdapterConfig = { precedence: () => {} };
 

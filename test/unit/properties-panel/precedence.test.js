@@ -118,6 +118,14 @@ describe('applyPrecedence', () => {
       expect(Object.isFrozen(context.own)).toBe(true);
     });
 
+    it('receives null for the element without one', () => {
+      const rule = vi.fn();
+
+      applyPrecedence(rule, { entryId: 'name', foreign: [ foreignInfo ], own: [ ownError ] });
+
+      expect(rule.mock.calls[0][0].element).toBeNull();
+    });
+
     it('is not called without a conflict', () => {
       const rule = vi.fn();
 
