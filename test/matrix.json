@@ -18,6 +18,7 @@
     "dmn-js-decision-table": { "lowest": "17.5.0", "latest": "18.2.0" },
     "dmn-js-literal-expression": { "lowest": "17.5.0", "latest": "18.2.0" },
     "dmn-js-boxed-expression": { "lowest": "17.5.0", "latest": "18.2.0" },
-    "ids": { "lowest": "1.0.5" }
+    "ids": { "lowest": "1.0.5" },
+    "@camunda/linting": { "lowest": "3.45.0", "latest": "4.4.0" }
   }
 }

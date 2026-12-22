@@ -124,6 +124,7 @@
   "devDependencies": {
     "@bpmn-io/properties-panel": "^3.62.0",
     "@bpmn-io/theme": "0.3.0",
+    "@camunda/linting": "^4.4.0",
     "@eslint/js": "^10.0.1",
     "@vitest/browser-playwright": "^5.1.2",
     "bpmn-js": "^18.33.1",
