@@ -47,6 +47,13 @@ npx playwright install chromium
   composes the complete library next to another extension. See
   [Integration matrix](#integration-matrix-a-to-e).
 
+- **`test/unit/docs-samples/`** and **`test/browser/docs-samples/`** run the
+  code samples of the [integration guide](integration-guide.md) and the
+  [migration guide](migration-guide.md). The samples are files under
+  `examples/integration` and `examples/migration`. They import the library by
+  its package name, as a host does. `test/docs-samples.test.mjs` compares
+  every code block of the two guides with its file.
+
 jsdom has no layout engine. `test/helpers/jsdom-svg.js` stubs the SVG geometry
 calls of diagram-js with empty boxes and plain matrix arithmetic. Because of
 that the editors can be bootstrapped in unit tests. Every size and position is

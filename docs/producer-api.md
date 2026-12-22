@@ -10,7 +10,9 @@ The worked example turns the event `medicalTerminology.error` of
 Its tests are `test/unit/examples/medical-terminology.test.js`.
 
 Related pages: [finding-contract.md](finding-contract.md) and
-[diagnostics-service.md](diagnostics-service.md).
+[diagnostics-service.md](diagnostics-service.md). An extension that sends
+panel errors itself today finds its path in the
+[migration guide](migration-guide.md).
 
 ## The contract in one call
 

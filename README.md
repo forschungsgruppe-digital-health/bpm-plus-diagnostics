@@ -5,10 +5,11 @@
 in the properties panel, in a findings list and through host channels. It works
 alongside other extensions and never overwrites their messages.
 
-> **Status: early development.** The core, the panel adapter, the bpmnlint and
-> import sources, the canvas displays, the findings list and the host renderers
-> exist. Theming and the translation of every text are checked. The dmnlint
-> source, the demo and the integration matrix are still open. Nothing is
+> **Status: early development.** Every subpath export is implemented: the core,
+> the panel adapter, the bpmnlint, dmnlint and import sources, the canvas
+> displays, the findings list and the host renderers. Theming and the
+> translation of every text are checked. The integration matrix runs next to
+> other extensions on two peer sets. The demo is still open. Nothing is
 > published yet.
 
 CMMN is out of scope. cmmn-js has been dormant since 2020 and there is no
@@ -17,13 +18,9 @@ cmmnlint.
 **Where to start:** [`docs/concepts.md`](docs/concepts.md) explains the idea.
 [`docs/mockups/editor-mockup.html`](docs/mockups/editor-mockup.html) shows the
 target editor with the numbered display spots 1 to 9.
-[`docs/theming.md`](docs/theming.md) and [`docs/i18n.md`](docs/i18n.md) explain
-how a host themes and translates the displays.
-[`CONTRIBUTING.md`](CONTRIBUTING.md) describes the workflow.
-[`docs/arc42/`](docs/arc42/README.md) and [`docs/adr/`](docs/adr/) hold the
-architecture and its decisions.
-[`docs/open-questions.md`](docs/open-questions.md) lists the decisions that are
-left to the maintainers.
+A host author reads the [integration guide](docs/integration-guide.md). An
+extension author reads the [migration guide](docs/migration-guide.md).
+[Documentation](#documentation) lists every page.
 
 ---
 
@@ -66,7 +63,8 @@ The numbers match the editor mockup.
 | `./types` | TypeScript declarations | implemented | [finding contract](docs/finding-contract.md) |
 
 Every subpath can be imported on its own. Importing a subpath has no side
-effects.
+effects. The [integration guide](docs/integration-guide.md) shows a complete
+host for bpmn-js and one for dmn-js.
 
 The display modules ship one stylesheet each. The host imports the ones it
 needs. The JavaScript of the library imports no stylesheet.
@@ -89,13 +87,56 @@ needs. The JavaScript of the library imports no stylesheet.
 | `dmn-js-properties-panel` | `>=3.9.0` | optional |
 | `bpmn-js-bpmnlint` | `>=0.23.0` | optional |
 | `bpmnlint` | `>=11.7.2` | optional |
-| `dmnlint` | `>=2.0.0` | optional |
+| `dmnlint` | `>=0.2.0` | optional |
 
 The ranges start at the one-year compatibility baseline. These are the versions
 that were published on or before 2025-12-21. `test/matrix.json` defines the
 tested versions in one place. CI runs the tests against the `lowest` and the
 `latest` set. A range only stays as wide as the tests cover it. See
 [docs/testing.md](docs/testing.md).
+
+---
+
+## Documentation
+
+### For hosts and extension authors
+
+| Page | Content |
+|---|---|
+| [Concepts](docs/concepts.md) | What a finding is and how the parts fit |
+| [Integration guide](docs/integration-guide.md) | A complete BPMN host and a DMN host. Every subpath, the modes `owner` and `consumer`, the compatibility baseline |
+| [Migration guide](docs/migration-guide.md) | From `usePropertiesPanelErrors` and `propertiesPanel.setErrors` to findings, with a before and after example |
+| [Producer API](docs/producer-api.md) | How an extension reports findings. The example for `medicalTerminology.error` |
+| [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
+| [Translation](docs/i18n.md) | Every translation key and the German example |
+
+### Building blocks
+
+| Page | Export | Sketch number |
+|---|---|---|
+| [Finding contract](docs/finding-contract.md) | `.`, `./types` | |
+| [Diagnostics service](docs/diagnostics-service.md) | `.` | |
+| [Properties panel adapter](docs/properties-panel-adapter.md) | `./properties-panel` | 4 to 7 |
+| [bpmnlint source](docs/bpmnlint-source.md) | `./bpmnlint` | |
+| [DMN](docs/dmn.md) | `./dmnlint` | 2, 4 to 8 in dmn-js |
+| [Import source](docs/import-source.md) | `./import` | 9 |
+| [Canvas markers](docs/canvas-markers.md) | `./canvas` | 2 |
+| [Canvas counter](docs/canvas-counter.md) | `./canvas` | 3 |
+| [Findings list](docs/findings-list.md) | `./findings-list` | 8 |
+| [Host renderers](docs/host-renderers.md) | `./host` | 1 and 9 |
+
+### Architecture and project
+
+| Page | Content |
+|---|---|
+| [arc42](docs/arc42/README.md) | The architecture documentation |
+| [ADRs](docs/adr/) | The architecture decisions |
+| [Editor mockup](docs/mockups/editor-mockup.html) | The target editor with the display spots 1 to 9 |
+| [Testing](docs/testing.md) | The test projects, the peer matrix and the integration matrix a to e |
+| [Upstream verification](docs/upstream-verification.md) | The checked facts about the bpmn.io packages and the FGDH extensions |
+| [Collision scan](docs/collision-scan.md) | The scan for name collisions (K1) |
+| [Open questions](docs/open-questions.md) | The decisions that are left to the maintainers |
+| [Contributing](CONTRIBUTING.md) | The workflow, Conventional Commits and releases |
 
 ---
 
@@ -123,7 +164,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   └── types/                 # runtime stub of "./types"
 ├── types/                     # TypeScript declarations, one file per export
 ├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
-├── examples/                  # copyable examples: a producer and the German translation, not published
+├── examples/                  # copyable examples: hosts, the migration, a producer, the German translation. Not published
 ├── tools/                     # conventions, style, contrast and translation checks, peer matrix, type tests
 ├── docs/
 │   ├── concepts.md            # what a finding is and how the parts fit

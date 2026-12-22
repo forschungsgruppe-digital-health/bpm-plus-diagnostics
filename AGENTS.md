@@ -16,7 +16,7 @@ Node 24, ES modules, no build step. The library has no XML namespace of its own.
 - `types/` — TypeScript declarations. One file per subpath export.
 - `test/` — `*.test.mjs` run by `node --test`. `unit/` runs in Vitest with jsdom. `browser/` runs in Vitest Browser Mode. `browser/matrix/` holds the integration matrix a–e. `helpers/` and `fixtures/` are shared. `matrix.json` defines the peer versions. See `docs/testing.md`.
 - `tools/` — deterministic checkers. Their exit code is the source of truth for pass/fail.
-- `examples/` — copyable examples. `producers/` holds a producer. `i18n/` holds the German translation. Not published.
+- `examples/` — copyable examples. `integration/` holds the hosts of the integration guide. `migration/` holds the before and after example of the migration guide. `producers/` holds a producer. `i18n/` holds the German translation. Not published.
 - `skills/` — agent skills.
 - `docs/` — `concepts.md`, ADRs under `docs/adr/`, the editor mockup under `docs/mockups/`.
 - `demo/` — private (non-published) demo playground. An npm workspace. NOT a pass/fail gate.
@@ -47,6 +47,7 @@ already lists every subpath.
 - Prefix CSS classes with `bpd-`. Use `--bio-*` tokens with the fallbacks of `@bpmn-io/theme` for colours. No global selectors. See `docs/theming.md`.
 - Treat `tools/` and test output as the decision. Do not declare conformance from your own reading.
 - Verify upstream API facts in the `node_modules` source before relying on them.
+- Take every code sample of `docs/integration-guide.md` and `docs/migration-guide.md` from a region of a file under `examples/`. A test under `test/unit/docs-samples` or `test/browser/docs-samples` runs that file. `test/docs-samples.test.mjs` compares the guide with the file.
 
 ## Ask first
 - Adding a runtime dependency. The package has none. Use `peerDependencies` (optional unless it is `diagram-js`) or `devDependencies`.
