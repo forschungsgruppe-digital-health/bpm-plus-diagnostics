@@ -34,6 +34,9 @@ Release Please owns the version, the changelog and the tag.
    - [x] The whole library reached `main` on 2026-12-22 with #78.
    - [ ] Merge the pull request of issue #86 into `dev` with a merge commit. It
      contains the commits of #81 and #82.
+   - [ ] Decide which other open pull requests belong to the candidate. Merge
+     them into `dev` now. A later merge belongs to the next version. See
+     [A branch from before the last release](#a-branch-from-before-the-last-release).
    - [ ] Merge `dev` into `main` with a merge commit. `pages.yml` then deploys
      the demo.
    - [ ] Check the footer. This command must print `Release-As: 0.1.0-rc.2`.
@@ -344,10 +347,27 @@ So every version after a candidate needs a footer. The release check does not
 find a missing one, because `0.1.1-rc.2` is a valid form. A stable version needs
 no footer for the next one.
 
-The first row is a dry run of Release Please 17.13.1 against the branch of issue
-#86. The other rows come from a run of its code against a repository in memory.
-Both gave the same result with the version 17.3.0. The action
-`googleapis/release-please-action@v4` contained that version on 2026-12-22.
+#### A branch from before the last release
+
+Release Please reads the commits from the newest one back to the commit of the
+last release. GitHub sorts them by the commit date. A commit that is older than
+the release but reaches `main` after it is not read.
+
+- The merge commit of the pull request is newer, so it is read. GitHub writes the
+  title of the pull request into it. `CHANGELOG.md` names the change by this title
+  when the title is a Conventional Commit. Otherwise it does not name the change.
+- The single commits of the branch are missing in `CHANGELOG.md`.
+- A footer `Release-As:` or a breaking change in such a commit has no effect.
+
+So rebase a branch on `dev` when its commits are older than the last release. Do
+this before you merge it. The rebase gives the commits a new date. The code of
+Release Please showed this with two branches of 2026-12-22.
+
+The first row of the table is a dry run of Release Please 17.13.1 against the
+branch of issue #86. The other rows come from a run of its code against a
+repository in memory. Both gave the same result with the version 17.3.0. The
+action `googleapis/release-please-action@v4` contained that version on
+2026-12-22.
 
 - [ ] After `dev` reached `main`, check the footer. Step 2 of the
   [release steps](#release-steps) has the command.

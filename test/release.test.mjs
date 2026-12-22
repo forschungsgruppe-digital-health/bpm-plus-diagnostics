@@ -787,6 +787,22 @@ describe('release preparation', () => {
       assert.ok(checklist.includes('So every version after a candidate needs a footer.'));
     });
 
+    it('says that Release Please does not read a commit that is older than the last release', () => {
+      const text = checklist.replace(/\s+/g, ' ');
+
+      for (const sentence of [
+        'Decide which other open pull requests belong to the candidate. Merge them into `dev` now.',
+        'See [A branch from before the last release](#a-branch-from-before-the-last-release).',
+        '#### A branch from before the last release',
+        'A commit that is older than the release but reaches `main` after it is not read.',
+        'The merge commit of the pull request is newer, so it is read.',
+        'A footer `Release-As:` or a breaking change in such a commit has no effect.',
+        'So rebase a branch on `dev` when its commits are older than the last release.'
+      ]) {
+        assert.ok(text.includes(sentence), sentence);
+      }
+    });
+
     it('keeps the order of the first release inside the 2 days of the trusted publisher', () => {
       const setup = checklist.slice(
         checklist.indexOf('### One-time setup of npmjs.com'),
