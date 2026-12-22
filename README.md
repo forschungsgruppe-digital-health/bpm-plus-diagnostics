@@ -1,5 +1,13 @@
 # bpm-plus-diagnostics: a findings layer for bpmn.io editors. Scope: BPMN and DMN, no CMMN.
 
+> [!WARNING]
+> **Not for production use.** This extension is experimental. It was created by
+> AI through vibe coding, not augmented coding. AI agents generated the code,
+> the tests and the documentation. No human developer has written or reviewed
+> them line by line. The repository serves as a working basis and as an
+> internal test. Interfaces and behaviour can change at any time. There is no
+> warranty and no support.
+
 `@forschungsgruppe-digital-health/bpm-plus-diagnostics` collects findings
 (errors, warnings and hints) from several sources. It shows them in the canvas,
 in the properties panel, in a findings list and through host channels. It works
