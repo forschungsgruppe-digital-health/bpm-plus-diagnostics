@@ -480,8 +480,9 @@ dmn-js versions have all of it. Nothing is detected by a version number.
   becomes the active view. Call `createDmnDiagnostics` before the first import.
 - Each editor has its own `translate` service. A host registers the same
   translation in every view.
-- The list of the coordinator does not render `finding.action`, like every
-  findings list.
+- The list of the coordinator shows the action of an application finding only,
+  like every findings list. See
+  [findings-list.md](findings-list.md#action-of-an-application-finding).
 
 ## Accessibility
 

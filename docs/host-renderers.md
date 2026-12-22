@@ -86,7 +86,8 @@ banner.set([ {
   reader announces it once.
 - **Closing.** The close button closes the banner as a whole. A less severe
   finding does not move up. The banner stays closed until a finding with a new
-  key arrives.
+  key arrives. The [findings list](findings-list.md#action-of-an-application-finding)
+  still shows the finding and its action.
 - **Resolved findings.** The banner goes away when its finding goes away. A key
   that was resolved and comes back counts as new.
 - **No retry.** The banner shows an action only if the finding has one. It shows

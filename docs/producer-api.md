@@ -51,7 +51,7 @@ if (diagnostics) {
 | `scope` | The place the finding belongs to. See the table below. |
 | `message` | User-facing and translated. Pass it through the `translate` service. Say what happened and what to do. |
 | `detail` | Technical detail such as the host or the HTTP status. |
-| `action` | At most one. Keep `onClick` in a constant. A new function per report causes a change event per report. |
+| `action` | At most one, with a translated label. Keep `onClick` in a constant. A new function per report causes a change event per report. |
 | `checkedAt` | The time of the check in milliseconds since the epoch. |
 
 | Scope | Use it for |
@@ -63,6 +63,15 @@ if (diagnostics) {
 
 A finding with the scope `application` fires `bpmPlusDiagnostics.notify` once
 per new key. A host shows it as a banner (sketch no. 1).
+
+The scope also decides where the action shows. The properties panel shows the
+action of an entry. The banner and the findings list show the action of an
+application finding.
+
+Keep an application finding while its action runs, for example during a retry.
+Remove it after the success. A finding that goes away and comes back counts as
+new. It opens a banner that the user has closed. The focus of the user also
+leaves the button of a finding that goes away.
 
 ## Keys
 

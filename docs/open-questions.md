@@ -6,7 +6,8 @@ took the most conservative option where the specification left a choice. This
 page collects those choices. Questions that several reports raised appear once.
 The issues #45 to #48 of the milestone M6 applied the maintainer decisions.
 Issue #49 inspected the structure of `src`. Issue #57 moved the DMN coordinator.
-Issue #62 made the findings list collapsible. Their own questions are at the end of the page.
+Issue #62 made the findings list collapsible. Issue #64 added the action of
+application findings to it. Their own questions are at the end of the page.
 
 How to read an entry:
 
@@ -106,8 +107,9 @@ is named below says the same.
 | #47 | 7-1, 17-7, 18-3 | The precedence between own and foreign findings becomes a configurable option of the API. Its default adopts foreign results. Issue #47 recorded it. Issue #45 implemented it. |
 | #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. Issue #57 took 17-1 out of the API shape. |
 | #57 | 17-1 Subpath of the DMN coordinator | Option 2. The coordinator lives in `./dmn`. `./dmnlint` has no alias for it. |
+| #64 | 11-5 Actions outside the panel | The default stays with one exception. The findings list shows the action of a finding with the scope `application`. |
 
-The four issues and the issues #49, #57 and #62 raised questions of their own.
+The four issues and the issues #49, #57, #62 and #64 raised questions of their own.
 They are entries of this page with the status `open`. Two of them are closed already.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
@@ -117,6 +119,7 @@ They are entries of this page with the status `open`. Two of them are closed alr
 - [Issue #49](#issue-49-solid-review): 49-1 to 49-4
 - [Issue #57](#issue-57-subpath-dmn): 57-1 and 57-2
 - [Issue #62](#issue-62-collapsible-findings-list): 62-1 to 62-3
+- [Issue #64](#issue-64-action-in-the-findings-list): 64-1 to 64-3
 
 ### Status values
 
@@ -134,7 +137,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 62-3 came after the decisions. They belong to no group.
+The entries 45-1 to 64-3 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. There are three
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 47-12.
@@ -148,9 +151,9 @@ exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 65 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3 |
+| open | 68 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 64-1, 64-2, 64-3 |
 
-The page has 170 entries.
+The page has 173 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -869,7 +872,13 @@ not render `finding.action`.
   2. Turn the hover list into a popover with focus management and add an
      action column to the findings list.
 - Default taken: option 1.
-- Status: accepted on 2026-12-22 (visible behaviour). The default stays.
+- Exception: the maintainer approved it on 2026-12-22 for findings with the scope
+  `application`. The findings list shows their action. Such a finding has no
+  field in the panel. After the user closed the banner, no other place offers the
+  action. The hover list and the other scopes keep option 1. Issue #64 added the
+  exception.
+- Status: accepted on 2026-12-22 (visible behaviour). The default stays with the
+  exception above.
 
 ### 11-6 Lint rule name in the hover list
 
@@ -2304,6 +2313,56 @@ button.
   way to show them. Option 2 stops a host that sets `collapsible: false` for one
   list and keeps a configuration with `collapsed: true`.
 - Status: open. Issue #62 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #64: action in the findings list
+
+The maintainer approved the issue on 2026-12-22. It is an exception to
+[11-5](#11-5-actions-outside-the-panel). See
+[findings list](findings-list.md#action-of-an-application-finding).
+
+### 64-1 Place of the button in the row
+
+The issue asks for a button in the row. It names no place.
+
+- Options:
+  1. At the end of the source column, below the source and the time.
+  2. In the message column, below the message.
+  3. A column of its own.
+- Default taken: option 1. The source is the one that offers the action. With
+  option 2 a screen reader reads the label as part of the row header with every
+  cell. With option 3 the column is empty in every list without such a finding,
+  and the other rows change.
+- Status: open. Issue #64 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 64-2 A switch for the action
+
+The button shows without an option. A host that has a finding with the scope
+`application` and an action sees one more button after the update.
+
+- Options:
+  1. No option. The button follows the finding.
+  2. An option of the list turns the button off.
+  3. An option of the list turns the button on.
+- Default taken: option 1. The acceptance criteria of the issue name no option. A
+  host without such a finding sees no difference. A test pins this.
+- Status: open. Issue #64 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 64-3 Focus after an action that removes its finding
+
+The row goes away together with the focused button. The issue asks for a defined
+place inside the list. It does not name the place.
+
+- Options:
+  1. The list itself. It has a name and a focus ring, and it reacts to no key.
+  2. The next row button, as for a focused row that goes away.
+  3. The status text with the new count.
+- Default taken: option 1. With option 2 a second press of the key starts a
+  navigation. A list with application findings only has no row button at all. The
+  status region announces the new count by itself, so option 3 reads it twice.
+- Status: open. Issue #64 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration

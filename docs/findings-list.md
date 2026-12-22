@@ -46,7 +46,7 @@ peers except diagram-js stay optional.
 | Source filter | A select with "All sources" and every source |
 | Column message | An icon, the severity as hidden text, the message and `finding.detail` |
 | Column element | The name of the element, "Diagram" or "Application" |
-| Column source | The source and the time of `finding.checkedAt` |
+| Column source | The source and the time of `finding.checkedAt`. An application finding with an action shows it here as a button. See [action](#action-of-an-application-finding). |
 
 The rows are ordered by severity. The most severe comes first. Findings of the
 same severity keep the order of the service.
@@ -175,7 +175,7 @@ Activating a row calls `navigate(finding)` of the service.
 | `entry`, `element` | `canvas.scrollToElement(element)`, then `selection.select(element)`, then `propertiesPanel.showEntry` with the resolved entry |
 | `entry`, `element` on a root element | The selection is cleared. The panel shows the root element. The entry opens. |
 | `diagram` | The selection is cleared. The panel shows the root element. |
-| `application` | Nothing. The row has no button. |
+| `application` | Nothing. The row has no button of its own. The [action](#action-of-an-application-finding) of the finding is a separate button. |
 
 Details:
 
@@ -225,6 +225,41 @@ A list that a view mounts belongs to that view. The DMN coordinator mounts a
 list that spans the views. It opens the view of a finding before it selects.
 See [dmn.md](dmn.md).
 
+## Action of an application finding
+
+The row of a finding with the scope `application` shows `finding.action` as a
+button. The button stands in the source column, below the source and the time.
+
+```js
+diagnostics.set('terminology-request', [ {
+  key: 'network:tx.example.test',
+  severity: 'warning',
+  scope: { type: 'application' },
+  message: translate('Terminology server tx.example.test is unreachable.'),
+  action: { label: translate('Retry'), onClick: retry }
+} ]);
+```
+
+- **Why the list shows it.** The [banner](host-renderers.md) shows the same
+  action. The user can close the banner. It stays closed while the producer
+  reports the same key. The list is then the only place that still offers the
+  action.
+- **An open banner.** The page has the action twice, at the banner and in the
+  row. Both call the same handler.
+- **Other scopes.** A finding of an entry, of an element or of the diagram shows
+  no action in the list. The properties panel shows the action of an entry.
+- **Which actions count.** The list and the host renderers use the same check.
+  An action needs a label with a visible character and a function `onClick`.
+- **The call.** The list calls `onClick()` without an argument. The row is not
+  activated. The list navigates nowhere and `onActivate` does not run.
+- **The label.** It is a text of the producer. The producer translates it. The
+  list shows it as it is.
+- **No option.** The button follows the finding. A finding without an action has
+  the same row as before.
+
+A producer keeps the finding while a retry runs and removes it after the
+success. See [producer-api.md](producer-api.md#choosing-the-fields).
+
 ## Accessibility
 
 The goal is WCAG 2.2 AA.
@@ -240,25 +275,26 @@ first cell of each row.
 |---|---|---|
 | Three columns with headers | A screen reader reads the column header with each cell. The message is the row header. | An option is one flat text. The columns are lost. |
 | Activation | A native button. Enter and Space work without script. | An option is selected, not activated. The list has no lasting selection. |
-| Content of a row | Any content is allowed. A later issue can add the action of a finding. | An option must not hold interactive content. |
+| Content of a row | Any content is allowed. The row of an application finding holds its action as a second button. | An option must not hold interactive content. |
 | Reading | Table navigation and plain reading both work. | The user has to enter the widget and use the arrow keys. |
 
 The grid pattern was considered too. It needs a full keyboard model for cells.
-The list has one action per row, so a grid adds cost and no benefit.
+A row has at most two controls, so a grid adds cost and no benefit.
 
 ### Keyboard
 
 | Key | Effect |
 |---|---|
-| Tab, Shift+Tab | Moves through the filter buttons, the source select and every row button |
+| Tab, Shift+Tab | Moves through the filter buttons, the source select, every row button and every action of a finding |
 | Enter, Space on a row button | Activates the row |
+| Enter, Space on the action of a finding | Runs the action. The row is not activated. |
 | Arrow down, arrow up on a row button | Moves to the next or to the previous row button |
 | Home, End on a row button | Moves to the first or to the last row button |
 | Enter, Space on a filter button | Toggles the filter |
 | Enter, Space on the title of a collapsible list | Collapses or expands the list |
 
 The arrow keys are a shortcut. Every row button stays a tab stop, as the table
-pattern expects.
+pattern expects. The arrow keys skip the action of a finding.
 
 ### Roles and names
 
@@ -273,6 +309,10 @@ pattern expects.
   button text, such as "Error: …". It is hidden on screen only.
 - Each severity has its own icon shape and glyph. Colour is never the only
   signal.
+- The action of a finding is a native button next to the row button, never
+  inside of it. It is not part of the row header. Its name is the label of the
+  producer. Its description (`aria-describedby`) is the message of the finding,
+  because several rows can have the same label.
 - The rows of the selected element carry `aria-current="true"`. A bar on the
   left marks them, in addition to the background.
 - The title of a collapsible list is a native button. It follows the
@@ -288,6 +328,13 @@ pattern expects.
   on it when other findings change.
 - If the focused row goes away, the focus moves to the same finding, else to a
   neighbour row, else to the list itself. It never falls back to the page.
+- If the action of a finding has the focus and the finding goes away, the focus
+  moves to the list itself. This happens when the action removes its own
+  finding. The neighbour row is no target here. A second press of the key would
+  start a navigation or the action of another finding. The next Tab reaches the
+  first control of the list.
+- If the finding stays and changes, the focus stays on its action. Without an
+  action it moves to the row button, else to the list itself.
 - Every control has a visible focus ring.
 - The hidden parts of a collapsed list leave the tab order. The title button is
   its only tab stop.
@@ -378,7 +425,7 @@ const list = createFindingsList({
 | `document` | The default is the document of the container. |
 | `translate` | A function like the `translate` service |
 | `filter` | The initial filter |
-| `onActivate(finding, event)` | Called when the user activates a row |
+| `onActivate(finding, event)` | Called when the user activates a row. It does not run for the action of a finding. |
 | `canActivate(finding)` | Tells whether a row gets a button. The default is every row, if `onActivate` is set. |
 | `describeElement(elementId, finding)` | The label of an element |
 | `describeSource(source)` | The label of a source |
@@ -423,7 +470,8 @@ The service follows the editor.
 
 ## Limits
 
-- The list does not render `finding.action`.
+- The list shows the action of an application finding only. See
+  [action](#action-of-an-application-finding).
 - A list that a view of dmn-js mounts does not open another view. The list of
   the DMN coordinator does. See [dmn.md](dmn.md).
 - The list does not virtualise its rows. It renders one row per finding.
@@ -452,5 +500,6 @@ synthetic.
 | Round icons for all severities, told apart by colour and glyph | The warning has a triangle. Shape, glyph and colour tell the severities apart. |
 | "Diagram" and "Application" in the element column | Same |
 | The source with a time, "terminology check, 10:42" | The source and "checked at 10:42" in a second line |
+| No action in a row | An application finding with an action shows a button below its source. Issue #64 added it. |
 | One selected row with a blue background | Every row of the selected element has a blue background and a bar on the left. |
 | Five rows in 190 pixels | Five rows need about 225 pixels. The header wraps on a narrow container. |
