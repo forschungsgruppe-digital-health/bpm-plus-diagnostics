@@ -274,6 +274,28 @@ async function checkPrecedence(page, precedence) {
   assert(/2 errors, 2 warnings/.test(label || ''), `the marker is labelled "${label}" with "${precedence}"`);
 }
 
+// The contrast between the border of a control and the background behind it.
+function borderContrast(node) {
+  const luminance = (colour) => {
+    const [ r, g, b ] = colour.match(/[\d.]+/g).slice(0, 3).map((value) => {
+      const channel = Number(value) / 255;
+
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  const { getComputedStyle } = node.ownerDocument.defaultView;
+
+  const [ light, dark ] = [
+    luminance(getComputedStyle(node).borderTopColor),
+    luminance(getComputedStyle(node.parentElement).backgroundColor)
+  ].sort((a, b) => b - a);
+
+  return (light + 0.05) / (dark + 0.05);
+}
+
 // The banner and the toast as the render hooks of the host show them.
 async function checkHostRendering(page) {
 
@@ -285,6 +307,16 @@ async function checkHostRendering(page) {
   await assertText(page, '#demo-banner .demo-host-notice__text', /tx\.example\.org is unreachable \(synthetic\)/);
   await assertText(page, '#demo-banner .demo-host-notice__action', /^Retry$/);
   await assertText(page, '#demo-banner .demo-host-notice__close', /^Close$/);
+
+  // The rules of docs/host-renderers.md for the controls of a replacement.
+  for (const control of await page.locator('#demo-banner .demo-host-notice button').all()) {
+    const name = await control.textContent();
+    const { width, height } = await control.boundingBox();
+    const contrast = await control.evaluate(borderContrast);
+
+    assert(width >= 24 && height >= 24, `the control "${name}" is ${width} by ${height} pixels, expected at least 24 by 24`);
+    assert(contrast >= 3, `the border of the control "${name}" has a contrast of ${contrast.toFixed(2)} to 1, expected 3 to 1`);
+  }
 
   // The live region stays with the renderer. The replacement adds no second one.
   assert(await page.locator('#demo-banner [role="status"]').count() === 1, 'the banner keeps exactly one live region');

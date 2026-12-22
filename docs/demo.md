@@ -341,8 +341,9 @@ The browser check covers the two option controls.
 - **Host rendering.** It switches to the hook in the scenario "Render hook".
   The banner slot then holds the status line of the host and no default
   notice. The live region is still the only one. "Retry" and the close button
-  of the status line work. The toast keeps its action and shows the added
-  line. Back at "Default notice" the default markup shows again.
+  of the status line work. Both controls are at least 24 by 24 pixels and their
+  border has a contrast of 3 to 1. The toast keeps its action and shows the
+  added line. Back at "Default notice" the default markup shows again.
 
 The check passed against the container of `docker compose up --build`. A
 content security policy that blocked a part of the demo would fail it, because
