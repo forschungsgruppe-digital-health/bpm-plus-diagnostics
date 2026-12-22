@@ -265,7 +265,7 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run verify` | All of the above. This is the quality gate. |
 | `npm run validate` | Alias of `verify`. |
 | `npm run release:check` | No known release blocker is left, for example the unnamed copyright holder in `LICENSE`. Both publish jobs run it before they publish. See the [release checklist](docs/release-checklist.md). |
-| `npm run release:gate` | The same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. The switch is off until `LICENSE` names the copyright holder. |
+| `npm run release:gate` | The same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. The switch is on. |
 | `npm run demo` | Starts the demo playground. Not a gate. |
 | `docker compose up --build` | Builds the demo and serves it on <http://localhost:8080/> in a local container. Not a gate. See the [demo guide](docs/demo.md#run-it-in-docker). |
 

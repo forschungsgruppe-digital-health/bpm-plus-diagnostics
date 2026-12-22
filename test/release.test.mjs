@@ -399,7 +399,7 @@ describe('release preparation', () => {
 
     it('has the switch on once LICENSE names the copyright holder', () => {
 
-      // The holder is open. The commit that names it also sets the switch.
+      // The commit that names the holder also sets the switch.
       if (!placeholder) {
         assert.equal(gate.verify, true, `set "verify" to true in ${GATE_FILE}`);
       } else {
