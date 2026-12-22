@@ -107,7 +107,9 @@ What each line adds:
   imports no CSS.
 - Banner and toast are never registered by a module. The host creates them and
   owns them. Call `destroy()` on both when the editor goes away.
-- The toast container needs a CSS position. The canvas container has one.
+- The toast container needs a CSS position. diagram-js positions its own inner
+  element, not the element of the host. Give the canvas element
+  `position: relative`.
 - A finding now reaches every display. The host renders nothing itself.
 
 The banner and the import toast come first for a host. They need no properties
