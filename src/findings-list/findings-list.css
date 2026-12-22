@@ -254,6 +254,16 @@ button.bpd-list__finding:hover .bpd-list__message {
   overflow: visible;
 }
 
+/* The outline in the surface colour separates the icon from a tinted
+   background: a hovered or pressed filter and the row of the selected element.
+   The warning colour alone has less than 3:1 there. See docs/theming.md. */
+.bpd-list__icon-shape {
+  stroke: var(--bio-surface, hsl(0, 0%, 100%));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
 .bpd-list__icon--error .bpd-list__icon-shape {
   fill: var(--bio-danger-marker, var(--bio-danger, hsl(360, 100%, 45%)));
 }
@@ -284,6 +294,7 @@ button.bpd-list__finding:hover .bpd-list__message {
 
   .bpd-list__icon-shape {
     fill: CanvasText;
+    stroke: Canvas;
   }
 
   .bpd-list__icon-glyph {
