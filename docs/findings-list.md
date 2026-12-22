@@ -206,6 +206,10 @@ pattern expects.
   the value of `@bpmn-io/theme` 0.3.0 as its fallback. The file works without
   the theme.
 - The stylesheet has no global selector.
+- Every severity icon has an outline in `--bio-surface`. It keeps 3:1 on a
+  hovered filter, a pressed filter and the row of the selected element.
+
+[theming.md](theming.md) lists the tokens and the measured contrast.
 
 ## Texts
 
@@ -233,6 +237,9 @@ the default. `TEXTS`, `COUNT_TEMPLATES` and `SEVERITY_NAMES` hold all templates.
 The `translate` service of diagram-js skips a replacement that is falsy. The
 number `0` would stay as `{count}`. The list passes every replacement as a
 string.
+
+[i18n.md](i18n.md) lists every key of the library and describes the German
+example and the plural forms.
 
 The name of a source is an identifier such as `bpmnlint`. `describeSource` maps
 it to a label.

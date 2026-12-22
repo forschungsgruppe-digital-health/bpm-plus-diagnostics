@@ -236,6 +236,9 @@ The source passes these texts through the `translate` service of the diagram.
 - `The lint rule "{rule}" reported a problem.` for a report without a message
 - `The diagram could not be linted.`
 
+`BPMNLINT_TEXTS` holds the three templates. [i18n.md](i18n.md) lists every key
+of the library and describes the German example.
+
 ## Helpers
 
 `./bpmnlint` also exports the conversion as plain functions. They need no

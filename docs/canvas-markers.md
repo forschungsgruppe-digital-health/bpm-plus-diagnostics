@@ -177,6 +177,9 @@ maps these templates.
 The message and the detail of a finding are shown as they are. The producer
 translates them. They are set as text, never as markup.
 
+[i18n.md](i18n.md) lists every key of the library and describes the German
+example and the plural forms.
+
 ## Styling
 
 Every class of the stylesheet starts with `bpd-`. Colours come from the
@@ -186,6 +189,8 @@ versions of diagram-js that do not know the tokens.
 
 Current versions of diagram-js put the class `bio-theme-parent` on the canvas
 container. A theme that defines its tokens there also colours the markers.
+[theming.md](theming.md) lists the tokens and the measured contrast. It also
+covers an old diagram-js that does not set the class.
 
 | Class | Element |
 |---|---|

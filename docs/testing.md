@@ -12,9 +12,14 @@ builds on it.
 | `npm run test:browser` | Vitest Browser Mode | `test/browser/**/*.test.js` | headless Chromium through Playwright |
 | `npm run test:types` | TypeScript (`tsc --noEmit`) through `tools/type-tests.mjs` | every project under `test/types` | none, compile only |
 | `npm test` | | node tests and unit tests | |
-| `npm run verify` | | lint, conventions, `npm run test:types`, `npm test` | |
+| `npm run styles` | `tools/check-styles.mjs` | every stylesheet under `src/` | Node |
+| `npm run contrast` | `tools/contrast.mjs` | the colour pairs of the stylesheets | Node |
+| `npm run i18n` | `tools/check-i18n.mjs` | `examples/i18n/de.js` | Node |
+| `npm run verify` | | lint, conventions, styles, contrast, i18n, `npm run test:types`, `npm test` | |
 
 `npm run verify` is the quality gate. It does not start a browser.
+`npm run styles`, `npm run contrast` and `npm run i18n` are steps of the gate.
+[theming.md](theming.md) and [i18n.md](i18n.md) describe them.
 `npm run test:types` is a step of the gate. It compiles `test/types` and every
 subfolder with a `tsconfig.json`. `test/types` compiles without the DOM
 library. The display modules name DOM types. Their consumers live in

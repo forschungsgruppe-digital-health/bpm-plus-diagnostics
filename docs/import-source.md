@@ -203,6 +203,11 @@ All texts go through `translate`. These are the templates.
 | `Import failed` |
 | `Import failed: {message}` |
 | `Unknown import warning` |
+| `element: {id}` |
+
+`IMPORT_TEXTS` holds the templates. `element: {id}` is a line in the detail of
+a warning whose scope does not name the element itself. [i18n.md](i18n.md)
+lists every key of the library and describes the German example.
 
 The first line of a warning and of an error is passed to `translate` as it is.
 The parser writes these texts in English. A host can translate the ones it

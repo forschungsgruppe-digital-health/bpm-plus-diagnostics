@@ -156,7 +156,8 @@ The code could not be checked. (checked at 14:05)
 
 - The template is `{message} (checked at {time})`. It runs through the
   `translate` service with the replacements `message` and `time`. A host
-  translates it like every other text.
+  translates it like every other text. `PANEL_TEXTS` holds the templates of
+  the adapter. [i18n.md](i18n.md) lists every key of the library.
 - The default format comes from `Intl.DateTimeFormat` with the locale of the
   runtime. A check on the current day shows the time of day. A check on another
   day shows the date and the time.

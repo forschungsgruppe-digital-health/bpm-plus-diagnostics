@@ -216,6 +216,11 @@ is the key. `HOST_TEXTS` lists the keys.
 The message of a finding and the text of the summary arrive translated. The
 label of a host action is translated by the host.
 
+[i18n.md](i18n.md) lists every key of the library and describes the German
+example. [theming.md](theming.md) lists the tokens and the measured contrast.
+It also shows how a theme for `@bpmn-io/theme` reaches the banner and the
+toast.
+
 ## Comparison with the sketch
 
 | Sketch | This module |

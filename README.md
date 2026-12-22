@@ -7,8 +7,9 @@ alongside other extensions and never overwrites their messages.
 
 > **Status: early development.** The core, the panel adapter, the bpmnlint and
 > import sources, the canvas displays, the findings list and the host renderers
-> exist. The dmnlint source, theming, the demo and the integration matrix are
-> still open. Nothing is published yet.
+> exist. Theming and the translation of every text are checked. The dmnlint
+> source, the demo and the integration matrix are still open. Nothing is
+> published yet.
 
 CMMN is out of scope. cmmn-js has been dormant since 2020 and there is no
 cmmnlint.
@@ -16,6 +17,8 @@ cmmnlint.
 **Where to start:** [`docs/concepts.md`](docs/concepts.md) explains the idea.
 [`docs/mockups/editor-mockup.html`](docs/mockups/editor-mockup.html) shows the
 target editor with the numbered display spots 1 to 9.
+[`docs/theming.md`](docs/theming.md) and [`docs/i18n.md`](docs/i18n.md) explain
+how a host themes and translates the displays.
 [`CONTRIBUTING.md`](CONTRIBUTING.md) describes the workflow.
 [`docs/arc42/`](docs/arc42/README.md) and [`docs/adr/`](docs/adr/) hold the
 architecture and its decisions.
@@ -120,12 +123,13 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   └── types/                 # runtime stub of "./types"
 ├── types/                     # TypeScript declarations, one file per export
 ├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
-├── examples/                  # copyable producer examples, not published
-├── tools/                     # conventions check, peer matrix, type tests
+├── examples/                  # copyable examples: a producer and the German translation, not published
+├── tools/                     # conventions, style, contrast and translation checks, peer matrix, type tests
 ├── docs/
 │   ├── concepts.md            # what a finding is and how the parts fit
 │   ├── *.md                   # one guide per building block, see the export table
 │   ├── open-questions.md      # decisions that are left to the maintainers
+│   ├── theming.md, i18n.md    # tokens, contrast numbers, translation keys
 │   ├── upstream-verification.md, collision-scan.md, testing.md
 │   ├── arc42/                 # architecture documentation
 │   ├── adr/                   # architecture decision records (TEMPLATE.md)

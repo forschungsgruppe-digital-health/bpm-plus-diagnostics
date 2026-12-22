@@ -16,6 +16,7 @@ Node 24, ES modules, no build step. The library has no XML namespace of its own.
 - `types/` — TypeScript declarations. One file per subpath export.
 - `test/` — `*.test.mjs` run by `node --test`. `unit/` runs in Vitest with jsdom. `browser/` runs in Vitest Browser Mode. `helpers/` and `fixtures/` are shared. `matrix.json` defines the peer versions. See `docs/testing.md`.
 - `tools/` — deterministic checkers. Their exit code is the source of truth for pass/fail.
+- `examples/` — copyable examples. `producers/` holds a producer. `i18n/` holds the German translation. Not published.
 - `skills/` — agent skills.
 - `docs/` — `concepts.md`, ADRs under `docs/adr/`, the editor mockup under `docs/mockups/`.
 - `demo/` — private (non-published) demo playground. An npm workspace. NOT a pass/fail gate.
@@ -42,8 +43,8 @@ already lists every subpath.
 ## Always do
 - Run `npm run verify` before proposing a commit or PR. `npm run validate` is an alias.
 - Keep every subpath importable on its own. Only `diagram-js` may be assumed to be installed. Never import an optional peer statically from an entry that must work without it.
-- Route every user-facing text through the diagram-js `translate` service. English is the default.
-- Prefix CSS classes with `bpd-`. Use `--bio-*` tokens with fallbacks for colours. No global selectors.
+- Route every user-facing text through the diagram-js `translate` service. English is the default. Put the template into the `texts.js` of the module and its German text into `examples/i18n/de.js`. See `docs/i18n.md`.
+- Prefix CSS classes with `bpd-`. Use `--bio-*` tokens with the fallbacks of `@bpmn-io/theme` for colours. No global selectors. See `docs/theming.md`.
 - Treat `tools/` and test output as the decision. Do not declare conformance from your own reading.
 - Verify upstream API facts in the `node_modules` source before relying on them.
 
@@ -69,9 +70,11 @@ into a release PR and publishes to GitHub Packages on merge. Feature branches ar
 named `<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
 
 ## Commands
-- Full check: `npm run verify` (lint, conventions, tests)
+- Full check: `npm run verify` (lint, conventions, styles, contrast, i18n, type tests, tests)
 - Lint: `npm run lint`
 - Conventions: `npm run conventions`
+- Stylesheets: `npm run styles` (prefix, tokens, fallbacks), `npm run contrast` (WCAG 2.2 AA)
+- Translations: `npm run i18n` (the German example covers every key)
 - Tests: `npm test` (node tests and jsdom unit tests)
 - Browser tests: `npm run test:browser` (needs `npx playwright install chromium`)
 - Peer set: `npm run matrix:install -- lowest`, restore with `npm install`

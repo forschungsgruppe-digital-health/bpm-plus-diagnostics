@@ -590,7 +590,9 @@ Consequences for the panel adapter:
 ### 5.11 Packages without a baseline version
 
 - `@bpmn-io/theme` first appeared on 2026-09-10. This is not a peer. The
-  library copies the token values as fallbacks (K8).
+  library copies the token values as fallbacks (K8). Version 0.3.0 is a
+  devDependency since issue #16. `npm run styles` compares every fallback with
+  it. See [theming.md](theming.md).
 - `@bpmn-io/lint-core` first appeared on 2026-10-15. It is reached only through
   bpmnlint 12 and dmnlint 2.
 
@@ -697,7 +699,7 @@ how a later issue must be implemented.
 | D9 | Shape of the diagnostics map | The payload is `{ diagnostics: { [entryId]: Diagnostic[] } }` with `Diagnostic = { severity, message?, action? }`. The panel shows only the most severe diagnostic per entry. | issues #7 and #15 |
 | D10 | Shared state | `setErrors` and `setDiagnostics` write the same state from 3.56.0 on. Each event erases the data of the other. Owner mode has to intercept both. | K2, issue #7 |
 | D11 | Latest panel version | `@bpmn-io/properties-panel` latest is 3.62.0. The spec cites 3.60.2 as the inspected file. The relevant code is unchanged. | none |
-| D12 | Theme usage contract | `@bpmn-io/theme` has one value set and no dark variant. Upstream copies tokens into a `.bio-theme-parent` block. `bpmn-io-theme-validate` fails a stylesheet without such a block. K8 asks for `var(--bio-x, fallback)` and no global selectors. | K8, issue #16 |
+| D12 | Theme usage contract | `@bpmn-io/theme` has one value set and no dark variant. Upstream copies tokens into a `.bio-theme-parent` block. `bpmn-io-theme-validate` fails a stylesheet without such a block. K8 asks for `var(--bio-x, fallback)` and no global selectors. Resolved in issue #16: the stylesheets keep inline fallbacks and ship no block. The library sets no `bio-theme-parent` class. `npm run styles` compares the fallbacks with the installed theme and runs `bpmn-io-theme-validate` on a generated block. See [ADR-0006](adr/0006-theme-tokens-through-fallbacks.md) and [theming.md](theming.md). | K8, issue #16 |
 | D13 | Import warnings are objects | The bpmn-js typedef says `string[]`. Real items are objects with a `message` field. The toast must read `warning.message`. | issues #9 and #14 |
 | D14 | `hoverTooltip` is mouse-only | The diagram-js service binds `mouseover` and `mouseout` only. It is also absent in 15.4.0. The marker module needs its own hover and focus handling. | issue #11 |
 | D15 | Node floor of the test stack | vitest 5.1.2 needs Node `^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0`. jsdom 31.3.0 needs `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0`. On the Node 24 line the floor is 24.15.0. | issue #4 |

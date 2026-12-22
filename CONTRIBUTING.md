@@ -7,7 +7,7 @@ and follow the commit convention.
 
 ```bash
 npm install        # Node 24+. Sets up the demo workspace too.
-npm run verify     # lint, package conventions, tests
+npm run verify     # lint, package conventions, style and text checks, tests
 npm run demo       # optional: demo playground at http://localhost:5173
 ```
 
@@ -17,6 +17,9 @@ npm run demo       # optional: demo playground at http://localhost:5173
 |---------|---------|
 | `npm run lint` | ESLint over the sources, tools and tests |
 | `npm run conventions` | `package.json` follows the packaging rules |
+| `npm run styles` | The stylesheets use `bpd-` classes and `--bio-*` tokens with the fallbacks of `@bpmn-io/theme`. See [docs/theming.md](docs/theming.md). |
+| `npm run contrast` | Every colour pair meets WCAG 2.2 AA with the default values |
+| `npm run i18n` | The German example covers every text. See [docs/i18n.md](docs/i18n.md). |
 | `npm test` | Node test runner and Vitest unit tests in jsdom. Includes the smoke test that imports every subpath export. |
 | `npm run test:browser` | Vitest Browser Mode in headless Chromium. Run `npx playwright install chromium` once. |
 | `npm run matrix:install -- <lowest\|latest>` | Installs a peer set of `test/matrix.json`. `npm install` restores the default. |
@@ -32,9 +35,10 @@ See [docs/testing.md](docs/testing.md) for where a test belongs, the test helper
 - No runtime `dependencies`. Ask a maintainer before proposing one.
 - No global side effects and no monkey-patching.
 - CSS classes carry the prefix `bpd-`. Colours come from `--bio-*` tokens with
-  fallbacks.
+  fallbacks. `npm run styles` checks it.
 - User-facing texts go through the diagram-js `translate` service. English is
-  the default.
+  the default. A new text goes into the `texts.js` of its module and into
+  `examples/i18n/de.js`. The lint rule `bpd/translated-text` checks it.
 - Documentation uses short, standalone sentences.
 
 ## Pull requests
