@@ -65,6 +65,16 @@ const hiddenCheckTime: PanelAdapterConfig = { mirror: mirror[0], formatCheckedAt
 // @ts-expect-error a rule needs entries
 const wrongRule: MirrorRule = { source: 'synthetic-terminology' };
 
+// Issue #65: a rule can bring the text of the hint.
+const ownText: MirrorRule = { source: 'synthetic-terminology', entryIds: 'code', message: 'Bundled code systems only.' };
+const ownTextOfRule: string | undefined = normalizeMirrorRules(ownText)[0].message;
+
+// @ts-expect-error the text is a string
+const wrongText: MirrorRule = { source: 'synthetic-terminology', entryIds: 'code', message: () => 'Bundled.' };
+
+// @ts-expect-error a rule without a text leaves it out
+const noText: MirrorRule = { source: 'synthetic-terminology', entryIds: 'code', message: null };
+
 // @ts-expect-error the formatter is a function or false
 const wrongFormatter: PanelAdapterConfig = { formatCheckedAt: 'short' };
 
@@ -88,6 +98,14 @@ const errors: Record<string, string> = toErrorsMap({ id: diagnostic });
 
 declare const adapter: PanelAdapter;
 
+// The constructor takes the display switches (issue #63).
+type AdapterConfig = ConstructorParameters<typeof PanelAdapter>[3];
+
+const switchedOff: AdapterConfig = { bpmPlusDiagnostics: { propertiesPanel: config, displays: { propertiesPanel: false } } };
+
+// @ts-expect-error unknown display
+const wrongSwitch: AdapterConfig = { bpmPlusDiagnostics: { displays: { panel: false } } };
+
 const map: DiagnosticsMap = adapter.getDiagnostics();
 const active: boolean = adapter.isActive();
 const mirrored: string[] = adapter.getMirrorEntryIds(finding);
@@ -107,9 +125,15 @@ export {
   mirrorConfig,
   mirrorEntryIds,
   mirrored,
+  noText,
+  ownText,
+  ownTextOfRule,
+  switchedOff,
   wrongFormatter,
   wrongMode,
-  wrongRule
+  wrongRule,
+  wrongSwitch,
+  wrongText
 };
 
 // Issue #45: the precedence between own findings and foreign panel messages.

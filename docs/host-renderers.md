@@ -19,6 +19,9 @@ Importing `./host` has no effect. The module exports no diagram-js module. It
 touches no document and no global. The host calls a function, passes its own
 container and owns the result.
 
+A host with a configuration file asks `readDisplays` before it creates the
+banner or the toast. See [Display switches](displays.md).
+
 The stylesheet is a separate export. The host imports it itself.
 
 ```js

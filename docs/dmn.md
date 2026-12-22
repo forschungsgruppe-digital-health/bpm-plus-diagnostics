@@ -106,7 +106,9 @@ For each of the four view types it does three things.
   first level only. The function therefore copies `common.bpmPlusDiagnostics`
   into each view.
 
-It throws if a view already names another store.
+It throws if a view already names another store. It also throws for a wrong name
+or value under `bpmPlusDiagnostics.displays`, in `common` and in every view. See
+[Display switches](displays.md#dmn-host).
 
 A host that does not want the helper configures the same by hand. Every view
 type needs the core module in `additionalModules` and the same store in

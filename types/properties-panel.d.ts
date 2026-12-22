@@ -2,7 +2,7 @@
  * Type declarations for the `./properties-panel` export.
  * Properties panel adapter for BPMN and DMN (ADR-0003).
  */
-import type { BpmPlusDiagnostics, EventBusLike } from './core.js';
+import type { BpmPlusDiagnostics, DisplaysConfig, EventBusLike } from './core.js';
 import type { Finding, Severity, Translate } from './index.js';
 
 /** The action of a panel diagnostic. */
@@ -107,6 +107,13 @@ export interface MirrorRule {
 
   /** The entries that show the hint. */
   entryIds: MirrorEntryIds;
+
+  /**
+   * The text of the hint, a non-empty string. It names the effect at the
+   * entry. The default is the message of the finding. The finding keeps its
+   * message everywhere else. The host translates the text itself.
+   */
+  message?: string;
 }
 
 /** A checked mirror rule. The result of `normalizeMirrorRules`. */
@@ -114,6 +121,9 @@ export interface NormalizedMirrorRule {
   sources: string[] | null;
   key: string | RegExp | null;
   entryIds: MirrorEntryIds;
+
+  /** Missing if the rule has no text of its own. */
+  message?: string;
 }
 
 /** The severity of every mirrored hint. */
@@ -308,7 +318,7 @@ export class PanelAdapter {
     eventBus: EventBusLike,
     injector: InjectorLike,
     bpmPlusDiagnostics: Pick<BpmPlusDiagnostics, 'getAll' | 'getByElement' | 'getBySource' | 'set'>,
-    config?: { bpmPlusDiagnostics?: { propertiesPanel?: PanelAdapterConfig } } | null
+    config?: { bpmPlusDiagnostics?: { propertiesPanel?: PanelAdapterConfig; displays?: DisplaysConfig } } | null
   );
 
   getMode(): PanelMode;
@@ -318,7 +328,7 @@ export class PanelAdapter {
   /** The precedence in use: the name of a strategy or the rule of the host. */
   getPrecedence(): PanelPrecedence;
 
-  /** Whether the adapter sends to the panel. */
+  /** Whether the adapter sends to the panel. `false` while `displays.propertiesPanel` is off. */
   isActive(): boolean;
 
   /** The element that the panel shows. `null` for several selected elements. */
@@ -330,14 +340,18 @@ export class PanelAdapter {
   /** The entries at which an application finding is mirrored as a hint. */
   getMirrorEntryIds(finding: Readonly<Finding>, element?: object): string[];
 
-  /** The diagnostics map of an element. The default is the element that the panel shows. */
+  /**
+   * The diagnostics map of an element. The default is the element that the
+   * panel shows. The map is empty while `displays.propertiesPanel` is off.
+   */
   getDiagnostics(element?: { id: string } | null): DiagnosticsMap;
 
   /**
    * Merge a foreign diagnostics map with the findings of an element. The
    * option `precedence` decides the entries that both sides claim. For the
    * mode `consumer`: the owner of the panel map sends the result. The call
-   * stores nothing and sends nothing.
+   * stores nothing and sends nothing. The result holds the foreign map only
+   * while `displays.propertiesPanel` is off.
    */
   mergeDiagnostics(
     foreign: Record<string, Diagnostic | Diagnostic[] | string | null | undefined> | null | undefined,

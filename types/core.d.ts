@@ -233,11 +233,53 @@ export function createDiagnosticsStore(): DiagnosticsStore;
 /** Tell whether a value can serve as a findings store. */
 export function isDiagnosticsStore(value: unknown): value is DiagnosticsStore;
 
+/**
+ * The name of a display switch.
+ *
+ * `propertiesPanel` covers the group badge, the error, the warning and the
+ * mirrored hint. The properties panel draws them from one map.
+ */
+export type DisplayName =
+  | 'banner'
+  | 'toast'
+  | 'propertiesPanel'
+  | 'markers'
+  | 'findingsList'
+  | 'counter';
+
+/** The option `displays`. A missing name means on. */
+export type DisplaysConfig = Partial<Record<DisplayName, boolean>>;
+
+/** All six switches. The result of `readDisplays`. */
+export type Displays = Readonly<Record<DisplayName, boolean>>;
+
+/**
+ * Read the display switches of the configuration.
+ *
+ * `config` is the object that the host passes as `bpmPlusDiagnostics`. It is
+ * the content of the configuration file. It is neither the options of the
+ * editor nor the object under `displays`. The other options in it are not read.
+ *
+ * A missing name means on. `counter` is `false` whenever `markers` is `false`,
+ * because the counter toggles the markers. The result is frozen.
+ *
+ * The markers, the counter and the panel adapter read their switch themselves.
+ * The host creates the banner, the toast and the findings list. It asks this
+ * function first.
+ *
+ * @throws {TypeError} for an unknown name and for a value that is not a
+ *   boolean. The message lists the known names.
+ */
+export function readDisplays(config?: (object & { displays?: DisplaysConfig }) | null): Displays;
+
 /** The options under `config.bpmPlusDiagnostics`. */
 export interface BpmPlusDiagnosticsConfig {
 
   /** A store that several diagrams share. Without it the service creates its own. */
   store?: DiagnosticsStore;
+
+  /** The displays that may appear. A missing name means on. See `readDisplays`. */
+  displays?: DisplaysConfig;
 }
 
 /**

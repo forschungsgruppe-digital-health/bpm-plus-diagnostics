@@ -110,6 +110,7 @@ allow-list for single files is empty. The test also walks the imports of
 | Helpers | Validation and normalisation, severity order, mapping of lint categories, de-duplication by `key`, counting. Pure functions without bpmn.io imports. |
 | Service `bpmPlusDiagnostics` | `set(source, findings)`, `clear(source)`, `getAll()`, `getByElement(id)`. Fires `bpmPlusDiagnostics.changed` and `bpmPlusDiagnostics.notify`. |
 | Module | The diagram-js module that registers the service. It works in bpmn-js and in each dmn-js view. |
+| Display switches | `displays.js` knows the six names, checks the option `displays` and returns the state. The core service checks it when the editor starts. The markers, the counter and the panel adapter ask it for their own switch. A host asks `readDisplays`. No other file reads the option. See [Display switches](../displays.md). |
 | Internal parts | `safe-translate.js` wraps the `translate` of a host for every building block. `lifecycle.js` names the events of a destroyed editor. No export names them. |
 
 ## 5.4 Level 2: the panel adapter

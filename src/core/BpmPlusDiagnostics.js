@@ -6,6 +6,7 @@
  *
  * This file imports no bpmn.io package.
  */
+import { displaysOf } from './displays.js';
 import { DESTROY_EVENTS } from './lifecycle.js';
 import { CHANGED_EVENT, CONFIG_KEY, NOTIFY_EVENT } from './names.js';
 import { createDiagnosticsStore, isDiagnosticsStore } from './store.js';
@@ -18,6 +19,8 @@ import { createDiagnosticsStore, isDiagnosticsStore } from './store.js';
  * @typedef {Object} BpmPlusDiagnosticsConfig
  * @property {DiagnosticsStore} [store]   a store that several diagrams share.
  *   Without it the service creates its own store.
+ * @property {Partial<import('./displays.js').Displays>} [displays]   the displays
+ *   that may appear. A missing name means on. See `displays.js`.
  */
 
 // Below the diagram-js default priority 1000. The service closes last. A
@@ -43,6 +46,10 @@ export default class BpmPlusDiagnostics {
         `"config.${CONFIG_KEY}.store" must be a findings store. Create one with createDiagnosticsStore().`
       );
     }
+
+    // The service shows nothing and needs no switch. Every module of the library
+    // brings it along. A wrong name fails here, also without the display.
+    displaysOf(config);
 
     const shared = Boolean(options.store);
 

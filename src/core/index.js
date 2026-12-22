@@ -32,6 +32,8 @@ export {
   TOGGLE_MARKERS_ACTION
 } from './names.js';
 
+export { readDisplays } from './displays.js';
+
 export {
   InvalidFindingError,
   SCOPE_TYPES,

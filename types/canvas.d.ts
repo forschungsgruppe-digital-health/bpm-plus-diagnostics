@@ -3,6 +3,7 @@
  * Canvas markers with a findings list (sketch number 2) and the counter that
  * toggles them (sketch number 3).
  */
+import type { DisplaysConfig } from './core.js';
 import type { Finding, Severity, SeverityCounts, Translate } from './index.js';
 
 export type { Translate };
@@ -54,10 +55,13 @@ export class BpmPlusDiagnosticsMarkers {
     eventBus: { on(events: string | string[], ...rest: any[]): void, fire(event: string, payload?: object): unknown },
     injector: { get(name: string, strict?: boolean): any },
     bpmPlusDiagnostics: MarkerFindingsProvider,
-    config?: { bpmPlusDiagnostics?: { markers?: MarkersConfig } } | null
+    config?: { bpmPlusDiagnostics?: { markers?: MarkersConfig; displays?: DisplaysConfig } } | null
   );
 
-  /** The sources that get no marker right now. */
+  /**
+   * The sources that get no marker right now. With `skipSources: 'auto'` the
+   * list is empty while `displays.markers` is off.
+   */
   getSkippedSources(): string[];
 
   /** The root of the marker of an element. `null` if the element has none. */
@@ -66,12 +70,13 @@ export class BpmPlusDiagnosticsMarkers {
   /** Redraw the markers from the findings of the core service. */
   refresh(): void;
 
-  /** Tell whether the markers are shown. */
+  /** Tell whether the markers are shown. Always `false` while `displays.markers` is off. */
   isVisible(): boolean;
 
   /**
    * Show or hide the markers. Fires `bpmPlusDiagnostics.markers.toggled` after
-   * an effective change. Returns the new state.
+   * an effective change. Returns the new state. Changes nothing and returns
+   * `false` while `displays.markers` is off.
    */
   setVisible(visible: boolean): boolean;
 
@@ -93,10 +98,14 @@ export class BpmPlusDiagnosticsCounter {
     eventBus: { on(events: string | string[], ...rest: any[]): void },
     injector: { get(name: string, strict?: boolean): any },
     bpmPlusDiagnostics: { getCounts(): SeverityCounts },
-    bpmPlusDiagnosticsMarkers: MarkerVisibility
+    bpmPlusDiagnosticsMarkers: MarkerVisibility,
+    config?: { bpmPlusDiagnostics?: { displays?: DisplaysConfig } } | null
   );
 
-  /** The root element of the counter. `null` without a canvas and after destroy. */
+  /**
+   * The root element of the counter. `null` without a canvas, after destroy and
+   * while `displays.counter` or `displays.markers` is off.
+   */
   getElement(): HTMLElement | null;
 
   /** Write the counts and the state of the markers into the button. */

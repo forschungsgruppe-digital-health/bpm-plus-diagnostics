@@ -6,8 +6,10 @@ took the most conservative option where the specification left a choice. This
 page collects those choices. Questions that several reports raised appear once.
 The issues #45 to #48 of the milestone M6 applied the maintainer decisions.
 Issue #49 inspected the structure of `src`. Issue #57 moved the DMN coordinator.
-Issue #62 made the findings list collapsible. Issue #64 added the action of
-application findings to it. Their own questions are at the end of the page.
+Issue #62 made the findings list collapsible. Issue #63 added the display
+switches. Issue #64 added the action of application findings to the list. Issue
+#65 added the own text of a mirrored hint. Their own questions are at the end of
+the page.
 
 How to read an entry:
 
@@ -109,8 +111,9 @@ is named below says the same.
 | #57 | 17-1 Subpath of the DMN coordinator | Option 2. The coordinator lives in `./dmn`. `./dmnlint` has no alias for it. |
 | #64 | 11-5 Actions outside the panel | The default stays with one exception. The findings list shows the action of a finding with the scope `application`. |
 
-The four issues and the issues #49, #57, #62 and #64 raised questions of their own.
-They are entries of this page with the status `open`. Two of them are closed already.
+The four issues and the issues #49, #57 and #62 to #65 raised questions of their
+own. They are entries of this page with the status `open`. Two of them are
+closed already.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
 - [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
@@ -119,7 +122,9 @@ They are entries of this page with the status `open`. Two of them are closed alr
 - [Issue #49](#issue-49-solid-review): 49-1 to 49-4
 - [Issue #57](#issue-57-subpath-dmn): 57-1 and 57-2
 - [Issue #62](#issue-62-collapsible-findings-list): 62-1 to 62-3
+- [Issue #63](#issue-63-display-switches): 63-1 to 63-4
 - [Issue #64](#issue-64-action-in-the-findings-list): 64-1 to 64-3
+- [Issue #65](#issue-65-own-text-of-a-mirrored-hint): 65-1 and 65-2
 
 ### Status values
 
@@ -137,7 +142,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 64-3 came after the decisions. They belong to no group.
+The entries 45-1 to 65-2 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. There are three
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 47-12.
@@ -151,9 +156,9 @@ exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 68 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 64-1, 64-2, 64-3 |
+| open | 74 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2 |
 
-The page has 173 entries.
+The page has 179 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -2315,6 +2320,72 @@ button.
 - Status: open. Issue #62 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
+## Issue #63: display switches
+
+The option `displays` switches the displays on and off. The guide is
+[Display switches](displays.md).
+
+### 63-1 Foreign panel messages while the panel display is off
+
+In the mode `owner` the panel adapter takes foreign panel messages over as
+findings of the source `external`. It needs them to put them back into the map
+that it sends. With `displays.propertiesPanel` set to `false` it sends no map.
+
+- Options:
+  1. The adapter takes nothing over. The foreign messages show in the panel
+     only, as in the mode `consumer`.
+  2. The adapter keeps copying them into the list and into the counts and lets
+     the events pass.
+- Default taken: option 1. Issue #63 asks for a display that is inert. Option 2
+  needs a listener that writes and a rule for messages that the plugin takes
+  back.
+- Status: open. Issue #63 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 63-2 Editor action while the markers are off
+
+`editorActions.trigger` of diagram-js throws for an action that nobody
+registered.
+
+- Options:
+  1. The action `toggleBpmPlusDiagnosticsMarkers` stays registered. It does
+     nothing and returns `false`.
+  2. The action is missing while `displays.markers` is off.
+- Default taken: option 1. A shortcut or a button of the host keeps working when
+  somebody edits the configuration file.
+- Status: open. Issue #63 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 63-3 Result of `readDisplays` for the counter without markers
+
+A file can say `"markers": false` and `"counter": true`. The counter is off
+then.
+
+- Options:
+  1. `readDisplays` returns the state that applies. `counter` is `false`.
+  2. It returns the value of the file. The host has to know the rule.
+  3. It throws, because the two values contradict each other.
+- Default taken: option 1. A missing `counter` means on. With option 3 a file
+  that only switches the markers off would fail.
+- Status: open. Issue #63 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 63-4 The option at the top level of dmn-js
+
+bpmn-js reads `bpmPlusDiagnostics` at the top level of its options. dmn-js hands
+only `common` and the options of a view to its editors. A host that writes the
+key at the top level of dmn-js gets no error and no effect. This holds for all
+options of the library since issue #17.
+
+- Options:
+  1. It stays as it is. The guide names `common`.
+  2. `withDmnDiagnostics` treats the top level like `common`.
+  3. `withDmnDiagnostics` throws for the key at the top level.
+- Default taken: option 1. Options 2 and 3 change the behaviour of all options,
+  not of the switches alone.
+- Status: open. Issue #63 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
 ## Issue #64: action in the findings list
 
 The maintainer approved the issue on 2026-12-22. It is an exception to
@@ -2363,6 +2434,41 @@ place inside the list. It does not name the place.
   navigation. A list with application findings only has no row button at all. The
   status region announces the new count by itself, so option 3 reads it twice.
 - Status: open. Issue #64 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #65: own text of a mirrored hint
+
+A mirror rule can name the text of its hint. The guide is
+[Own text of a hint](properties-panel-adapter.md#own-text-of-a-hint).
+
+### 65-1 Several rules with one entry
+
+Two rules can match the same finding and name the same entry. Only one of them
+may have a `message`, or both have one.
+
+- Options:
+  1. The first rule with a `message` provides the text.
+  2. The first matching rule decides, also without a `message`.
+  3. Two rules with a text for one entry throw a `TypeError`.
+- Default taken: option 1. With option 2 a general rule at the top hides the
+  text of a special rule below it without a warning. Option 3 is not possible
+  when a rule finds its entries with a function.
+- Status: open. Issue #65 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 65-2 Check time after an own text
+
+A finding with `checkedAt` shows its check time at the hint. The own text names
+the effect at the field and not the result of a check.
+
+- Options:
+  1. The check time follows the own text, as it follows the message of the
+     finding.
+  2. A hint with an own text shows no check time.
+  3. A rule option hides the check time.
+- Default taken: option 1. The own text replaces the message and nothing else. A
+  host can return an empty text from `formatCheckedAt` for the hint.
+- Status: open. Issue #65 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration

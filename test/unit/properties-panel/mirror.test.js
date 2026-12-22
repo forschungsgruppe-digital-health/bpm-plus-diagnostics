@@ -83,6 +83,38 @@ describe('normalizeMirrorRules', () => {
     expect(() => normalizeMirrorRules([ rule ], 'path.mirror')).toThrow(message);
     expect(() => normalizeMirrorRules([ rule ], 'path.mirror')).toThrow('path.mirror[0]');
   });
+
+  it('keeps a text of the rule and adds none', () => {
+    const [ own, none, missing ] = normalizeMirrorRules([
+      { source: 'a', entryIds: 'name', message: 'Bundled code systems only.' },
+      { source: 'a', entryIds: 'name' },
+      { source: 'a', entryIds: 'name', message: undefined }
+    ]);
+
+    expect(own).toEqual({ sources: [ 'a' ], key: null, entryIds: 'name', message: 'Bundled code systems only.' });
+
+    // A rule without a text has the same shape as before the option existed.
+    expect(Object.keys(none)).toEqual([ 'sources', 'key', 'entryIds' ]);
+    expect(Object.keys(missing)).toEqual([ 'sources', 'key', 'entryIds' ]);
+  });
+
+  // `null` is no text either. Every other option of a rule rejects it too.
+  it.each([
+    [ 'an empty text', '' ],
+    [ 'null', null ],
+    [ 'a number', 7 ],
+    [ 'a boolean', false ],
+    [ 'a list', [ 'Bundled code systems only.' ] ],
+    [ 'an object', { en: 'Bundled code systems only.' } ],
+    [ 'a function', () => 'Bundled code systems only.' ]
+  ])('rejects %s as the text of a rule and names the rule', (name, message) => {
+    const valid = { source: 'a', entryIds: 'name', message: 'Bundled code systems only.' };
+
+    const check = () => normalizeMirrorRules([ valid, { source: 'a', entryIds: 'name', message } ], 'path.mirror');
+
+    expect(check).toThrow(TypeError);
+    expect(check).toThrow('"path.mirror[1]".message must be a non-empty string.');
+  });
 });
 
 describe('resolveMirrorEntryIds', () => {
@@ -175,6 +207,73 @@ describe('collectMirroredHints', () => {
 
   it('yields nothing without rules', () => {
     expect(collectMirroredHints([], [ applicationFinding() ]).size).toBe(0);
+  });
+
+  describe('with a text of the rule', () => {
+
+    const messages = (rules, findings = [ applicationFinding() ]) => Object.fromEntries(
+      [ ...collectMirroredHints(normalizeMirrorRules(rules), findings) ].map(([ entryId, hint ]) => [ entryId, hint.message ])
+    );
+
+    it('changes the message of the hint only', () => {
+      const finding = Object.freeze(applicationFinding({ detail: 'synthetic detail', checkedAt: 1000 }));
+
+      const rule = { source: 'synthetic-terminology', entryIds: 'name' };
+
+      const [ without, own ] = [ rule, { ...rule, message: 'Bundled code systems only.' } ].map(
+        (candidate) => collectMirroredHints(normalizeMirrorRules(candidate), [ finding ]).get('name')
+      );
+
+      expect(without.message).toBe('Synthetic server is not reachable.');
+      expect(own).toEqual({ ...without, message: 'Bundled code systems only.' });
+      expect(finding.message).toBe('Synthetic server is not reachable.');
+    });
+
+    it('uses the text at every entry of its rule and at no other entry', () => {
+      expect(messages([
+        { source: 'synthetic-terminology', entryIds: [ 'name', 'id' ], message: 'Bundled code systems only.' },
+        { key: /^network:/, entryIds: 'documentation' }
+      ])).toEqual({
+        name: 'Bundled code systems only.',
+        id: 'Bundled code systems only.',
+        documentation: 'Synthetic server is not reachable.'
+      });
+    });
+
+    it('takes the first text if several rules name the same entry', () => {
+      expect(messages([
+        { source: 'synthetic-terminology', entryIds: [ 'name', 'id' ] },
+        { key: /^network:/, entryIds: 'name', message: 'First text.' },
+        { key: /^network:/, entryIds: 'name', message: 'Second text.' },
+        { key: /^timeout:/, entryIds: 'id', message: 'Text of another key.' }
+      ])).toEqual({
+        name: 'First text.',
+        id: 'Synthetic server is not reachable.'
+      });
+    });
+
+    it('takes the text of the rule that matches the finding of the hint', () => {
+      const denied = applicationFinding({ key: 'authorization:x', severity: 'error', message: 'Synthetic access denied.' });
+
+      const network = { key: /^network:/, entryIds: 'name', message: 'Bundled code systems only.' };
+
+      // The more severe finding provides the hint, whatever text the other one has.
+      for (const findings of [ [ applicationFinding(), denied ], [ denied, applicationFinding() ] ]) {
+        expect(messages([ network, { key: /^authorization:/, entryIds: 'name' } ], findings))
+          .toEqual({ name: 'Synthetic access denied.' });
+
+        expect(messages([ network, { key: /^authorization:/, entryIds: 'name', message: 'Sign in first.' } ], findings))
+          .toEqual({ name: 'Sign in first.' });
+      }
+    });
+
+    it('asks a function for the entries once per finding', () => {
+      const entryIds = vi.fn(() => 'name');
+
+      expect(messages([ { source: 'synthetic-terminology', entryIds, message: 'Bundled code systems only.' } ]))
+        .toEqual({ name: 'Bundled code systems only.' });
+      expect(entryIds).toHaveBeenCalledTimes(1);
+    });
   });
 });
 

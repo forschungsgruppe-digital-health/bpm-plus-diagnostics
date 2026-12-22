@@ -9,8 +9,13 @@
  * ones that get no marker. The visibility belongs to the markers service. The
  * counter only reflects it.
  *
+ * The switch `displays.counter` turns the counter off. So does
+ * `displays.markers`, because the button would toggle nothing. The service then
+ * exists without a button and without a listener.
+ *
  * This file imports no bpmn.io package.
  */
+import { displaysOf } from '../core/displays.js';
 import { CHANGED_EVENT, SERVICES, SERVICE_NAME } from '../core/names.js';
 import { MARKERS_TOGGLED_EVENT } from './BpmPlusDiagnosticsMarkers.js';
 import { createCounter } from './counter.js';
@@ -28,13 +33,18 @@ export default class BpmPlusDiagnosticsCounter {
    * @param {{ get: (name: string, strict?: boolean) => any }} injector
    * @param {{ getCounts: () => SeverityCounts }} bpmPlusDiagnostics
    * @param {{ isVisible: () => boolean, toggle: () => boolean }} bpmPlusDiagnosticsMarkers
+   * @param {Object} [config]   the diagram options. The service reads `config.bpmPlusDiagnostics.displays`.
    */
-  constructor(eventBus, injector, bpmPlusDiagnostics, bpmPlusDiagnosticsMarkers) {
+  constructor(eventBus, injector, bpmPlusDiagnostics, bpmPlusDiagnosticsMarkers, config) {
     this._diagnostics = bpmPlusDiagnostics;
     this._markers = bpmPlusDiagnosticsMarkers;
 
     /** @type {Counter | null} */
     this._counter = null;
+
+    if (!displaysOf(config).counter) {
+      return;
+    }
 
     const canvas = injector.get('canvas', false);
     const container = canvas && typeof canvas.getContainer === 'function' ? canvas.getContainer() : null;
@@ -67,7 +77,8 @@ export default class BpmPlusDiagnosticsCounter {
   /**
    * The root element of the counter.
    *
-   * @return {HTMLElement | null} `null` in an editor without a canvas and after destroy
+   * @return {HTMLElement | null} `null` in an editor without a canvas, after destroy and while
+   *   the display is switched off
    */
   getElement() {
     return this._counter ? this._counter.root : null;
@@ -89,4 +100,4 @@ export default class BpmPlusDiagnosticsCounter {
   }
 }
 
-BpmPlusDiagnosticsCounter.$inject = [ 'eventBus', 'injector', SERVICE_NAME, SERVICES.MARKERS ];
+BpmPlusDiagnosticsCounter.$inject = [ 'eventBus', 'injector', SERVICE_NAME, SERVICES.MARKERS, 'config' ];
