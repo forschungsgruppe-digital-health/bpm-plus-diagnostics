@@ -269,6 +269,91 @@ const ACTIONS = {
   }
 };
 
+const ready = (page, tab, scenario) =>
+  page.waitForSelector(`body[data-demo-ready="${tab}:${scenario}"]`, { timeout: 30000 });
+
+const activeId = (page) => page.evaluate('document.activeElement && document.activeElement.id');
+
+// How the shell behaves when a user operates it. These checks write no
+// screenshot.
+const INTERACTIONS = {
+
+  // The findings are produced from the diagram. They are not fixed.
+  async 'no findings, then an edit produces one'(page, tab, base) {
+    await page.goto(`${base}?tab=${tab}&scenario=clean`);
+    await ready(page, tab, 'clean');
+
+    const rows = page.locator('#demo-findings [data-finding-key]');
+
+    assert(await rows.count() === 0, 'the scenario "No findings" shows findings');
+
+    await assertAbsent(page, '#demo-banner .bpd-notice');
+    await assertAbsent(page, '.bpd-toast .bpd-notice');
+    await assertAbsent(page, '#demo-canvas .bpd-marker');
+
+    await page.locator(`#demo-panel ${entry('demo-coding')} input`).fill('DEMO-042');
+
+    await poll(async () => await rows.count() === 1,
+      async () => `the edit produced ${await rows.count()} findings, expected 1`);
+    await assertText(page, '#demo-findings [data-finding-key]', /DEMO-042 is inactive/);
+    await assertVisible(page, '#demo-canvas .bpd-marker');
+  },
+
+  // WCAG 2.2, 3.2.2 On Input: a change of the scenario or of the tab leaves
+  // the focus at the control.
+  async 'the shell controls keep the focus'(page, tab, base) {
+    const other = tab === 'bpmn' ? 'dmn' : 'bpmn';
+
+    await page.goto(`${base}?tab=${tab}&scenario=1`);
+    await ready(page, tab, '1');
+
+    await page.locator('#demo-scenario').focus();
+    await page.selectOption('#demo-scenario', '2');
+    await ready(page, tab, '2');
+
+    assert(await activeId(page) === 'demo-scenario', 'the scenario control lost the focus');
+
+    // The state still shows. The list of the marker is open.
+    await assertVisible(page, '#demo-canvas .bpd-marker--open .bpd-marker__items');
+
+    await page.selectOption('#demo-scenario', '8');
+    await ready(page, tab, '8');
+
+    assert(await activeId(page) === 'demo-scenario', 'the scenario control lost the focus to the findings list');
+
+    await page.selectOption('#demo-scenario', '3');
+    await ready(page, tab, '3');
+
+    await page.locator(`#demo-tab-${tab}`).focus();
+    await page.keyboard.press('ArrowRight');
+    await ready(page, other, '3');
+
+    assert(await activeId(page) === `demo-tab-${other}`, 'the arrow key did not leave the focus at the other tab');
+    assert(await page.locator(`#demo-tab-${other}`).getAttribute('aria-selected') === 'true', 'the other tab is selected');
+  },
+
+  // A scenario that is replaced at once must not break the editor of the
+  // earlier one. The caller fails on every page error.
+  async 'fast changes of the scenario'(page, tab, base) {
+    await page.goto(`${base}?tab=${tab}&scenario=clean`);
+    await ready(page, tab, 'clean');
+
+    for (const scenario of [ '1', '2', '3', '8', '9', 'all', '4' ]) {
+      await page.selectOption('#demo-scenario', scenario);
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    }
+
+    await ready(page, tab, '4');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    await CHECKS[4](page, tab);
+
+    assert(await page.locator('#demo-canvas .bjs-container, #demo-canvas .dmn-js-parent').count() === 1,
+      'exactly one editor is mounted');
+    assert(await page.locator('#demo-findings .bpd-list').count() === 1, 'exactly one findings list is mounted');
+  }
+};
+
 function fileName(tab, scenario) {
   return scenario === 'all' ? `${tab}-all-states.png` : `${tab}-state-${scenario}.png`;
 }
@@ -341,6 +426,26 @@ async function run() {
           if (ACTIONS[scenario]) {
             await ACTIONS[scenario](page, tab);
           }
+
+          assert(problems.length === 0, problems.join(' | '));
+
+          console.log(`ok       ${name}`);
+        } catch (error) {
+          failures.push(`${name}: ${error.message}`);
+
+          console.log(`FAILED   ${name}: ${error.message}`);
+        }
+      }
+    }
+
+    for (const tab of TABS) {
+      for (const [ title, interaction ] of Object.entries(INTERACTIONS)) {
+        const name = `${tab} ${title}`;
+
+        problems.length = 0;
+
+        try {
+          await interaction(page, tab, base);
 
           assert(problems.length === 0, problems.join(' | '));
 

@@ -42,6 +42,9 @@ A scenario starts a fresh editor. It imports a synthetic diagram, runs the
 sources and then puts the display of the state in front. Every step uses the
 public API of the library or of the editor.
 
+One scenario runs at a time. A change during a run starts after it. Only the
+latest change counts. An editor is never destroyed in the middle of its import.
+
 ## Wiring
 
 | Module | BPMN tab (`demo/src/bpmn-editor.js`) | DMN tab (`demo/src/dmn-editor.js`) |
@@ -152,7 +155,12 @@ pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 - The "Scenario" control is a native `<select>` with a label.
 - The shell adds no live region. The banner, the toast and the list bring
   their own.
-- A scenario moves the focus to the display that it shows.
+- A state that loads from the URL moves the focus to the display that it
+  shows.
+- A change of the tab or of the scenario leaves the focus at that control
+  (WCAG 2.2, 3.2.2 On Input). The list of the marker then opens like under a
+  pointer. The panel takes the focus when a row of the findings list is
+  activated. The shell hands it back to the control.
 - Colours come from the `--bio-*` tokens with the fallbacks of
   `@bpmn-io/theme`.
 
@@ -161,7 +169,7 @@ pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 | Command | What it does |
 |---|---|
 | `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. |
-| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens the 20 scenarios in headless Chromium. It checks each state in the DOM and runs the action of the numbers 1, 3, 6 and 9. It fails on a console error and on a request to another host. |
+| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens the 20 scenarios in headless Chromium. It checks each state in the DOM and runs the action of the numbers 1, 3, 6 and 9. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
 | `npm --prefix demo run screenshots` | The same. It also writes one screenshot per state to `docs/screenshots/demo/`. |
 
 Run `npx playwright install chromium` once before the browser checks.

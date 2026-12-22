@@ -97,9 +97,19 @@ function render() {
   window.history.replaceState(null, '', url);
 }
 
+// A change of the tab or of the scenario must not take the focus away from
+// the control that the user operates (WCAG 2.2, 3.2.2 On Input). A scenario
+// moves the focus only when the shell controls do not hold it, for example
+// after the page loaded with a state in the URL.
+function focusedControl() {
+  const active = document.activeElement;
+
+  return active === scenarioSelect || tabs.includes(active) ? active : null;
+}
+
 // Put the display of the scenario in front. Every step uses the editor like
 // a user would.
-async function present(scenario, isCurrent) {
+async function present(scenario, isCurrent, moveFocus) {
   const elements = ELEMENTS[editor.notation];
 
   if (scenario.select) {
@@ -118,12 +128,16 @@ async function present(scenario, isCurrent) {
   if (scenario.openMarker && isCurrent()) {
     const marker = editor.getMarker(elements[scenario.openMarker]);
 
-    if (marker) {
+    // The list of a marker opens on focus and on hover. Without the focus the
+    // scenario opens it like a pointer does.
+    if (marker && moveFocus) {
       marker.querySelector('button').focus();
+    } else if (marker) {
+      marker.dispatchEvent(new MouseEvent('mouseenter'));
     }
   }
 
-  if (scenario.focusCounter && isCurrent()) {
+  if (scenario.focusCounter && moveFocus && isCurrent()) {
     const counter = editor.getCounter();
 
     if (counter) {
@@ -140,22 +154,20 @@ async function present(scenario, isCurrent) {
     const button = row && row.querySelector('button');
 
     if (button) {
-      button.focus();
+      if (moveFocus) {
+        button.focus();
+      }
+
       button.click();
     }
   }
 }
 
-async function apply() {
-  const token = ++run;
-  const isCurrent = () => token === run;
-
+// Show the scenario of the current state in a fresh editor.
+async function show(isCurrent) {
   const scenario = findScenario(state.scenario);
-  const notation = NOTATIONS[state.tab];
-
-  document.body.removeAttribute('data-demo-ready');
-
-  render();
+  const tab = state.tab;
+  const notation = NOTATIONS[tab];
 
   if (editor) {
     editor.destroy();
@@ -168,43 +180,73 @@ async function apply() {
 
   slots.panel.classList.remove('demo-panel--empty');
 
-  const mounted = await notation.mount(slots);
-
-  if (!isCurrent()) {
-    mounted.destroy();
-
-    return;
-  }
-
-  editor = mounted;
+  editor = await notation.mount(slots);
 
   try {
     editor.setServerReachable(!scenario.serverUnreachable);
 
     await editor.importXML(notation.createXml(scenario.diagram));
-
-    if (!isCurrent()) {
-      return;
-    }
-
     await editor.lint();
 
+    // A newer request waits. Its editor replaces this one right away.
     if (!isCurrent()) {
       return;
     }
 
-    await present(scenario, isCurrent);
+    const control = focusedControl();
+
+    await present(scenario, isCurrent, !control);
 
     // Let the panel and the overlays settle before the state counts as shown.
     await new Promise((resolve) => setTimeout(resolve, 150));
     await nextFrame();
+
+    // An activated row of the findings list opens an entry of the panel. The
+    // panel focuses its field. Hand the focus back to the control.
+    if (control && document.activeElement !== control && focusedControl() === null) {
+      control.focus();
+    }
   } catch (error) {
     console.error('The demo could not show the scenario.', error);
   }
 
   if (isCurrent()) {
-    document.body.setAttribute('data-demo-ready', `${state.tab}:${scenario.id}`);
+    document.body.setAttribute('data-demo-ready', `${tab}:${scenario.id}`);
   }
+}
+
+// One scenario runs at a time. An editor is never destroyed in the middle of
+// its import, and its scheduled updates never run on a destroyed editor. A
+// request that arrives during a run starts after it. Only the latest request
+// counts.
+let running = null;
+
+function apply() {
+  run++;
+
+  document.body.removeAttribute('data-demo-ready');
+
+  render();
+
+  if (running) {
+    return running;
+  }
+
+  running = (async () => {
+    let shown = 0;
+
+    try {
+      while (shown !== run) {
+        shown = run;
+
+        await show(() => shown === run);
+      }
+    } finally {
+      running = null;
+    }
+  })();
+
+  return running;
 }
 
 for (const scenario of SCENARIOS) {
