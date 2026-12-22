@@ -101,7 +101,7 @@ const rules = [ ...css.matchAll(/([^{}]+)\{([^{}]*)\}/g) ].map(([ , selector, bo
 describe('canvas stylesheet', () => {
 
   it('is exported and published', () => {
-    assert.deepEqual(STYLESHEETS, [ './canvas/canvas.css' ]);
+    assert.ok(STYLESHEETS.includes('./canvas/canvas.css'));
     assert.equal(pkg.exports['./canvas/canvas.css'], `./${STYLESHEET}`);
     assert.ok(existsSync(resolve(ROOT, STYLESHEET)));
     assert.ok(pkg.files.some((entry) => STYLESHEET.startsWith(`${entry}/`)));

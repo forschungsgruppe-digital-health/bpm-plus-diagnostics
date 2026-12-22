@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
-import { ROOT, SUBPATHS, pkg, specifier } from './helpers.mjs';
+import { ROOT, STYLESHEETS, SUBPATHS, pkg, specifier } from './helpers.mjs';
 
 const EXPECTED_SUBPATHS = [
   '.',
@@ -23,6 +23,14 @@ const EXPECTED_SUBPATHS = [
   './types'
 ];
 
+// One stylesheet per display module. Each module adds its own export. The
+// tests of a module only check that its stylesheet is part of this list.
+const EXPECTED_STYLESHEETS = {
+  './canvas/canvas.css': './src/canvas/canvas.css',
+  './findings-list/findings-list.css': './src/findings-list/findings-list.css',
+  './host/host.css': './src/host/host.css'
+};
+
 const REQUIRED_PEERS = Object.keys(pkg.peerDependencies).filter(
   (peer) => !pkg.peerDependenciesMeta?.[peer]?.optional
 );
@@ -32,6 +40,19 @@ describe('subpath exports', () => {
   it('declares exactly the agreed subpaths', () => {
     assert.deepEqual([ ...SUBPATHS ].sort(), [ ...EXPECTED_SUBPATHS ].sort());
   });
+
+  it('declares exactly the agreed stylesheets', () => {
+    assert.deepEqual([ ...STYLESHEETS ].sort(), Object.keys(EXPECTED_STYLESHEETS).sort());
+  });
+
+  for (const [ stylesheet, file ] of Object.entries(EXPECTED_STYLESHEETS)) {
+
+    it(`"${stylesheet}" points to an existing file inside "files"`, () => {
+      assert.equal(pkg.exports[stylesheet], file);
+      assert.ok(existsSync(resolve(ROOT, file)), `${file} does not exist`);
+      assert.ok(pkg.files.some((entry) => file.startsWith(`./${entry}/`)), `${file} is not covered by "files"`);
+    });
+  }
 
   for (const subpath of EXPECTED_SUBPATHS) {
 
