@@ -83,9 +83,9 @@ export function isScopeType(value) {
 /**
  * Validate a finding and return a normalised copy.
  *
- * The copy is frozen. Its scope holds the contract fields only. Properties that
- * the contract does not know are copied as they are. They are not part of the
- * contract.
+ * The copy is frozen. Its scope and its action are frozen copies too. They hold
+ * the contract fields only. Other properties that the contract does not know
+ * are copied as they are. They are not part of the contract.
  *
  * @param {unknown} finding
  * @param {NormalizeFindingOptions} [options]

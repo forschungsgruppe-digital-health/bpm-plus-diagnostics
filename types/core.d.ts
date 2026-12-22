@@ -4,7 +4,9 @@
  */
 import type {
   Finding,
+  FindingAction,
   LintCategory,
+  Scope,
   ScopeType,
   Severity,
   SeverityCounts
@@ -89,21 +91,38 @@ export class InvalidFindingError extends TypeError {
 }
 
 /**
+ * What `normalizeFinding` returns for a finding of the type `T`.
+ *
+ * The scope holds the contract fields of its type only. The action holds
+ * `label` and `onClick` only. Every other property keeps its type.
+ */
+export type NormalizedFinding<T extends Finding = Finding> = {
+  readonly [K in keyof T]: K extends 'scope'
+    ? Readonly<Extract<Scope, { type: T['scope']['type'] }>>
+    : K extends 'action'
+      ? Readonly<FindingAction> | Extract<T[K], undefined>
+      : T[K]
+};
+
+/**
  * Validate a finding and return a normalised, frozen copy.
  *
- * Properties that the contract does not know are copied as they are.
+ * The scope of the copy holds the contract fields of its type only. The action
+ * of the copy holds `label` and `onClick` only. Both are frozen. Other
+ * properties that the contract does not know are copied as they are. They are
+ * not frozen in depth.
  *
  * @throws {InvalidFindingError} if the finding breaks the contract
  */
 export function normalizeFinding<T extends Finding>(
   finding: T,
   options?: NormalizeFindingOptions
-): Readonly<T>;
+): NormalizedFinding<T>;
 
 export function normalizeFinding(
   finding: unknown,
   options?: NormalizeFindingOptions
-): Readonly<Finding>;
+): NormalizedFinding;
 
 export interface DedupeOptions<T extends Finding = Finding> {
 

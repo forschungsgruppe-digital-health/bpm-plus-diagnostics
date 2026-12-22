@@ -228,6 +228,43 @@ interface SampleFinding extends Finding {
 const sample: SampleFinding = { ...minimal, sampleData: { rule: 'label-required' } };
 
 const rule: string = normalizeFinding(sample).sampleData.rule;
+
+// A producer type with a required action and a narrow scope stays assignable.
+interface NarrowFinding extends Finding {
+  scope: ElementScope;
+  action: FindingAction;
+}
+
+const narrow: NarrowFinding = {
+  ...minimal,
+  scope: { type: 'element', elementId: 'Task_1' },
+  action: { label: 'Open', onClick() {} }
+};
+
+const normalizedNarrow: Readonly<NarrowFinding> = normalizeFinding(narrow);
+const narrowScope: string = normalizeFinding(narrow).scope.elementId;
+const narrowLabel: string = normalizeFinding(narrow).action.label;
+
+// The scope and the action hold the fields of the contract only.
+const nested = normalizeFinding({
+  ...minimal,
+  scope: { type: 'element', elementId: 'Task_1', cellId: 'Cell_1' },
+  action: { label: 'Open', onClick() {}, sampleData: true }
+});
+
+const nestedElement: string = nested.scope.elementId;
+
+// @ts-expect-error a field of the scope that the contract does not know is gone
+void nested.scope.cellId;
+
+// @ts-expect-error a field of the action that the contract does not know is gone
+void nested.action.sampleData;
+
+// @ts-expect-error the scope is frozen
+nested.scope.elementId = 'Task_2';
+
+// @ts-expect-error the action is frozen
+nested.action.label = 'Close';
 const preferred: SampleFinding = preferFinding(sample, sample);
 const unique: SampleFinding[] = dedupeFindings([ sample, sample ]);
 const perSource: Finding[] = dedupeFindings(new Set([ minimal, full ]), {
@@ -252,5 +289,6 @@ try {
 void [
   scopes, elementIdOf, unknownSeverity, unknownScope, incompleteScope, incompleteEntryScope,
   twoActions, actionList, actionWithoutHandler, withoutKey, wrongCheckedAt, max, counts,
-  mapped, mappedCategory, maybeMapped, notNull, fromUnknown, rule, preferred, unique, perSource
+  mapped, mappedCategory, maybeMapped, notNull, fromUnknown, rule, normalizedNarrow, narrowScope,
+  narrowLabel, nestedElement, preferred, unique, perSource
 ];
