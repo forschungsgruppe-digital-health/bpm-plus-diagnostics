@@ -48,7 +48,7 @@ already lists every subpath.
 - Prefix CSS classes with `bpd-`. Use `--bio-*` tokens with the fallbacks of `@bpmn-io/theme` for colours. No global selectors. See `docs/theming.md`.
 - Treat `tools/` and test output as the decision. Do not declare conformance from your own reading.
 - Verify upstream API facts in the `node_modules` source before relying on them.
-- Take every code sample of `docs/integration-guide.md` and `docs/migration-guide.md`, and the render hook sample of `docs/host-renderers.md`, from a region of a file under `examples/`. A test under `test/unit/docs-samples` or `test/browser/docs-samples` runs that file. `test/docs-samples.test.mjs` compares the guide with the file.
+- Take every code sample of `docs/integration-guide.md` and `docs/migration-guide.md`, and the render hook sample of `docs/host-renderers.md`, from a region of a file under `examples/`. A JSON file is shown as a whole. A test under `test/unit/docs-samples` or `test/browser/docs-samples` runs that file. `test/docs-samples.test.mjs` compares the guide with the file.
 
 ## Ask first
 - Adding a runtime dependency. The package has none. Use `peerDependencies` (optional unless it is `diagram-js`) or `devDependencies`.

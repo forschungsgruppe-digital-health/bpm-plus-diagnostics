@@ -210,13 +210,25 @@ describe('docs samples: integration guide (browser)', () => {
 
       expect(off.service('bpmPlusDiagnosticsMarkers').isVisible()).toBe(false);
       expect(off.service('bpmPlusDiagnosticsPanelAdapter').isActive()).toBe(false);
+    });
 
-      // Without a file every display is on and the list has no button.
-      const all = await bootstrap(clean, {});
+    // The recommended set is a file of the host. The library keeps its defaults.
+    it('shows every display and an open list without a button when the host sets no option', async () => {
+      const { app, banner, toast, list, store, service } = await bootstrap(warning, {});
 
-      expect(all.service('bpmPlusDiagnosticsCounter').getElement()).not.toBeNull();
-      expect(all.list.isCollapsed()).toBe(false);
-      expect(all.app.findings.querySelector('.bpd-list__toggle')).toBeNull();
+      store.set('sample-source', [ serverFinding ]);
+
+      expect(readDisplays({})).toEqual({
+        banner: true, toast: true, propertiesPanel: true, markers: true, findingsList: true, counter: true
+      });
+
+      expect(banner.getFinding().key).toBe(serverFinding.key);
+      expect(toast.getSummary()).not.toBeNull();
+      expect(service('bpmPlusDiagnosticsMarkers').isVisible()).toBe(true);
+      expect(service('bpmPlusDiagnosticsPanelAdapter').isActive()).toBe(true);
+      expect(service('bpmPlusDiagnosticsCounter').getElement()).not.toBeNull();
+      expect(list.isCollapsed()).toBe(false);
+      expect(app.findings.querySelector('.bpd-list__toggle')).toBeNull();
     });
 
     it('takes a mirror rule from the configuration', async () => {

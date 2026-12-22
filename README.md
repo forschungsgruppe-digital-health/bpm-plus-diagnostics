@@ -46,10 +46,19 @@ extension author reads the [migration guide](docs/migration-guide.md).
 | 5 | Error on the field | native properties panel |
 | 6 | Warning with an action | native properties panel |
 | 7 | Hint on an entry | `./properties-panel` |
-| 8 | Findings list | `./findings-list` |
+| 8 | Findings list. It collapses to its header with the counts. | `./findings-list` |
 | 9 | Toast after the import | `./host` and `./import` |
 
 The numbers match the editor mockup.
+
+- **Display switches.** A host switches each display on and off with one JSON file.
+  A switch hides a display and never switches off a source. By default every
+  display is on. See [display switches](docs/displays.md).
+- **Collapsible list.** The findings list can collapse to one line. The start state
+  comes from the same file. See [findings list](docs/findings-list.md#collapsing).
+- **Recommended set.** All nine displays at once repeat each other. The integration
+  guide [recommends a set](docs/integration-guide.md#choosing-displays) and has the
+  file to copy.
 
 ## Package
 
@@ -137,13 +146,13 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | Page | Content |
 |---|---|
 | [Concepts](docs/concepts.md) | What a finding is and how the parts fit |
-| [Integration guide](docs/integration-guide.md) | A complete BPMN host and a DMN host. Every subpath, the modes `owner` and `consumer`, the option `precedence`, the compatibility baseline |
+| [Integration guide](docs/integration-guide.md) | A complete BPMN host and a DMN host. The recommended set of displays and its configuration file. Every subpath, the modes `owner` and `consumer`, the option `precedence`, the compatibility baseline |
 | [Display switches](docs/displays.md) | How a host switches the six displays on and off with a configuration file |
 | [Migration guide](docs/migration-guide.md) | From `usePropertiesPanelErrors` and `propertiesPanel.setErrors` to findings, with a before and after example |
 | [Producer API](docs/producer-api.md) | How an extension reports findings. The example for `medicalTerminology.error` |
 | [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
 | [Translation](docs/i18n.md) | Every translation key and the German example |
-| [Demo](docs/demo.md) | The demo host with a BPMN and a DMN tab. The states 1 to 9 with links into the hosted demo. The controls for the precedence and the render hook. The Docker command |
+| [Demo](docs/demo.md) | The demo host with a BPMN and a DMN tab. The states 1 to 9 with links into the hosted demo. The recommended set of displays. The controls for the displays, the precedence and the render hook. The Docker command |
 
 ### Building blocks
 

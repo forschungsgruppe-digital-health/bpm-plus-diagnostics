@@ -66,7 +66,8 @@ npx playwright install chromium
   [migration guide](migration-guide.md). The samples are files under
   `examples/integration` and `examples/migration`. They import the library by
   its package name, as a host does. `test/docs-samples.test.mjs` compares
-  every code block of the two guides with its file.
+  every code block of the two guides with its file. A JSON file has no regions.
+  The guide shows all of it.
   `test/unit/docs-samples/host-renderers.test.js` runs the render hook sample
   of [host-renderers.md](host-renderers.md). That sample is
   `examples/host/render-hook.js`. The same node test compares the marked code

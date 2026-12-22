@@ -8,8 +8,8 @@ The issues #45 to #48 of the milestone M6 applied the maintainer decisions.
 Issue #49 inspected the structure of `src`. Issue #57 moved the DMN coordinator.
 Issue #62 made the findings list collapsible. Issue #63 added the display
 switches. Issue #64 added the action of application findings to the list. Issue
-#65 added the own text of a mirrored hint. Their own questions are at the end of
-the page.
+#65 added the own text of a mirrored hint. Issue #66 added the recommended set of
+displays. Their own questions are at the end of the page.
 
 How to read an entry:
 
@@ -111,7 +111,7 @@ is named below says the same.
 | #57 | 17-1 Subpath of the DMN coordinator | Option 2. The coordinator lives in `./dmn`. `./dmnlint` has no alias for it. |
 | #64 | 11-5 Actions outside the panel | The default stays with one exception. The findings list shows the action of a finding with the scope `application`. |
 
-The four issues and the issues #49, #57 and #62 to #65 raised questions of their
+The four issues and the issues #49, #57 and #62 to #66 raised questions of their
 own. They are entries of this page with the status `open`. Two of them are
 closed already.
 
@@ -125,6 +125,7 @@ closed already.
 - [Issue #63](#issue-63-display-switches): 63-1 to 63-4
 - [Issue #64](#issue-64-action-in-the-findings-list): 64-1 to 64-3
 - [Issue #65](#issue-65-own-text-of-a-mirrored-hint): 65-1 and 65-2
+- [Issue #66](#issue-66-recommended-set-of-displays): 66-1 and 66-2
 
 ### Status values
 
@@ -142,7 +143,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 65-2 came after the decisions. They belong to no group.
+The entries 45-1 to 66-2 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. There are three
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 47-12.
@@ -156,9 +157,9 @@ exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 74 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2 |
+| open | 76 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2 |
 
-The page has 179 entries.
+The page has 181 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -2469,6 +2470,46 @@ the effect at the field and not the result of a check.
 - Default taken: option 1. The own text replaces the message and nothing else. A
   host can return an empty text from `formatCheckedAt` for the hint.
 - Status: open. Issue #65 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #66: recommended set of displays
+
+The integration guide recommends a set of displays. The samples and the demo load
+it from one JSON file. The guide is
+[Choosing displays](integration-guide.md#choosing-displays).
+
+### 66-1 Place of the code that leads from the toast to the list
+
+The button of the toast expands the list, filters it, moves the focus and closes
+the toast. The next import takes the filter back and keeps a filter of the user.
+This needs the toast and the list.
+
+- Options:
+  1. The code is a sample of the host, `examples/integration/import-toast.js`. A
+     host copies the file.
+  2. `./host` exports a function that takes the toast options and a list handle.
+  3. The list gets a filter that ends with the next import. The toast button sets
+     it.
+- Default taken: option 1. The host owns both displays and is the only one that
+  knows both. A display of the library never depends on another display. Option 2
+  imports no other display, but it ties `./host` to the handle of the list and adds
+  public API. Option 3 teaches the list about imports. The sample is one function
+  without a setting, and the reset is part of it. So a host cannot forget the
+  reset. The demo uses the same file.
+- Status: open. Issue #66 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 66-2 Scenario that the demo starts with
+
+The hosted demo starts with "All states". It shows all nine displays at once. The
+guide recommends fewer. A visitor may take the first page for the recommendation.
+
+- Options:
+  1. The demo starts with "All states", like the sketch.
+  2. The demo starts with "Recommended set".
+- Default taken: option 1. The demo reproduces the sketch, and links to the page
+  without a scenario exist. "Recommended set" is the second entry of the control.
+- Status: open. Issue #66 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration

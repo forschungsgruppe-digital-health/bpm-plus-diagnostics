@@ -24,6 +24,10 @@ switches are its key `displays`.
 }
 ```
 
+This is the set that the [integration guide](integration-guide.md#choosing-displays)
+recommends. The guide explains it, names the pairs that should not be combined and
+warns about errors that nobody sees.
+
 The host loads the file. The library never loads a file. The file may hold the
 other options of the library as well, for example `markers` or
 `propertiesPanel`.
