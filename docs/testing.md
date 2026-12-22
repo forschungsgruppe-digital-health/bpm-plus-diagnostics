@@ -194,7 +194,9 @@ a version.
 3. Run `npm install`, `npm run verify` and `npm run test:browser`.
 
 Raising a `lowest` version narrows the public peer range. Record the reason in
-`docs/upstream-verification.md`.
+[`upstream-verification.md`](upstream-verification.md), section 6. That
+section also holds the table of ranges and tested versions. Keep it in step
+with `test/matrix.json`.
 
 ### What the matrix proves today
 
@@ -220,7 +222,8 @@ further setup.
 - dmn-js-drd 17.5.0 has an undeclared dependency on `ids` 1.x. A host that
   installs this version next to a package that hoists ids 3.x cannot bundle
   the DRD. This is an upstream packaging defect and independent of this
-  library.
+  library. [`upstream-verification.md`](upstream-verification.md) records it
+  in section 5.6 and as deviation D19.
 - `test/browser/peers.test.js` starts bpmn-js-properties-panel,
   dmn-js-properties-panel and bpmn-js-bpmnlint with bpmnlint on both sets.
 

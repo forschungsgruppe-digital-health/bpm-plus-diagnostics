@@ -19,9 +19,12 @@ version of each peer.
   usable version in the baseline window. `bpmn-js-properties-panel` starts at
   the baseline and needs an upper bound below 6. See
   [section 6](#6-lowest-supported-peer-versions).
-- All statements come from static reading of published packages. No upstream
-  code was executed. The test matrix of issue #4 must prove each floor before
-  the peer ranges in `package.json` are changed (K5).
+- The statements of sections 3 to 5 come from static reading of published
+  packages. No upstream code was executed for them.
+- The test matrix of issue #4 has since run the floors (K5). The peer ranges in
+  `package.json` start at the `lowest` set of `test/matrix.json`. See
+  [section 6](#6-lowest-supported-peer-versions) and
+  [`testing.md`](testing.md).
 
 ## 2. Method
 
@@ -438,13 +441,22 @@ needs against the baseline versions.
 
 Consequences for the panel adapter:
 
-- Detect the capability at runtime. Do not parse a version string.
-  `@bpmn-io/properties-panel` exports `useDiagnostics` from 3.56.0 on. The
-  export is absent in 3.35.1. The adapter can also accept an explicit option
-  from the host.
-- On a panel without `setDiagnostics` the adapter sends `setErrors`. That
-  channel carries one error text per entry. It carries no severity and no
-  action.
+- Do not parse a version string. `@bpmn-io/properties-panel` exports
+  `useDiagnostics` from 3.56.0 on. The export is absent in 3.35.1. The adapter
+  cannot use it, because the panel is an optional peer that it must not
+  import.
+- Issue #7 therefore needs no detection. In the default channel `auto` the
+  adapter sends `propertiesPanel.setErrors` first and
+  `propertiesPanel.setDiagnostics` second. 3.35.1 has no listener for the
+  second event and keeps the errors. A panel from 3.56.0 on writes both events
+  into the same state and ends with the full map. The host can force one event
+  with the option `channel`. The browser tests prove both paths on the `lowest`
+  and the `latest` set. See
+  [ADR-0003](adr/0003-panel-ownership-and-compatibility-modes.md) and
+  [`properties-panel-adapter.md`](properties-panel-adapter.md).
+- On a panel without `setDiagnostics` only the `setErrors` event has an effect.
+  That channel carries one error text per entry. It carries no severity and
+  no action.
 - Warnings and infos do not appear in such a panel. They stay visible in the
   canvas, the findings list and the host channels.
 - Sketch items 4 and 5 work on the baseline for errors. Sketch item 6 (warning
@@ -509,6 +521,20 @@ Consequences for the panel adapter:
   (`dmn-js-drd/lib/Viewer.js:277-278`).
 - It depends on `diagram-js ^15.2.0`. dmn-js 18.2.0 depends on
   `diagram-js ^15.28.0`.
+- dmn-js is a thin wrapper. It requires its view packages `dmn-js-drd`,
+  `dmn-js-shared`, `dmn-js-decision-table`, `dmn-js-literal-expression` and
+  `dmn-js-boxed-expression` with a caret range. A plain install of dmn-js
+  17.5.0 resolves them to the newest 17.x versions. Those nest a second, newer
+  copy of diagram-js below the DRD. The `lowest` set of the test matrix pins
+  the view packages to 17.5.0 as companions for that reason.
+- **The `ids` companion.** `dmn-js-drd` 17.5.0 imports `ids` but does not
+  declare it as a dependency. It needs the default export of `ids` 1.x at the
+  top level of `node_modules`. Newer `dmn-js-drd` versions declare `ids`. The
+  `lowest` set pins `ids` 1.0.5 as a companion. A host that installs dmn-js
+  17.5.0 next to a package that hoists `ids` 3.x cannot bundle the DRD. This
+  is an upstream packaging defect. It is independent of this library. This
+  note was first recorded in [`testing.md`](testing.md), which keeps the
+  matrix mechanics.
 
 ### 5.7 `bpmn-js-bpmnlint` 0.23.0
 
@@ -617,14 +643,34 @@ published on or before 2025-12-21, taken from the npm `time` field.
 | Entry resolution through `propertiesPanel.getEntryId` | `bpmn-js-properties-panel >= 5.63.0` | The step is skipped. The fallback ID applies. |
 | Theme tokens in the bpmn-js-bpmnlint overlays | `bpmn-js-bpmnlint >= 0.25.0` | Older stylesheets use their own colours. |
 
-### Follow-up for `package.json`
+### State of `package.json` and the tested baseline
 
-The peer ranges on the base branch still follow the earlier guidance, for
-example `@bpmn-io/properties-panel >=3.56.0` and
-`bpmn-js-properties-panel >=5.63.0`. This issue changes only `docs/`. The
-ranges should move to the floors above in issue #4, together with the `lowest`
-set of the test matrix. A floor that fails there is raised to the first working
-version, and the reason is added to this section.
+Issue #4 moved the peer ranges to the floors above. `test/matrix.json` is the
+single source for the tested versions. Its `lowest` set is the one-year
+baseline. `test/unit/peer-matrix.test.js` fails when a `peerDependencies` range
+does not start at the `lowest` version.
+
+| Peer | `peerDependencies` range | `lowest` set | `latest` set |
+|---|---|---|---|
+| diagram-js | `>=15.4.0` | 15.4.0 | 15.30.1 |
+| bpmn-js | `>=18.9.1` | 18.9.1 | 18.33.1 |
+| dmn-js | `>=17.5.0` | 17.5.0 | 18.2.0 |
+| @bpmn-io/properties-panel | `>=3.35.1` | 3.35.1 | 3.62.0 |
+| bpmn-js-properties-panel | `>=5.45.0` | 5.45.0 | 5.65.4 |
+| dmn-js-properties-panel | `>=3.9.0` | 3.9.0 | 3.13.1 |
+| bpmn-js-bpmnlint | `>=0.23.0` | 0.23.0 | 0.25.0 |
+| bpmnlint | `>=11.7.2` | 11.7.2 | 12.2.0 |
+| dmnlint | `>=2.0.0` | 2.0.0 | 2.0.0 |
+
+- CI runs the unit and the browser tests against both sets. No floor had to be
+  raised above the baseline, except `dmnlint` as explained above.
+- The `lowest` set needs companions next to the peers. They are the dmn-js view
+  packages at 17.5.0 and `ids` 1.0.5. Section 5.6 gives the reasons.
+- The upper bound `<6` for `bpmn-js-properties-panel` is proposed above but not
+  applied. The range in `package.json` is open. The maintainers decide. See
+  [`open-questions.md`](open-questions.md).
+- A floor that fails later is raised to the first working version. The reason
+  is added to this section.
 
 ## 7. Deviations
 
@@ -658,10 +704,12 @@ how a later issue must be implemented.
 | D16 | Deprecated 6.x line | `bpmn-js-properties-panel` 6.0.0 and 6.0.1 are deprecated. An open peer range admits them. | section 6 |
 | D17 | `@camunda/linting` at the baseline | 3.45.0 fires `setErrors`, not `setDiagnostics`. | test case d, issue #18 |
 | D18 | Node requirement of dmnlint | dmnlint 1.0.0 and 2.0.0 declare `engines.node >= 24`. The spec table does not mention this. Consumers of the `./dmnlint` subpath need Node 24 for their tooling. The browser bundle is not affected by `engines`. | issue #17 |
+| D19 | Undeclared `ids` dependency | `dmn-js-drd` 17.5.0 imports `ids` without declaring it. The `lowest` set pins `ids` 1.0.5 as a companion. See section 5.6. | issue #4, test matrix |
 
 ## 8. Not verified
 
-- Runtime behaviour of any package. All findings come from static reading.
+- Runtime behaviour of any package, as far as the tests of this repository do
+  not exercise it. The findings of sections 3 to 5 come from static reading.
 - The Zeebe and Camunda Platform `getEntryId` resolvers.
 - The exact version that introduced `action.ariaLabel` and the optional
   `message`. It lies between 3.56.1 and 3.60.2.

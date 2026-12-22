@@ -254,6 +254,35 @@ describe('docs', () => {
     });
   });
 
+  describe('upstream verification', () => {
+    const text = read('docs/upstream-verification.md');
+    const matrix = JSON.parse(read('test/matrix.json'));
+
+    it('lists the peer ranges and the tested versions of package.json and the matrix', () => {
+      const table = section(text, 'State of `package.json` and the tested baseline');
+      const rows = new Map(
+        [ ...table.matchAll(/^\| ([^|`]+) \| `([^`]+)` \| ([\d.]+) \| ([\d.]+) \|$/gm) ]
+          .map(([ , peer, range, lowest, latest ]) => [ peer.trim(), { range, lowest, latest } ])
+      );
+
+      assert.deepEqual([ ...rows.keys() ].sort(), Object.keys(pkg.peerDependencies).sort());
+
+      for (const [ peer, row ] of rows) {
+        assert.equal(row.range, pkg.peerDependencies[peer], peer);
+        assert.equal(row.lowest, matrix.peers[peer].lowest, peer);
+        assert.equal(row.latest, matrix.peers[peer].latest, peer);
+        assert.equal(row.range, `>=${row.lowest}`, peer);
+      }
+    });
+
+    it('records the ids companion of the lowest set', () => {
+      assert.equal(matrix.companions.ids.lowest, '1.0.5');
+      assert.match(section(text, '`dmn-js` 17.5.0'), /`ids` 1\.0\.5 as a companion/);
+      assert.match(text, /^\| D19 \| Undeclared `ids` dependency \|/m);
+      assert.ok(read('docs/testing.md').includes('](upstream-verification.md)'));
+    });
+  });
+
   describe('style', () => {
     const files = [ ...arc42Files, ...Object.values(ADRS) ];
 
