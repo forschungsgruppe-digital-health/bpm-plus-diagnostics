@@ -11,7 +11,8 @@ switches. Issue #64 added the action of application findings to the list. Issue
 #65 added the own text of a mirrored hint. Issue #66 added the recommended set of
 displays. Issue #72 made that set the default of the library. Issue #73 added one icon
 per severity, also in the properties panel. Their own questions are at the end of the
-page. Issue #76 applied the decision of question 72-2 and raised no question.
+page. Issue #76 applied the decision of question 72-2 and raised no question. Issue
+#80 applied the decisions of the questions 47-2 and 47-3 and raised no question.
 
 How to read an entry:
 
@@ -59,9 +60,10 @@ and the documentation. Nothing was merged, tagged or published for it.
 | GitHub Pages | Enabled. `pages.yml` deploys the demo on a push to `main` and on demand. | 1-2 | issue #47 |
 | Screenshots | No screenshots in the repository. The guides link the hosted demo. Tests write to a git-ignored folder. CI uploads artifacts. | 11-8, 16-8, 17-9 | issue #47 |
 | Fonts | No extra fonts. The mockup and the demo use the default font stack of bpmn-js. No request to a font host. | 1-4 | issue #47 |
-| Release check | All three options. The manual script stays. The job `publish` runs it. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
+| Release check | All three options. The manual script stays. Both publish jobs run it. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
 | Copyright holder | Left open on purpose. | 1-1 | nobody yet |
-| Registry | GitHub Packages and npmjs.com. The npm step needs the secret `NPM_TOKEN`. | 1-3 | issue #47. The maintainer creates the secret and the scope. |
+| Registry | GitHub Packages and npmjs.com. | 1-3 | issue #47 |
+| Way to npmjs.com | Trusted publishing and staged publishing. A job of its own signs in with OIDC and only stages the version. A maintainer approves it with 2FA. No npm token is stored. | 47-2, 47-3 | issue #80. The maintainer sets up npmjs.com. |
 | First version | `0.1.0`, through the commit footer `Release-As: 0.1.0`. | 21-1 | issue #47 |
 | Histories of `main` and `dev` | `dev` is set up again on top of `main`. | 21-2, 47-12 | done on 2026-12-22 with the approval of the maintainer. |
 | Lock file | `package-lock.json` is committed. CI uses `npm ci`. The job for the `lowest` set still installs its pinned versions. | I-4 | issue #47 |
@@ -105,14 +107,14 @@ is named below says the same.
 | #47 | I-4 | `package-lock.json` is committed and CI uses `npm ci`. Option 2. |
 | #47 | 1-1 | The holder in `LICENSE` stays open on purpose. It still blocks the release. |
 | #47 | 1-2 | GitHub Pages is enabled. `pages.yml` deploys on a push to `main` and on demand. Option 2. |
-| #47 | 1-3 | The job publishes to GitHub Packages and to npmjs.com. The npm step runs only with the secret `NPM_TOKEN`. |
+| #47 | 1-3 | The workflow publishes to GitHub Packages and to npmjs.com. The npm step needed the secret `NPM_TOKEN`. Issue #80 replaced it. |
 | #47 | 1-4 | No external font. The mockup and the demo use the default font stack of bpmn-js. Option 2. |
 | #47 | 11-8, 16-8, 17-9 | No screenshots in the repository. The guides link the hosted demo and CI uploads artifacts. |
 | #47 | 16-1 | English is the default language. The German translation stays a copyable example. Option 1. |
 | #47 | 18-1 | The test double of the medical terminology extension stays in CI. Option 1. |
 | #47 | 21-1 | The first version is 0.1.0, through the commit footer `Release-As: 0.1.0`. Option 2. |
 | #47 | 21-2, 47-12 | `dev` was set up again on top of `main`. The stack was grafted and force-pushed. The maintainer approved the push. |
-| #47 | 21-4 | All three options of the release check are available: the manual script, the job `publish` and `npm run verify` behind a switch. |
+| #47 | 21-4 | All three options of the release check are available: the manual script, the publish jobs and `npm run verify` behind a switch. |
 | #47 | 7-1, 17-7, 18-3 | The precedence between own and foreign findings becomes a configurable option of the API. Its default adopts foreign results. Issue #47 recorded it. Issue #45 implemented it. |
 | #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. Issue #57 took 17-1 out of the API shape. |
 | #57 | 17-1 Subpath of the DMN coordinator | Option 2. The coordinator lives in `./dmn`. `./dmnlint` has no alias for it. |
@@ -121,10 +123,12 @@ is named below says the same.
 | #73 | 11-1 Stylesheet exports | Option 1 stays. The maintainer approved a fourth export of the same kind, `./properties-panel/properties-panel.css`. |
 | #73 | The decision "Severity icons" | Implemented in `src/shared/severity-icon.js` for the displays and in the new stylesheet for the panel. The cross replaces the `!` of the sketch for an error. |
 | #76 | 72-2 An application finding below the visible rows | Option 2. `sortFindings` of `./findings-list` puts it first among the findings of its severity. |
+| #80 | 47-2 One job or two for the two registries | Option 2. The jobs are `publish-github-packages` and `stage-npmjs`. A failed one can run again alone. |
+| #80 | 47-3 Token or trusted publishing for npmjs.com | Option 2, together with staged publishing. No file uses the secret `NPM_TOKEN` any more. It is replaced. |
 
 The four issues and the issues #49, #57, #62 to #66, #72 and #73 raised questions of
-their own. They are entries of this page with the status `open`. Four of them are
-closed already: 46-11, 47-9, 47-12 and 72-2.
+their own. They are entries of this page with the status `open`. Six of them are
+closed already: 46-11, 47-2, 47-3, 47-9, 47-12 and 72-2.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
 - [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
@@ -157,20 +161,20 @@ The decisions named five groups. The entries carry no group of their own. Issue
 pass, not a decision.
 
 The entries 45-1 to 73-3 came after the decisions. They belong to no group.
-They are `open` until the maintainers go through them. There are four
+They are `open` until the maintainers go through them. There are six
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
-47-12 and 72-2.
+47-2, 47-3, 47-12 and 72-2.
 
 | Status | Count | Questions |
 |---|---|---|
-| decided | 21 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-1, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4, 47-12, 72-2 |
+| decided | 23 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-1, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4, 47-2, 47-3, 47-12, 72-2 |
 | accepted, visible behaviour | 31 | 8-4, 9-1, 9-2, 9-3, 10-2, 10-3, 11-2, 11-5, 11-6, 11-7, 11-11, 12-2, 12-3, 12-4, 12-6, 13-3, 14-1, 14-2, 14-3, 14-4, 14-5, 15-1, 15-2, 15-3, 15-5, 16-4, 16-6, 16-7, 17-4, 17-6, 20-1 |
 | accepted, API shape | 36 | I-3, 2-3, 2-4, 3-1, 5-1, 5-2, 5-3, 6-1, 6-2, 6-3, 6-4, 6-5, 6-6, 7-7, 8-1, 8-2, 8-3, 8-6, 9-4, 9-5, 9-6, 11-1, 12-1, 12-5, 14-6, 15-4, 16-2, 16-3, 16-5, 17-2, 17-3, 17-5, 17-8, 18-6, 20-2, 20-3 |
 | accepted, architecture | 1 | 10-1 |
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 81 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-3, 73-1, 73-2, 73-3 |
+| open | 79 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-3, 73-1, 73-2, 73-3 |
 
 The page has 187 entries.
 
@@ -266,11 +270,12 @@ Pages was not enabled for the repository at the time of issue #1.
   2. npmjs.org with `NPM_TOKEN` and provenance, as in the template.
 - Default taken: option 1. `--provenance` was dropped. The job cannot be
   exercised before the first release.
-- Status: decided on 2026-12-22: both registries. The job publishes to GitHub
-  Packages as before. It also publishes to npmjs.com when the secret
-  `NPM_TOKEN` exists, with `--access public` and a provenance statement. Issue
-  #47 did this. The maintainer creates the secret and the organisation scope on
-  npmjs.com. ADR-0008 of issue #46 records the decision.
+- Status: decided on 2026-12-22: both registries. The workflow publishes to
+  GitHub Packages as before. The version also goes to npmjs.com, with `--access
+  public` and a provenance statement. Issue #47 did this with the secret
+  `NPM_TOKEN`. Issue #80 replaced the secret, see the questions 47-2 and 47-3.
+  The maintainer creates the organisation scope on npmjs.com. ADR-0008 of issue
+  #46 records the decision.
 
 ### 1-4 External font in the editor mockup
 
@@ -1646,8 +1651,8 @@ publish job.
      tag and a GitHub Release without a package.
   3. Make it a step of `npm run verify` once the holder is named.
 - Default taken: option 1.
-- Status: decided on 2026-12-22: all three options. The script stays. The job
-  `publish` runs it before `npm publish`. The step `release:gate` of `npm run
+- Status: decided on 2026-12-22: all three options. The script stays. Both
+  publish jobs run it before they publish. The step `release:gate` of `npm run
   verify` runs it once the switch in `tools/release-gate.json` is on. Issue #47
   did this.
 
@@ -1906,7 +1911,7 @@ proposed. `publishConfig` and the publish workflow named GitHub Packages alone.
 - Status: settled earlier. A later commit of issue #46 corrected the
   introduction of this page. Issue #47 added the publish to npmjs.com to the
   workflow. `publishConfig` still names GitHub Packages. That is the registry
-  of the first publish step.
+  of the job `publish-github-packages`.
 
 ## Issue #47: maintainer decisions
 
@@ -1932,21 +1937,24 @@ documentation. These questions came up in it.
 - Options:
   1. Two steps in the existing job `publish`.
   2. A separate job for npmjs.com that can run again alone.
-- Default taken: option 1, as the issue says. If the npm step fails, a second
-  run fails at the publish to GitHub Packages, because the version exists
-  there. The checklist documents this.
-- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
-  default stays in effect.
+- Default taken: option 1, as the issue says. If the npm step failed, a second
+  run failed at the publish to GitHub Packages, because the version existed
+  there.
+- Status: decided on 2026-12-22: option 2. The jobs `publish-github-packages`
+  and `stage-npmjs` do not depend on each other. A failed one can run again
+  alone. Issue #80 did this.
 
 ### 47-3 Token or trusted publishing for npmjs.com
 
 - Options:
   1. The secret `NPM_TOKEN`.
   2. Trusted publishing through OIDC without a long-lived token.
-- Default taken: option 1, as decided. The maintainer creates the organisation
-  scope and the token on npmjs.com and stores the secret.
-- Status: open. Issue #47 raised it after the decisions of 2026-12-22. The
-  default stays in effect.
+- Default taken: option 1. On 2026-12-22 the repository had no such secret.
+- Status: decided on 2026-12-22: option 2, together with staged publishing. The
+  secret `NPM_TOKEN` is replaced. The job `stage-npmjs` signs in with OIDC and
+  only stages the version. A maintainer approves it with 2FA. Issue #80 did
+  this. [release-checklist.md](release-checklist.md#one-time-setup-of-npmjscom)
+  describes the setup.
 
 ### 47-4 Folder of the screenshots that tests write
 

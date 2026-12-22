@@ -341,6 +341,7 @@ describe('maintainer decisions of 2026-12-22', () => {
         'Release check',
         'Copyright holder',
         'Registry',
+        'Way to npmjs.com',
         'First version',
         'Lock file',
         'Peer ranges',
@@ -388,6 +389,8 @@ describe('maintainer decisions of 2026-12-22', () => {
       '21-2': /option 2/,
       '21-3': /option 1/,
       '21-4': /all three options/,
+      '47-2': /option 2/,
+      '47-3': /option 2/,
       '72-2': /option 2/
     })) {
 
