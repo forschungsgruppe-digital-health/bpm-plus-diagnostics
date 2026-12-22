@@ -214,8 +214,8 @@ describe('docs', () => {
 
       assert.ok(section(text, 'Decision').includes('`./properties-panel/properties-panel.css`'));
       assert.ok(section(text, 'Selectors').includes('`FOREIGN_SELECTORS` in `tools/check-styles.mjs`'));
-      assert.equal(selectors.length, 9);
-      assert.match(section(text, 'Selectors'), /lists the nine selectors/);
+      assert.equal(selectors.length, 15);
+      assert.match(section(text, 'Selectors'), /lists the fifteen selectors/);
 
       assert.ok(section(read(ADRS['0004']), '4. Rules for further names').includes(reference));
       assert.ok(read(ADRS['0006']).includes(reference));

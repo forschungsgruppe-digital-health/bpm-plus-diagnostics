@@ -94,14 +94,14 @@ host for bpmn-js and one for dmn-js.
 
 Each display module ships one stylesheet. The host imports the ones it needs. The
 JavaScript of the library imports no stylesheet. The properties panel renders its
-messages itself, so its stylesheet only adds the severity icons.
+messages itself, so its stylesheet only adds a box and the severity icons.
 
 | Stylesheet export | For |
 |---|---|
 | `./canvas/canvas.css` | Markers, hover list and counter |
 | `./findings-list/findings-list.css` | Findings list |
 | `./host/host.css` | Banner and toast |
-| `./properties-panel/properties-panel.css` | One icon per severity at the messages in the properties panel, also at those of other extensions |
+| `./properties-panel/properties-panel.css` | A box and an icon per severity at the messages in the properties panel, also at those of other extensions |
 
 ### Lint sources
 

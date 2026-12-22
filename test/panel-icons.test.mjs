@@ -1,8 +1,10 @@
-// Package level checks of the stylesheet for the properties panel (issue #73).
+// Package level checks of the stylesheet for the properties panel (issues #73
+// and #85).
 //
 // The icons exist twice: as SVG elements for the displays of the library and as
 // CSS paths for the messages of the panel. These tests compare the two. The
-// browser tests in test/browser/panel-icons.test.js cover the real panels.
+// browser tests in test/browser/panel-icons.test.js and in
+// test/browser/panel-box.test.js cover the real panels.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -82,8 +84,29 @@ describe('properties panel stylesheet', () => {
     assert.equal(height, `${PANEL_ICON_SIZE}px`);
   });
 
-  it('adds room for the icon to a message and nothing else', () => {
-    assert.deepEqual(declarationsOf(SEVERITIES.map(messageOf)), { 'padding-inline-start': '20px' });
+  // Font, order and position of a message stay with the panel. The browser tests
+  // check the values.
+  it('sets the box and the text colour of a message and nothing else', () => {
+    assert.deepEqual(Object.keys(declarationsOf(SEVERITIES.map(messageOf))).sort(), [
+      'border',
+      'border-inline-start-width',
+      'border-radius',
+      'box-sizing',
+      'color',
+      'margin-block',
+      'overflow-wrap',
+      'padding-block',
+      'padding-inline'
+    ]);
+
+    for (const severity of SEVERITIES) {
+      assert.deepEqual(Object.keys(declarationsOf([ messageOf(severity) ])).sort(), [ 'background-color', 'border-color' ]);
+    }
+  });
+
+  it('names no left and no right side, besides the fallback of the float', () => {
+    assert.equal(css.match(/float: left;\s+float: inline-start;/g).length, 1);
+    assert.doesNotMatch(css.replace('float: left;', ''), /\b(left|right)\b/);
   });
 
   it('hides the icon that the panel draws, for every severity', () => {

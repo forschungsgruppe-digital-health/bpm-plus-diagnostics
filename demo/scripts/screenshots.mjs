@@ -338,25 +338,29 @@ async function checkPanelEntry(page, entryId, severity, pattern) {
 
   await assertVisible(page, selector);
   await assertText(page, selector, pattern);
-  await checkPanelIcons(page);
+  await checkPanelMessages(page);
 }
 
-// Every message of the panel has one icon, the one of the library (issue #73).
-async function checkPanelIcons(page) {
-  const icons = await page.locator(PANEL_MESSAGES).evaluateAll((messages) => messages.map((message) => {
+// Every message of the panel has one icon, the one of the library (issue #73). It
+// stands in a box with a thick edge at its start (issue #85).
+async function checkPanelMessages(page) {
+  const looks = await page.locator(PANEL_MESSAGES).evaluateAll((messages) => messages.map((message) => {
     const { getComputedStyle } = message.ownerDocument.defaultView;
     const icon = getComputedStyle(message, '::before');
+    const { borderTopWidth, borderInlineStartWidth, backgroundColor } = getComputedStyle(message);
 
     return {
       className: message.className,
+      box: borderTopWidth === '1px' && borderInlineStartWidth === '3px' && backgroundColor !== 'rgba(0, 0, 0, 0)',
       own: icon.content !== 'none' && icon.clipPath.startsWith('path('),
       foreign: [ ...message.querySelectorAll('svg') ].filter((svg) => getComputedStyle(svg).display !== 'none').length
     };
   }));
 
-  assert(icons.length > 0, 'the panel shows no message');
+  assert(looks.length > 0, 'the panel shows no message');
 
-  for (const { className, own, foreign } of icons) {
+  for (const { className, box, own, foreign } of looks) {
+    assert(box, `"${className}" has no box`);
     assert(own && foreign === 0, `"${className}" has ${own ? 'the' : 'no'} icon of the library and ${foreign} of the panel`);
   }
 }
