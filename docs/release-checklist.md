@@ -324,6 +324,11 @@ Notes:
   joins them with a merge commit. That commit resolves the one conflict, in
   `docs/open-questions.md`. The diff of its pull request also shows the commits of
   #68 and #69, until they are merged.
+- In the order of the table #68 conflicts with #67 in `docs/open-questions.md`,
+  and #69 can conflict there again. Keep the sections of both sides. The way
+  without a conflict is #67, then #70, then `docs/66-recommended-display-set`. It
+  brings the commits of #68 and #69 along. Those two pull requests are then closed
+  by hand.
 - A shorter way exists. `docs/66-recommended-display-set` contains every commit of
   every branch of this table, and those of #52 and #54. Review the pull requests in
   the order above and merge only `docs/66-recommended-display-set` into `dev` with a
