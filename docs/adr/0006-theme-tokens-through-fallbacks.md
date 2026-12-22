@@ -56,7 +56,9 @@ values.
 ## Consequences
 
 - The stylesheets work without the theme, with any version of diagram-js and
-  next to any other library. They change nothing outside the `bpd-` classes.
+  next to any other library. They change nothing outside the `bpd-` classes. The
+  stylesheet for the properties panel came later. It names classes of the panel. See
+  [ADR-0009](0009-stylesheet-for-the-properties-panel.md).
 - A token that the host sets on an ancestor reaches the banner, the toast and
   the findings list. A browser test of issue #14 relies on this.
 - A theme that follows the contract of `@bpmn-io/theme` reaches the markers

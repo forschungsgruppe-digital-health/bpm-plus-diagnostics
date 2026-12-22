@@ -17,6 +17,7 @@ import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagno
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css';
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list/findings-list.css';
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host/host.css';
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel/properties-panel.css';
 
 import recommended from './diagnostics.json' with { type: 'json' };
 import { createImportToastWithList } from './import-toast.js';

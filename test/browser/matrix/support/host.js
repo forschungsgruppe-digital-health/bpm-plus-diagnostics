@@ -25,6 +25,8 @@ import { createBanner, createImportToast } from '../../../../src/host/index.js';
 
 import { bootstrapBpmnModeler, simpleBpmn } from '../../../helpers/index.js';
 
+import { messagesOf } from '../../support/panel-icons.js';
+
 /**
  * Every module of the library that is a diagram-js module and needs no
  * further option. The lint sources are added per case.
@@ -230,6 +232,19 @@ export async function bootstrapBpmnHost({ modules = [], config = {}, xml = simpl
     }
   };
 }
+
+/**
+ * The severity and the icon of every message in a panel. A test that asks for it
+ * imports the stylesheet `src/properties-panel/properties-panel.css`. This file does
+ * not, because `test/browser/panel-icons.test.js` also needs a panel without it.
+ *
+ * @param {Element} panel
+ *
+ * @return {string[]}   for example `[ 'error: library' ]`
+ */
+export const panelIcons = (panel) => messagesOf(panel).map(({ severity, icons }) => (
+  `${severity}: ${icons.map((icon) => icon.from).join(', ') || 'no icon'}`
+));
 
 /** Every button of the page with this text, in the order of the document. */
 export const buttonsNamed = (text) => [ ...document.querySelectorAll('button') ].filter(

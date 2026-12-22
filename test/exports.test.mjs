@@ -29,7 +29,10 @@ const EXPECTED_SUBPATHS = [
 const EXPECTED_STYLESHEETS = {
   './canvas/canvas.css': './src/canvas/canvas.css',
   './findings-list/findings-list.css': './src/findings-list/findings-list.css',
-  './host/host.css': './src/host/host.css'
+  './host/host.css': './src/host/host.css',
+
+  // The panel renders its messages itself. The file adds the icons (issue #73).
+  './properties-panel/properties-panel.css': './src/properties-panel/properties-panel.css'
 };
 
 // The runtime exports of the DMN subpaths (issue #57). A name that joins or

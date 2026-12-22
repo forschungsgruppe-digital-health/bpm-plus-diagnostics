@@ -15,6 +15,8 @@ import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-pr
 
 import 'dmn-js/dist/assets/diagram-js.css';
 
+import '../../../src/properties-panel/properties-panel.css';
+
 import { SERVICES, createDiagnosticsStore } from '../../../src/core/index.js';
 
 import CanvasModule from '../../../src/canvas/index.js';
@@ -41,6 +43,7 @@ import {
   buttonsNamed,
   createApp,
   hasSetDiagnostics,
+  panelIcons,
   removeHosts,
   settle,
   waitFor
@@ -191,6 +194,9 @@ describe('matrix e: dmn-js with dmn-js-properties-panel', () => {
       expect(host.panelMessage('name')).toBe(UNCHECKED_MESSAGE);
       expect(host.store.getBySource('external')).toHaveLength(1);
 
+      // Both messages have the icon of the severity (issue #73).
+      expect(panelIcons(host.panel)).toEqual([ 'error: library', 'error: library' ]);
+
       // The own findings change. The adapter sends a new map. The foreign
       // error is still in it.
       host.store.clear('dmnlint');
@@ -214,6 +220,8 @@ describe('matrix e: dmn-js with dmn-js-properties-panel', () => {
 
       await host.select('Decision_Table', 'Synthetic table decision');
       await waitFor(() => host.panelMessage('id', 'warning') === 'Synthetic warning at the id.');
+
+      expect(panelIcons(host.panel)).toContain('warning: library');
     });
 
     it('shows an application finding as the banner of the shared store', async () => {

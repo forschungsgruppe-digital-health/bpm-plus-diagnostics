@@ -80,6 +80,10 @@ const GROUP = '[data-group-id="group-demo-terminology"]';
 
 const entry = (id) => `[data-entry-id="${id}"]`;
 
+const PANEL_MESSAGES = [ 'error', 'warning', 'info' ]
+  .map((severity) => `#demo-panel .bio-properties-panel-${severity}`)
+  .join(', ');
+
 // The scenario "Precedence". A synthetic foreign plugin and the library claim
 // two entries. The texts are regular expression sources.
 const OWN_ID = 'demo:coding requires a non-empty "demo:annotationId" \\(synthetic rule\\)';
@@ -295,6 +299,27 @@ async function checkPanelEntry(page, entryId, severity, pattern) {
 
   await assertVisible(page, selector);
   await assertText(page, selector, pattern);
+  await checkPanelIcons(page);
+}
+
+// Every message of the panel has one icon, the one of the library (issue #73).
+async function checkPanelIcons(page) {
+  const icons = await page.locator(PANEL_MESSAGES).evaluateAll((messages) => messages.map((message) => {
+    const { getComputedStyle } = message.ownerDocument.defaultView;
+    const icon = getComputedStyle(message, '::before');
+
+    return {
+      className: message.className,
+      own: icon.content !== 'none' && icon.clipPath.startsWith('path('),
+      foreign: [ ...message.querySelectorAll('svg') ].filter((svg) => getComputedStyle(svg).display !== 'none').length
+    };
+  }));
+
+  assert(icons.length > 0, 'the panel shows no message');
+
+  for (const { className, own, foreign } of icons) {
+    assert(own && foreign === 0, `"${className}" has ${own ? 'the' : 'no'} icon of the library and ${foreign} of the panel`);
+  }
 }
 
 // The text of a panel message without the label of its action button.

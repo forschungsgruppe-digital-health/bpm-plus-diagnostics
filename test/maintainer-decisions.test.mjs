@@ -347,7 +347,8 @@ describe('maintainer decisions of 2026-12-22', () => {
         'Matrix case c',
         'Visible behaviour',
         'API shape',
-        'Default displays'
+        'Default displays',
+        'Severity icons'
       ]) {
         assert.match(text, new RegExp(`^\\| ${topic} \\| `, 'm'), topic);
       }

@@ -11,9 +11,11 @@ import { after, describe, it } from 'node:test';
 
 import {
   FOREIGN_CLASSES,
+  FOREIGN_SELECTORS,
   checkStylesheet,
   extractVars,
   findStylesheets,
+  foreignSelectorsOf,
   loadTheme,
   rawColours,
   themeForm,
@@ -83,7 +85,7 @@ describe('style check', () => {
       const found = files.map((file) => `./${relative(ROOT, file)}`).sort();
       const exported = STYLESHEETS.map((key) => pkg.exports[key]).sort();
 
-      assert.ok(found.length >= 3);
+      assert.equal(found.length, 4);
       assert.deepEqual(found, exported);
     });
 
@@ -91,10 +93,14 @@ describe('style check', () => {
       const name = relative(ROOT, file);
 
       it(`${name} follows the rules`, () => {
-        const { problems, uses } = checkStylesheet(readFileSync(file, 'utf8'), { file: name, tokens: theme.tokens });
+        const { problems, uses } = checkStylesheet(readFileSync(file, 'utf8'), {
+          file: name,
+          tokens: theme.tokens,
+          foreignSelectors: foreignSelectorsOf(file)
+        });
 
         assert.deepEqual(problems, []);
-        assert.ok(uses.length > 10, 'the stylesheet reads theme tokens');
+        assert.ok(uses.length >= 5, 'the stylesheet reads theme tokens');
       });
     }
 
@@ -116,6 +122,77 @@ describe('style check', () => {
 
     it('name no foreign class besides the documented one', () => {
       assert.deepEqual(Object.keys(FOREIGN_CLASSES), [ 'djs-overlay' ]);
+    });
+  });
+
+  // The panel gives its messages no class of this library. So one stylesheet
+  // may name the classes of the panel. See ADR-0009 and issue #73.
+  describe('the exception for the properties panel', () => {
+    const STYLESHEET = 'src/properties-panel/properties-panel.css';
+
+    const css = readFileSync(resolve(ROOT, STYLESHEET), 'utf8');
+    const selectors = FOREIGN_SELECTORS[STYLESHEET];
+
+    const check = (text, foreignSelectors) => (
+      checkStylesheet(text, { tokens: theme.tokens, foreignSelectors }).problems.map((problem) => problem.message)
+    );
+
+    it('belongs to one stylesheet', () => {
+      assert.deepEqual(Object.keys(FOREIGN_SELECTORS), [ STYLESHEET ]);
+
+      for (const file of findStylesheets()) {
+        assert.deepEqual(foreignSelectorsOf(file), relative(ROOT, file) === STYLESHEET ? selectors : []);
+      }
+    });
+
+    it('names a message inside an entry in every selector', () => {
+      assert.equal(selectors.length, 9);
+      assert.equal(new Set(selectors).size, 9);
+
+      for (const selector of selectors) {
+        assert.match(selector, /^\.bio-properties-panel-entry \.bio-properties-panel-(error|warning|info)\b/);
+      }
+    });
+
+    it('is needed: the same text fails without the list', () => {
+      const messages = check(css, []);
+
+      for (const selector of selectors) {
+        assert.ok(messages.some((message) => message.startsWith(`the selector "${selector}" is global.`)), selector);
+      }
+    });
+
+    it('rejects a selector that is not on the list', () => {
+      for (const selector of [
+        '.bio-properties-panel-error::before',
+        '.bio-properties-panel-entry .bio-properties-panel-error',
+        '.bio-properties-panel-entry .bio-properties-panel-input'
+      ]) {
+        const messages = check(`${css}\n${selector} { margin: 0; }`, selectors);
+
+        assert.ok(messages.some((message) => message.startsWith(`the selector "${selector}" is global.`)), selector);
+      }
+    });
+
+    it('rejects an entry of the list that no rule uses', () => {
+      assert.deepEqual(check(css, [ ...selectors, '.bio-properties-panel-unused' ]), [
+        'no rule uses the listed exception ".bio-properties-panel-unused". Remove it from FOREIGN_SELECTORS.'
+      ]);
+    });
+
+    it('keeps the other rules for the listed selectors', () => {
+      const messages = check(`${css}\n${selectors[0]} { color: red; transition: color 1s; }`, selectors);
+
+      assert.equal(messages.length, 2);
+      assert.match(messages.join('\n'), /raw colour "red"/);
+      assert.match(messages.join('\n'), /"transition" must sit inside/);
+    });
+
+    it('does not cover a copy of the file', () => {
+      const result = run(write('properties-panel.css', css));
+
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /is global/);
     });
   });
 
@@ -214,7 +291,7 @@ describe('style check', () => {
       const result = run();
 
       assert.equal(result.status, 0, result.stderr);
-      assert.match(result.stdout, /3 stylesheet\(s\) OK\. \d+ tokens match @bpmn-io\/theme 0\.3\.0\./);
+      assert.match(result.stdout, /4 stylesheet\(s\) OK\. \d+ tokens match @bpmn-io\/theme 0\.3\.0\./);
     });
 
     it('exits with 1 for a raw colour and names file and line', () => {

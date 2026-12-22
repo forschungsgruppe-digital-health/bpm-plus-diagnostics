@@ -18,7 +18,10 @@ implements it. Theming and internationalisation are written, see 8.1 and 8.2.
 
 Every colour of a stylesheet is a `--bio-*` token of `@bpmn-io/theme` with the
 value of version 0.3.0 as its fallback. Every selector is scoped by a class
-with the prefix `bpd-`. The stylesheets declare no token and ship no
+with the prefix `bpd-`. The stylesheet for the properties panel is the one exception.
+It names classes of the panel to draw an icon at a message
+([ADR-0009](../adr/0009-stylesheet-for-the-properties-panel.md)). The geometry of the
+severity icons has one source, `src/shared/severity-icon.js`. The stylesheets declare no token and ship no
 `.bio-theme-parent` block. The library sets no class besides its own. A display
 takes a token from its nearest ancestor that declares it. A host with a theme
 for `@bpmn-io/theme` marks its containers with `bio-theme-parent`. The library

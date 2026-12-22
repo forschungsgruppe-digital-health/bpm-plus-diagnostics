@@ -58,6 +58,7 @@ describe('contrast', () => {
       assert.ok(uses.some((result) => result.use.startsWith('glyph')), `${severity}: glyph`);
       assert.ok(uses.some((result) => /icon and border/.test(result.use)), `${severity}: icon on its surface`);
       assert.ok(uses.some((result) => /: text$/.test(result.use)), `${severity}: text`);
+      assert.ok(uses.some((result) => /properties panel/.test(result.use)), `${severity}: properties panel`);
       assert.ok(uses.length >= 10, severity);
     }
   });
@@ -115,6 +116,30 @@ describe('contrast', () => {
 
       assert.ok(outline && outline.pass, foreground);
     }
+  });
+
+  // The glyph of a panel icon is a hole in the shape. So the background of the
+  // panel is the colour of the glyph and the colour around the icon.
+  it('measures an icon of the properties panel against the background of the panel', () => {
+    const css = readFileSync(resolve(ROOT, 'src/properties-panel/properties-panel.css'), 'utf8');
+
+    const panel = results.filter((result) => /properties panel/.test(result.use));
+
+    assert.deepEqual(
+      panel.map(({ foreground, background, kind }) => [ foreground, background, kind ]),
+      [
+        [ '--bio-danger-marker', '--bio-surface', 'graphic' ],
+        [ '--bio-warning-marker', '--bio-surface', 'graphic' ],
+        [ '--bio-info-marker', '--bio-surface', 'graphic' ]
+      ]
+    );
+
+    for (const { foreground, use, pass } of panel) {
+      assert.ok(css.includes(`background-color: var(${foreground}, `), foreground);
+      assert.ok(pass, use);
+    }
+
+    assert.doesNotMatch(css, /--bio-text-on-primary/);
   });
 
   describe('docs/theming.md', () => {

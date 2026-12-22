@@ -4,6 +4,9 @@
  * The default export is the adapter module. It registers the service
  * `bpmPlusDiagnosticsPanelAdapter` and depends on the core module.
  * This module must stay importable without any optional peer installed.
+ *
+ * The host imports the stylesheet `properties-panel/properties-panel.css` itself.
+ * It draws the severity icons at the messages of the panel (ADR-0009).
  */
 export { default } from './module.js';
 

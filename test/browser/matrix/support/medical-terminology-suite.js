@@ -13,10 +13,13 @@ import MedicalTerminologyProducerModule, {
   SOURCE as TERMINOLOGY_SOURCE
 } from '../../../../examples/producers/medical-terminology.js';
 
+import '../../../../src/properties-panel/properties-panel.css';
+
 import {
   bootstrapBpmnHost,
   entryFinding,
   hasSetDiagnostics,
+  panelIcons,
   removeHosts,
   settle,
   waitFor
@@ -96,6 +99,9 @@ export function describeMedicalTerminologyCase(title, createDriver) {
         // Both senders show their message.
         expect(host.panelMessage('name')).toBe(OWN_NAME);
         expect(host.panelMessage(SEARCH_ENTRY)).toBe(inline);
+
+        // Each message has the icon of its severity, also the foreign one (issue #73).
+        expect(new Set(panelIcons(host.panel))).toEqual(new Set([ 'error: library' ]));
 
         // The extension publishes the search error at the search and at its
         // list entry. Both are findings of the source `external` now.
@@ -313,6 +319,7 @@ export function describeMedicalTerminologyCase(title, createDriver) {
         await waitFor(() => host.panelMessage(SEARCH_ENTRY) === inline);
 
         expect(host.panelMessage('name', 'info')).toContain('tx.example.test');
+        expect(new Set(panelIcons(host.panel))).toEqual(new Set([ 'info: library', 'error: library' ]));
 
         // The hint is no second finding. The banner still has one cause.
         expect(host.diagnostics.getBySource(TERMINOLOGY_SOURCE)).toHaveLength(1);

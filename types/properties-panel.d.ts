@@ -1,6 +1,8 @@
 /**
  * Type declarations for the `./properties-panel` export.
  * Properties panel adapter for BPMN and DMN (ADR-0003).
+ *
+ * The stylesheet is `./properties-panel/properties-panel.css`.
  */
 import type { BpmPlusDiagnostics, DisplaysConfig, EventBusLike } from './core.js';
 import type { Finding, Severity, Translate } from './index.js';

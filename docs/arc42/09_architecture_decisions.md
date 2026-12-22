@@ -15,9 +15,10 @@ Binding decisions are recorded as Architecture Decision Records under
 | [0006](../adr/0006-theme-tokens-through-fallbacks.md) | Theme tokens through fallbacks, without a `.bio-theme-parent` block | accepted | How the stylesheets read `--bio-*` tokens. No `bio-theme-parent` class on the roots. No dark values. The own style check. |
 | [0007](../adr/0007-dmn-coordinator-on-manager-level.md) | DMN coordinator on manager level | accepted | One store for all views of dmn-js. Sources on the manager. Which element a DMN finding names. Navigation across views. Owners of foreign panel snapshots. No write through a destroyed service. |
 | [0008](../adr/0008-own-package-and-host-render-hook.md) | A package of its own, two registries and a hook into the host renderers | accepted | The package boundary against `bpmn-extension-medical-terminology`. GitHub Packages and npmjs.com. The option `render` of `createBanner` and `createImportToast`. |
+| [0009](../adr/0009-stylesheet-for-the-properties-panel.md) | A stylesheet with selectors of the properties panel | accepted | The export `./properties-panel/properties-panel.css`. The one exception to the prefix `bpd-`. How the panel gets one icon per severity. |
 
-The maintainer accepted ADR-0002 to ADR-0007 on 2026-12-22. ADR-0008 records
-a decision of the same day. No ADR has the status `proposed`.
+The maintainer accepted ADR-0002 to ADR-0007 on 2026-12-22. ADR-0008 and
+ADR-0009 record decisions of the same day. No ADR has the status `proposed`.
 [`../open-questions.md`](../open-questions.md) lists the questions that the
 implementation left to the maintainer.
 

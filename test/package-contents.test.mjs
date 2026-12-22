@@ -110,8 +110,8 @@ describe('package contents', () => {
   it('every target of "exports" is part of the tarball', () => {
     const targets = exportTargets(pkg);
 
-    // Ten modules with their declarations, three stylesheets, package.json.
-    assert.equal(targets.length, 10 * 2 + 3 + 1);
+    // Ten modules with their declarations, four stylesheets, package.json.
+    assert.equal(targets.length, 10 * 2 + 4 + 1);
 
     for (const target of targets) {
       assert.ok(pack.files.includes(target), `${target} is not packed`);

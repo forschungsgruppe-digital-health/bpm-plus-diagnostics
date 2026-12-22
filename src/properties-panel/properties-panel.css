@@ -1,0 +1,79 @@
+/**
+ * The severity icons of the messages in the properties panel.
+ *
+ * The panel renders its messages itself. This file only draws an icon in front
+ * of them. It covers every message inside an entry, also one of another
+ * extension. The host imports the file. Without it the panel looks as before.
+ *
+ * The panel has no class of this library. So the selectors name the classes of
+ * `@bpmn-io/properties-panel`. This is an exception to the rule that every
+ * selector needs a class with the prefix `bpd-`. ADR-0009 holds the reason.
+ * `tools/check-styles.mjs` lists each selector. Another one fails the check.
+ *
+ * Colours come from the `--bio-*` tokens of `@bpmn-io/theme`. Each token has
+ * the value of `@bpmn-io/theme` 0.3.0 as its fallback, so the file works
+ * without the theme.
+ *
+ * The paths are the icons of `src/shared/severity-icon.js` at 16 pixels.
+ * `node tools/panel-icons.mjs` prints them. The glyph is a hole in the shape.
+ * The file loads no image, so a content security policy needs no `img-src`.
+ */
+
+/* Message ---------------------------------------------------------------- */
+
+/* Room for the icon at the left edge. Each line of a long message and an
+   action below it start at the same edge. An element without any content is no
+   message. It gets no icon. */
+.bio-properties-panel-entry .bio-properties-panel-error:not(:empty),
+.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty),
+.bio-properties-panel-entry .bio-properties-panel-info:not(:empty) {
+  padding-left: 20px;
+}
+
+/* The icon of the panel makes room for this one. The current panel has one for
+   an info only. A later panel may have one for each severity. */
+.bio-properties-panel-entry .bio-properties-panel-error .bio-properties-panel-diagnostic-icon,
+.bio-properties-panel-entry .bio-properties-panel-warning .bio-properties-panel-diagnostic-icon,
+.bio-properties-panel-entry .bio-properties-panel-info .bio-properties-panel-diagnostic-icon {
+  display: none;
+}
+
+/* Icon ------------------------------------------------------------------- */
+
+/* The negative margin moves the icon into the padding. The float then takes no
+   width from the text. The message itself gets no `position`, so an absolute
+   child keeps its containing block. */
+.bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before,
+.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)::before,
+.bio-properties-panel-entry .bio-properties-panel-info:not(:empty)::before {
+  content: "";
+  float: left;
+  width: 16px;
+  height: 16px;
+  margin: 2px 4px 0 -20px;
+}
+
+.bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before {
+  background-color: var(--bio-danger-marker, var(--bio-danger, hsl(360, 100%, 45%)));
+  clip-path: path(evenodd, "M1.33 8A6.67 6.67 0 1 1 14.67 8A6.67 6.67 0 1 1 1.33 8zM8 6.67 10 4.67A0.95 0.95 0 0 1 11.33 6L9.33 8 11.33 10A0.95 0.95 0 0 1 10 11.33L8 9.33 6 11.33A0.95 0.95 0 0 1 4.67 10L6.67 8 4.67 6A0.95 0.95 0 0 1 6 4.67z");
+}
+
+.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)::before {
+  background-color: var(--bio-warning-marker, hsl(28, 100%, 45%));
+  clip-path: path(evenodd, "M8 1.67 15 14h-14zM7.93 6H8.07A0.67 0.67 0 0 1 8.73 6.67V9.33A0.67 0.67 0 0 1 8.07 10H7.93A0.67 0.67 0 0 1 7.27 9.33V6.67A0.67 0.67 0 0 1 7.93 6zM7.13 11.73A0.87 0.87 0 1 1 8.87 11.73A0.87 0.87 0 1 1 7.13 11.73z");
+}
+
+.bio-properties-panel-entry .bio-properties-panel-info:not(:empty)::before {
+  background-color: var(--bio-info-marker, var(--bio-info, hsl(205, 100%, 40%)));
+  clip-path: path(evenodd, "M1.33 8A6.67 6.67 0 1 1 14.67 8A6.67 6.67 0 1 1 1.33 8zM7 4.83A1 1 0 1 1 9 4.83A1 1 0 1 1 7 4.83zM7.83 6.67H8.17A0.67 0.67 0 0 1 8.83 7.33V11.33A0.67 0.67 0 0 1 8.17 12H7.83A0.67 0.67 0 0 1 7.17 11.33V7.33A0.67 0.67 0 0 1 7.83 6.67z");
+}
+
+/* High contrast ---------------------------------------------------------- */
+
+@media (forced-colors: active) {
+  .bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before,
+  .bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)::before,
+  .bio-properties-panel-entry .bio-properties-panel-info:not(:empty)::before {
+    background-color: CanvasText;
+  }
+}

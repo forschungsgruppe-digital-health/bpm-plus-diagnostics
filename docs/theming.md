@@ -6,11 +6,13 @@ colours them like the rest of bpmn.io. A host without a theme gets the default
 look of bpmn.io.
 
 This guide covers requirement K8 and issue #16. The decision behind it is
-[ADR-0006](adr/0006-theme-tokens-through-fallbacks.md).
+[ADR-0006](adr/0006-theme-tokens-through-fallbacks.md). Issue #73 added the icons in
+the properties panel. Their decision is
+[ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md).
 
 ## Rules
 
-The three stylesheets follow the same rules. `npm run styles` checks them.
+The four stylesheets follow the same rules. `npm run styles` checks them.
 
 | Rule | Check |
 |---|---|
@@ -51,6 +53,12 @@ of `--bio-danger`.
   marker list. The selector only matches a box that contains a marker of this
   library. `FOREIGN_CLASSES` in `tools/check-styles.mjs` lists the class with
   its reason.
+- **One stylesheet for foreign elements.** `properties-panel/properties-panel.css`
+  draws an icon at the messages that the panel renders. They have no `bpd-` class.
+  `FOREIGN_SELECTORS` in `tools/check-styles.mjs` lists the nine selectors of the
+  file. Another selector fails, also in this file. An entry of the list without a
+  rule fails too. [ADR-0009](adr/0009-stylesheet-for-the-properties-panel.md) holds
+  the reason.
 - **Keywords.** `currentColor`, `transparent`, `inherit` and `none` name no
   colour of their own. They are allowed.
 
@@ -64,12 +72,12 @@ The stylesheets read these tokens. The fallback is the value of
 | `--bio-border` | `hsl(225, 10%, 75%)` | `canvas`, `findings-list`, `host` |
 | `--bio-border-input` | `hsl(225, 10%, 75%)` | `findings-list` |
 | `--bio-border-subtle` | `hsl(225, 10%, 85%)` | `findings-list` |
-| `--bio-danger` | `hsl(360, 100%, 45%)` | `canvas`, `findings-list`, `host` |
-| `--bio-danger-marker` | `var(--bio-danger)` | `canvas`, `findings-list`, `host` |
+| `--bio-danger` | `hsl(360, 100%, 45%)` | `canvas`, `findings-list`, `host`, `properties-panel` |
+| `--bio-danger-marker` | `var(--bio-danger)` | `canvas`, `findings-list`, `host`, `properties-panel` |
 | `--bio-danger-surface-subtle` | `hsl(360, 100%, 97%)` | `canvas`, `host` |
 | `--bio-focus` | `hsl(205, 100%, 40%)` | `canvas`, `findings-list`, `host` |
-| `--bio-info` | `hsl(205, 100%, 40%)` | `canvas`, `findings-list`, `host` |
-| `--bio-info-marker` | `var(--bio-info)` | `canvas`, `findings-list`, `host` |
+| `--bio-info` | `hsl(205, 100%, 40%)` | `canvas`, `findings-list`, `host`, `properties-panel` |
+| `--bio-info-marker` | `var(--bio-info)` | `canvas`, `findings-list`, `host`, `properties-panel` |
 | `--bio-info-surface` | `hsl(205, 100%, 95%)` | `canvas`, `host` |
 | `--bio-primary` | `hsl(205, 100%, 40%)` | `findings-list` |
 | `--bio-primary-surface` | `hsl(205, 100%, 95%)` | `findings-list` |
@@ -85,8 +93,35 @@ The stylesheets read these tokens. The fallback is the value of
 | `--bio-text-on-primary` | `hsl(0, 0%, 100%)` | `canvas`, `findings-list`, `host` |
 | `--bio-text-subtle` | `hsl(225, 10%, 35%)` | `canvas`, `findings-list`, `host` |
 | `--bio-warning` | `hsl(35, 84%, 62%)` | `host` |
-| `--bio-warning-marker` | `hsl(28, 100%, 45%)` | `canvas`, `findings-list`, `host` |
+| `--bio-warning-marker` | `hsl(28, 100%, 45%)` | `canvas`, `findings-list`, `host`, `properties-panel` |
 | `--bio-warning-surface` | `hsl(38, 100%, 96%)` | `canvas`, `host` |
+
+## Severity icons
+
+Every display and the properties panel show the same icon for a severity.
+
+| Severity | Shape | Glyph | Token |
+|---|---|---|---|
+| `error` | circle | cross | `--bio-danger-marker` |
+| `warning` | triangle | `!` | `--bio-warning-marker` |
+| `info` | circle | `i` | `--bio-info-marker` |
+
+- `src/shared/severity-icon.js` holds the geometry. The markers, the counter, the
+  findings list, the banner and the toast draw it as inline SVG.
+- The panel renders its messages itself. The stylesheet
+  `properties-panel/properties-panel.css` draws the icon there with
+  `clip-path: path()`. `node tools/panel-icons.mjs` prints the paths from the same
+  geometry. A test compares them.
+- No icon needs an image, a font or a request. A content security policy needs no
+  `img-src` for them. The stylesheets of bpmn.io have needs of their own.
+- An icon is decorative. A display of the library also names the severity as text for
+  a screen reader.
+- In forced colours the icons in the panel take the text colour of the system. The
+  icons of the other displays keep their own shape and a system colour or their
+  token. They all stay visible.
+
+[Icons in the panel](properties-panel-adapter.md#severity-icons) describes the
+stylesheet for the panel.
 
 ## How a host applies a theme
 
@@ -112,7 +147,9 @@ This reaches the banner, the toast and the findings list, because the host
 mounts them into its own containers. It does not reach the markers and the
 counter in a current diagram-js. The stylesheet of diagram-js declares the
 default tokens on its canvas container, which carries `bio-theme-parent`. A
-declaration on a nearer element wins.
+declaration on a nearer element wins. The same holds for the icons in a
+current properties panel. Its stylesheet declares the defaults on the root of the
+panel.
 
 ### A theme for `@bpmn-io/theme`
 
@@ -144,6 +181,12 @@ createBanner({ container: document.querySelector('#banner'), diagnostics });
 createImportToast({ container: document.querySelector('#canvas'), eventBus });
 ```
 
+The icons in the properties panel take their tokens from the panel. A current
+`@bpmn-io/properties-panel` puts `bio-theme-parent` on its root. So a theme for
+bpmn.io reaches the icons and the panel together. A panel without that class takes the
+tokens from an ancestor. The host can put the class on the element that it gives to the
+panel as `parent`.
+
 The class on the canvas container of the host also covers an old diagram-js
 that does not set the class itself. A browser test proves this setup.
 
@@ -165,6 +208,10 @@ The glyph of a severity icon uses `--bio-text-on-primary`. The outline of a
 marker and of a list icon uses `--bio-surface`. A dark theme must keep 3:1
 between these two and the three marker tokens.
 
+The glyph of an icon in the properties panel is a hole. It shows the background of the
+panel, which is `--bio-surface` in a panel that knows the tokens. The same 3:1 covers
+it.
+
 ## Contrast
 
 The target is WCAG 2.2 AA. Text needs 4.5:1 (success criterion 1.4.3). An icon
@@ -185,6 +232,7 @@ fallbacks. A host theme that overrides tokens has to measure its own values.
 | error icon: hovered severity filter | `--bio-danger-marker` | `--bio-surface-medium` | 4.29:1 | none (outlined) | n/a |
 | error icon: pressed severity filter | `--bio-danger-marker` | `--bio-surface-strong` | 3.78:1 | none (outlined) | n/a |
 | error icon: list row of the selected element | `--bio-danger-marker` | `--bio-primary-surface` | 4.28:1 | none (outlined) | n/a |
+| error icon: message in the properties panel, icon and glyph | `--bio-danger-marker` | `--bio-surface` | 4.81:1 | 3:1 | pass |
 | error icon and border: banner, counter | `--bio-danger-marker` | `--bio-danger-surface-subtle` | 4.34:1 | 3:1 | pass |
 | error banner and counter: text | `--bio-text` | `--bio-danger-surface-subtle` | 14.01:1 | 4.5:1 | pass |
 | error banner: detail and close button | `--bio-text-subtle` | `--bio-danger-surface-subtle` | 6.73:1 | 4.5:1 | pass |
@@ -195,6 +243,7 @@ fallbacks. A host theme that overrides tokens has to measure its own values.
 | warning icon: hovered severity filter | `--bio-warning-marker` | `--bio-surface-medium` | 2.89:1 | none (outlined) | n/a |
 | warning icon: pressed severity filter | `--bio-warning-marker` | `--bio-surface-strong` | 2.55:1 | none (outlined) | n/a |
 | warning icon: list row of the selected element | `--bio-warning-marker` | `--bio-primary-surface` | 2.89:1 | none (outlined) | n/a |
+| warning icon: message in the properties panel, icon and glyph | `--bio-warning-marker` | `--bio-surface` | 3.24:1 | 3:1 | pass |
 | warning icon and border: banner, counter | `--bio-warning-marker` | `--bio-warning-surface` | 3.07:1 | 3:1 | pass |
 | warning banner and counter: text | `--bio-text` | `--bio-warning-surface` | 14.68:1 | 4.5:1 | pass |
 | warning banner: detail and close button | `--bio-text-subtle` | `--bio-warning-surface` | 7.05:1 | 4.5:1 | pass |
@@ -205,6 +254,7 @@ fallbacks. A host theme that overrides tokens has to measure its own values.
 | info icon: hovered severity filter | `--bio-info-marker` | `--bio-surface-medium` | 4.15:1 | none (outlined) | n/a |
 | info icon: pressed severity filter | `--bio-info-marker` | `--bio-surface-strong` | 3.66:1 | none (outlined) | n/a |
 | info icon: list row of the selected element | `--bio-info-marker` | `--bio-primary-surface` | 4.14:1 | none (outlined) | n/a |
+| info icon: message in the properties panel, icon and glyph | `--bio-info-marker` | `--bio-surface` | 4.65:1 | 3:1 | pass |
 | info icon and border: banner, counter | `--bio-info-marker` | `--bio-info-surface` | 4.14:1 | 3:1 | pass |
 | info banner and counter: text | `--bio-text` | `--bio-info-surface` | 13.82:1 | 4.5:1 | pass |
 | info banner: detail and close button | `--bio-text-subtle` | `--bio-info-surface` | 6.64:1 | 4.5:1 | pass |
@@ -219,8 +269,12 @@ Notes:
   pressed filter and the selected row. The table keeps these numbers visible.
 - **Decorative.** The bottom line of a banner repeats the severity. The icon,
   the hidden severity text and the role carry it. The line has no threshold.
+- **Panel.** The background of the panel is `--bio-surface`. The glyph is a hole in
+  the icon, so one number covers the icon and its glyph. The panel 3.35.1 has the
+  same white without the token.
 - **Never colour alone.** Each severity has its own icon shape and glyph. A
-  screen reader gets the severity as text.
+  screen reader gets the severity as text in every display of the library. The panel
+  has no such text.
 
 ### Neutral colours
 
@@ -253,9 +307,10 @@ The focus outline is 2 pixels wide. It has at least 3:1 against the surfaces.
 |---|---|
 | `npm run styles` | Runs `tools/check-styles.mjs` on every stylesheet under `src/`. It also runs the upstream tool `bpmn-io-theme-validate` on the fallback values. |
 | `npm run contrast` | Runs `tools/contrast.mjs`. `-- --markdown` prints the tables of this guide. |
+| `node tools/panel-icons.mjs` | Prints the paths for the icons in the properties panel. Run it after a change of an icon and copy the lines into the stylesheet. |
 | `node tools/check-styles.mjs path/to/file.css` | Checks other stylesheets. |
 
-Both commands are steps of `npm run verify`.
+`npm run styles` and `npm run contrast` are steps of `npm run verify`.
 
 The browser test also writes two screenshots, one with the default values and
 one with the synthetic dark theme. This command writes them to the git-ignored
@@ -270,3 +325,5 @@ VITE_BPD_SCREENSHOTS=1 npm run test:browser -- theming
 | `test/styles.test.mjs` | Each rule of the checker with a failing example. The stylesheets of the library pass. The fallbacks pass `bpmn-io-theme-validate`. |
 | `test/contrast.test.mjs` | Every pair meets its threshold. The tables of this guide match the measured numbers. |
 | `test/browser/theming.test.js` | A theme on `.bio-theme-parent` recolours every display in a marked container. A token on a plain ancestor arrives. No display keeps a default colour under a full theme. The list icon has its outline. The German example renders in an editor. |
+| `test/panel-icons.test.mjs` | The paths of the stylesheet for the panel equal the geometry of the icons. The stylesheet loads nothing. |
+| `test/browser/panel-icons.test.js` | The icons in the real panels of bpmn-js and dmn-js: one per message, the contrast of the rendered pixels, a theme, forced colours, and the panel without the stylesheet. |

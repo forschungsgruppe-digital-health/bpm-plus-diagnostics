@@ -19,6 +19,7 @@ import '@bpmn-io/properties-panel/dist/assets/properties-panel.css';
 import '../../src/canvas/canvas.css';
 import '../../src/findings-list/findings-list.css';
 import '../../src/host/host.css';
+import '../../src/properties-panel/properties-panel.css';
 
 import './style.css';
 

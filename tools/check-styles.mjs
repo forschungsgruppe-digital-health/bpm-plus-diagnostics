@@ -2,7 +2,8 @@
 //
 // Check the stylesheets of the library against the theming rules (K8).
 //
-// - Every selector is scoped by a class with the prefix `bpd-`.
+// - Every selector is scoped by a class with the prefix `bpd-`. One stylesheet
+//   has a list of selectors that may do without. See `FOREIGN_SELECTORS`.
 // - A colour is a `--bio-*` token of `@bpmn-io/theme`. A raw colour value is
 //   only allowed as the fallback of such a token.
 // - Every token has a fallback. The fallback is the value of the installed
@@ -36,6 +37,29 @@ export const FOREIGN_CLASSES = Object.freeze({
   // diagram-js wraps a scaled overlay in this box. The open marker list must
   // raise the box, not only the marker inside it. See docs/theming.md.
   'djs-overlay': 'the overlay box of diagram-js'
+});
+
+/**
+ * Selectors without a `bpd-` class, per stylesheet. Each file needs an ADR.
+ *
+ * The list is exact. Another selector in the file fails, and so does an entry
+ * that no rule of the file uses. Another file gains nothing from the list.
+ *
+ * `properties-panel.css` draws an icon at the messages that the properties
+ * panel renders. The panel gives them no class of this library. See ADR-0009.
+ */
+export const FOREIGN_SELECTORS = Object.freeze({
+  'src/properties-panel/properties-panel.css': Object.freeze([
+    '.bio-properties-panel-entry .bio-properties-panel-error:not(:empty)',
+    '.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)',
+    '.bio-properties-panel-entry .bio-properties-panel-info:not(:empty)',
+    '.bio-properties-panel-entry .bio-properties-panel-error:not(:empty)::before',
+    '.bio-properties-panel-entry .bio-properties-panel-warning:not(:empty)::before',
+    '.bio-properties-panel-entry .bio-properties-panel-info:not(:empty)::before',
+    '.bio-properties-panel-entry .bio-properties-panel-error .bio-properties-panel-diagnostic-icon',
+    '.bio-properties-panel-entry .bio-properties-panel-warning .bio-properties-panel-diagnostic-icon',
+    '.bio-properties-panel-entry .bio-properties-panel-info .bio-properties-panel-diagnostic-icon'
+  ])
 });
 
 // At-rules that contain rules.
@@ -104,6 +128,17 @@ export function findStylesheets(root = ROOT) {
 }
 
 /**
+ * The selectors without a `bpd-` class that a stylesheet may use.
+ *
+ * @param {string} path   an absolute path
+ *
+ * @return {ReadonlyArray<string>}
+ */
+export function foreignSelectorsOf(path) {
+  return FOREIGN_SELECTORS[relative(ROOT, path).replaceAll('\\', '/')] || [];
+}
+
+/**
  * Read the tokens of the installed `@bpmn-io/theme`.
  *
  * @return {{ version: string, tokens: Map<string, string> }}
@@ -128,12 +163,15 @@ export function loadTheme() {
  * @param {Object} [options]
  * @param {string} [options.file]   the name for the problems
  * @param {Map<string, string>} [options.tokens]   the theme tokens. Without them the fallback values are not compared.
+ * @param {ReadonlyArray<string>} [options.foreignSelectors]   the selectors that need no `bpd-` class, see `foreignSelectorsOf`
  *
  * @return {{ problems: Problem[], uses: TokenUse[] }}
  */
 export function checkStylesheet(css, options = {}) {
   const file = options.file || '<stylesheet>';
   const tokens = options.tokens || null;
+  const foreignSelectors = options.foreignSelectors || [];
+  const unused = new Set(foreignSelectors);
 
   /** @type {Problem[]} */
   const problems = [];
@@ -147,6 +185,10 @@ export function checkStylesheet(css, options = {}) {
   const problem = (index, message) => problems.push({ file, line: lineAt(index), message });
 
   walk(0, text.length, { forcedColours: false, motionSafe: false });
+
+  for (const selector of unused) {
+    problem(0, `no rule uses the listed exception "${selector}". Remove it from FOREIGN_SELECTORS.`);
+  }
 
   return { problems, uses };
 
@@ -228,6 +270,14 @@ export function checkStylesheet(css, options = {}) {
       const trimmed = selector.trim();
 
       if (!trimmed) {
+        continue;
+      }
+
+      const listed = trimmed.replace(/\s+/g, ' ');
+
+      if (foreignSelectors.includes(listed)) {
+        unused.delete(listed);
+
         continue;
       }
 
@@ -681,7 +731,11 @@ function main(argv) {
       return 1;
     }
 
-    const result = checkStylesheet(css, { file: relative(process.cwd(), stylesheet), tokens: theme.tokens });
+    const result = checkStylesheet(css, {
+      file: relative(process.cwd(), stylesheet),
+      tokens: theme.tokens,
+      foreignSelectors: foreignSelectorsOf(stylesheet)
+    });
 
     problems.push(...result.problems);
     uses.push(...result.uses);

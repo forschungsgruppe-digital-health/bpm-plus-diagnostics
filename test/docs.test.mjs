@@ -1,9 +1,9 @@
 // Guards for the architecture documentation (issue #2).
 //
-// The arc42 skeleton and the ADRs 0002 to 0008 fix the contract, the panel
+// The arc42 skeleton and the ADRs 0002 to 0009 fix the contract, the panel
 // ownership model, the names, the lint report on findings, the theme tokens,
-// the DMN coordinator and the package boundary. These tests keep their
-// structure intact. The maintainer accepted the ADRs on 2026-12-22 (issue #46).
+// the DMN coordinator, the package boundary and the stylesheet for the panel.
+// These tests keep their structure intact. The maintainer accepted the ADRs on 2026-12-22 (issue #46).
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -35,10 +35,11 @@ const ADRS = {
   '0005': 'docs/adr/0005-lint-report-on-findings.md',
   '0006': 'docs/adr/0006-theme-tokens-through-fallbacks.md',
   '0007': 'docs/adr/0007-dmn-coordinator-on-manager-level.md',
-  '0008': 'docs/adr/0008-own-package-and-host-render-hook.md'
+  '0008': 'docs/adr/0008-own-package-and-host-render-hook.md',
+  '0009': 'docs/adr/0009-stylesheet-for-the-properties-panel.md'
 };
 
-// The day on which the maintainer accepted the ADRs 0002 to 0008.
+// The day on which the maintainer accepted the ADRs 0002 to 0009.
 const ACCEPTED_ON = '2026-12-22';
 
 const arc42Files = readdirSync(resolve(ROOT, 'docs/arc42')).map((file) => `docs/arc42/${file}`);
@@ -104,7 +105,7 @@ describe('docs', () => {
       const decisions = read('docs/arc42/09_architecture_decisions.md');
       const files = readdirSync(resolve(ROOT, 'docs/adr')).filter((name) => /^\d{4}-/.test(name));
 
-      assert.ok(files.length >= 8);
+      assert.ok(files.length >= 9);
 
       for (const file of files) {
         const number = file.slice(0, 4);
@@ -203,6 +204,21 @@ describe('docs', () => {
       assert.equal(typeof host.createImportToast, 'function');
       assert.match(read('types/host.d.ts'), /render\?: BannerRenderHook \| null;/);
       assert.match(read('types/host.d.ts'), /render\?: ImportToastRenderHook \| null;/);
+    });
+
+    it('ADR-0009 describes the exception that the style check allows, and the rule refers to it', async () => {
+      const { FOREIGN_SELECTORS } = await import('../tools/check-styles.mjs');
+      const text = read(ADRS['0009']);
+      const [ selectors ] = Object.values(FOREIGN_SELECTORS);
+      const reference = `](${ADRS['0009'].split('/').pop()})`;
+
+      assert.ok(section(text, 'Decision').includes('`./properties-panel/properties-panel.css`'));
+      assert.ok(section(text, 'Selectors').includes('`FOREIGN_SELECTORS` in `tools/check-styles.mjs`'));
+      assert.equal(selectors.length, 9);
+      assert.match(section(text, 'Selectors'), /lists the nine selectors/);
+
+      assert.ok(section(read(ADRS['0004']), '4. Rules for further names').includes(reference));
+      assert.ok(read(ADRS['0006']).includes(reference));
     });
 
     it('ADR-0002 contains the Severity, Scope and Finding typedefs', () => {

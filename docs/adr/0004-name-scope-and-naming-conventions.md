@@ -120,7 +120,9 @@ sources only.
 - **Overlay types.** Every overlay type starts with `bpd-`. The library never
   uses the type `linting`.
 - **CSS classes.** Every class starts with `bpd-`. The stylesheets contain no
-  selector without such a class.
+  selector without such a class. The stylesheet for the properties panel is the one
+  exception. [ADR-0009](0009-stylesheet-for-the-properties-panel.md) lists its
+  selectors and the reason.
 - **Editor actions.** Names are camelCase without a dot and contain
   `BpmPlusDiagnostics`. The library never registers `toggleLinting`. An action
   is registered only when the service `editorActions` exists.

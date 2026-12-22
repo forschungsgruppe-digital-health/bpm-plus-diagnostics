@@ -55,6 +55,7 @@ export const PAIRS = Object.freeze([
     ...ICON_SURFACES.map(([ surface, kind, use ]) => (
       pair('severity', tokens.marker, surface, kind, `${severity} icon: ${use}`)
     )),
+    pair('severity', tokens.marker, '--bio-surface', 'graphic', `${severity} icon: message in the properties panel, icon and glyph`),
     pair('severity', tokens.marker, tokens.surface, 'graphic', `${severity} icon and border: banner, counter`),
     pair('severity', '--bio-text', tokens.surface, 'text', `${severity} banner and counter: text`),
     pair('severity', '--bio-text-subtle', tokens.surface, 'text', `${severity} banner: detail and close button`),

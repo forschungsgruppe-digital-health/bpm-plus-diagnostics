@@ -33,6 +33,7 @@
       "types": "./types/properties-panel.d.ts",
       "default": "./src/properties-panel/index.js"
     },
+    "./properties-panel/properties-panel.css": "./src/properties-panel/properties-panel.css",
     "./bpmnlint": {
       "types": "./types/bpmnlint.d.ts",
       "default": "./src/bpmnlint/index.js"

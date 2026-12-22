@@ -15,8 +15,8 @@ const CIRCLE = '<circle cx="12" cy="12" r="10" class="SHAPE"></circle>';
 const GEOMETRY = {
   error: [
     CIRCLE,
-    '<rect x="10.75" y="6" width="2.5" height="7.5" rx="1" class="GLYPH"></rect>',
-    '<circle cx="12" cy="16.75" r="1.5" class="GLYPH"></circle>'
+    '<path d="M12 10 15 7A1.42 1.42 0 0 1 17 9L14 12 17 15A1.42 1.42 0 0 1 15 17',
+    'L12 14 9 17A1.42 1.42 0 0 1 7 15L10 12 7 9A1.42 1.42 0 0 1 9 7z" class="GLYPH"></path>'
   ].join(''),
   warning: [
     '<path d="M12 2.5 22.5 21h-21z" class="SHAPE"></path>',

@@ -530,6 +530,17 @@ test('the foreign plugin sends its map for the element that the panel shows', ()
   }
 });
 
+test('the shell imports every stylesheet of the library', async () => {
+  const pkg = JSON.parse(await readFile(path.join(demoDir, '..', 'package.json'), 'utf8'));
+  const main = await readFile(path.join(demoDir, 'src', 'main.js'), 'utf8');
+
+  const exported = Object.values(pkg.exports).filter((target) => typeof target === 'string' && target.endsWith('.css'));
+  const imported = [ ...main.matchAll(/^import '\.\.\/\.\.\/(src\/[^']+\.css)';$/gm) ].map(([ , file ]) => `./${file}`);
+
+  assert.ok(exported.includes('./src/properties-panel/properties-panel.css'));
+  assert.deepEqual(imported.sort(), exported.sort());
+});
+
 test('the foreign plugin imports nothing from the library', async () => {
   const source = await readFile(path.join(demoDir, 'src', 'foreign-sender.js'), 'utf8');
 

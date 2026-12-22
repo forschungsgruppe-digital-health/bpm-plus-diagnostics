@@ -6,11 +6,15 @@
  *
  * | Severity | Shape    | Glyph |
  * |----------|----------|-------|
- * | error    | circle   | `!`   |
+ * | error    | circle   | cross |
  * | warning  | triangle | `!`   |
  * | info     | circle   | `i`   |
  *
  * The icons are built with DOM calls. No markup string is parsed.
+ *
+ * `src/properties-panel/properties-panel.css` draws the same icons as CSS
+ * paths. `tools/panel-icons.mjs` derives these paths from `SEVERITY_ICONS`.
+ * A test compares both, so change them together.
  *
  * Internal. `src/shared` belongs to the displays. No subpath export names it.
  * This file imports nothing.
@@ -20,15 +24,24 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const CIRCLE = [ 'circle', { cx: 12, cy: 12, r: 10 } ];
 
+// One outline with rounded ends. The arms are wide enough for the smallest
+// icon, the one of 14 pixels in the findings list.
+const CROSS = 'M12 10 15 7A1.42 1.42 0 0 1 17 9L14 12 17 15A1.42 1.42 0 0 1 15 17' +
+  'L12 14 9 17A1.42 1.42 0 0 1 7 15L10 12 7 9A1.42 1.42 0 0 1 9 7z';
+
+/** The side of the square that the icons are drawn in. */
+export const ICON_SIZE = 24;
+
 /**
+ * The geometry of the icons. Every glyph is a filled shape and needs no stroke.
+ *
  * @type {Readonly<Record<string, { shape: Array, glyph: Array[] }>>}
  */
-const ICONS = Object.freeze({
+export const SEVERITY_ICONS = Object.freeze({
   error: {
     shape: CIRCLE,
     glyph: [
-      [ 'rect', { x: 10.75, y: 6, width: 2.5, height: 7.5, rx: 1 } ],
-      [ 'circle', { cx: 12, cy: 16.75, r: 1.5 } ]
+      [ 'path', { d: CROSS } ]
     ]
   },
   warning: {
@@ -80,7 +93,7 @@ export function svgElement(document, [ name, attributes ], className) {
  * @return {SVGSVGElement}
  */
 export function svgIcon(document, className) {
-  const svg = svgElement(document, [ 'svg', { viewBox: '0 0 24 24', focusable: 'false' } ], className);
+  const svg = svgElement(document, [ 'svg', { viewBox: `0 0 ${ICON_SIZE} ${ICON_SIZE}`, focusable: 'false' } ], className);
 
   svg.setAttribute('aria-hidden', 'true');
 
@@ -99,7 +112,7 @@ export function svgIcon(document, className) {
  * @return {SVGSVGElement}
  */
 export function createSeverityIcon(document, severity, { className, shapeClass, glyphClass }) {
-  const icon = ICONS[severity] || ICONS.info;
+  const icon = SEVERITY_ICONS[severity] || SEVERITY_ICONS.info;
 
   const svg = svgIcon(document, className);
 

@@ -23,6 +23,8 @@ import CamundaLintingModule from '@camunda/linting/modeler';
 
 import '@camunda/linting/assets/linting.css';
 
+import '../../../src/properties-panel/properties-panel.css';
+
 import { PANEL_EVENT_MARKER, SERVICES } from '../../../src/core/index.js';
 
 import BpmnlintSourceModule from '../../../src/bpmnlint/index.js';
@@ -34,6 +36,7 @@ import {
   elementFinding,
   entryFinding,
   hasSetDiagnostics,
+  panelIcons,
   removeHosts,
   settle,
   waitFor
@@ -185,6 +188,9 @@ describe('matrix d: next to @camunda/linting/modeler', () => {
 
       expect(host.panelMessage('id')).toBe(CAMUNDA_MESSAGE);
       expect(host.panelMessage('name')).toBe(OWN_MESSAGE);
+
+      // Both messages have the icon of the severity (issue #73).
+      expect(panelIcons(host.panel)).toEqual([ 'error: library', 'error: library' ]);
 
       // The panel never rendered the partial foreign map.
       expect(host.panelEvents.length).toBeGreaterThan(0);
