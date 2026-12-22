@@ -19,7 +19,8 @@ The strategy follows from the quality goals in section 1.3.
    `set(source, findings)`. A display listens to `bpmPlusDiagnostics.changed`.
 2. **The scope decides the place.** `entry` goes to the panel. `element` goes to
    the canvas. `diagram` goes to the list. `application` goes to the host.
-   The list shows all scopes.
+   The list shows all scopes. The banner of the host is off by default. The list is
+   then the place of an `application` finding and of its action.
 3. **The library renders only where it owns the surface.** The panel renders its
    diagnostics natively. Banner and toast belong to the host. The default
    renderers in `./host` are opt-in and are never registered automatically.

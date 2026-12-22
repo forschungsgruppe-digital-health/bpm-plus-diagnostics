@@ -49,8 +49,19 @@ const sketchFindings = () => [
   { ...finding('s5', null, 'info'), scope: { type: 'diagram' } }
 ];
 
-async function bootstrap(options = {}) {
-  const result = await bootstrapBpmnModeler({ modules: [ CanvasModule ], xml: simpleBpmn, ...options });
+// The counter is off by default (issue #72). These tests turn it on.
+const withCounter = (config = {}) => ({
+  ...config,
+  bpmPlusDiagnostics: { ...config.bpmPlusDiagnostics, displays: { counter: true } }
+});
+
+async function bootstrap({ config, ...options } = {}) {
+  const result = await bootstrapBpmnModeler({
+    modules: [ CanvasModule ],
+    xml: simpleBpmn,
+    ...options,
+    config: withCounter(config)
+  });
 
   const counter = () => result.container.querySelector('.bpd-counter');
 
@@ -363,7 +374,11 @@ describe('counter next to bpmn-js-bpmnlint', () => {
 describe('counter in dmn-js', () => {
 
   it('counts and toggles in the DRD', async () => {
-    const { get, container } = await bootstrapDmnModeler({ modules: [ CanvasModule ], xml: simpleDmn });
+    const { get, container } = await bootstrapDmnModeler({
+      modules: [ CanvasModule ],
+      xml: simpleDmn,
+      config: { drd: withCounter() }
+    });
 
     get('bpmPlusDiagnostics').set('sample-a', [
       finding('a1', 'Decision_Table', 'warning'),
@@ -389,7 +404,8 @@ describe('counter in dmn-js', () => {
   it('loads in the decision table and adds no button there', async () => {
     const { openView, container } = await bootstrapDmnModeler({
       modules: { drd: [ CanvasModule ], decisionTable: [ CanvasModule ] },
-      xml: simpleDmn
+      xml: simpleDmn,
+      config: { drd: withCounter(), decisionTable: withCounter() }
     });
 
     expect(container.querySelectorAll('.bpd-counter')).toHaveLength(1);

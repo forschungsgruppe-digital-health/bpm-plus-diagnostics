@@ -42,18 +42,20 @@ export function createBpmnHost({ canvas, panel, bannerSlot, findings, onToggle, 
 
   const translate = modeler.get('translate');
 
-  // Sketch number 1. The banner follows the findings with the scope `application`.
+  // Sketch number 1. It is off in the recommended set. `"banner": true` turns it
+  // on. The banner follows the findings with the scope `application`.
   const banner = displays.banner
     ? createBanner({ container: bannerSlot, diagnostics: modeler.get('bpmPlusDiagnostics'), translate })
     : null;
 
-  // Sketch number 8. The configuration starts it collapsed. The page changes
-  // the height of the list in `onToggle`.
+  // Sketch number 8. The configuration starts it expanded. The user can collapse
+  // it. The page changes the height of the list in `onToggle`.
   const list = displays.findingsList
     ? modeler.get('bpmPlusDiagnosticsFindingsList').mount(findings, { onToggle })
     : null;
 
-  // Sketch number 9. The one action of the toast leads to the findings list.
+  // Sketch number 9. It is off in the recommended set. `"toast": true` turns it
+  // on. The one action of the toast leads to the findings list.
   const toast = displays.toast
     ? createImportToastWithList({
       container: canvas,

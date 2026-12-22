@@ -3,8 +3,12 @@
 A host switches the displays of this library on and off with one option. The
 option is plain JSON. So it can come from a configuration file.
 
-A switch hides a display. It never switches off a source. The findings stay in
-the core service. The displays that are left still show and count them.
+The markers, the properties panel and the findings list are on by default. The
+banner, the toast and the counter are off by default. A host turns them on.
+
+A switch hides a display. It never switches off a source. A default does not
+either. The findings stay in the core service. The displays that are left still
+show and count them.
 
 ## The configuration file
 
@@ -14,8 +18,8 @@ switches are its key `displays`.
 ```json
 {
   "displays": {
-    "banner": true,
-    "toast": true,
+    "banner": false,
+    "toast": false,
     "propertiesPanel": true,
     "markers": true,
     "findingsList": true,
@@ -24,9 +28,21 @@ switches are its key `displays`.
 }
 ```
 
-This is the set that the [integration guide](integration-guide.md#choosing-displays)
-recommends. The guide explains it, names the pairs that should not be combined and
-warns about errors that nobody sees.
+These are the defaults of the library. They are also the set that the
+[integration guide](integration-guide.md#choosing-displays) recommends. The guide
+explains the set and says when a host turns on the other three displays. It names
+the pairs that should not be combined and warns about errors that nobody sees.
+
+A file names only what it changes. This one adds the banner and keeps the other
+defaults.
+
+```json
+{
+  "displays": {
+    "banner": true
+  }
+}
+```
 
 The host loads the file. The library never loads a file. The file may hold the
 other options of the library as well, for example `markers` or
@@ -34,14 +50,18 @@ other options of the library as well, for example `markers` or
 
 ## The six switches
 
-| Name | Display | Sketch number | Who reads the switch |
-|---|---|---|---|
-| `banner` | Banner for the system status | 1 | the host |
-| `markers` | Markers in the canvas with their list | 2 | the service `bpmPlusDiagnosticsMarkers` |
-| `counter` | Counter in the canvas | 3 | the service `bpmPlusDiagnosticsCounter` |
-| `propertiesPanel` | Group badge, error, warning and mirrored hint in the properties panel | 4 to 7 | the service `bpmPlusDiagnosticsPanelAdapter` |
-| `findingsList` | Findings list | 8 | the host |
-| `toast` | Toast after the import | 9 | the host |
+| Name | Default | Display | Sketch number | Who reads the switch |
+|---|---|---|---|---|
+| `banner` | off | Banner for the system status | 1 | the host |
+| `markers` | on | Markers in the canvas with their list | 2 | the service `bpmPlusDiagnosticsMarkers` |
+| `counter` | off | Counter in the canvas | 3 | the service `bpmPlusDiagnosticsCounter` |
+| `propertiesPanel` | on | Group badge, error, warning and mirrored hint in the properties panel | 4 to 7 | the service `bpmPlusDiagnosticsPanelAdapter` |
+| `findingsList` | on | Findings list | 8 | the host |
+| `toast` | off | Toast after the import | 9 | the host |
+
+The findings list shows every finding. The markers and the panel show the place of
+a finding. The banner, the toast and the counter repeat what the list shows. So
+they wait for a host that wants them.
 
 The numbers 4 to 7 share one switch, because the panel draws them from one
 message map. Number 7 needs a [mirror rule](properties-panel-adapter.md#mirrored-hints-number-7).
@@ -49,7 +69,11 @@ It is off without one.
 
 ## Rules
 
-- A missing name means on. A host without `displays` sees no difference.
+- A missing name means its default. A host without `displays` gets all six
+  defaults. A file that names some switches keeps the defaults of the others.
+- The defaults are the same for BPMN and for DMN.
+- A default changes no source. An import warning is in the list and in the counts
+  while the toast is off.
 - An unknown name throws a `TypeError`. So does a value that is not a boolean.
   The message names the place of the mistake and lists the known names.
 - The core service checks the switches when the editor starts. Every module of
@@ -62,6 +86,9 @@ It is off without one.
 - `counter` is off whenever `markers` is off. The counter toggles the markers.
   Without them it would be a button that does nothing. This also holds for a
   file that says `"counter": true`.
+- A host that turns the findings list off should turn the banner on. Without both,
+  a finding about the whole application shows nowhere, or only as a mirrored hint.
+  The library gives no warning. See [the integration guide](integration-guide.md#without-the-banner).
 
 ## BPMN host
 
@@ -108,10 +135,12 @@ if (displays.findingsList) {
 }
 ```
 
-All modules stay in the list. A module whose display is off stays inert.
+All modules stay in the list. A module whose display is off stays inert. The
+counter comes with `CanvasModule`. It stays inert until the file says
+`"counter": true`. The markers and their editor action work without it.
 
-`mount` and `createBanner` do not look at the switches. A host that calls them
-gets the display.
+`mount`, `createBanner` and `createImportToast` do not look at the switches. A host
+that calls them without `readDisplays` gets the display.
 
 ## DMN host
 
@@ -177,8 +206,8 @@ if (displays.findingsList) {
 | Result | A new, frozen object with all six names. Every value is a boolean. |
 | Error | A `TypeError` for an unknown name, for a value that is not a boolean, for `displays` that is no object, and for a text that nobody parsed. |
 
-The result holds the state that applies. So `counter` is `false` when `markers`
-is `false`. Other keys of the argument are neither read nor checked.
+The result holds the state that applies. A missing name has its default.
+`counter` is `false` when `markers` is `false`. Other keys of the argument are neither read nor checked.
 
 The types `DisplayName`, `DisplaysConfig` and `Displays` describe the names, the
 option and the result.
@@ -196,12 +225,12 @@ that writes. Its other options are still checked.
 | `bpmPlusDiagnosticsPanelAdapter` | It sends nothing and stops nothing. `isActive()` returns `false`. `getDiagnostics()` returns an empty map. `mergeDiagnostics(foreign)` and `mergeErrors(foreign)` return the foreign messages only. |
 
 `displays.markers` is not the option `markers.visible`. The option `visible` sets
-the state at the start. The user can change it with the counter. The switch
-turns the markers off for good.
+the state at the start. The user can change it with the counter, if the counter is
+on. The switch turns the markers off for good.
 
-`displays.counter` leaves the markers alone. The user then has no button to hide
-them. The host can call `toggle()` of the markers service or trigger the editor
-action.
+`displays.counter` leaves the markers alone. Without the counter the user has no
+button to hide them. This is the default. The host can call `toggle()` of the
+markers service or trigger the editor action.
 
 ## Messages of other plugins in the panel
 
@@ -220,13 +249,17 @@ resolving the entry.
 
 ## Tests
 
-- `test/unit/core/displays.test.js` checks `readDisplays` and that each module
-  reports a wrong name by itself.
-- `test/unit/canvas/displays.test.js` checks the markers and the counter.
+- `test/unit/core/displays.test.js` checks `readDisplays` with the six defaults
+  and that each module reports a wrong name by itself.
+- `test/unit/canvas/displays.test.js` checks the markers and the counter, with and
+  without a switch.
 - `test/unit/properties-panel/adapter-displays.test.js` checks the panel adapter
   in both modes.
 - `test/unit/dmn/displays.test.js` checks `withDmnDiagnostics` and the views of
   dmn-js.
-- `test/browser/displays.test.js` runs every switch in a BPMN host and in a DMN
-  host with the real properties panels.
+- `test/browser/displays.test.js` runs the defaults and every switch in a BPMN host
+  and in a DMN host with the real properties panels. It also checks that the list
+  shows an application finding with its action and the import warnings while the
+  banner and the toast are off.
+- `test/docs-samples.test.mjs` compares the recommended file with the defaults.
 - `test/core-service.test.mjs` keeps the check in one file.

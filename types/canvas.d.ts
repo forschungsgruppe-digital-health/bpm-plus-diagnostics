@@ -90,7 +90,7 @@ export interface MarkerVisibility {
   toggle(): boolean;
 }
 
-/** The service `bpmPlusDiagnosticsCounter`. */
+/** The service `bpmPlusDiagnosticsCounter`. It draws a button while `displays.counter` is on. The default is off. */
 export class BpmPlusDiagnosticsCounter {
   static $inject: string[];
 
@@ -104,7 +104,8 @@ export class BpmPlusDiagnosticsCounter {
 
   /**
    * The root element of the counter. `null` without a canvas, after destroy and
-   * while `displays.counter` or `displays.markers` is off.
+   * while `displays.counter` or `displays.markers` is off. The counter is off by
+   * default.
    */
   getElement(): HTMLElement | null;
 
@@ -132,7 +133,7 @@ export const CounterModule: CanvasModuleDeclaration & {
   bpmPlusDiagnosticsCounter: [ 'type', typeof BpmPlusDiagnosticsCounter ];
 };
 
-/** The module of the `./canvas` export. It bundles every canvas display. */
+/** The module of the `./canvas` export. It bundles the markers and the counter. The counter is off by default. */
 declare const CanvasModule: CanvasModuleDeclaration & { __depends__: object[] };
 
 export default CanvasModule;

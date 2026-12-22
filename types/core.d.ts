@@ -247,7 +247,11 @@ export type DisplayName =
   | 'findingsList'
   | 'counter';
 
-/** The option `displays`. A missing name means on. */
+/**
+ * The option `displays`. A missing name means its default. `markers`,
+ * `propertiesPanel` and `findingsList` are on. `banner`, `toast` and `counter`
+ * are off.
+ */
 export type DisplaysConfig = Partial<Record<DisplayName, boolean>>;
 
 /** All six switches. The result of `readDisplays`. */
@@ -260,8 +264,10 @@ export type Displays = Readonly<Record<DisplayName, boolean>>;
  * the content of the configuration file. It is neither the options of the
  * editor nor the object under `displays`. The other options in it are not read.
  *
- * A missing name means on. `counter` is `false` whenever `markers` is `false`,
- * because the counter toggles the markers. The result is frozen.
+ * A missing name means its default. `markers`, `propertiesPanel` and
+ * `findingsList` are on. `banner`, `toast` and `counter` are off. `counter` is
+ * `false` whenever `markers` is `false`, because the counter toggles the markers.
+ * The result is frozen.
  *
  * The markers, the counter and the panel adapter read their switch themselves.
  * The host creates the banner, the toast and the findings list. It asks this
@@ -278,7 +284,7 @@ export interface BpmPlusDiagnosticsConfig {
   /** A store that several diagrams share. Without it the service creates its own. */
   store?: DiagnosticsStore;
 
-  /** The displays that may appear. A missing name means on. See `readDisplays`. */
+  /** The displays that may appear. A missing name means its default. See `readDisplays`. */
   displays?: DisplaysConfig;
 }
 

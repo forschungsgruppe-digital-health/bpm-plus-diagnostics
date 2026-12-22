@@ -151,7 +151,7 @@ function render() {
     hints.push(findRendering(state.render).hint);
   }
 
-  const { displays, collapsed, parameters, switchedOff } = describeDisplays(scenario, state.choices);
+  const { displays, collapsed, parameters, switchedOn, switchedOff } = describeDisplays(scenario, state.choices);
 
   for (const { name, input } of switches) {
     input.checked = displays[name];
@@ -162,6 +162,10 @@ function render() {
   switches.find(({ name }) => name === 'counter').input.disabled = !displays.markers;
   listCollapsed.disabled = !displays.findingsList;
   listCollapsed.checked = collapsed;
+
+  if (switchedOn.length) {
+    hints.push(`Switched on here: ${switchedOn.join(', ')}.`);
+  }
 
   if (switchedOff.length) {
     hints.push(`Switched off here: ${switchedOff.join(', ')}.`);

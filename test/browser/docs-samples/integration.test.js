@@ -154,6 +154,13 @@ const serverFinding = {
   message: 'Synthetic server tx.example.test is unreachable.'
 };
 
+// The recommended set with the displays that a host can turn on.
+const withDisplays = (displays, options) => ({
+  ...recommended,
+  displays: { ...recommended.displays, ...displays },
+  ...options
+});
+
 const buttonOf = (node, text) => [ ...node.querySelectorAll('button') ].find((button) => button.textContent.trim() === text);
 
 const listButton = (toast) => buttonOf(toast.element, 'Show in findings list');
@@ -172,23 +179,68 @@ describe('docs samples: integration guide (browser)', () => {
 
   describe.each(HOSTS)('the recommended set in $name', ({ bootstrap, clean, warning }) => {
 
-    it('shows every display but the counter, and starts the list collapsed', async () => {
-      const { app, banner, toast, list, store, service } = await bootstrap(warning);
+    it('shows the markers, the panel and the expanded list, and no banner, toast or counter', async () => {
+      const onToggle = vi.fn();
 
-      store.set('sample-source', [ serverFinding ]);
+      const { app, banner, toast, list, service } = await bootstrap(warning, undefined, { onToggle });
 
-      expect(readDisplays(recommended)).toEqual({
-        banner: true, toast: true, propertiesPanel: true, markers: true, findingsList: true, counter: false
-      });
-
-      expect(banner.getFinding().key).toBe(serverFinding.key);
-      expect(toast.getSummary().warningCount).toBeGreaterThan(0);
+      expect([ banner, toast ]).toEqual([ null, null ]);
+      expect(app.bannerSlot.childElementCount).toBe(0);
+      expect(app.canvas.querySelector('.bpd-toast')).toBeNull();
       expect(service('bpmPlusDiagnosticsMarkers').isVisible()).toBe(true);
       expect(service('bpmPlusDiagnosticsPanelAdapter').isActive()).toBe(true);
       expect(service('bpmPlusDiagnosticsCounter').getElement()).toBeNull();
 
+      // The user can collapse the list. The page hears about it.
+      const button = app.findings.querySelector('.bpd-list__toggle');
+
+      expect(list.isCollapsed()).toBe(false);
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+
+      button.click();
+
       expect(list.isCollapsed()).toBe(true);
-      expect(app.findings.querySelector('.bpd-list__toggle').getAttribute('aria-expanded')).toBe('false');
+      expect(onToggle.mock.calls).toEqual([ [ { collapsed: true } ] ]);
+    });
+
+    it('is the default of the library, and the file names all six switches', () => {
+      expect(recommended.displays).toEqual(readDisplays());
+      expect(readDisplays(recommended)).toEqual(readDisplays());
+    });
+
+    it('shows an application finding with its action and the import warnings in the list', async () => {
+      const { app, store } = await bootstrap(warning);
+
+      const onClick = vi.fn();
+
+      store.set('sample-source', [ { ...serverFinding, action: { label: 'Retry', onClick } } ]);
+
+      const row = (key) => app.findings.querySelector(`tr[data-finding-key="${CSS.escape(key)}"]`);
+
+      expect(row(serverFinding.key).textContent).toContain(serverFinding.message);
+
+      buttonOf(row(serverFinding.key), 'Retry').click();
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(store.getBySource('import').length).toBeGreaterThan(0);
+
+      for (const finding of store.getBySource('import')) {
+        expect(row(finding.key).textContent).toContain(finding.message);
+      }
+    });
+
+    it('turns the banner, the toast and the counter on with the file', async () => {
+      const { banner, toast, list, store, service } = await bootstrap(
+        warning,
+        withDisplays({ banner: true, toast: true, counter: true })
+      );
+
+      store.set('sample-source', [ serverFinding ]);
+
+      expect(banner.getFinding().key).toBe(serverFinding.key);
+      expect(toast.getSummary().warningCount).toBeGreaterThan(0);
+      expect(service('bpmPlusDiagnosticsCounter').getElement()).not.toBeNull();
+      expect(list.isCollapsed()).toBe(false);
     });
 
     it('creates no banner, no toast and no list when their switch is off, and keeps the findings', async () => {
@@ -214,21 +266,14 @@ describe('docs samples: integration guide (browser)', () => {
       expect(off.service('bpmPlusDiagnosticsPanelAdapter').isActive()).toBe(false);
     });
 
-    // The recommended set is a file of the host. The library keeps its defaults.
-    it('shows every display and an open list without a button when the host sets no option', async () => {
-      const { app, banner, toast, list, store, service } = await bootstrap(warning, {});
+    // The file adds the button of the list. Everything else is the default.
+    it('shows the same displays and an open list without a button when the host sets no option', async () => {
+      const { app, banner, toast, list, service } = await bootstrap(warning, {});
 
-      store.set('sample-source', [ serverFinding ]);
-
-      expect(readDisplays({})).toEqual({
-        banner: true, toast: true, propertiesPanel: true, markers: true, findingsList: true, counter: true
-      });
-
-      expect(banner.getFinding().key).toBe(serverFinding.key);
-      expect(toast.getSummary()).not.toBeNull();
+      expect([ banner, toast ]).toEqual([ null, null ]);
       expect(service('bpmPlusDiagnosticsMarkers').isVisible()).toBe(true);
       expect(service('bpmPlusDiagnosticsPanelAdapter').isActive()).toBe(true);
-      expect(service('bpmPlusDiagnosticsCounter').getElement()).not.toBeNull();
+      expect(service('bpmPlusDiagnosticsCounter').getElement()).toBeNull();
       expect(list.isCollapsed()).toBe(false);
       expect(app.findings.querySelector('.bpd-list__toggle')).toBeNull();
     });
@@ -246,12 +291,18 @@ describe('docs samples: integration guide (browser)', () => {
     });
   });
 
-  describe.each(HOSTS)('import-toast.js in $name', ({ bootstrap, clean, warning }) => {
+  describe.each(HOSTS)('import-toast.js in $name', ({ bootstrap: start, clean, warning }) => {
+
+    // A host that turns the toast on. The user has collapsed the list, so the
+    // button has to expand it.
+    const withToast = withDisplays({ toast: true }, { findingsList: { collapsible: true, collapsed: true } });
+
+    const bootstrap = (xml, config = withToast, options = {}) => start(xml, config, options);
 
     it('the button of the toast expands the list, filters it, focuses it and closes the toast', async () => {
       const onToggle = vi.fn();
 
-      const { app, toast, list } = await bootstrap(warning, recommended, { onToggle });
+      const { app, toast, list } = await bootstrap(warning, withToast, { onToggle });
 
       expect(toast.element.querySelectorAll('.bpd-notice__action')).toHaveLength(1);
       expect(toast.element.textContent).not.toContain('Show details');
@@ -388,7 +439,7 @@ describe('docs samples: integration guide (browser)', () => {
     });
 
     it('without a list the toast keeps its own button "Show details"', async () => {
-      const { toast } = await bootstrap(warning, { displays: { findingsList: false } });
+      const { toast } = await bootstrap(warning, { displays: { toast: true, findingsList: false } });
 
       expect(listButton(toast)).toBeUndefined();
 
@@ -471,10 +522,13 @@ describe('docs samples: integration guide (browser)', () => {
     }
 
     it('starts the host with the fetched configuration', async () => {
-      const host = await start({ ...recommended, displays: { ...recommended.displays, banner: false, counter: true } });
+      const host = await start(withDisplays(
+        { banner: true, counter: true },
+        { findingsList: { collapsible: true, collapsed: true } }
+      ));
 
-      expect(host.banner).toBeNull();
-      expect(host.toast).not.toBeNull();
+      expect(host.banner).not.toBeNull();
+      expect(host.toast).toBeNull();
       expect(host.list.isCollapsed()).toBe(true);
       expect(host.modeler.get('bpmPlusDiagnosticsCounter').getElement()).not.toBeNull();
     });
@@ -505,14 +559,21 @@ describe('docs samples: integration guide (browser)', () => {
         message: 'Synthetic error at the name.'
       } ]);
 
-      // Sketch number 2. The recommended set has a list, so it has no counter.
+      // Sketch number 2. The counter is off in the recommended set.
       expect(app.canvas.querySelectorAll('.bpd-marker')).toHaveLength(1);
       expect(app.canvas.querySelector('.bpd-counter')).toBeNull();
 
-      // Sketch number 8. The list starts collapsed. Its header has the counts.
-      expect(list.isCollapsed()).toBe(true);
+      // Sketch number 8. The list starts expanded.
+      expect(list.isCollapsed()).toBe(false);
       expect(app.findings.querySelectorAll('tbody tr')).toHaveLength(1);
       expect(app.findings.textContent).toContain('Synthetic error at the name.');
+
+      // The header of the collapsed list has the counts.
+      expect(app.findings.querySelector('.bpd-list__counts').hidden).toBe(true);
+
+      list.setCollapsed(true);
+
+      expect(app.findings.querySelector('.bpd-list__counts').hidden).toBe(false);
       expect(app.findings.querySelector('.bpd-list__counts').textContent).toBe('1 error');
 
       // Sketch number 5.
@@ -520,8 +581,8 @@ describe('docs samples: integration guide (browser)', () => {
       await waitFor(() => panelMessage(app, 'name') === 'Synthetic error at the name.');
     });
 
-    it('shows an application finding in the banner (sketch number 1)', async () => {
-      const { app, banner, diagnostics } = await bootstrap();
+    it('shows an application finding in the banner that the host turned on (sketch number 1)', async () => {
+      const { app, banner, diagnostics } = await bootstrap(simpleBpmn, withDisplays({ banner: true }));
 
       diagnostics.set('sample-source', [ {
         key: 'network:tx.example.test',
@@ -540,7 +601,7 @@ describe('docs samples: integration guide (browser)', () => {
     });
 
     it('shows no toast after an import without warnings', async () => {
-      const { toast } = await bootstrap(simpleBpmn);
+      const { toast } = await bootstrap(simpleBpmn, withDisplays({ toast: true }));
 
       expect(toast.getSummary()).toBeNull();
     });
@@ -568,7 +629,9 @@ describe('docs samples: integration guide (browser)', () => {
       // The plugin starts switched off. This library shows its results.
       expect(lintOverlays()).toBe(0);
       expect(markers()).toBeGreaterThan(0);
-      expect(app.canvas.querySelector('.bpd-counter')).not.toBeNull();
+
+      // The counter is off by default. It would repeat the button of the plugin.
+      expect(app.canvas.querySelector('.bpd-counter')).toBeNull();
 
       // The user switches the plugin on. No element gets a second marker (K3).
       modeler.get('linting').toggle(true);
@@ -762,7 +825,7 @@ describe('docs samples: integration guide (browser)', () => {
     });
 
     it('shows the banner from the shared store and the toast from the manager', async () => {
-      const { app, banner, store, toast } = await bootstrap(importWarningDmn);
+      const { app, banner, store, toast } = await bootstrap(importWarningDmn, withDisplays({ banner: true, toast: true }));
 
       await waitFor(() => toast.getSummary() !== null);
 

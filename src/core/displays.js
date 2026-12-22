@@ -1,10 +1,10 @@
 /**
- * The display switches (issue #63). The option `displays` below
- * `config.bpmPlusDiagnostics` says which displays may appear.
+ * The display switches (issue #63) and their defaults (issue #72). The option
+ * `displays` below `config.bpmPlusDiagnostics` says which displays may appear.
  *
- * This is the only place that knows the names and checks the values. The core
- * service reads the switches when the editor starts. So a wrong name fails in
- * every editor that has a module of this library.
+ * This is the only place that knows the names, the defaults and the check of the
+ * values. The core service reads the switches when the editor starts. So a wrong
+ * name fails in every editor that has a module of this library.
  *
  * A switch hides a display. It never switches off a source. The library loads
  * no file. The host loads it and passes the object on.
@@ -18,15 +18,23 @@ import { CONFIG_KEY } from './names.js';
  * @typedef {Readonly<Record<DisplayName, boolean>>} Displays
  */
 
+/**
+ * What a missing key means. The findings list shows every finding. The markers and
+ * the properties panel show the place. A host turns the other three displays on.
+ *
+ * @type {Displays}
+ */
+const DEFAULT_DISPLAYS = Object.freeze({
+  banner: false,
+  toast: false,
+  propertiesPanel: true,
+  markers: true,
+  findingsList: true,
+  counter: false
+});
+
 /** @type {ReadonlyArray<DisplayName>} */
-const DISPLAY_NAMES = Object.freeze([
-  'banner',
-  'toast',
-  'propertiesPanel',
-  'markers',
-  'findingsList',
-  'counter'
-]);
+const DISPLAY_NAMES = Object.freeze(Object.keys(DEFAULT_DISPLAYS));
 
 /**
  * Read the switches of the configuration.
@@ -35,8 +43,10 @@ const DISPLAY_NAMES = Object.freeze([
  * the content of the configuration file. It is neither the options of the
  * editor nor the object under `displays`.
  *
- * A missing key means on. The counter toggles the markers. It is therefore
- * off when the markers are off, whatever its own switch says.
+ * A missing key means the default. The markers, the properties panel and the
+ * findings list are on. The banner, the toast and the counter are off. The
+ * counter toggles the markers. It is therefore off when the markers are off,
+ * whatever its own switch says.
  *
  * @param {{ displays?: Partial<Record<DisplayName, boolean>> } | null} [config]
  *
@@ -96,7 +106,9 @@ function resolve(displays, owner) {
     }
   }
 
-  const switches = Object.fromEntries(DISPLAY_NAMES.map((name) => [ name, given[name] !== false ]));
+  const switches = Object.fromEntries(
+    DISPLAY_NAMES.map((name) => [ name, given[name] ?? DEFAULT_DISPLAYS[name] ])
+  );
 
   return Object.freeze({ ...switches, counter: switches.counter && switches.markers });
 }

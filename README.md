@@ -52,13 +52,15 @@ extension author reads the [migration guide](docs/migration-guide.md).
 The numbers match the editor mockup.
 
 - **Display switches.** A host switches each display on and off with one JSON file.
-  A switch hides a display and never switches off a source. By default every
-  display is on. See [display switches](docs/displays.md).
+  A switch hides a display and never switches off a source. By default the markers
+  (2), the properties panel (4 to 7) and the findings list (8) are on. The banner (1),
+  the counter (3) and the toast (9) are off. See [display switches](docs/displays.md).
 - **Collapsible list.** The findings list can collapse to one line. The start state
   comes from the same file. See [findings list](docs/findings-list.md#collapsing).
-- **Recommended set.** All nine displays at once repeat each other. The integration
-  guide [recommends a set](docs/integration-guide.md#choosing-displays) and has the
-  file to copy.
+- **Recommended set.** All nine displays at once repeat each other. The recommended set
+  is the default of the library. The integration guide
+  [says when to turn on the others](docs/integration-guide.md#choosing-displays) and has
+  the file to copy.
 
 ## Package
 

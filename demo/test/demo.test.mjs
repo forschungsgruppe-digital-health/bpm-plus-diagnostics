@@ -371,7 +371,11 @@ test('one scenario starts with the recommended set, every other one with all dis
   assert.deepEqual(SCENARIOS.filter((scenario) => scenario.recommended), [ RECOMMENDED ]);
 
   assert.deepEqual(configOf(RECOMMENDED), recommended);
-  assert.deepEqual(readDisplays(configOf(RECOMMENDED)), { ...every(true), counter: false });
+  assert.equal(recommended.findingsList.collapsed, false);
+
+  // The recommended set is the default of the library (issue #72).
+  assert.deepEqual(configOf(RECOMMENDED).displays, readDisplays());
+  assert.deepEqual(readDisplays(), { ...every(true), banner: false, toast: false, counter: false });
 
   // It shows the findings of "All states", so the two can be compared.
   const { diagram, serverUnreachable, select, showEntry } = findScenario('all');
@@ -395,8 +399,14 @@ test('a choice of the user wins over the base of every scenario', () => {
     findingsList: { collapsible: true, collapsed: true }
   });
 
-  assert.deepEqual(configOf(RECOMMENDED, { ...choices, collapsed: false }), {
-    displays: { ...every(true), banner: false },
+  assert.deepEqual(configOf(RECOMMENDED, choices), {
+    displays: { ...every(true), banner: false, toast: false },
+    findingsList: { collapsible: true, collapsed: true }
+  });
+
+  // The switches turn on what the set leaves off.
+  assert.deepEqual(configOf(RECOMMENDED, { displays: { banner: true, toast: true, counter: true } }), {
+    displays: every(true),
     findingsList: { collapsible: true, collapsed: false }
   });
 
@@ -414,11 +424,12 @@ test('the address carries the choices that differ from the base', () => {
   assert.deepEqual(parametersOf(all, noChoices()), {});
   assert.deepEqual(parametersOf(RECOMMENDED, noChoices()), {});
 
-  const choices = { displays: { toast: false, counter: true }, collapsed: false };
+  const choices = { displays: { toast: false, counter: true, markers: true }, collapsed: true };
 
-  assert.deepEqual(parametersOf(all, choices), { toast: 'off' });
-  assert.deepEqual(parametersOf(RECOMMENDED, choices), { toast: 'off', counter: 'on', [LIST_PARAMETER]: 'expanded' });
-  assert.deepEqual(parametersOf(all, { displays: {}, collapsed: true }), { [LIST_PARAMETER]: 'collapsed' });
+  assert.deepEqual(parametersOf(all, choices), { toast: 'off', [LIST_PARAMETER]: 'collapsed' });
+  assert.deepEqual(parametersOf(RECOMMENDED, choices), { counter: 'on', [LIST_PARAMETER]: 'collapsed' });
+  assert.deepEqual(parametersOf(RECOMMENDED, { displays: { markers: false } }), { markers: 'off' });
+  assert.deepEqual(parametersOf(all, { displays: {}, collapsed: false }), {});
 
   // The address brings the same configuration back.
   const search = new URLSearchParams(parametersOf(RECOMMENDED, choices));
@@ -431,7 +442,8 @@ test('the address carries the choices that differ from the base', () => {
   });
 });
 
-test('the shell names the displays that the user switched off', () => {
+test('the shell names the displays that the user switched on and off', () => {
+  const on = (scenario, displays) => describeDisplays(scenario, { displays }).switchedOn;
   const off = (scenario, displays) => describeDisplays(scenario, { displays }).switchedOff;
 
   assert.deepEqual(off(findScenario('all'), {}), []);
@@ -440,9 +452,14 @@ test('the shell names the displays that the user switched off', () => {
   // The counter goes with the markers.
   assert.deepEqual(off(findScenario('all'), { markers: false }), [ '2 Markers', '3 Counter' ]);
 
-  // The counter is off in the file. Its hint says so.
+  assert.deepEqual(on(findScenario('all'), { toast: true }), []);
+
+  // Banner, counter and toast are off in the file. Its hint says so.
   assert.deepEqual(off(RECOMMENDED, {}), []);
+  assert.deepEqual(on(RECOMMENDED, {}), []);
   assert.deepEqual(off(RECOMMENDED, { counter: false }), []);
+  assert.deepEqual(on(RECOMMENDED, { counter: true, toast: true }), [ '3 Counter', '9 Toast' ]);
+  assert.deepEqual(off(RECOMMENDED, { findingsList: false }), [ '8 List' ]);
 });
 
 // The synthetic foreign plugin ------------------------------------------------

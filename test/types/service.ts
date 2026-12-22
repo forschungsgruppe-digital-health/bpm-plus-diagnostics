@@ -134,7 +134,7 @@ readDisplays({ displays: { markers: false } });
 
 // A file without switches and the typed options are fine.
 const withoutSwitches = { propertiesPanel: { mode: 'consumer' } };
-const options: BpmPlusDiagnosticsConfig = { store, displays: { counter: false } };
+const options: BpmPlusDiagnosticsConfig = { store, displays: { counter: true } };
 
 readDisplays(withoutSwitches);
 readDisplays(options);

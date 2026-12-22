@@ -1,4 +1,4 @@
-// The display switches in dmn-js (issue #63).
+// The display switches in dmn-js (issue #63) and their defaults (issue #72).
 //
 // dmn-js has no options for all views together. Every view gets the switches
 // through its own `bpmPlusDiagnostics`. test/browser/displays.test.js runs
@@ -6,7 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import CanvasModule from '../../../src/canvas/index.js';
-import { SERVICES, createDiagnosticsStore } from '../../../src/core/index.js';
+import { SERVICES, TOGGLE_MARKERS_ACTION, createDiagnosticsStore } from '../../../src/core/index.js';
 import { DMN_VIEW_TYPES, withDmnDiagnostics } from '../../../src/dmn/index.js';
 import PanelAdapterModule from '../../../src/properties-panel/index.js';
 
@@ -39,7 +39,7 @@ describe('withDmnDiagnostics', () => {
   });
 
   it('hands the switches of "common" to every view', () => {
-    const displays = { counter: false };
+    const displays = { counter: true };
 
     const config = prepare({ common: { bpmPlusDiagnostics: { displays } } });
 
@@ -50,13 +50,13 @@ describe('withDmnDiagnostics', () => {
 
   it('lets a view replace the switches of "common"', () => {
     const config = prepare({
-      common: { bpmPlusDiagnostics: { displays: { counter: false } } },
+      common: { bpmPlusDiagnostics: { displays: { counter: true } } },
       drd: { bpmPlusDiagnostics: { displays: { propertiesPanel: false } } }
     });
 
     // The option is replaced as a whole, like every other option of the key.
     expect(config.drd.bpmPlusDiagnostics.displays).toEqual({ propertiesPanel: false });
-    expect(config.decisionTable.bpmPlusDiagnostics.displays).toEqual({ counter: false });
+    expect(config.decisionTable.bpmPlusDiagnostics.displays).toEqual({ counter: true });
   });
 
   it('does not read the top level of the options, which dmn-js hands to no view', () => {
@@ -99,7 +99,7 @@ describe('a view of dmn-js', () => {
 
     const { modeler, container, openView } = await bootstrapDmnModeler({
       xml: simpleDmn,
-      config: withDmnDiagnostics({ common: { bpmPlusDiagnostics: { displays: { markers: false } } } }, {
+      config: withDmnDiagnostics({ common: { bpmPlusDiagnostics: { displays: { markers: false, counter: true } } } }, {
         store,
         modules: [ CanvasModule, PanelAdapterModule ]
       })
@@ -116,18 +116,41 @@ describe('a view of dmn-js', () => {
     }
   });
 
-  it('shows markers and counter in the DRD without a switch', async () => {
+  it('shows the markers and no counter in the DRD without a switch', async () => {
+    const store = createDiagnosticsStore();
+
+    store.set('sample', [ FINDING ]);
+
+    const { container, get } = await bootstrapDmnModeler({
+      xml: simpleDmn,
+      config: withDmnDiagnostics({}, { store, modules: { drd: [ CanvasModule, PanelAdapterModule ] } })
+    });
+
+    expect(container.querySelectorAll('.bpd-marker')).toHaveLength(1);
+    expect(container.querySelectorAll('.bpd-counter')).toHaveLength(0);
+    expect(get(SERVICES.COUNTER).getElement()).toBeNull();
+
+    // The editor action works without the counter.
+    expect(get('editorActions').trigger(TOGGLE_MARKERS_ACTION)).toBe(false);
+    expect(container.querySelectorAll('.bpd-marker')).toHaveLength(0);
+  });
+
+  it('shows the counter in the DRD when "common" turns it on', async () => {
     const store = createDiagnosticsStore();
 
     store.set('sample', [ FINDING ]);
 
     const { container } = await bootstrapDmnModeler({
       xml: simpleDmn,
-      config: withDmnDiagnostics({}, { store, modules: { drd: [ CanvasModule ] } })
+      config: withDmnDiagnostics({ common: { bpmPlusDiagnostics: { displays: { counter: true } } } }, {
+        store,
+        modules: { drd: [ CanvasModule ] }
+      })
     });
 
     expect(container.querySelectorAll('.bpd-marker')).toHaveLength(1);
     expect(container.querySelectorAll('.bpd-counter')).toHaveLength(1);
+    expect(container.querySelector('.bpd-counter').textContent).toBe('1 error');
   });
 
   it('reports a wrong name also without withDmnDiagnostics', async () => {

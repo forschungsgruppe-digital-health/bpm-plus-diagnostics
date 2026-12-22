@@ -294,7 +294,9 @@ requirements next to other extensions. See
 `test/browser/matrix/` holds one suite per case of the test matrix. Every suite
 starts a synthetic host application with a banner slot, a canvas, a properties
 panel and a findings list. The host loads every module of the library, the way
-a real host would. `support/host.js` builds it.
+a real host would. It turns on the banner, the toast and the counter as well, because
+they are off by default. So the matrix covers every display. `support/host.js`
+builds it.
 
 | Case | File | Next to | Proves |
 |---|---|---|---|

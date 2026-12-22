@@ -20,8 +20,13 @@ touches no document and no global. The host calls a function, passes its own
 container and owns the result.
 
 A host with a configuration file asks `readDisplays` before it creates the
-banner or the toast. See [Display switches](displays.md) and the
-[recommended set](integration-guide.md#choosing-displays).
+banner or the toast. Both are off by default. `"banner": true` and `"toast": true`
+in the file turn them on. See [Display switches](displays.md) and
+[when to turn them on](integration-guide.md#choosing-displays). A host without a
+findings list should turn the banner on.
+
+The two functions do not read the switches. A host that calls them without
+`readDisplays` gets the display.
 
 The stylesheet is a separate export. The host imports it itself.
 

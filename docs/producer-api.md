@@ -62,7 +62,9 @@ if (diagnostics) {
 | `{ type: 'application' }` | A state outside the diagram, such as a server that is not reachable |
 
 A finding with the scope `application` fires `bpmPlusDiagnostics.notify` once
-per new key. A host shows it as a banner (sketch no. 1).
+per new key. The findings list shows it (sketch no. 8). A host that turns the banner
+on shows it there too (sketch no. 1). The banner is off by default. See
+[Display switches](displays.md).
 
 The scope also decides where the action shows. The properties panel shows the
 action of an entry. The banner and the findings list show the action of an

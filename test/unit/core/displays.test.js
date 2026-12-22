@@ -1,5 +1,5 @@
-// The display switches (issue #63): the function `readDisplays` and the check
-// that every module of the library shares.
+// The display switches (issue #63): the function `readDisplays`, the defaults
+// (issue #72) and the check that every module of the library shares.
 //
 // test/unit/canvas/displays.test.js, test/unit/properties-panel/
 // adapter-displays.test.js and test/unit/dmn/displays.test.js cover the
@@ -25,13 +25,14 @@ const NAMES = [ 'banner', 'toast', 'propertiesPanel', 'markers', 'findingsList',
 
 const KNOWN = 'Known names: banner, toast, propertiesPanel, markers, findingsList, counter.';
 
-const ALL_ON = {
-  banner: true,
-  toast: true,
+// What a missing name means. This is the table of issue #72.
+const DEFAULTS = {
+  banner: false,
+  toast: false,
   propertiesPanel: true,
   markers: true,
   findingsList: true,
-  counter: true
+  counter: false
 };
 
 function errorOf(callback) {
@@ -46,16 +47,16 @@ function errorOf(callback) {
 
 describe('readDisplays', () => {
 
-  it('returns all six switches, all of them on by default', () => {
+  it('returns all six switches. Markers, panel and list are on by default, the others are off', () => {
     for (const config of [ undefined, null, {}, { displays: undefined }, { displays: {} } ]) {
-      expect(readDisplays(config)).toEqual(ALL_ON);
+      expect(readDisplays(config)).toEqual(DEFAULTS);
     }
 
     expect(Object.keys(readDisplays())).toEqual(NAMES);
   });
 
   it('returns a frozen object that does not share the one of the host', () => {
-    const displays = { counter: false };
+    const displays = { banner: true };
 
     const result = readDisplays({ displays });
 
@@ -65,37 +66,35 @@ describe('readDisplays', () => {
     displays.banner = false;
 
     expect(result.banner).toBe(true);
+    expect(readDisplays()).toEqual(DEFAULTS);
   });
 
   it('reads the content of the configuration file and ignores its other options', () => {
     const file = JSON.parse(`{
       "displays": {
         "banner": true,
-        "toast": true,
-        "propertiesPanel": true,
+        "toast": false,
+        "propertiesPanel": false,
         "markers": true,
         "findingsList": true,
-        "counter": false
+        "counter": true
       },
       "markers": { "visible": false },
       "propertiesPanel": { "mode": "consumer" }
     }`);
 
-    expect(readDisplays(file)).toEqual({ ...ALL_ON, counter: false });
-    expect(readDisplays({ ...file, store: createDiagnosticsStore() })).toEqual({ ...ALL_ON, counter: false });
+    const expected = { ...DEFAULTS, banner: true, propertiesPanel: false, counter: true };
+
+    expect(readDisplays(file)).toEqual(expected);
+    expect(readDisplays({ ...file, store: createDiagnosticsStore() })).toEqual(expected);
   });
 
   for (const name of NAMES) {
 
-    it(`switches "${name}" off and leaves the missing names on`, () => {
-      expect(readDisplays({ displays: { [name]: false } })).toEqual({
-        ...ALL_ON,
-        [name]: false,
-        ...(name === 'markers' ? { counter: false } : {})
-      });
-
-      expect(readDisplays({ displays: { [name]: true } })).toEqual(ALL_ON);
-      expect(readDisplays({ displays: { [name]: undefined } })).toEqual(ALL_ON);
+    it(`switches "${name}" on and off and keeps the default of the missing names`, () => {
+      expect(readDisplays({ displays: { [name]: true } })).toEqual({ ...DEFAULTS, [name]: true });
+      expect(readDisplays({ displays: { [name]: false } })).toEqual({ ...DEFAULTS, [name]: false });
+      expect(readDisplays({ displays: { [name]: undefined } })).toEqual(DEFAULTS);
     });
   }
 

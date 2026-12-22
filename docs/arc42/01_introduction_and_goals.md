@@ -32,6 +32,9 @@ The sketch numbers refer to
 - A findings list as the accessible alternative to the markers.
 - Optional default renderers for a banner and a toast. The host decides whether
   it uses them.
+- A small default set of displays: the markers, the properties panel and the
+  findings list. The banner, the toast and the counter are switches of the host. See
+  [Display switches](../displays.md).
 
 ## 1.3 Quality goals
 

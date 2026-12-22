@@ -1,8 +1,10 @@
 // The display switches of the demo.
 //
 // Every scenario has a base. The scenario "Recommended set" starts with the
-// file `diagnostics.json`. Every other scenario starts with all displays and
-// an expanded list. So the numbered scenarios show their state of the sketch.
+// file `diagnostics.json`. The file holds the defaults of the library: markers,
+// panel and list. Every other scenario names all six displays, because the
+// banner, the toast and the counter are off by default (issue #72). So the
+// numbered scenarios show their state of the sketch.
 //
 // The controls of the shell keep the choices of the user. A choice wins over
 // the base and survives a change of the scenario. The scenario "Recommended
@@ -41,7 +43,18 @@ export const LIST_PARAMETER = 'list';
 /** @return {Choices} no choice at all */
 export const noChoices = () => ({ displays: {} });
 
-const EVERY_DISPLAY = Object.freeze({ findingsList: { collapsed: false } });
+// The base of every scenario but the recommended one.
+const EVERY_DISPLAY = Object.freeze({
+  displays: Object.freeze({
+    banner: true,
+    toast: true,
+    propertiesPanel: true,
+    markers: true,
+    findingsList: true,
+    counter: true
+  }),
+  findingsList: Object.freeze({ collapsed: false })
+});
 
 /**
  * The configuration of the editor: the base of the scenario with the choices of
@@ -72,9 +85,15 @@ export function configOf(scenario, choices = noChoices()) {
  * @param {import('./scenarios.js').Scenario} scenario
  * @param {Choices} choices
  *
- * @return {{ displays: Object, collapsed: boolean, parameters: Record<string, string | null>, switchedOff: string[] }}
- *   `parameters` holds `null` for a value that equals the base. `switchedOff`
- *   holds the labels of the displays that the base shows and the user does not.
+ * @return {{
+ *   displays: Object,
+ *   collapsed: boolean,
+ *   parameters: Record<string, string | null>,
+ *   switchedOn: string[],
+ *   switchedOff: string[]
+ * }}
+ *   `parameters` holds `null` for a value that equals the base. `switchedOn`
+ *   and `switchedOff` hold the labels of the displays that differ from the base.
  */
 export function describeDisplays(scenario, choices) {
   const base = configOf(scenario);
@@ -96,6 +115,7 @@ export function describeDisplays(scenario, choices) {
     displays,
     collapsed,
     parameters,
+    switchedOn: SWITCHES.filter(({ name }) => !before[name] && displays[name]).map(({ label }) => label),
     switchedOff: SWITCHES.filter(({ name }) => before[name] && !displays[name]).map(({ label }) => label)
   };
 }

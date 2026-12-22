@@ -107,7 +107,8 @@ For each of the four view types it does three things.
   into each view.
 
 It throws if a view already names another store. It also throws for a wrong name
-or value under `bpmPlusDiagnostics.displays`, in `common` and in every view. See
+or value under `bpmPlusDiagnostics.displays`, in `common` and in every view. The
+defaults are the same as in bpmn-js: markers, properties panel and findings list. See
 [Display switches](displays.md#dmn-host).
 
 A host that does not want the helper configures the same by hand. Every view

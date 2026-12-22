@@ -29,8 +29,12 @@ const list = modeler.get('bpmPlusDiagnosticsFindingsList').mount(document.queryS
 The module brings the core module along. It registers the service
 `bpmPlusDiagnosticsFindingsList` and nothing else. It renders nothing until the
 host calls `mount`. The host decides where the list lives. A host with a
-configuration file asks `readDisplays` first. See
-[Display switches](displays.md).
+configuration file asks `readDisplays` first. The switch `findingsList` is on by
+default. See [Display switches](displays.md).
+
+The banner and the toast are off by default. The list is then the only display that
+shows a finding about the whole application and the warnings of an import. See
+[Without the banner](integration-guide.md#without-the-banner).
 
 The JavaScript never imports the stylesheet. The host imports it itself. The
 list fills its container and scrolls its rows. Give the container a height.
@@ -83,7 +87,9 @@ A field that `setFilter` leaves out keeps its value.
 ## Collapsing
 
 The list can collapse to its header. The option `collapsible` turns this on.
-It is off by default. A list without it has the same DOM as before.
+It is off by default. A list without it has the same DOM as before. The
+[recommended file](integration-guide.md#the-configuration-file) turns it on and
+starts the list expanded.
 
 ```js
 const panel = document.querySelector('#findings');
@@ -129,6 +135,9 @@ filters are hidden.
 - The counts per severity include every finding. A filter never hides an error
   from the header.
 - The total still follows the filter, such as "2 of 5 findings".
+- A finding about the whole application is only a number in the header. Its message
+  and its action show after the list was expanded. A host that starts the list
+  collapsed should turn the [banner](host-renderers.md) on.
 - New findings update the header. They never expand the list. A selection, a
   navigation and `setFilter` do not expand it either.
 
@@ -242,10 +251,10 @@ diagnostics.set('terminology-request', [ {
 } ]);
 ```
 
-- **Why the list shows it.** The [banner](host-renderers.md) shows the same
-  action. The user can close the banner. It stays closed while the producer
-  reports the same key. The list is then the only place that still offers the
-  action.
+- **Why the list shows it.** The [banner](host-renderers.md) shows the same action,
+  but it is off by default. The list is then the only place with the action. A host
+  with a banner needs the button too. The user can close the banner, and it stays
+  closed while the producer reports the same key.
 - **An open banner.** The page has the action twice, at the banner and in the
   row. Both call the same handler.
 - **Other scopes.** A finding of an entry, of an element or of the diagram shows

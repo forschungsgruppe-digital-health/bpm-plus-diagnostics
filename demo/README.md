@@ -1,6 +1,6 @@
 # Demo
 
-A host application with a BPMN tab and a DMN tab. It wires every module of the library. A "Scenario" control reproduces the states 1 to 9 of the editor sketch. The controls "Precedence" and "Host rendering" switch two options of the library. The checkboxes "Displays" switch each display on and off. The scenario "Recommended set" starts with the displays of `src/diagnostics.json`.
+A host application with a BPMN tab and a DMN tab. It wires every module of the library. A "Scenario" control reproduces the states 1 to 9 of the editor sketch. The controls "Precedence" and "Host rendering" switch two options of the library. The checkboxes "Displays" switch each display on and off. The scenario "Recommended set" starts with the displays of `src/diagnostics.json`. They are the defaults of the library: markers, panel and findings list. The checkboxes turn on the banner, the counter and the toast.
 
 The guide is [`../docs/demo.md`](../docs/demo.md). The sketch is [`../docs/mockups/editor-mockup.html`](../docs/mockups/editor-mockup.html).
 

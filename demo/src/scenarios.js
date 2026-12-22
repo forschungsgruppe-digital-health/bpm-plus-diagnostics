@@ -12,8 +12,9 @@
 // Two scenarios belong to an option control of the shell. `option` names it.
 // The footer then also says what the chosen value shows.
 //
-// `recommended` starts a scenario with the displays of `diagnostics.json`.
-// Every other scenario starts with all displays. See `displays.js`.
+// `recommended` starts a scenario with the displays of `diagnostics.json`:
+// markers, panel and list. Every other scenario starts with all displays. See
+// `displays.js`.
 import { ENTRIES } from './data.js';
 import { EMPTY_ENTRY_MESSAGE } from './lint.js';
 
@@ -57,7 +58,7 @@ export const SCENARIOS = Object.freeze([
   {
     id: 'recommended',
     label: 'Recommended set',
-    hint: 'The findings of "All states" with the recommended set of the integration guide. The list starts collapsed and its header keeps the counts, so the counter is off. "Show in findings list" in the toast opens the list.',
+    hint: 'The findings of "All states" with the defaults of the library: markers, panel and findings list. Only the list shows the import warning and, further down, the unreachable server with "Retry". The switches 1, 3 and 9 turn on the banner, the counter and the toast.',
     diagram: EVERYTHING,
     serverUnreachable: true,
     recommended: true,

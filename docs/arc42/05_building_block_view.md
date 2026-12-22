@@ -65,9 +65,9 @@ and a display for dmn-js. No other building block uses it.
 | `./dmn` | Composition. The DMN coordinator. Shares one store between the views of dmn-js, binds the import source and the dmnlint source, mounts a findings list and navigates across the views. See [ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md). | dmn-js | #17, #57 |
 | `./import` | Source. Turns import warnings of bpmn-js and dmn-js into findings. | bpmn-js, dmn-js | #9 |
 | `./properties-panel` | Display adapter. Resolves entries and sends the merged map to the panel. Implements the modes `owner` and `consumer`. | `@bpmn-io/properties-panel`, bpmn-js-properties-panel, dmn-js-properties-panel | #7, #15 |
-| `./canvas` | Display. Markers with a hover list and a counter with a toggle. Leaves out the markers of an active lint plugin. | none beyond diagram-js. It detects the lint plugins bpmn-js-bpmnlint and dmn-js-dmnlint by their services. | #11, #12 |
+| `./canvas` | Display. Markers with a hover list and a counter with a toggle. The counter is off by default. Leaves out the markers of an active lint plugin. | none beyond diagram-js. It detects the lint plugins bpmn-js-bpmnlint and dmn-js-dmnlint by their services. | #11, #12, #72 |
 | `./findings-list` | Display. The accessible list of all findings with filters and navigation. It can collapse to its header. It shows the action of an application finding. | properties panel, for `showEntry` | #13, #62, #64 |
-| `./host` | Optional default renderers for banner and toast. Never registered automatically. A host adjusts, replaces or suppresses a notice through the render hook. See [ADR-0008](../adr/0008-own-package-and-host-render-hook.md). | none | #14, #46 |
+| `./host` | Optional default renderers for banner and toast. Never registered automatically. Both switches are off by default. A host adjusts, replaces or suppresses a notice through the render hook. See [ADR-0008](../adr/0008-own-package-and-host-render-hook.md). | none | #14, #46, #72 |
 | `./types` | TypeScript declarations for the contract and the public API. | none | #5 |
 | `src/lint` (internal) | What both lint sources need. The conversion of lint reports to findings, the creation of the linter, the lint runner and the texts. It loads the optional peer on demand. | bpmnlint, dmnlint | #49 |
 | `src/shared` (internal) | What several displays need and no source needs. The geometry of the severity icons, the texts that name and count severities, the check of an action, and the entry resolution of the panel. | none | #49, #64 |
@@ -110,7 +110,7 @@ allow-list for single files is empty. The test also walks the imports of
 | Helpers | Validation and normalisation, severity order, mapping of lint categories, de-duplication by `key`, counting. Pure functions without bpmn.io imports. |
 | Service `bpmPlusDiagnostics` | `set(source, findings)`, `clear(source)`, `getAll()`, `getByElement(id)`. Fires `bpmPlusDiagnostics.changed` and `bpmPlusDiagnostics.notify`. |
 | Module | The diagram-js module that registers the service. It works in bpmn-js and in each dmn-js view. |
-| Display switches | `displays.js` knows the six names, checks the option `displays` and returns the state. The core service checks it when the editor starts. The markers, the counter and the panel adapter ask it for their own switch. A host asks `readDisplays`. No other file reads the option. See [Display switches](../displays.md). |
+| Display switches | `displays.js` knows the six names and their defaults, checks the option `displays` and returns the state. It is the only place of the defaults. The markers, the properties panel and the findings list are on. The banner, the toast and the counter are off. The core service checks it when the editor starts. The markers, the counter and the panel adapter ask it for their own switch. A host asks `readDisplays`. No other file reads the option. See [Display switches](../displays.md). |
 | Internal parts | `safe-translate.js` wraps the `translate` of a host for every building block. `lifecycle.js` names the events of a destroyed editor. No export names them. |
 
 ## 5.4 Level 2: the panel adapter

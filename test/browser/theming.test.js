@@ -130,7 +130,9 @@ async function bootstrap(modules = []) {
   const result = await bootstrapBpmnModeler({
     modules: [ CanvasModule, BpmPlusDiagnosticsImportModule, ...modules ],
     xml: simpleBpmn,
-    config: { container: canvas }
+
+    // The counter is off by default (issue #72).
+    config: { container: canvas, bpmPlusDiagnostics: { displays: { counter: true } } }
   });
 
   const diagnostics = result.get('bpmPlusDiagnostics');

@@ -100,7 +100,10 @@ Each part is its own subpath export. A host only imports what it needs.
 | `./types` | TypeScript declarations |
 
 The editor mockup in [`mockups/editor-mockup.html`](mockups/editor-mockup.html)
-shows where each display sits. The spots are numbered 1 to 9.
+shows where each display sits. The spots are numbered 1 to 9. The mockup shows all
+of them at once. By default the markers, the properties panel and the findings list
+are on. The banner, the toast and the counter are off. A host turns them on with one
+word each. See [Display switches](displays.md).
 
 ## 5. Scope of notations
 

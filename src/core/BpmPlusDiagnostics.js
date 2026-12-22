@@ -20,7 +20,7 @@ import { createDiagnosticsStore, isDiagnosticsStore } from './store.js';
  * @property {DiagnosticsStore} [store]   a store that several diagrams share.
  *   Without it the service creates its own store.
  * @property {Partial<import('./displays.js').Displays>} [displays]   the displays
- *   that may appear. A missing name means on. See `displays.js`.
+ *   that may appear. A missing name means its default. See `displays.js`.
  */
 
 // Below the diagram-js default priority 1000. The service closes last. A

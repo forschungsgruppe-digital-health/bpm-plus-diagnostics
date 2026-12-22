@@ -34,7 +34,7 @@ An extension that was not migrated keeps working next to this library.
 | Sender of the panel map | Every extension sends the whole map. Two senders must read each other's entries back. | One sender, the panel adapter. |
 | Severity | Errors only | `error`, `warning` and `info` |
 | Action | None | At most one per finding |
-| Canvas marker, findings list, banner | No | Yes, without code in the extension |
+| Canvas marker, findings list and, if the host turns it on, banner | No | Yes, without code in the extension |
 | Message while another element is selected | Gone with the entry | Stays as long as the source keeps the finding |
 | Upstream status | `setErrors`, `useError` and `useErrors` are deprecated since `@bpmn-io/properties-panel` 3.56.0. | `setDiagnostics` is the current API. The adapter speaks both. |
 
@@ -281,8 +281,9 @@ The error still shows at the entry.
 
 An extension often fires an event when a request fails, for example
 `medicalTerminology.error`. Such a failure concerns the whole application. It
-becomes a finding with the scope `application`. The host shows it as the banner
-(sketch number 1).
+becomes a finding with the scope `application`. The findings list shows it with its
+action (sketch number 8). A host that turns the banner on shows it there too (sketch
+number 1).
 
 The [producer API](producer-api.md) holds the worked example for
 `medicalTerminology.error` with its rules for the key, the severity and the

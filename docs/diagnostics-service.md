@@ -195,8 +195,9 @@ The service reads `config.bpmPlusDiagnostics.displays` once, when the editor
 starts. It shows nothing itself. It only checks the names and the values. So a
 wrong name is reported in every editor that has a module of this library.
 
-`readDisplays(config)` returns the switches to the host. See
-[Display switches](displays.md).
+`readDisplays(config)` returns the switches to the host. By default the markers, the
+properties panel and the findings list are on. The banner, the toast and the counter
+are off. See [Display switches](displays.md).
 
 ## Names
 

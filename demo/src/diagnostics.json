@@ -1,7 +1,7 @@
 {
   "displays": {
-    "banner": true,
-    "toast": true,
+    "banner": false,
+    "toast": false,
     "propertiesPanel": true,
     "markers": true,
     "findingsList": true,
@@ -9,6 +9,6 @@
   },
   "findingsList": {
     "collapsible": true,
-    "collapsed": true
+    "collapsed": false
   }
 }

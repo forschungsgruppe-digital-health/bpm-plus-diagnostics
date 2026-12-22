@@ -31,6 +31,12 @@ import { bootstrapBpmnModeler, simpleBpmn } from '../../../helpers/index.js';
  */
 export const LIBRARY_MODULES = [ CanvasModule, FindingsListModule, ImportModule, PanelAdapterModule ];
 
+/**
+ * The switches of the host. The matrix covers every display next to other
+ * extensions. The banner, the toast and the counter are off by default.
+ */
+export const EVERY_DISPLAY = Object.freeze({ banner: true, toast: true, counter: true });
+
 const peers = inject('peers');
 
 /** The name of the installed peer set, or `null` outside of a matrix job. */
@@ -113,7 +119,7 @@ export function createApp() {
 }
 
 /**
- * Bootstrap bpmn-js inside the host with the complete library.
+ * Bootstrap bpmn-js inside the host with the complete library and every display.
  *
  * @param {Object} [options]
  * @param {Object[]} [options.modules]   modules of other extensions, and the lint source of the case
@@ -129,6 +135,7 @@ export async function bootstrapBpmnHost({ modules = [], config = {}, xml = simpl
     config: {
       ...config,
       container: app.canvas,
+      bpmPlusDiagnostics: { displays: EVERY_DISPLAY, ...config.bpmPlusDiagnostics },
       ...(withPanel ? { propertiesPanel: { parent: app.panel, ...config.propertiesPanel } } : {})
     }
   });

@@ -12,8 +12,9 @@ covers issue #48.
 
 A row of checkboxes switches the six displays and the start state of the list.
 The scenario "Recommended set" starts with the displays that the
-[integration guide](integration-guide.md#choosing-displays) recommends. This
-covers issue #66.
+[integration guide](integration-guide.md#choosing-displays) recommends. They are
+the defaults of the library: markers, properties panel and findings list. This
+covers the issues #66 and #72.
 
 - The sketch is
   [sketch-editor.png](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/a7383fd726d367017ef95c3e56b60fcf7441588c/docs/concepts/validation-ui/sketch-editor.png).
@@ -37,7 +38,7 @@ The demo is hosted on GitHub Pages (maintainer decision of 2026-12-22).
 The scenario [All states](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=all) shows every display of the
 sketch in the BPMN tab. The scenario
 [Recommended set](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=recommended) shows the
-same findings with the recommended displays.
+same findings with the default displays of the library.
 
 ## Run it
 
@@ -128,7 +129,7 @@ The shell follows the mockup.
 | Canvas | Markers (2), counter (3), import toast (9) | `./canvas`, `createImportToast` of `./host` |
 | Findings area | The findings list (8). It is 190 pixels high while the list is open. A collapsed list needs its header only. The canvas gets the rest. | `./findings-list`. The demo owns the height. |
 | Panel | Group badge (4), field error (5), warning with an action (6), hint (7) | the properties panel, fed by `./properties-panel` |
-| Footer | What the scenario shows, and the displays that the user switched off | the demo |
+| Footer | What the scenario shows, and the displays that the user switched on or off | the demo |
 
 A scenario starts a fresh editor. It imports a synthetic diagram, runs the
 sources and then puts the display of the state in front. Every step uses the
@@ -217,10 +218,16 @@ control sets the start state of the findings list.
 - The library reads the options when an editor starts. A changed control starts a
   fresh editor.
 - The scenario "Recommended set" starts with the file `demo/src/diagnostics.json`.
-  It is a copy of the file in the integration guide. The counter is off and the
-  list is collapsed.
-- Every other scenario starts with all displays and an expanded list. So the
-  numbered scenarios and "All states" show the nine states of the sketch.
+  It is a copy of the file in the integration guide. It equals the defaults of the
+  library. The markers, the panel and the expanded list show. The banner, the counter
+  and the toast are off. Their controls turn them on.
+- Only the list then shows the unreachable server with "Retry" and the warning of the
+  import. The row of the server lies below the visible rows. The user scrolls to it.
+- The canvas gets the room of the banner. At 1280 by 720 pixels it is 390 pixels high
+  next to the expanded list. The whole diagram fits.
+- Every other scenario names all six displays and starts with an expanded list. The
+  banner, the counter and the toast would be off without that. So the numbered
+  scenarios and "All states" show the nine states of the sketch.
 - A choice of the user wins over the scenario. It stays when the scenario or the
   tab changes. The scenario "Recommended set" is the exception. It loads the file
   and forgets the earlier choices.
@@ -229,8 +236,9 @@ control sets the start state of the findings list.
   with the same state.
 - The counter needs the markers. Its control is disabled while the markers are
   off. The control of the start state is disabled while the list is off.
-- The footer names every display that the user switched off. Otherwise a scenario
-  would describe a display that nobody sees.
+- The footer names every display that the user switched on or off. Otherwise a
+  scenario would describe a display that nobody sees, or say nothing about one that
+  shows.
 
 ## Wiring
 
@@ -315,8 +323,8 @@ In DMN the decision table and the expressions have no markers and no panel.
 They get the list only. This is the scope of v0.1.
 
 The scenario [Recommended set](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=recommended) shows the
-findings of "All states" with fewer displays. It exists in both tabs. It is no
-state of the sketch.
+findings of "All states" with the default displays of the library. It exists in both
+tabs. It is no state of the sketch.
 
 Two more scenarios belong to the option controls. They are no states of the
 sketch. Each exists in both tabs.
@@ -385,7 +393,7 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 
 | Command | What it does |
 |---|---|
-| `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. The control "Precedence" offers every strategy of the library. Every display switch of the library has a control. The configuration file and the toast are those of the integration guide. The foreign plugin imports nothing from the library. The Docker files build in two stages, run without root rights and publish the port 8080. |
+| `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. The control "Precedence" offers every strategy of the library. Every display switch of the library has a control. The configuration file and the toast are those of the integration guide. The recommended set equals the defaults of the library, and every other scenario names all six displays. The foreign plugin imports nothing from the library. The Docker files build in two stages, run without root rights and publish the port 8080. |
 | `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens 13 scenarios in both tabs in headless Chromium. It checks each state in the DOM and runs the action of the numbers 1, 3, 6 and 9 and of the recommended set. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
 | `npm --prefix demo run check -- --url http://localhost:8080/` | The same checks against a demo that is served already, for example the Docker container. It builds and serves nothing. The variable `DEMO_URL` does the same. |
 | `npm --prefix demo run screenshots` | The same as `check`. It also writes one screenshot per state to `docs/screenshots/demo/`. The folder is git-ignored. |
@@ -411,10 +419,13 @@ The browser check covers the controls of the shell.
 - **Start state of the list.** The button of the list, the control and the address
   each collapse the list. The canvas gets the freed room. The state stays through a
   change of the scenario and of the tab.
-- **Recommended set.** The counter is off and the list starts collapsed with its
-  counts in the header. An earlier choice is gone. The button of the toast opens
-  the list, filters it and moves the focus. The scenario 3 shows every display
-  again.
+- **Recommended set.** The markers, the panel and the expanded list show. The banner,
+  the counter and the toast do not. The list has the row of the server with "Retry"
+  and the warning of the import. The canvas has more than half of the editor and cuts
+  no element off. The list collapses to its counts and gives its room to the canvas.
+  "Retry" in the list resolves the finding. The controls turn the banner, the counter
+  and the toast on, one after the other. An earlier choice is gone after the scenario
+  was selected again. The scenario 3 shows every display again.
 
 The browser check runs no second import in the same editor. The demo has no
 control for it. `test/browser/docs-samples/integration.test.js` checks that the

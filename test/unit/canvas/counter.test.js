@@ -41,8 +41,19 @@ const sketchFindings = () => [
   { ...finding('s5', null, 'info'), scope: { type: 'diagram' } }
 ];
 
-async function bootstrap(options = {}) {
-  const result = await bootstrapBpmnModeler({ modules: [ CanvasModule ], xml: simpleBpmn, ...options });
+// The counter is off by default (issue #72). These tests turn it on.
+const withCounter = (config = {}) => ({
+  ...config,
+  bpmPlusDiagnostics: { ...config.bpmPlusDiagnostics, displays: { counter: true } }
+});
+
+async function bootstrap({ config, ...options } = {}) {
+  const result = await bootstrapBpmnModeler({
+    modules: [ CanvasModule ],
+    xml: simpleBpmn,
+    ...options,
+    config: withCounter(config)
+  });
 
   const counter = () => result.container.querySelector('.bpd-counter');
 
@@ -189,11 +200,12 @@ describe('counter module', () => {
     const { get, counter } = await bootstrap();
 
     expect(CanvasModule.__depends__).toContain(CounterModule);
+    expect(counter()).not.toBeNull();
     expect(get(SERVICES.COUNTER).getElement()).toBe(counter());
   });
 
   it('is not part of the markers module', async () => {
-    const { get, container } = await bootstrapBpmnModeler({ modules: [ MarkersModule ], xml: simpleBpmn });
+    const { get, container } = await bootstrap({ modules: [ MarkersModule ] });
 
     expect(get(SERVICES.COUNTER, false)).toBeFalsy();
     expect(container.querySelector('.bpd-counter')).toBeNull();
@@ -201,7 +213,7 @@ describe('counter module', () => {
 
   it('works in a plain diagram without overlays and editor actions', () => {
     const container = createContainer();
-    const diagram = new Diagram({ canvas: { container }, modules: [ CanvasModule ] });
+    const diagram = new Diagram(withCounter({ canvas: { container }, modules: [ CanvasModule ] }));
 
     try {
       expect(diagram.get('overlays', false)).toBeFalsy();
@@ -229,7 +241,8 @@ describe('counter module', () => {
       { on },
       { get: () => null },
       { getCounts: () => ({ error: 1, warning: 0, info: 0 }) },
-      { isVisible: () => true, toggle: () => false }
+      { isVisible: () => true, toggle: () => false },
+      withCounter()
     );
 
     expect(counter.getElement()).toBeNull();
@@ -556,7 +569,7 @@ describe('editor action', () => {
     const { default: Viewer } = await import('bpmn-js/lib/Viewer');
 
     const container = createContainer();
-    const viewer = new Viewer({ container, additionalModules: [ CanvasModule ] });
+    const viewer = new Viewer(withCounter({ container, additionalModules: [ CanvasModule ] }));
 
     try {
       await viewer.importXML(simpleBpmn);

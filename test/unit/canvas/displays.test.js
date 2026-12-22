@@ -1,7 +1,8 @@
-// The switches of the markers and of the counter (issue #63).
+// The switches of the markers and of the counter (issue #63) and their defaults
+// (issue #72). The markers are on by default, the counter is off.
 //
-// A display that is switched off is inert. Its service exists and keeps its
-// methods. test/browser/displays.test.js runs the switches in a whole host.
+// A display that is off is inert. Its service exists and keeps its methods.
+// test/browser/displays.test.js runs the switches in a whole host.
 import { describe, expect, it, vi } from 'vitest';
 
 import CanvasModule, {
@@ -62,23 +63,69 @@ const libraryDom = ({ container }) => [ ...container.querySelectorAll('.bpd-mark
 
 describe('defaults', () => {
 
-  it('shows markers and counter to a host that sets no switch', async () => {
+  it('shows the markers and no counter to a host that sets no switch', async () => {
     const { markers, counter, markerNodes, counterNodes } = await bootstrap();
 
     expect(markerNodes()).toHaveLength(2);
-    expect(counterNodes()).toHaveLength(1);
     expect(markers.isVisible()).toBe(true);
-    expect(counter.getElement().textContent).toBe('1 error, 1 warning');
+
+    // The counter comes with the canvas module. It stays inert.
+    expect(counter).toBeInstanceOf(BpmPlusDiagnosticsCounter);
+    expect(counterNodes()).toHaveLength(0);
+    expect(counter.getElement()).toBeNull();
+    expect(counter.refresh()).toBeUndefined();
   });
 
-  it('draws the same without the option, with an empty one and with every switch on', async () => {
+  it('draws the same without the option, with an empty one and with the defaults written out', async () => {
     const without = libraryDom(await bootstrap());
 
-    expect(without).toHaveLength(3);
+    expect(without).toHaveLength(2);
 
-    for (const displays of [ {}, { markers: true, counter: true }, { banner: false, toast: false, findingsList: false } ]) {
+    for (const displays of [ {}, { markers: true, counter: false }, { banner: true, toast: true, findingsList: false } ]) {
       expect(libraryDom(await bootstrap({ options: { displays } }))).toEqual(without);
     }
+  });
+
+  it('toggles the markers through the service and the editor action without the counter', async () => {
+    const { get, markers, markerNodes, counterNodes, toggled } = await bootstrap();
+
+    expect(markers.toggle()).toBe(false);
+    expect(markerNodes()).toHaveLength(0);
+
+    expect(get('editorActions').trigger(TOGGLE_MARKERS_ACTION)).toBe(true);
+    expect(markerNodes()).toHaveLength(2);
+
+    expect(toggled).toEqual([ false, true ]);
+    expect(counterNodes()).toHaveLength(0);
+  });
+});
+
+describe('displays.counter: true', () => {
+
+  it('adds the counter and changes nothing at the markers', async () => {
+    const { counter, markers, markerNodes, counterNodes } = await bootstrap({
+      options: { displays: { counter: true } }
+    });
+
+    expect(counterNodes()).toHaveLength(1);
+    expect(counter.getElement()).toBe(counterNodes()[0]);
+    expect(counter.getElement().textContent).toBe('1 error, 1 warning');
+    expect(markerNodes()).toHaveLength(2);
+
+    counter.getElement().querySelector('button').click();
+
+    expect(markers.isVisible()).toBe(false);
+    expect(markerNodes()).toHaveLength(0);
+  });
+
+  it('works with the counter module alone', async () => {
+    const { counterNodes, markerNodes } = await bootstrap({
+      modules: [ CounterModule ],
+      options: { displays: { counter: true } }
+    });
+
+    expect(counterNodes()).toHaveLength(1);
+    expect(markerNodes()).toHaveLength(2);
   });
 });
 
@@ -99,7 +146,7 @@ describe('displays.markers: false', () => {
     expect(diagnostics.getCounts()).toEqual({ error: 1, warning: 1, info: 0 });
   });
 
-  it('switches the counter off, also if its own switch is on', async () => {
+  it('leaves the counter off, also if its own switch is on', async () => {
     const { counter, counterNodes } = await bootstrap({ options: { displays: { markers: false, counter: true } } });
 
     expect(counterNodes()).toHaveLength(0);
@@ -176,7 +223,7 @@ describe('displays.markers: false', () => {
     const injector = { get: () => null };
     const core = { getSources: () => [ 'sample' ], getBySource: () => FINDINGS, getCounts: vi.fn() };
 
-    const config = { bpmPlusDiagnostics: { displays: { markers: false } } };
+    const config = { bpmPlusDiagnostics: { displays: { markers: false, counter: true } } };
 
     const markers = new BpmPlusDiagnosticsMarkers(eventBus, injector, core, config);
     const counter = new BpmPlusDiagnosticsCounter(eventBus, injector, core, markers, config);
@@ -198,7 +245,7 @@ describe('displays.markers: false', () => {
 
 describe('displays.counter: false', () => {
 
-  it('draws no counter and leaves the markers alone', async () => {
+  it('says the same as the default: no counter, and the markers stay', async () => {
     const { markers, counter, markerNodes, counterNodes, toggled } = await bootstrap({
       options: { displays: { counter: false } }
     });
@@ -238,12 +285,17 @@ describe('order of the modules', () => {
   for (const [ name, modules ] of Object.entries(ORDERS)) {
 
     it(`does not matter: ${name}`, async () => {
-      const noCounter = await bootstrap({ modules, options: { displays: { counter: false } } });
+      const defaults = await bootstrap({ modules });
 
-      expect(noCounter.markerNodes()).toHaveLength(2);
-      expect(noCounter.counterNodes()).toHaveLength(0);
+      expect(defaults.markerNodes()).toHaveLength(2);
+      expect(defaults.counterNodes()).toHaveLength(0);
 
-      const noMarkers = await bootstrap({ modules, options: { displays: { markers: false } } });
+      const both = await bootstrap({ modules, options: { displays: { counter: true } } });
+
+      expect(both.markerNodes()).toHaveLength(2);
+      expect(both.counterNodes()).toHaveLength(1);
+
+      const noMarkers = await bootstrap({ modules, options: { displays: { markers: false, counter: true } } });
 
       expect(noMarkers.markerNodes()).toHaveLength(0);
       expect(noMarkers.counterNodes()).toHaveLength(0);

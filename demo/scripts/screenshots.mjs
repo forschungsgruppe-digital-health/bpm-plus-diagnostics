@@ -243,9 +243,38 @@ async function checkSwitches(page, off, { collapsed = false } = {}) {
     `the control of the start state must be ${collapsed ? 'on' : 'off'}`);
 }
 
+// The displays that are off by default (issue #72).
+const DEFAULT_OFF = [ 'banner', 'counter', 'toast' ];
+
+const SERVER_ROW = '#demo-findings [data-finding-key="network:tx.example.org"]';
+
 const heightOf = async (page, selector) => (await page.locator(selector).boundingBox()).height;
 
 const expanded = (page) => page.locator('#demo-findings .bpd-list__toggle').getAttribute('aria-expanded');
+
+// The diagram keeps enough room next to the expanded list: the canvas gets all
+// that the list leaves, more than half of the editor, and no element is cut off.
+async function checkDiagramRoom(page) {
+  const [ editor, canvas, list ] = [
+    await heightOf(page, '.demo-editor'),
+    await heightOf(page, '#demo-canvas'),
+    await heightOf(page, '#demo-findings')
+  ];
+
+  assert(Math.abs(editor - canvas - list) < 1, `the canvas has ${canvas} of ${editor} pixels next to a list of ${list}`);
+  assert(canvas > editor / 2, `the canvas has only ${canvas} of ${editor} pixels`);
+
+  const frame = await page.locator('#demo-canvas').boundingBox();
+
+  for (const shape of await page.locator('#demo-canvas .djs-shape').all()) {
+    const { x, y, width, height } = await shape.boundingBox();
+
+    assert(
+      x >= frame.x && y >= frame.y && x + width <= frame.x + frame.width && y + height <= frame.y + frame.height,
+      `the element "${await shape.getAttribute('data-element-id')}" is cut off`
+    );
+  }
+}
 
 // A collapsed list is its header with the counts. The canvas gets the room.
 async function checkCollapsed(page) {
@@ -523,18 +552,27 @@ const CHECKS = {
     assert(await expanded(page) === 'true', 'the findings list is expanded');
   },
 
-  // The set of demo/src/diagnostics.json with the same findings as "all".
-  async recommended(page, tab) {
-    await checkBanner(page);
-    await checkToast(page);
-    await assertVisible(page, '#demo-canvas .bpd-marker');
+  // The set of demo/src/diagnostics.json with the same findings as "all". It
+  // is the default of the library (issue #72): markers, panel and list.
+  async recommended(page) {
+    await assertAbsent(page, '#demo-banner .bpd-notice');
+    await assertAbsent(page, '.bpd-toast');
     await assertAbsent(page, '#demo-canvas .bpd-counter');
+    await assertVisible(page, '#demo-canvas .bpd-marker');
     await assertVisible(page, `#demo-panel ${GROUP} .bio-properties-panel-dot--error`);
     await checkPanelEntry(page, 'demo-coding', 'warning', /DEMO-042 is inactive/);
     await checkPanelEntry(page, 'demo-search', 'info', HINT);
-    await checkCollapsed(page);
-    await assertText(page, '#demo-findings .bpd-list__counts', COUNTS[tab]);
-    await checkSwitches(page, [ 'counter' ], { collapsed: true });
+    await checkSwitches(page, DEFAULT_OFF);
+
+    assert(await expanded(page) === 'true', 'the findings list is expanded');
+
+    // Only the list shows the state of the application and the import warning.
+    await assertVisible(page, `${SERVER_ROW} .bpd-list__action`);
+    await assertText(page, SERVER_ROW, /tx\.example\.org is unreachable \(synthetic\)/);
+    await assertText(page, SERVER_ROW, /Retry/);
+    await assertVisible(page, '#demo-findings tr:has-text("demo:foo")');
+
+    await checkDiagramRoom(page);
   }
 };
 
@@ -585,18 +623,22 @@ const ACTIONS = {
     await checkToastAction(page);
   },
 
-  // The button of the toast opens the list that starts collapsed.
-  async recommended(page) {
+  // The user collapses the list. Then the list runs the action of the server.
+  async recommended(page, tab) {
     const before = await heightOf(page, '#demo-canvas');
 
-    await page.locator('#demo-canvas .bpd-toast .bpd-notice__action').click();
+    await page.locator('#demo-findings .bpd-list__toggle').click();
 
-    assert(await page.locator('#demo-findings select').inputValue() === 'import', 'the list does not filter by the import');
+    await checkCollapsed(page);
+    await assertText(page, '#demo-findings .bpd-list__counts', COUNTS[tab]);
+    await checkSwitches(page, DEFAULT_OFF, { collapsed: true });
 
-    await checkToastAction(page);
+    assert(await heightOf(page, '#demo-canvas') > before + 100, 'the canvas did not get the room of the list');
 
-    assert(await heightOf(page, '#demo-canvas') < before - 100, 'the open list takes no room from the canvas');
-    await checkSwitches(page, [ 'counter' ]);
+    await page.locator('#demo-findings .bpd-list__toggle').click();
+    await page.locator(`${SERVER_ROW} .bpd-list__action`).click();
+
+    await page.waitForSelector(SERVER_ROW, { state: 'detached' });
   }
 };
 
@@ -902,6 +944,51 @@ const INTERACTIONS = {
 
     assert(await expanded(page) === 'true', 'the list of the scenario 3 is expanded');
     await assertVisible(page, '#demo-canvas .bpd-counter__button');
+  },
+
+  // Issue #72: banner, counter and toast are off by default. A switch turns
+  // each one on.
+  async 'the recommended set turns on the banner, the counter and the toast'(page, tab, base) {
+    const displays = {
+      banner: () => checkBanner(page),
+      counter: () => assertUncovered(page, '#demo-canvas .bpd-counter__button'),
+      toast: () => checkToast(page)
+    };
+
+    await page.goto(`${base}?tab=${tab}&scenario=recommended`);
+    await ready(page, tab, 'recommended');
+
+    const canvas = await heightOf(page, '#demo-canvas');
+
+    const off = [ ...DEFAULT_OFF ];
+
+    for (const [ name, check ] of Object.entries(displays)) {
+      await page.locator(`#demo-display-${name}`).focus();
+      await page.keyboard.press('Space');
+      await ready(page, tab, 'recommended');
+
+      off.splice(off.indexOf(name), 1);
+
+      await checkSwitches(page, off);
+      await check();
+
+      assert(new URL(page.url()).searchParams.get(name) === 'on', `the address does not say that "${name}" is on`);
+
+      await assertText(page, '#demo-hint', /Switched on here: \d/);
+    }
+
+    // Without the banner its room goes to the canvas.
+    assert(await heightOf(page, '#demo-canvas') < canvas - 20, 'the banner takes no room from the canvas');
+
+    await page.selectOption('#demo-scenario', 'all');
+    await ready(page, tab, 'all');
+    await page.selectOption('#demo-scenario', 'recommended');
+    await ready(page, tab, 'recommended');
+
+    // The file counts again.
+    await CHECKS.recommended(page, tab);
+
+    assert(await heightOf(page, '#demo-canvas') === canvas, 'the canvas did not get the room of the banner back');
   },
 
   // A scenario that is replaced at once must not break the editor of the

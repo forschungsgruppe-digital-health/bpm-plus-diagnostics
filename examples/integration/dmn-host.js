@@ -42,7 +42,8 @@ export function createDmnHost({ canvas, panel, bannerSlot, findings, onToggle, d
     modules: { drd: [ CanvasModule, PanelAdapterModule ] }
   }));
 
-  // The host renderers read the store, not the event bus of one view.
+  // It is off in the recommended set. `"banner": true` turns it on. The host
+  // renderers read the store, not the event bus of one view.
   const banner = displays.banner ? createBanner({ container: bannerSlot, diagnostics: store }) : null;
 
   // Step 2: the manager. `import.done` fires here and on no view. The source
@@ -54,11 +55,12 @@ export function createDmnHost({ canvas, panel, bannerSlot, findings, onToggle, d
     import: { onSummary: (summary) => toast && toast.show(summary) }
   });
 
-  // The list spans the views. The configuration starts it collapsed. The page
-  // changes the height of the list in `onToggle`.
+  // The list spans the views. The configuration starts it expanded. The user can
+  // collapse it. The page changes the height of the list in `onToggle`.
   const list = displays.findingsList ? diagnostics.mountFindingsList(findings, { onToggle }) : null;
 
-  // The one action of the toast leads to the list.
+  // It is off in the recommended set. `"toast": true` turns it on. The one action
+  // of the toast leads to the list.
   const toast = displays.toast
     ? createImportToastWithList({ container: canvas, list, label: 'Show in findings list' })
     : null;

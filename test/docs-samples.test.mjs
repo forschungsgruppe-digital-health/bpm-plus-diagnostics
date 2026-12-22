@@ -10,6 +10,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { readDisplays } from '../src/core/index.js';
+
 import { ROOT, pkg } from './helpers.mjs';
 
 const GUIDES = {
@@ -445,7 +447,7 @@ describe('docs samples', () => {
   });
 
   // The recommended set of displays, its file and the button of the toast.
-  describe('acceptance criteria of issue #66', () => {
+  describe('acceptance criteria of the issues #66 and #72', () => {
     const FILE = 'examples/integration/diagnostics.json';
 
     const guide = read('docs/integration-guide.md');
@@ -468,19 +470,66 @@ describe('docs samples', () => {
 
     it('the file holds the recommended set that the guide lists', () => {
       assert.deepEqual(recommended, {
-        displays: { banner: true, toast: true, propertiesPanel: true, markers: true, findingsList: true, counter: false },
-        findingsList: { collapsible: true, collapsed: true }
+        displays: { banner: false, toast: false, propertiesPanel: true, markers: true, findingsList: true, counter: false },
+        findingsList: { collapsible: true, collapsed: false }
       });
 
       for (const row of [
-        '| 1 banner, 9 toast | on |',
         '| 2 markers | on |',
         '| 4 to 6 in the panel, 7 with a mirror rule | on |',
-        '| 8 findings list | on, collapsed at the start |',
-        '| 3 counter | off with a list, on without a list |'
+        '| 8 findings list | on, expanded at the start |',
+        '| 1 banner | off |',
+        '| 9 toast | off |',
+        '| 3 counter | off |'
       ]) {
         assert.ok(choosing.includes(row), `the guide has no row "${row}"`);
       }
+
+      // A display that is off says when a host turns it on.
+      const table = [ ...choosing.matchAll(/^\| [^|]+ \| (on|off)[^|]* \| [^|]+ \|([^|]*)\|$/gm) ];
+
+      assert.equal(table.length, 6);
+
+      for (const [ row, state, when ] of table) {
+        assert.equal(when.trim() !== '', state === 'off', row);
+      }
+    });
+
+    it('the recommended set is the default of the library, in the sample and in the demo', () => {
+      assert.deepEqual(recommended.displays, readDisplays());
+      assert.equal(read('demo/src/diagnostics.json'), read(FILE));
+    });
+
+    it('displays.md lists the default of each switch', () => {
+      const rows = [ ...read('docs/displays.md').matchAll(/^\| `(\w+)` \| (on|off) \|/gm) ]
+        .map(([ , name, state ]) => [ name, state === 'on' ]);
+
+      assert.equal(rows.length, 6);
+      assert.deepEqual(Object.fromEntries(rows), { ...readDisplays() });
+    });
+
+    it('no document says that a missing switch means on', () => {
+      const files = [ 'README.md', 'demo/README.md', ...listFiles('docs').filter((file) => file.endsWith('.md')) ];
+
+      for (const file of [ ...files, ...listFiles('src'), ...listFiles('types'), ...listFiles('demo/src') ]) {
+        assert.doesNotMatch(
+          read(file).replace(/\s+(\*|\/\/)?\s*/g, ' '),
+          /missing (name|key|switch) means on\b|every display is on\b|on by default, all of them|gets every display\b/i,
+          file
+        );
+      }
+    });
+
+    it('the guide says what a host gives up without the banner', () => {
+      const start = choosing.indexOf('\n### Without the banner\n');
+
+      assert.ok(start > -1);
+
+      const text = choosing.slice(start, choosing.indexOf('\n### The configuration file\n')).replace(/\s+/g, ' ');
+
+      assert.ok(text.includes('By default it shows in the findings list only.'));
+      assert.ok(text.includes('**A host that runs without a findings list should turn the banner on.**'));
+      assert.ok(text.includes('A collapsed list hides the state behind a count in its header'));
     });
 
     it('the guide names the pairs that should not be combined and warns about elements that are not selected', () => {

@@ -9,9 +9,9 @@
  * ones that get no marker. The visibility belongs to the markers service. The
  * counter only reflects it.
  *
- * The switch `displays.counter` turns the counter off. So does
- * `displays.markers`, because the button would toggle nothing. The service then
- * exists without a button and without a listener.
+ * The counter is off by default. The switch `displays.counter` turns it on. It
+ * stays off without `displays.markers`, because the button would toggle nothing.
+ * The service then exists without a button and without a listener.
  *
  * This file imports no bpmn.io package.
  */
@@ -78,7 +78,7 @@ export default class BpmPlusDiagnosticsCounter {
    * The root element of the counter.
    *
    * @return {HTMLElement | null} `null` in an editor without a canvas, after destroy and while
-   *   the display is switched off
+   *   the display is off, which is the default
    */
   getElement() {
     return this._counter ? this._counter.root : null;

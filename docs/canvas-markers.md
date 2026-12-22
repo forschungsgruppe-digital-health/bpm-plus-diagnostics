@@ -4,8 +4,9 @@ The `./canvas` export draws one marker on every diagram element that has
 findings. A marker opens a list of the findings of its element. This is number 2
 of the [editor sketch](mockups/editor-mockup.html).
 
-The counter shows and hides the markers. See [Canvas counter](canvas-counter.md)
-for the counter, the toggle and the editor action (number 3).
+The markers are on by default. The counter shows and hides them. It is off by
+default. See [Canvas counter](canvas-counter.md) for the counter, the toggle and
+the editor action (number 3).
 
 The [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=2) shows the markers. In the scenario 2 a
 task carries a marker and its list is open.

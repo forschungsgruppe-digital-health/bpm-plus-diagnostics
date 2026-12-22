@@ -36,6 +36,7 @@ import {
 } from '../../fixtures/dmnlint.js';
 
 import {
+  EVERY_DISPLAY,
   applicationFinding,
   buttonsNamed,
   createApp,
@@ -70,6 +71,7 @@ async function bootstrap({ xml = simpleDmn } = {}) {
   const editor = await bootstrapDmnModeler({
     config: withDmnDiagnostics({
       container: app.canvas,
+      common: { bpmPlusDiagnostics: { displays: EVERY_DISPLAY } },
       drd: {
         additionalModules: [ DmnPropertiesPanelModule, DmnPropertiesProviderModule ],
         propertiesPanel: { parent: app.panel },

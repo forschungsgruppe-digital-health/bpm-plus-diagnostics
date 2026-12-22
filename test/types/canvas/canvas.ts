@@ -65,7 +65,7 @@ const switchedOff = new BpmPlusDiagnosticsMarkers(eventBus, injector, core, {
 
 new BpmPlusDiagnosticsCounter(eventBus, injector, core, switchedOff);
 new BpmPlusDiagnosticsCounter(eventBus, injector, core, switchedOff, {
-  bpmPlusDiagnostics: { displays: { counter: false } }
+  bpmPlusDiagnostics: { displays: { counter: true } }
 });
 
 // @ts-expect-error `true` is not an option

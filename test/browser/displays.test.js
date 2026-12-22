@@ -1,4 +1,5 @@
-// The display switches in a whole host, in bpmn-js and in dmn-js (issue #63).
+// The display switches in a whole host, in bpmn-js and in dmn-js (issue #63), and
+// their defaults (issue #72).
 //
 // Both hosts read one configuration object, the way a host reads its JSON file.
 // They ask `readDisplays` for the banner, the toast and the findings list. The
@@ -7,7 +8,7 @@
 // The diagram of each notation reports import warnings. So every display has
 // something to show. The panel message is an error, because the panels of the
 // `lowest` peer set show errors only.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js-properties-panel';
 import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-properties-panel';
@@ -24,7 +25,7 @@ import { bootstrapBpmnModeler, bootstrapDmnModeler, importWarningBpmn } from '..
 
 import importWarningDmn from '../fixtures/import/import-warning.dmn?raw';
 
-import { createApp, removeHosts, settle, waitFor } from './matrix/support/host.js';
+import { buttonsNamed, createApp, removeHosts, settle, waitFor } from './matrix/support/host.js';
 
 const OWN = 'Synthetic error at the name.';
 const FOREIGN = 'Synthetic error of a foreign plugin.';
@@ -203,18 +204,81 @@ const ALL_ON = {
   counter: true
 };
 
+// What a host without any switch gets.
+const DEFAULTS = {
+  banner: false,
+  toast: false,
+  propertiesPanel: true,
+  markers: true,
+  findingsList: true,
+  counter: false
+};
+
 const NOTATIONS = { BPMN: createBpmnHost, DMN: createDmnHost };
 
 for (const [ notation, createHost ] of Object.entries(NOTATIONS)) {
 
   describe(`display switches in ${notation}`, () => {
 
-    it('shows every display to a host that sets no switch', async () => {
+    it('shows the markers, the panel messages and the list to a host that sets no switch', async () => {
       const host = await prepare(await createHost(undefined));
 
-      expect(shown(host)).toEqual(ALL_ON);
+      expect(shown(host)).toEqual(DEFAULTS);
       expect(panelMessage(host, 'name')).toBe(OWN);
       expect(host.diagnostics.getBySource('import').length).toBeGreaterThan(0);
+    });
+
+    it('shows all displays to a host that turns the other three on', async () => {
+      const host = await prepare(await createHost({ displays: { banner: true, toast: true, counter: true } }));
+
+      expect(shown(host)).toEqual(ALL_ON);
+    });
+
+    for (const name of [ 'banner', 'toast', 'counter' ]) {
+
+      it(`turns "${name}" on and keeps the default of the other names`, async () => {
+        const host = await prepare(await createHost({ displays: { [name]: true } }));
+
+        expect(shown(host)).toEqual({ ...DEFAULTS, [name]: true });
+      });
+    }
+
+    // Issue #72. Nothing else on the page shows these two in the default set.
+    it('shows an application finding with its action and the import warnings in the list by default', async () => {
+      const host = await prepare(await createHost(undefined));
+
+      const retry = vi.fn();
+
+      host.diagnostics.set('sample-request', [ {
+        key: 'sample:retry',
+        severity: 'warning',
+        scope: { type: 'application' },
+        message: 'The synthetic server is not reachable.',
+        action: { label: 'Retry', onClick: retry }
+      } ]);
+
+      const row = (key) => host.app.findings.querySelector(`tr[data-finding-key="${CSS.escape(key)}"]`);
+
+      expect(row('sample:retry').textContent).toContain('The synthetic server is not reachable.');
+      expect(row('sample:retry').getBoundingClientRect().height).toBeGreaterThan(0);
+
+      // One button on the whole page. No banner repeats it.
+      expect(document.querySelector('.bpd-notice')).toBeNull();
+      expect(buttonsNamed('Retry')).toHaveLength(1);
+      expect(row('sample:retry').contains(buttonsNamed('Retry')[0])).toBe(true);
+
+      buttonsNamed('Retry')[0].click();
+
+      expect(retry).toHaveBeenCalledTimes(1);
+
+      const imported = host.diagnostics.getBySource('import');
+
+      expect(imported.length).toBeGreaterThan(0);
+
+      for (const finding of imported) {
+        expect(row(finding.key).textContent).toContain(finding.message);
+        expect(row(finding.key).getBoundingClientRect().height).toBeGreaterThan(0);
+      }
     });
 
     for (const name of Object.keys(ALL_ON)) {
@@ -240,7 +304,7 @@ for (const [ notation, createHost ] of Object.entries(NOTATIONS)) {
     }
 
     it('keeps the import findings in the list and in the counts without the toast', async () => {
-      const host = await prepare(await createHost({ displays: { toast: false } }));
+      const host = await prepare(await createHost({ displays: { ...ALL_ON, toast: false } }));
 
       const imported = host.diagnostics.getBySource('import');
 
@@ -320,7 +384,7 @@ for (const [ notation, createHost ] of Object.entries(NOTATIONS)) {
 describe('order of the modules', () => {
 
   it('does not change what a switch does', async () => {
-    const file = { displays: { counter: false, propertiesPanel: false } };
+    const file = { displays: { ...ALL_ON, counter: false, propertiesPanel: false } };
 
     const host = await prepare(await createBpmnHost(file, { reverse: true }));
 

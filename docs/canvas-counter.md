@@ -10,7 +10,8 @@ The [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-dia
 
 ## Usage
 
-The canvas module brings the counter along. There is nothing to add.
+The canvas module brings the counter along. The counter is off by default. The
+switch `displays.counter` turns it on.
 
 ```js
 import BpmnModeler from 'bpmn-js/lib/Modeler';
@@ -21,17 +22,25 @@ import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css'
 
 const modeler = new BpmnModeler({
   container: '#canvas',
-  additionalModules: [ CanvasModule ]
+  additionalModules: [ CanvasModule ],
+  bpmPlusDiagnostics: {
+    displays: { counter: true }
+  }
 });
 ```
 
-A host that wants the markers without the counter adds `MarkersModule` instead.
-`CounterModule` is the module of the counter alone. It brings the markers module
-and the core module along.
+The header of the [findings list](findings-list.md) shows the same counts. A host
+turns the counter on when it has no list, or when users want to hide the markers.
+See [Choosing displays](integration-guide.md#choosing-displays).
 
-The switch `displays.counter` turns the counter off with a configuration file.
-The markers stay. The switch `displays.markers` turns off both, because the
-counter toggles the markers. See [Display switches](displays.md).
+Without the switch the service exists and draws nothing. The markers, the method
+`toggle()` and the [editor action](#editor-action) work without the counter. The
+switch `displays.markers` turns off both, because the counter toggles the markers.
+See [Display switches](displays.md).
+
+`CounterModule` is the module of the counter alone. It brings the markers module
+and the core module along. It needs the switch too. `MarkersModule` has no counter
+at all.
 
 The counter needs the `canvas` service of diagram-js. bpmn-js and the DRD view
 of dmn-js have it. In the decision table and in the expression views of dmn-js
@@ -216,7 +225,7 @@ The service `bpmPlusDiagnosticsCounter` has two methods.
 
 | Method | Content |
 |---|---|
-| `getElement()` | The root element of the counter. `null` in an editor without a canvas and while the counter is switched off. |
+| `getElement()` | The root element of the counter. `null` in an editor without a canvas and while the counter is off, which is the default. |
 | `refresh()` | Write the counts and the state into the button. The service calls it itself. |
 
 ## Limits
