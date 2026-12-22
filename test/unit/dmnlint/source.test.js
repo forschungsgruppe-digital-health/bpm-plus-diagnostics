@@ -291,6 +291,26 @@ describe('bindDmnlint', () => {
     expect(store.getBySource(DMNLINT_SOURCE)).toHaveLength(4);
   });
 
+  it('writes nothing after unbind, also without a model', async () => {
+    const store = createDiagnosticsStore();
+
+    const { modeler } = await bootstrapDmnModeler({ modules, config: sharedConfig(store) });
+
+    const binding = bindDmnlint(modeler, { ...linterOptions, store });
+
+    binding.unbind();
+
+    // Another producer took the source over.
+    const other = { key: 'other', severity: 'info', scope: { type: 'diagram' }, message: 'Synthetic other finding.' };
+
+    store.set(DMNLINT_SOURCE, [ other ]);
+
+    // Nothing was imported. There is no model to lint.
+    await expect(binding.lint()).resolves.toEqual([]);
+
+    expect(store.getBySource(DMNLINT_SOURCE)).toMatchObject([ { key: 'other' } ]);
+  });
+
   it('stops when dmn-js is destroyed', async () => {
     const store = createDiagnosticsStore();
 

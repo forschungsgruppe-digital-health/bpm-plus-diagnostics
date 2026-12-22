@@ -142,9 +142,13 @@ export function bindDmnlint(dmnModeler, options) {
     const definitions = dmnModeler.getDefinitions();
 
     if (!definitions) {
-      findings = [];
 
-      deliver();
+      // After `unbind` the source writes nothing, like in the branches below.
+      if (bound) {
+        findings = [];
+
+        deliver();
+      }
 
       return [];
     }
