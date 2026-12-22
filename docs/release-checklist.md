@@ -1,8 +1,11 @@
 # Release checklist for 0.1.0
 
 This page lists what the maintainers decide and do before the first release.
-It covers issue #21. Nothing on this page was done by the release preparation.
-No tag, no release and no package exists.
+It covers issue #21. Issue #47 applied the maintainer decisions of 2026-12-22
+to it. No tag, no release and no package exists. Neither issue merged,
+tagged or published anything.
+
+[open-questions.md](open-questions.md) records each decision with its date.
 
 Release Please owns the version, the changelog and the tag.
 [ADR-0001](adr/0001-versioning-and-release-please.md) records that.
@@ -16,6 +19,8 @@ Release Please owns the version, the changelog and the tag.
 | The peer ranges equal the tested matrix (K5). | `test/unit/peer-matrix.test.js` compares `package.json` with `test/matrix.json`. The CI job `browser` runs the unit and the browser tests against the sets `lowest` and `latest`. |
 | The declarations cover every export. | `test/types-coverage.test.mjs` compares the runtime exports of each subpath with its declaration file. `npm run test:types` compiles the consumers. Both are part of `npm run verify`. |
 | The Release Please files are consistent. | `test/release.test.mjs` checks the configuration, the manifest and the workflow. |
+| CI installs the committed lock file. | Every workflow runs `npm ci`. `test/maintainer-decisions.test.mjs` compares `package-lock.json` with the `latest` set. |
+| The repository holds no screenshots and loads no font. | `test/maintainer-decisions.test.mjs` fails on a tracked file under `docs/screenshots` and on the name of a font host. |
 | Nothing is published. | No tag and no release exists. The publish job only runs after a merged release PR. |
 
 ### The tarball
@@ -45,14 +50,21 @@ of the tarball. The links work in the repository only.
 ## Blockers
 
 These points stop a clean release. `npm run release:check` reports the ones
-that a script can see. It is not a step of `npm run verify`.
+that a script can see.
 
 ### 1. Copyright holder in `LICENSE`
 
 `LICENSE` holds the template placeholder `<year> <your name>`. The file ships in
-the package. See question 1-1 in [open-questions.md](open-questions.md).
+the package. The maintainers left the holder open on 2026-12-22. See question
+1-1 in [open-questions.md](open-questions.md).
+
+The job `publish` runs `npm run release:check` before it publishes. With the
+placeholder the job fails and no package is published. The tag and the GitHub
+Release exist at that point. Name the holder before the release PR is merged.
 
 - [ ] Name the year and the copyright holder.
+- [ ] Set `verify` to `true` in `tools/release-gate.json` in the same commit.
+  `npm test` fails if the holder is named and the switch is still off.
 - [ ] Run `npm run release:check`. It must pass.
 
 ### 2. `main` and `dev` share no history
@@ -61,53 +73,138 @@ the package. See question 1-1 in [open-questions.md](open-questions.md).
 "Initialize dev". Both commits hold the same files. They are different root
 commits. GitHub cannot open a pull request from `dev` to `main` in this state.
 
-- [ ] Decide how `dev` reaches `main`. See question 21-2 in
-  [open-questions.md](open-questions.md).
+Decided on 2026-12-22: `dev` is set up again on top of `main`. See question
+21-2 in [open-questions.md](open-questions.md). This needs a forced push to
+`dev` and to every branch of the stack. Only a maintainer does that. Issue #47
+pushed neither `main` nor `dev`.
+
+A plain rebase of the stack does not work well. The stack holds nine merge
+commits. `git rebase --rebase-merges --onto main dev` stops at the merges of
+`integration/m3` that resolved conflicts. A graft avoids that. It was tried
+on 2026-12-22 in a local clone. Nothing was pushed.
+
+```bash
+# In a fresh clone with a local branch for every branch of the stack.
+# 31dfe3e is the first commit of chore/1-convert-template. Its parent is the
+# root commit of dev.
+git replace --graft 31dfe3e main
+git filter-branch -- --branches --not main
+git replace -d 31dfe3e
+git branch -f dev main
+```
+
+The trial gave this result.
+
+- `main` kept its commit.
+- Each of the 22 branches of the stack then starts at `main`. Its files are
+  the same as before.
+- The 156 commits and the nine merges of the stack are kept. Every commit has
+  a new hash. A signature of a commit is lost.
+- `dev` equals `main`. The commit "Initialize dev" is gone. It held the same
+  files as `main`.
+
+- [ ] Recreate `dev` on top of `main` and move the stack, for example with the
+  graft above.
+- [ ] Push `dev` and every branch of the stack with `--force-with-lease`.
+- [ ] Check that every open pull request still shows only its own commits.
 
 ### 3. The first version number
+
+Decided on 2026-12-22: the first version is `0.1.0`. See question 21-1 in
+[open-questions.md](open-questions.md).
 
 `.release-please-manifest.json` and `package.json` already hold `0.1.0`. No tag
 `v0.1.0` exists. Release Please then treats `0.1.0` as the last release. This
 was read in the source of Release Please 17.13.1 (`manifest.js`, "backfill
-latest release tags from manifest").
+latest release tags from manifest"). Without help the first release PR would
+propose `0.1.1`.
 
-- The history holds `feat` commits and no breaking change.
-- `bump-patch-for-minor-pre-major` is set.
-- The first release PR therefore proposes `0.1.1`, not `0.1.0`.
+The footer `Release-As: 0.1.0` overrides that. One commit of the branch
+`chore/47-maintainer-decisions` carries it. Its subject is
+"chore: set the first release version to 0.1.0". Release Please reads the footer
+once the commit is part of `main`.
 
-- [ ] Decide the first version. See question 21-1 in
-  [open-questions.md](open-questions.md).
-- [ ] For `0.1.0`: put the footer `Release-As: 0.1.0` into one commit that
-  reaches `main`. A squash merge must keep the footer in its message.
+The footer must survive every merge on the way to `main`.
 
-Nobody edits the version by hand.
+- A merge commit keeps the commit and its message.
+- A rebase keeps the message. The graft of blocker 2 keeps it too.
+- A squash merge replaces the commits by one new commit. Its body must hold
+  the line `Release-As: 0.1.0`. GitHub proposes the messages of the squashed
+  commits as the body. Do not delete the line there.
+- The line must start at the first column, in the last paragraph of the
+  message. Release Please does not read the footer when it is indented or when
+  other text follows that paragraph. Move the line to the end of a squash
+  message if later commits follow it.
+
+The commit parser of Release Please 17.13.1 was run on the commits of the
+branch on 2026-12-22. It reads the note "RELEASE AS 0.1.0" from the commit. It
+reads the same note from the squash message that GitHub proposes for the
+branch. It reads nothing from a message with the footer in the middle.
+
+- [ ] After `dev` reached `main`, check the footer:
+  `git log origin/main --format=%B | grep -x "Release-As: 0.1.0"`.
+- [ ] Check that the release PR proposes `0.1.0`.
+
+Nobody edits the version by hand. Release Please also updates the version in
+`package-lock.json`.
 
 ## Decisions
 
+The maintainers took these decisions on 2026-12-22. Each section lists what is
+left to do.
+
 ### Registry and package visibility
 
-`publishConfig.registry` and the publish job point to GitHub Packages. See
-question 1-3 in [open-questions.md](open-questions.md).
+The package is published to GitHub Packages and to npmjs.com. See question 1-3
+in [open-questions.md](open-questions.md).
 
-- [ ] Confirm GitHub Packages, or choose npmjs.org. npmjs.org needs a token,
-  `publishConfig.access` and a changed publish job.
-- [ ] Decide the visibility of the package. The repository is private. A new
-  package starts private on GitHub Packages.
-- [ ] Decide the visibility of the repository. A public extension cannot
-  resolve a private peer in its CI without a token.
-- [ ] Tell consumers how to install. A consumer of GitHub Packages needs an
-  `.npmrc` entry for the scope `@forschungsgruppe-digital-health` and a token
-  with `read:packages`.
+- GitHub Packages is the first registry. `publishConfig.registry` names it.
+  The job `publish` uses `GITHUB_TOKEN`.
+- npmjs.com is the second registry. The steps for it run only when the secret
+  `NPM_TOKEN` exists. Without the secret they are skipped and the job passes.
+- The npm step runs `npm publish --registry https://registry.npmjs.org
+  --access public --provenance`. The job has the permission `id-token: write`
+  for the provenance statement.
+- The repository is public. A provenance statement needs that.
+
+The workflow holds no token. A maintainer creates what npmjs.com needs.
+
+- [ ] Create the organisation `forschungsgruppe-digital-health` on npmjs.com.
+  The scope `@forschungsgruppe-digital-health` of the package name belongs to
+  it. Nobody checked whether the name is free there. See question 3-2.
+- [ ] Create an access token on npmjs.com that may publish packages of that
+  scope. Use a granular token with an expiry date.
+- [ ] Store the token as the repository secret `NPM_TOKEN` under Settings,
+  Secrets and variables, Actions.
+- [ ] Decide the visibility of the package on GitHub Packages. A new package
+  takes the visibility of the repository or starts private, depending on the
+  settings of the organisation.
+- [ ] Tell consumers how to install. From npmjs.com a plain `npm install` is
+  enough. A consumer of GitHub Packages needs an `.npmrc` entry for the scope
+  `@forschungsgruppe-digital-health` and a token with `read:packages`.
+
+Know these limits.
+
+- The two publish steps run one after the other in one job. If the npm step
+  fails, the version already exists on GitHub Packages. A second run of the
+  job then fails at the first publish step. Publish the missing registry by
+  hand in that case, or release a patch version.
+- The publish job cannot be exercised before the first release.
 
 ### GitHub Pages
 
-`pages.yml` builds the demo on demand only. Pages is not enabled. See question
-1-2 in [open-questions.md](open-questions.md) and [demo.md](demo.md).
+Pages is enabled for the repository with the source "GitHub Actions". See
+question 1-2 in [open-questions.md](open-questions.md) and [demo.md](demo.md).
 
-- [ ] Decide whether the demo is hosted. Check first whether the plan of the
-  organisation allows Pages for a private repository and who can read the site.
-- [ ] If yes: enable Pages with the source "GitHub Actions" and restore the
-  push trigger in `pages.yml`.
+- `pages.yml` deploys the demo on every push to `main` and on demand.
+- The site is
+  <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/>.
+- The guides link the site where a screenshot was embedded before. The links
+  lead nowhere until the first deploy from `main`. On 2026-12-22 the address
+  answered with the status 404.
+
+- [ ] After `dev` reached `main`, check that the run of `deploy-demo` is green.
+- [ ] Open the site and one deep link, for example `?scenario=3`.
 
 ### Repository settings for Release Please
 
@@ -120,22 +217,51 @@ question 1-3 in [open-questions.md](open-questions.md).
 
 ### Peer ranges
 
-The ranges are open at the top, for example `>=18.9.1`. The tests cover the
-`lowest` and the `latest` set.
+The ranges stay open at the top, for example `>=18.9.1`. See the questions I-2
+and 21-3 in [open-questions.md](open-questions.md). The tests cover the
+`lowest` and the `latest` set. Nothing is left to do.
 
-- [ ] Decide the upper bound of `bpmn-js-properties-panel`. Its 6.0.x line is
-  deprecated upstream. See question I-2 in
-  [open-questions.md](open-questions.md).
-- [ ] Decide whether every range gets an upper bound at the next major. See
-  question 21-3.
+### Lock file
+
+`package-lock.json` is committed. Every workflow installs with `npm ci`. See
+question I-4 in [open-questions.md](open-questions.md) and
+[testing.md](testing.md#lock-file).
+
+- The lock file holds the `latest` set. The job for the `lowest` set installs
+  the lock file first and its pinned versions on top.
+- A change of a dependency needs `npm install` and a commit of the lock file.
+
+### Release check
+
+`npm run release:check` runs in three places. See question 21-4 in
+[open-questions.md](open-questions.md).
+
+| Place | When it checks |
+|---|---|
+| The manual script `npm run release:check` | Always. |
+| The job `publish`, before `npm publish` | Always. |
+| The step `release:gate` of `npm run verify` | Only when `verify` is `true` in `tools/release-gate.json`. The switch is off today. It goes on with the commit that names the copyright holder. |
+
+`BPD_RELEASE_CHECK=1 npm run release:gate` runs the check for one time without
+a change of the switch.
+
+### Screenshots, fonts and language
+
+- The repository holds no screenshots. `docs/screenshots/` is git-ignored test
+  output. CI uploads it as an artifact. See
+  [testing.md](testing.md#screenshots).
+- The demo and the mockup use the default font stack of bpmn-js. No font is
+  loaded from a font host. See [demo.md](demo.md#fonts).
+- English is the default language. The German translation stays a copyable
+  example under `examples/i18n/`. See [i18n.md](i18n.md).
 
 ### Other open decisions
 
-- [ ] Accept or change the proposed ADRs 0002 to 0007. See
-  [arc42 section 9](arc42/09_architecture_decisions.md).
-- [ ] Go through [open-questions.md](open-questions.md). A decision that
-  differs from a default needs a follow-up issue.
-- [ ] Decide on the lock file. See question I-4.
+- [ ] Accept or change the proposed ADRs 0002 to 0007. Issue #46 does this.
+  See [arc42 section 9](arc42/09_architecture_decisions.md).
+- [ ] Go through the entries of [open-questions.md](open-questions.md) with
+  the status `open`. A decision that differs from a default needs a follow-up
+  issue.
 - [ ] Decide whether the tarball holds `CHANGELOG.md`. See question 21-5.
 
 ## Merge order of the stacked pull requests
@@ -164,15 +290,21 @@ before its merge.
 | 12 | #41, #42 | `feat/19-demo`, `test/18-integration-matrix` | `feat/17-dmn` |
 | 13 | #43 | `docs/20-integration-guide` | `test/18-integration-matrix` |
 | 14 | the pull request of issue #21 | `chore/21-release-prep` | `docs/20-integration-guide` |
+| 15 | the pull request of issue #47 | `chore/47-maintainer-decisions` | `chore/21-release-prep` |
 
 Notes:
 
 - `integration/m3` joins the branches of the steps 1 to 8 and resolves their
   conflicts. The siblings of one step touch the same files, for example the
   README. Expect the conflicts that `integration/m3` already resolved.
-- `chore/21-release-prep` contains every commit of every branch in the table.
-  It also contains the merge of `feat/19-demo` into the line of
+- `chore/21-release-prep` contains every commit of every branch of the steps 1
+  to 14. It also contains the merge of `feat/19-demo` into the line of
   `docs/20-integration-guide`.
+- `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. See
+  blocker 3. Do not squash it without the footer.
+- The other pull requests of the milestone M6 stack on `chore/21-release-prep`
+  as well. They are not part of this table.
+- Blocker 2 changes the hash of every commit in this table. The order stays.
 - A shorter way exists. Review the pull requests in the order above and merge
   only `chore/21-release-prep` into `dev` with a merge commit. The other pull
   requests are then closed by hand. This is a decision of the maintainers.
@@ -182,26 +314,34 @@ Notes:
 
 ## Release steps
 
-1. Close the blockers and take the decisions above.
+1. Close the blockers and finish what the decisions above leave to do.
 2. Bring `dev` to `main`. Release Please then opens the release PR by itself.
+   `pages.yml` deploys the demo.
 3. Read the release PR.
    - [ ] The version is the decided one.
    - [ ] `CHANGELOG.md` lists features, fixes and documentation.
    - [ ] `package.json` and `.release-please-manifest.json` hold the same
      version.
 4. Run the checks on the branch of the release PR.
+   - [ ] `npm ci`
    - [ ] `npm run verify`
    - [ ] `npm run test:browser` with both peer sets, see [testing.md](testing.md)
-   - [ ] `npm run release:check`
+   - [ ] `npm run release:check`. The job `publish` runs it again and fails on
+     a blocker.
    - [ ] `npm run pack:check` passes. `npm pack --dry-run` lists nothing
      unexpected. `CHANGELOG.md` is listed only if question 21-5 was decided
      that way.
 5. Merge the release PR. This is the point of no return. Release Please tags
    the commit and creates the GitHub Release. The job `publish` of the same
-   workflow then runs `npm publish`.
+   workflow then runs `npm ci`, `npm run verify` and `npm run release:check`.
+   It publishes to GitHub Packages. With the secret `NPM_TOKEN` it also
+   publishes to npmjs.com.
 6. After the release:
-   - [ ] The package page shows the version and the README.
-   - [ ] A consumer can install the package.
+   - [ ] The package page on GitHub Packages shows the version and the README.
+   - [ ] The package page on npmjs.com shows the version, the README and the
+     provenance statement. Without the secret `NPM_TOKEN` the log of the job
+     shows the two npm steps as skipped.
+   - [ ] A consumer can install the package from each registry.
    - [ ] Update the status note at the top of the [README](../README.md).
 
 Do not create the tag, the release or the release PR by hand. Do not run
