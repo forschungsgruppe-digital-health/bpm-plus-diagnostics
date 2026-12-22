@@ -6,6 +6,7 @@ import * as canvasIcons from '../../../src/canvas/icons.js';
 import * as canvas from '../../../src/canvas/index.js';
 import * as listIcons from '../../../src/findings-list/icons.js';
 import * as findingsList from '../../../src/findings-list/index.js';
+import * as listTexts from '../../../src/findings-list/texts.js';
 import * as hostIcons from '../../../src/host/icons.js';
 
 const CIRCLE = '<circle cx="12" cy="12" r="10" class="SHAPE"></circle>';
@@ -73,5 +74,15 @@ describe('severity texts', () => {
       warning: [ '{count} warning', '{count} warnings' ],
       info: [ '{count} info', '{count} infos' ]
     });
+  });
+
+  // The counter and the header of a collapsed list say the same. One function
+  // builds the text, so there is one set of templates to translate.
+  it('describe counts with one function in the counter and in the findings list', () => {
+    expect(listTexts.describeSeverityCounts).toBe(canvas.describeSeverityCounts);
+
+    expect(canvas.describeSeverityCounts({ error: 1, warning: 2, info: 0 })).toBe('1 error, 2 warnings');
+    expect(canvas.describeSeverityCounts({ info: 5 })).toBe('5 infos');
+    expect(canvas.describeSeverityCounts({})).toBe('');
   });
 });

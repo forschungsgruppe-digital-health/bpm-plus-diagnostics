@@ -7,14 +7,26 @@
  * Pure functions. This file imports no bpmn.io package.
  */
 import { fallbackTranslate, safeTranslate } from '../core/safe-translate.js';
-import { COUNT_TEMPLATES, SEVERITY_NAMES, severityName } from '../shared/severity-texts.js';
+import {
+  COUNT_TEMPLATES,
+  SEVERITY_NAMES,
+  describeSeverityCounts,
+  severityName
+} from '../shared/severity-texts.js';
 
 /**
  * @typedef {import('../core/severity.js').Severity} Severity
  * @typedef {import('../core/safe-translate.js').Translate} Translate
  */
 
-export { COUNT_TEMPLATES, SEVERITY_NAMES, fallbackTranslate, safeTranslate, severityName };
+export {
+  COUNT_TEMPLATES,
+  SEVERITY_NAMES,
+  describeSeverityCounts,
+  fallbackTranslate,
+  safeTranslate,
+  severityName
+};
 
 /**
  * Every template of the findings list. A translation needs these keys.

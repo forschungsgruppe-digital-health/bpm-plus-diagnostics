@@ -7,18 +7,29 @@
  * Pure functions. This file imports no bpmn.io package.
  */
 import { fallbackTranslate, safeTranslate } from '../core/safe-translate.js';
-import { SEVERITIES, countBySeverity } from '../core/severity.js';
-import { COUNT_TEMPLATES, SEVERITY_NAMES, severityName } from '../shared/severity-texts.js';
+import { countBySeverity } from '../core/severity.js';
+import {
+  COUNT_TEMPLATES,
+  SEVERITY_NAMES,
+  describeSeverityCounts,
+  severityName
+} from '../shared/severity-texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
  * @typedef {import('../core/severity.js').Severity} Severity
- * @typedef {import('../core/severity.js').SeverityCounts} SeverityCounts
  *
  * @typedef {import('../core/safe-translate.js').Translate} Translate
  */
 
-export { COUNT_TEMPLATES, SEVERITY_NAMES, fallbackTranslate, safeTranslate, severityName };
+export {
+  COUNT_TEMPLATES,
+  SEVERITY_NAMES,
+  describeSeverityCounts,
+  fallbackTranslate,
+  safeTranslate,
+  severityName
+};
 
 /**
  * The texts of the counter.
@@ -32,28 +43,6 @@ export const COUNTER_TEXTS = Object.freeze({
   empty: 'No findings',
   toggle: 'Show or hide the markers'
 });
-
-/**
- * Describe counts per severity, such as "1 error, 2 warnings, 2 infos".
- * Severities with a count of zero are left out. The most severe comes first.
- *
- * @param {Partial<SeverityCounts>} counts
- * @param {Translate} [translate]
- *
- * @return {string} the empty string if every count is zero
- */
-export function describeSeverityCounts(counts, translate) {
-  const translateText = safeTranslate(translate);
-
-  return SEVERITIES
-    .filter((severity) => counts[severity] > 0)
-    .map((severity) => {
-      const count = counts[severity];
-
-      return translateText(COUNT_TEMPLATES[severity][count === 1 ? 0 : 1], { count: String(count) });
-    })
-    .join(', ');
-}
 
 /**
  * Describe a list of findings by its counts, such as "2 errors, 1 warning".
