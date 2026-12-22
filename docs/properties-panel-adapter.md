@@ -5,8 +5,10 @@ covers the sketch numbers 4, 5, 6 and 7 of the
 [editor mockup](mockups/editor-mockup.html). The panel renders the messages
 itself. The adapter only tells it which message belongs to which entry.
 
-ADR-0003 describes the decision. This page describes the implementation and
-the points that ADR-0003 left to issue #7.
+[ADR-0003](adr/0003-panel-ownership-and-compatibility-modes.md)
+describes the decision. This page describes the implementation and the
+points that ADR-0003 left to issue #7. The ADR has since taken over the
+channel `auto` from this page.
 
 ## Setup
 

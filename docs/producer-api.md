@@ -82,8 +82,9 @@ The diagnostics service is optional for a producer. Three rules keep the
 producer working when the service is absent.
 
 1. Do not import this package in the producer. Use the service name
-   `bpmPlusDiagnostics` as a literal. The name is fixed by ADR-0004. A change
-   of the name is a breaking change.
+   `bpmPlusDiagnostics` as a literal. The name is fixed by
+   [ADR-0004](adr/0004-name-scope-and-naming-conventions.md). A change of
+   the name is a breaking change.
 2. Do not list `bpmPlusDiagnostics` in `$inject`. A missing service would
    break the start of the editor. Look it up with `injector.get(name, false)`.
    The second argument makes the lookup return a falsy value instead of
@@ -300,6 +301,7 @@ fire again. After `dismiss` the next failure fires `notify` again.
 
 - Specification, section 5, producer example
 - Sketch no. 1, banner for the system status
-- ADR-0002 (finding contract) and ADR-0004 (names)
+- [ADR-0002](adr/0002-finding-contract.md) (finding contract) and
+  [ADR-0004](adr/0004-name-scope-and-naming-conventions.md) (names)
 - `bpmn-extension-medical-terminology`, README section "Properties-panel and
   host error handling"

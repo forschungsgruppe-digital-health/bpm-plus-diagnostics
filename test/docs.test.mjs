@@ -283,6 +283,45 @@ describe('docs', () => {
     });
   });
 
+  describe('guides', () => {
+    const adrFiles = readdirSync(resolve(ROOT, 'docs/adr')).filter((name) => /^\d{4}-/.test(name));
+    const guides = [
+      'README.md',
+      ...readdirSync(resolve(ROOT, 'docs')).filter((name) => name.endsWith('.md')).map((name) => `docs/${name}`)
+    ];
+
+    // Links into other repositories may name foreign ADRs.
+    const withoutForeignLinks = (text) => text.replace(/\[[^\]]*\]\(https?:[^)]*\)/g, '');
+
+    for (const file of guides) {
+
+      it(`${file} links every ADR that it names`, () => {
+        const text = withoutForeignLinks(read(file));
+        const numbers = new Set([ ...text.matchAll(/\bADR-(\d{4})\b/g) ].map((match) => match[1]));
+
+        for (const number of numbers) {
+          const adr = adrFiles.find((name) => name.startsWith(`${number}-`));
+
+          assert.ok(adr, `${file} names ADR-${number}, which does not exist`);
+          assert.ok(text.includes(`adr/${adr})`), `${file} names ADR-${number} without a link to ${adr}`);
+        }
+      });
+
+      it(`${file} has only relative links that resolve`, () => {
+        const text = read(file).replace(/```[\s\S]*?```/g, '');
+
+        for (const [ , target ] of text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+
+          if (/^(https?|mailto):/.test(target)) {
+            continue;
+          }
+
+          assert.ok(existsSync(resolve(ROOT, dirname(file), target)), `${file} -> ${target}`);
+        }
+      });
+    }
+  });
+
   describe('style', () => {
     const files = [ ...arc42Files, ...Object.values(ADRS) ];
 

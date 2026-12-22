@@ -1,6 +1,7 @@
 # Finding contract and helpers
 
-All sources and all displays talk through one contract. ADR-0002 defines it.
+All sources and all displays talk through one contract.
+[ADR-0002](adr/0002-finding-contract.md) defines it.
 This page describes the contract as it is implemented and the pure helpers of
 the `.` export.
 

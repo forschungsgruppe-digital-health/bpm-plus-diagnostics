@@ -11,7 +11,9 @@ Run `npm run conventions`. Its exit code is the decision. Then confirm:
   The name does not follow the bpmn.io prefixes `bpmn-js-` or
   `bpmnlint-plugin-`, because the library covers BPMN and DMN. It is accepted
   through the explicit allow-list `ALLOWED_NAMES` in
-  `tools/check-package-conventions.mjs`. ADR-0004 records the decision.
+  `tools/check-package-conventions.mjs`.
+  [ADR-0004](../../docs/adr/0004-name-scope-and-naming-conventions.md) records
+  the decision.
 - `diagram-js` is the only required peer. Every other peer is optional through
   `peerDependenciesMeta`.
 - There are no runtime `dependencies`.

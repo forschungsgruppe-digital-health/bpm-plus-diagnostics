@@ -267,7 +267,7 @@ Existing config keys:
 | Editor action | `toggleBpmPlusDiagnostics` |
 | Config key | `bpmPlusDiagnostics` |
 
-Notes for ADR-0004:
+Notes for [ADR-0004](adr/0004-name-scope-and-naming-conventions.md):
 
 - Keep `diagnostics` rejected. It is technically free. It is too close to `propertiesPanel.setDiagnostics` and to the CodeMirror lint vocabulary.
 - Give every sub-service the `bpmPlusDiagnostics` prefix. dmn-js runs one injector per view. The same module can then be added to each view without clashes.

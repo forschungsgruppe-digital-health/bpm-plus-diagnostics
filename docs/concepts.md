@@ -79,8 +79,9 @@ The scope has four levels.
 | `diagram` | The whole diagram | Findings list |
 | `application` | The host application, for example a failed service | Banner |
 
-The contract is specified in ADR-0002 (see issue #2). Changes to the contract
-need an ADR.
+The contract is specified in [ADR-0002](adr/0002-finding-contract.md).
+Changes to the contract need an ADR. [finding-contract.md](finding-contract.md)
+describes the implementation.
 
 ## 4. The parts of the library
 

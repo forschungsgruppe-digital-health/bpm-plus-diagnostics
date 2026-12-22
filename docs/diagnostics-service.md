@@ -3,8 +3,9 @@
 The core service collects findings per source and announces changes. It renders
 nothing. Sources write to it. Displays read from it.
 
-ADR-0002 describes the service. ADR-0004 fixes its names. The finding contract
-is described in [finding-contract.md](finding-contract.md).
+[ADR-0002](adr/0002-finding-contract.md) describes the service.
+[ADR-0004](adr/0004-name-scope-and-naming-conventions.md) fixes its names.
+The finding contract is described in [finding-contract.md](finding-contract.md).
 
 ## Setup
 
