@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import Diagram from 'diagram-js';
 import SelectionModule from 'diagram-js/lib/features/selection';
 
-import { CHANGED_EVENT, PANEL_EVENT_MARKER, SERVICES } from '../../../src/core/index.js';
+import { CHANGED_EVENT, PANEL_EVENT_MARKER, SERVICES, createDiagnosticsStore } from '../../../src/core/index.js';
 
 import PanelAdapterModule, {
   INTERCEPT_PRIORITY,
@@ -35,7 +35,7 @@ afterEach(() => {
  * @param {Object} [options.panel]   the adapter options
  * @param {'diagnostics' | 'errors'} [options.panelKind]   what the stand-in panel understands
  */
-function createDiagram({ propertiesPanel = {}, panel, panelKind = 'diagnostics', translate } = {}) {
+function createDiagram({ propertiesPanel = {}, panel, panelKind = 'diagnostics', translate, store } = {}) {
   const container = createContainer();
 
   const modules = [ SelectionModule, PanelAdapterModule ];
@@ -51,13 +51,21 @@ function createDiagram({ propertiesPanel = {}, panel, panelKind = 'diagnostics',
   const diagram = new Diagram({
     canvas: { container },
     modules,
-    bpmPlusDiagnostics: panel ? { propertiesPanel: panel } : {}
+    bpmPlusDiagnostics: { ...(panel ? { propertiesPanel: panel } : {}), ...(store ? { store } : {}) }
   });
 
-  cleanups.push(() => {
-    diagram.destroy();
-    container.remove();
-  });
+  let destroyed = false;
+
+  const destroy = () => {
+    if (!destroyed) {
+      destroyed = true;
+
+      diagram.destroy();
+      container.remove();
+    }
+  };
+
+  cleanups.push(destroy);
 
   const eventBus = diagram.get('eventBus');
   const canvas = diagram.get('canvas');
@@ -102,6 +110,7 @@ function createDiagram({ propertiesPanel = {}, panel, panelKind = 'diagnostics',
 
   return {
     diagram,
+    destroy,
     eventBus,
     events,
     panelState,
@@ -958,5 +967,117 @@ describe('panel adapter without a properties panel (K4)', () => {
 
     expect(on).not.toHaveBeenCalled();
     expect(adapter.getDiagnostics({ id: 'Task_1' })).toEqual({});
+  });
+});
+
+// dmn-js runs one diagram per view. Its views share one store. Two bpmn-js
+// instances can do the same.
+describe('two adapters on a shared store', () => {
+
+  function createPair() {
+    const store = createDiagnosticsStore();
+
+    return { store, first: createDiagram({ store }), second: createDiagram({ store }) };
+  }
+
+  it('keeps the foreign snapshots of both panels', () => {
+    const { store, first, second } = createPair();
+
+    first.select('Task_1');
+    second.select('Task_1');
+
+    first.eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error of the first panel.' } });
+    second.eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error of the second panel.' } });
+
+    // Same event, same element, same entry. The keys still differ.
+    const external = store.getBySource('external');
+
+    expect(external.map((finding) => finding.message)).toEqual([
+      'Foreign error of the first panel.',
+      'Foreign error of the second panel.'
+    ]);
+    expect(new Set(external.map((finding) => finding.key)).size).toBe(2);
+    expect(external.every((finding) => /^external:panel-\d+-[a-z0-9]+:propertiesPanel\.setErrors:Task_1:id$/.test(finding.key)))
+      .toBe(true);
+
+    // Each panel shows its own message only.
+    expect(first.panelErrors()).toEqual({ id: 'Foreign error of the first panel.' });
+    expect(second.panelErrors()).toEqual({ id: 'Foreign error of the second panel.' });
+    expect(first.adapter.getDiagnostics()).toEqual({
+      id: { severity: 'error', message: 'Foreign error of the first panel.' }
+    });
+  });
+
+  it('drops only its own snapshot when the panel shows another element', () => {
+    const { store, first, second } = createPair();
+
+    first.select('Task_1');
+    second.select('Task_1');
+
+    first.eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'First.' } });
+    second.eventBus.fire(SET_DIAGNOSTICS_EVENT, { diagnostics: { name: [ { severity: 'warning', message: 'Second.' } ] } });
+
+    first.select('Task_2');
+
+    expect(store.getBySource('external').map((finding) => finding.message)).toEqual([ 'Second.' ]);
+    expect(second.panelState.diagnostics).toEqual({ name: { severity: 'warning', message: 'Second.' } });
+
+    // An empty map of the sender removes its own snapshot only.
+    first.select('Task_1');
+    first.eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'First again.' } });
+    second.eventBus.fire(SET_DIAGNOSTICS_EVENT, { diagnostics: {} });
+
+    expect(store.getBySource('external').map((finding) => finding.message)).toEqual([ 'First again.' ]);
+  });
+
+  it('keeps what another producer holds in the source external', () => {
+    const { store, first } = createPair();
+
+    store.set('external', [
+      {
+        key: 'host:external',
+        severity: 'info',
+        scope: { type: 'element', elementId: 'Task_2' },
+        message: 'A finding of the host in the same source.'
+      }
+    ]);
+
+    first.select('Task_1');
+    first.eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'First.' } });
+    first.select('Task_2');
+
+    expect(store.getBySource('external').map((finding) => finding.key)).toEqual([ 'host:external' ]);
+  });
+
+  it('withdraws its snapshot when its diagram is cleared or destroyed', () => {
+    const { store, first, second } = createPair();
+
+    first.select('Task_1');
+    second.select('Task_1');
+
+    first.eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'First.' } });
+    second.eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Second.' } });
+
+    // dmn-js clears the editor of a view when another view opens.
+    first.diagram.clear();
+
+    expect(store.getBySource('external').map((finding) => finding.message)).toEqual([ 'Second.' ]);
+
+    second.destroy();
+
+    // The store outlives the diagram. Nothing of its panel stays behind.
+    expect(store.getBySource('external')).toEqual([]);
+  });
+
+  it('keeps the plain keys in a diagram with a store of its own', () => {
+    const { diagnostics, eventBus, select } = createDiagram();
+
+    select('Task_1');
+
+    eventBus.fire(SET_ERRORS_EVENT, { errors: { id: 'Foreign error.' } });
+
+    expect(diagnostics.getBySource('external')).toMatchObject([
+      { key: 'external:propertiesPanel.setErrors:Task_1:id', panelOwner: '' }
+    ]);
   });
 });

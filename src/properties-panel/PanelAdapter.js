@@ -94,6 +94,18 @@ const ECHO_MEMORY = 8;
 // before the panel and its entries react to the selection change.
 const SELECTION_PRIORITY = 1500;
 
+// Above the default priority. The core service stops writing at the default
+// priority of `diagram.destroy`. The adapter withdraws its snapshots before.
+const CLEANUP_PRIORITY = 2000;
+
+let owners = 0;
+
+// The name of one adapter inside a shared store. Two copies of this library
+// may write to the same store, so a counter alone is not enough.
+function createOwnerId() {
+  return `panel-${++owners}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export default class PanelAdapter {
 
   /**
@@ -120,6 +132,15 @@ export default class PanelAdapter {
     this._mirrorRules = options.mirror;
 
     this._formatCheckedAt = options.formatCheckedAt;
+
+    /**
+     * Tells the foreign snapshots of this adapter apart from those of another
+     * adapter. Diagrams that share a store also share the source `external`.
+     * dmn-js runs one diagram per view. Empty without a shared store.
+     *
+     * @type {string}
+     */
+    this._ownerId = options.shared ? createOwnerId() : '';
 
     // The panel is an optional peer. Without it the adapter stays inert (K4).
     this._propertiesPanel = injector.get('propertiesPanel', false) || null;
@@ -190,6 +211,12 @@ export default class PanelAdapter {
     // The panel subscribes when it renders. It misses every earlier event.
     eventBus.on([ 'propertiesPanel.attach', 'propertiesPanel.rendered' ], () => {
       this._refresh(true);
+    });
+
+    // The foreign snapshot describes a panel that shows an element of this
+    // diagram. It goes with the diagram. A shared store would keep it.
+    eventBus.on([ 'diagram.clear', 'diagram.destroy' ], CLEANUP_PRIORITY, () => {
+      this._dropOwnForeign();
     });
 
     eventBus.on('diagram.destroy', () => {
@@ -333,6 +360,12 @@ export default class PanelAdapter {
     const byEntry = new Map();
 
     for (const finding of this._diagnostics.getByElement(element.id)) {
+
+      // The snapshot of another panel belongs to that panel only.
+      if (isInterceptedFinding(finding) && !this._owns(finding)) {
+        continue;
+      }
+
       for (const entryId of this.resolveEntryIds(finding, element)) {
         if (!byEntry.has(entryId)) {
           byEntry.set(entryId, []);
@@ -475,7 +508,7 @@ export default class PanelAdapter {
       counts.set(entryId, count + 1);
 
       findings.push({
-        key: `${SOURCES.EXTERNAL}:${eventName}:${elementId}:${entryId}${count ? `:${count}` : ''}`,
+        key: `${this._keyPrefix()}${eventName}:${elementId}:${entryId}${count ? `:${count}` : ''}`,
         severity: diagnostic.severity,
         scope: { type: 'entry', elementId, entryId },
         message: this._describe(diagnostic),
@@ -484,13 +517,15 @@ export default class PanelAdapter {
         // Not part of the contract. They let the adapter send the diagnostic
         // back unchanged and tell the two foreign events apart.
         panelEvent: eventName,
+        panelOwner: this._ownerId,
         diagnostic
       });
     }
 
-    // One snapshot per foreign event name. The other one stays.
+    // One snapshot per foreign event name. The other one stays. So does
+    // everything that another adapter or another producer holds in the source.
     const others = this._diagnostics.getBySource(SOURCES.EXTERNAL).filter(
-      (finding) => finding.panelEvent !== eventName
+      (finding) => !this._owns(finding) || finding.panelEvent !== eventName
     );
 
     this._store([ ...others, ...findings ]);
@@ -574,12 +609,43 @@ export default class PanelAdapter {
     const external = this._diagnostics.getBySource(SOURCES.EXTERNAL);
 
     const kept = external.filter(
-      (finding) => !isInterceptedFinding(finding) || finding.scope.elementId === elementId
+      (finding) => !this._owns(finding) || finding.scope.elementId === elementId
     );
 
     if (kept.length !== external.length) {
       this._store(kept);
     }
+  }
+
+  /**
+   * Withdraw every foreign snapshot of this adapter.
+   */
+  _dropOwnForeign() {
+    if (!this.isActive()) {
+      return;
+    }
+
+    const external = this._diagnostics.getBySource(SOURCES.EXTERNAL);
+
+    const kept = external.filter((finding) => !this._owns(finding));
+
+    if (kept.length !== external.length) {
+      this._store(kept);
+    }
+  }
+
+  /**
+   * Tell whether this adapter took a finding over from its panel. A snapshot
+   * without an owner comes from a diagram with a store of its own.
+   */
+  _owns(finding) {
+    return isInterceptedFinding(finding) && (finding.panelOwner || '') === this._ownerId;
+  }
+
+  // The owner is part of the key. Two views can show an element with the same
+  // id, and a key occurs once per source.
+  _keyPrefix() {
+    return `${SOURCES.EXTERNAL}:${this._ownerId ? `${this._ownerId}:` : ''}`;
   }
 
   _store(findings) {
@@ -657,5 +723,8 @@ function readOptions(config) {
     throw new TypeError(`"${path}.formatCheckedAt" must be a function or false.`);
   }
 
-  return { mode, channel, fallbackEntryId, mirror, formatCheckedAt };
+  // The core service validates the store.
+  const shared = Boolean(core.store);
+
+  return { mode, channel, fallbackEntryId, mirror, formatCheckedAt, shared };
 }
