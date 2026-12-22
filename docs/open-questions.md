@@ -15,7 +15,7 @@ How to read an entry:
 - A decision that differs from the default needs a follow-up issue. A decision
   that changes the contract, a name or the panel ownership also needs an ADR.
 
-The proposed ADRs are part of the list. They have the status `proposed`. See
+These ADRs are part of the list. The maintainer accepted them on 2026-12-22. See
 [arc42 section 9](arc42/09_architecture_decisions.md).
 
 - [ADR-0002](adr/0002-finding-contract.md): finding contract and aggregator

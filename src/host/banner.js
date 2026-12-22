@@ -13,6 +13,7 @@ import { compareSeverity, isSeverity } from '../core/severity.js';
 import { isDiagnosticsStore } from '../core/store.js';
 
 import { createNotice, isAction, requireContainer, roleOf } from './notice.js';
+import { requireRenderHook, resolveNotice } from './render.js';
 import { safeTranslate } from './translate.js';
 
 /**
@@ -26,12 +27,21 @@ import { safeTranslate } from './translate.js';
  * @property {{ label: string, onClick: () => void }} [action]   at most one
  * @property {{ type: string }} [scope]
  *
+ * @typedef {Object} BannerRenderContext
+ * @property {BannerFinding} finding   the finding that the banner is about to show
+ * @property {'error' | 'warning' | 'info'} severity   the severity of the finding
+ * @property {() => HTMLElement} createDefault   the default notice. Built on the first call.
+ * @property {Translate} translate
+ * @property {() => void} close   closes the banner, like the close button
+ *
  * @typedef {Object} BannerOptions
  * @property {HTMLElement} container   the element that receives the banner
  * @property {Object} [diagnostics]   the service `bpmPlusDiagnostics` or a findings store
  * @property {{ on: Function, off: Function }} [eventBus]   an event bus that fires `bpmPlusDiagnostics.changed`
  * @property {Translate} [translate]   the diagram-js `translate` service
  * @property {(finding: BannerFinding) => void} [onClose]   called after the user closed the banner
+ * @property {(context: BannerRenderContext) => import('./render.js').RenderResult} [render]
+ *   the render hook. It adjusts, replaces or suppresses the notice of a finding.
  */
 
 /**
@@ -64,6 +74,8 @@ export function createBanner(options) {
     throw new TypeError('"onClose" must be a function.');
   }
 
+  const hook = requireRenderHook(options.render);
+
   const document = container.ownerDocument;
   const translate = safeTranslate(options.translate);
 
@@ -89,36 +101,134 @@ export function createBanner(options) {
   // The keys that the user closed. A key that goes away is forgotten.
   const dismissed = new Set();
 
+  // The findings that the render hook suppressed, by key. A finding that
+  // still looks the same is not handed to the hook again. A key that goes
+  // away is forgotten.
+  const suppressed = new Map();
+
   let destroyed = false;
 
-  const render = () => {
-    const next = pick(candidates.filter((finding) => !dismissed.has(finding.key)), arrival);
+  // Stands for the notice that the banner shows.
+  let mounted = null;
 
-    if (sameView(shown, next)) {
-      shown = next;
+  // The notice of a finding. Its element is `null` if the render hook
+  // suppressed the finding.
+  const noticeOf = (finding) => {
+    const token = {};
 
-      return;
-    }
-
-    shown = next;
-    element.replaceChildren();
-
-    if (!next) {
-      return;
-    }
-
-    // The role is set before the content. `alert` interrupts, `status` waits.
-    element.setAttribute('role', roleOf(next.severity));
-
-    element.appendChild(createNotice(document, {
+    const notice = resolveNotice({
+      hook,
       kind: 'banner',
-      severity: next.severity,
-      message: next.message,
-      detail: next.detail,
-      action: next.action,
-      onClose: close,
-      translate
-    }).element);
+      region: element,
+      context: {
+        finding,
+        severity: finding.severity,
+        translate,
+
+        // A close control of an older notice must not close its successor.
+        close() {
+          if (mounted === token) {
+            close();
+          }
+        }
+      },
+      build: () => createNotice(document, {
+        kind: 'banner',
+        severity: finding.severity,
+        message: finding.message,
+        detail: finding.detail,
+        action: finding.action,
+        onClose: close,
+        translate
+      }).element
+    });
+
+    return { notice, token };
+  };
+
+  let rendering = false;
+  let stale = false;
+
+  const renderOnce = () => {
+    let open = candidates.filter((finding) => !dismissed.has(finding.key));
+
+    for (;;) {
+      const next = pick(open, arrival);
+
+      if (next && isSuppressed(suppressed, next)) {
+        open = open.filter((finding) => finding !== next);
+
+        continue;
+      }
+
+      if (sameView(shown, next)) {
+        shown = next;
+
+        return;
+      }
+
+      const { notice, token } = next ? noticeOf(next) : { notice: null, token: null };
+
+      // The render hook destroyed the banner.
+      if (destroyed) {
+        return;
+      }
+
+      // A suppressed finding makes room for the next one.
+      if (next && !notice) {
+
+        // The render hook may have removed the finding in the meantime.
+        if (arrival.has(next.key)) {
+          suppressed.set(next.key, next);
+        }
+
+        // The render hook changed the findings. The next pass decides.
+        if (stale) {
+          return;
+        }
+
+        open = open.filter((finding) => finding !== next);
+
+        continue;
+      }
+
+      shown = next;
+      mounted = token;
+      element.replaceChildren();
+
+      if (!next) {
+        return;
+      }
+
+      // The role is set before the content. `alert` interrupts, `status` waits.
+      element.setAttribute('role', roleOf(next.severity));
+
+      element.appendChild(notice);
+
+      return;
+    }
+  };
+
+  // A render hook may change the findings of the banner or close it. Such a
+  // change is rendered after the running pass, never inside it.
+  const render = () => {
+    if (rendering) {
+      stale = true;
+
+      return;
+    }
+
+    rendering = true;
+
+    try {
+      do {
+        stale = false;
+
+        renderOnce();
+      } while (stale && !destroyed);
+    } finally {
+      rendering = false;
+    }
   };
 
   const update = (findings) => {
@@ -134,6 +244,7 @@ export function createBanner(options) {
       if (!keys.has(key)) {
         arrival.delete(key);
         dismissed.delete(key);
+        suppressed.delete(key);
       }
     }
 
@@ -197,7 +308,9 @@ export function createBanner(options) {
 
       destroyed = true;
       shown = null;
+      mounted = null;
       candidates = [];
+      suppressed.clear();
 
       unbind();
       element.replaceChildren();
@@ -245,6 +358,26 @@ function checked(findings) {
   }
 
   return list;
+}
+
+// A finding that the render hook suppressed and that still looks the same.
+// A finding that looks different is handed to the hook again.
+function isSuppressed(suppressed, finding) {
+  const before = suppressed.get(finding.key);
+
+  if (!before) {
+    return false;
+  }
+
+  if (!sameView(before, finding)) {
+    suppressed.delete(finding.key);
+
+    return false;
+  }
+
+  suppressed.set(finding.key, finding);
+
+  return true;
 }
 
 // The most severe finding wins. The newest wins among equals.

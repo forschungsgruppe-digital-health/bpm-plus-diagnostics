@@ -65,7 +65,7 @@ The numbers match the editor mockup.
 | `./import` | Source: import warnings of bpmn-js and dmn-js | implemented | [import source](docs/import-source.md) |
 | `./canvas` | Markers, hover list, counter | implemented | [canvas markers](docs/canvas-markers.md), [canvas counter](docs/canvas-counter.md) |
 | `./findings-list` | Findings list | implemented | [findings list](docs/findings-list.md) |
-| `./host` | Optional default renderers for banner and toast | implemented | [host renderers](docs/host-renderers.md) |
+| `./host` | Optional default renderers for banner and toast, with a render hook | implemented | [host renderers](docs/host-renderers.md) |
 | `./types` | TypeScript declarations | implemented | [finding contract](docs/finding-contract.md) |
 
 Every subpath can be imported on its own. Importing a subpath has no side
@@ -173,7 +173,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   └── types/                 # runtime stub of "./types"
 ├── types/                     # TypeScript declarations, one file per export
 ├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
-├── examples/                  # copyable examples: hosts, the migration, a producer, the German translation. Not published
+├── examples/                  # copyable examples: hosts, render hooks, the migration, a producer, the German translation. Not published
 ├── tools/                     # conventions, package contents, style, contrast and translation checks, peer matrix, type tests
 ├── docs/
 │   ├── concepts.md            # what a finding is and how the parts fit

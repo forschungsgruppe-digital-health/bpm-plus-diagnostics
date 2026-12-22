@@ -260,8 +260,9 @@ a change of the switch.
 
 ### Other open decisions
 
-- [ ] Accept or change the proposed ADRs 0002 to 0007. Issue #46 does this.
-  See [arc42 section 9](arc42/09_architecture_decisions.md).
+- [x] Accept or change the proposed ADRs 0002 to 0007. The maintainer accepted
+  them on 2026-12-22. Issue #46 recorded it. See
+  [arc42 section 9](arc42/09_architecture_decisions.md).
 - [ ] Go through the entries of [open-questions.md](open-questions.md) with
   the status `open`. A decision that differs from a default needs a follow-up
   issue.

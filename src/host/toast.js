@@ -11,6 +11,7 @@ import { isSeverity } from '../core/severity.js';
 import { IMPORT_SUMMARY_EVENT } from '../import/names.js';
 
 import { createElement, createNotice, isAction, requireContainer, roleOf } from './notice.js';
+import { requireRenderHook, resolveNotice } from './render.js';
 import { HOST_TEXTS, safeTranslate } from './translate.js';
 
 /**
@@ -21,6 +22,13 @@ import { HOST_TEXTS, safeTranslate } from './translate.js';
  * @property {string} label   translated by the host
  * @property {(summary: ImportSummary) => void} onClick
  *
+ * @typedef {Object} ImportToastRenderContext
+ * @property {ImportSummary} summary   the summary that the toast is about to show
+ * @property {'error' | 'warning'} severity   `error` for a failed import
+ * @property {() => HTMLElement} createDefault   the default notice. Built on the first call.
+ * @property {Translate} translate
+ * @property {() => void} close   closes the toast, like the close button
+ *
  * @typedef {Object} ImportToastOptions
  * @property {HTMLElement} container   the element that receives the toast. It needs a CSS position.
  * @property {{ on: Function, off: Function }} [eventBus]   an event bus that fires `bpmPlusDiagnostics.importSummary`
@@ -30,6 +38,8 @@ import { HOST_TEXTS, safeTranslate } from './translate.js';
  * @property {number} [maxDetails]   the most warnings that "Show details" lists. Default `5`.
  * @property {number} [hideAfter]   milliseconds until a toast without an action hides. Default `0`, never.
  * @property {(summary: ImportSummary) => void} [onClose]   called after the user closed the toast
+ * @property {(context: ImportToastRenderContext) => import('./render.js').RenderResult} [render]
+ *   the render hook. It adjusts, replaces or suppresses the notice of a summary.
  */
 
 let detailsCounter = 0;
@@ -82,6 +92,8 @@ export function createImportToast(options) {
 
   const showFailed = options.showFailed === true;
 
+  const hook = requireRenderHook(options.render);
+
   const document = container.ownerDocument;
   const view = document.defaultView;
   const translate = safeTranslate(options.translate);
@@ -100,6 +112,13 @@ export function createImportToast(options) {
   let timer = null;
   let destroyed = false;
 
+  // Removes the listeners of the hide timer. A render hook may return the
+  // same element for the next summary.
+  let untrack = () => {};
+
+  // Stands for the notice that the toast shows.
+  let mounted = null;
+
   const stopTimer = () => {
     if (timer !== null) {
       view.clearTimeout(timer);
@@ -110,12 +129,19 @@ export function createImportToast(options) {
   const clear = () => {
     stopTimer();
 
+    untrack();
+    untrack = () => {};
+
     shown = null;
+    mounted = null;
     element.replaceChildren();
   };
 
   function close() {
-    if (destroyed || !shown) {
+
+    // A summary counts as shown once its notice is in the live region. While
+    // the render hook runs there is nothing to close.
+    if (destroyed || !shown || !mounted) {
       return;
     }
 
@@ -151,77 +177,124 @@ export function createImportToast(options) {
 
     const severity = failed ? 'error' : 'warning';
 
-    // A failed import interrupts. Warnings wait for a pause.
-    element.setAttribute('role', roleOf(severity));
-
     const lines = detailLines(summary);
 
-    /** @type {HTMLElement | null} */
-    let list = null;
+    // Whether the default notice has an action. The options decide this, not
+    // the element that a render hook returns.
+    const hasAction = isAction(action) || (action !== false && lines.length > 0);
 
-    /** @type {HTMLButtonElement | null} */
-    let toggle = null;
+    // The default notice.
+    const build = () => {
 
-    let noticeAction;
+      /** @type {HTMLElement | null} */
+      let list = null;
 
-    if (isAction(action)) {
-      noticeAction = { label: action.label, onClick: () => action.onClick(summary) };
-    } else if (action !== false && lines.length) {
-      noticeAction = {
-        label: translate(HOST_TEXTS.SHOW_DETAILS),
-        onClick() {
-          list.hidden = !list.hidden;
-          toggle.setAttribute('aria-expanded', String(!list.hidden));
+      /** @type {HTMLButtonElement | null} */
+      let toggle = null;
+
+      let noticeAction;
+
+      if (isAction(action)) {
+        noticeAction = { label: action.label, onClick: () => action.onClick(summary) };
+      } else if (hasAction) {
+        noticeAction = {
+          label: translate(HOST_TEXTS.SHOW_DETAILS),
+          onClick() {
+            list.hidden = !list.hidden;
+            toggle.setAttribute('aria-expanded', String(!list.hidden));
+          }
+        };
+      }
+
+      const notice = createNotice(document, {
+        kind: 'toast',
+        severity,
+        message: summary.message,
+        detail: summary.detail,
+        action: noticeAction,
+        onClose: close,
+        translate
+      });
+
+      if (noticeAction && !isAction(action)) {
+        list = createElement(document, 'ul', 'bpd-notice__list');
+        list.id = `bpd-toast-details-${++detailsCounter}`;
+        list.hidden = true;
+
+        for (const line of lines.slice(0, maxDetails)) {
+          const item = createElement(document, 'li', 'bpd-notice__list-item');
+
+          item.appendChild(createElement(document, 'span', 'bpd-notice__list-message', line.message));
+
+          if (line.detail) {
+            item.appendChild(createElement(document, 'span', 'bpd-notice__list-detail', line.detail));
+          }
+
+          list.appendChild(item);
         }
-      };
-    }
 
-    const notice = createNotice(document, {
+        // The toast stays small. The findings list shows the rest.
+        if (lines.length > maxDetails) {
+          list.appendChild(createElement(document, 'li', 'bpd-notice__list-item bpd-notice__list-more', translate(
+            HOST_TEXTS.MORE,
+            { count: String(lines.length - maxDetails) }
+          )));
+        }
+
+        notice.element.appendChild(list);
+
+        toggle = notice.actionButton;
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-controls', list.id);
+      }
+
+      return notice.element;
+    };
+
+    const token = {};
+
+    const notice = resolveNotice({
+      hook,
       kind: 'toast',
-      severity,
-      message: summary.message,
-      detail: summary.detail,
-      action: noticeAction,
-      onClose: close,
-      translate
+      region: element,
+      context: {
+        summary,
+        severity,
+        translate,
+
+        // A close control of an older notice must not close its successor.
+        close() {
+          if (mounted === token) {
+            close();
+          }
+        }
+      },
+      build
     });
 
-    if (noticeAction && !isAction(action)) {
-      list = createElement(document, 'ul', 'bpd-notice__list');
-      list.id = `bpd-toast-details-${++detailsCounter}`;
-      list.hidden = true;
-
-      for (const line of lines.slice(0, maxDetails)) {
-        const item = createElement(document, 'li', 'bpd-notice__list-item');
-
-        item.appendChild(createElement(document, 'span', 'bpd-notice__list-message', line.message));
-
-        if (line.detail) {
-          item.appendChild(createElement(document, 'span', 'bpd-notice__list-detail', line.detail));
-        }
-
-        list.appendChild(item);
-      }
-
-      // The toast stays small. The findings list shows the rest.
-      if (lines.length > maxDetails) {
-        list.appendChild(createElement(document, 'li', 'bpd-notice__list-item bpd-notice__list-more', translate(
-          HOST_TEXTS.MORE,
-          { count: String(lines.length - maxDetails) }
-        )));
-      }
-
-      notice.element.appendChild(list);
-
-      toggle = notice.actionButton;
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.setAttribute('aria-controls', list.id);
+    // The render hook showed another summary, or it closed or destroyed the
+    // toast.
+    if (destroyed || shown !== summary) {
+      return;
     }
 
-    element.appendChild(notice.element);
+    // The render hook suppressed the summary. The toast stays empty.
+    if (!notice) {
+      shown = null;
+
+      return;
+    }
+
+    // The role is set before the content. A failed import interrupts.
+    // Warnings wait for a pause.
+    element.setAttribute('role', roleOf(severity));
+
+    element.appendChild(notice);
+
+    mounted = token;
 
     // Only a toast without an action hides by itself. A failed import never does.
-    if (hideAfter > 0 && !noticeAction && !failed) {
+    if (hideAfter > 0 && !hasAction && !failed) {
       let hovered = false;
       let focused = false;
 
@@ -254,10 +327,22 @@ export function createImportToast(options) {
         startTimer();
       };
 
-      notice.element.addEventListener('mouseenter', track(() => { hovered = true; }));
-      notice.element.addEventListener('mouseleave', track(() => { hovered = false; }));
-      notice.element.addEventListener('focusin', track(() => { focused = true; }));
-      notice.element.addEventListener('focusout', track(() => { focused = false; }));
+      const listeners = {
+        mouseenter: track(() => { hovered = true; }),
+        mouseleave: track(() => { hovered = false; }),
+        focusin: track(() => { focused = true; }),
+        focusout: track(() => { focused = false; })
+      };
+
+      for (const [ type, listener ] of Object.entries(listeners)) {
+        notice.addEventListener(type, listener);
+      }
+
+      untrack = () => {
+        for (const [ type, listener ] of Object.entries(listeners)) {
+          notice.removeEventListener(type, listener);
+        }
+      };
 
       startTimer();
     }
@@ -276,7 +361,7 @@ export function createImportToast(options) {
   return {
     element,
 
-    getSummary: () => shown,
+    getSummary: () => (mounted ? shown : null),
 
     show,
 

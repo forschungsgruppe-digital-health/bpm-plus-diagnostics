@@ -1,8 +1,8 @@
 # ADR-0005: Lint findings carry their lint report
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-22
-- **Deciders:** maintainers (pending)
+- **Deciders:** the maintainer
 
 ## Context
 

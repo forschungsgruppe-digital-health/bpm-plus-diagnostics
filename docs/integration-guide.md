@@ -173,6 +173,10 @@ export function connectHostChannels(editor, { showStatus, showBanner, showToast 
 - The rules of sketch number 1 then belong to the host: at most one banner, the
   most severe wins, `role="alert"` for an error and `role="status"` otherwise.
   [Host renderers](host-renderers.md) lists them.
+- A host that only wants another look keeps `./host`. It passes the option
+  `render` to `createBanner` and `createImportToast`. The hook adjusts,
+  replaces or suppresses one notice. The rules and the live regions stay with
+  the library. See [the render hook](host-renderers.md#render-hook).
 
 ### `./bpmnlint` next to bpmn-js-bpmnlint
 

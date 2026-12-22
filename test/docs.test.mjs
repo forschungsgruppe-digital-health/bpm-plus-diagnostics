@@ -1,8 +1,9 @@
 // Guards for the architecture documentation (issue #2).
 //
-// The arc42 skeleton and the ADRs 0002 to 0006 fix the contract, the panel
-// ownership model, the names, the lint report on findings and the theme
-// tokens. These tests keep their structure intact.
+// The arc42 skeleton and the ADRs 0002 to 0008 fix the contract, the panel
+// ownership model, the names, the lint report on findings, the theme tokens,
+// the DMN coordinator and the package boundary. These tests keep their
+// structure intact. The maintainer accepted the ADRs on 2026-12-22 (issue #46).
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -33,8 +34,12 @@ const ADRS = {
   '0004': 'docs/adr/0004-name-scope-and-naming-conventions.md',
   '0005': 'docs/adr/0005-lint-report-on-findings.md',
   '0006': 'docs/adr/0006-theme-tokens-through-fallbacks.md',
-  '0007': 'docs/adr/0007-dmn-coordinator-on-manager-level.md'
+  '0007': 'docs/adr/0007-dmn-coordinator-on-manager-level.md',
+  '0008': 'docs/adr/0008-own-package-and-host-render-hook.md'
 };
+
+// The day on which the maintainer accepted the ADRs 0002 to 0008.
+const ACCEPTED_ON = '2026-12-22';
 
 const arc42Files = readdirSync(resolve(ROOT, 'docs/arc42')).map((file) => `docs/arc42/${file}`);
 
@@ -94,6 +99,30 @@ describe('docs', () => {
         assert.ok(decisions.includes(`](../adr/${file})`), `section 9 does not link ${file}`);
       }
     });
+
+    it('lists every ADR in section 9 with its status, and all of them as accepted', () => {
+      const decisions = read('docs/arc42/09_architecture_decisions.md');
+      const files = readdirSync(resolve(ROOT, 'docs/adr')).filter((name) => /^\d{4}-/.test(name));
+
+      assert.ok(files.length >= 8);
+
+      for (const file of files) {
+        const number = file.slice(0, 4);
+        const row = decisions.split('\n').find((line) => line.startsWith(`| [${number}](../adr/${file}) |`));
+
+        assert.ok(row, `section 9 has no row for ADR-${number}`);
+
+        const [ , , title, status ] = row.split('|').map((cell) => cell.trim());
+        const text = read(`docs/adr/${file}`);
+
+        assert.equal(`# ADR-${number}: ${title}`, text.split('\n')[0], `title of ADR-${number}`);
+        assert.equal(status, text.match(/^- \*\*Status:\*\* (.+)$/m)[1], `status of ADR-${number}`);
+        assert.equal(status, 'accepted', `ADR-${number}`);
+      }
+
+      assert.doesNotMatch(section(decisions, '9.1 Index'), /\| proposed \|/);
+      assert.match(section(decisions, '9.1 Index'), /accepted ADR-0002 to ADR-0007 on 2026-12-22/);
+    });
   });
 
   describe('ADRs', () => {
@@ -112,6 +141,69 @@ describe('docs', () => {
         assert.match(section(text, 'Decision'), /\bWe will\b|^### /m);
       });
     }
+
+    for (const [ number, file ] of Object.entries(ADRS)) {
+
+      it(`ADR-${number} is accepted with the date of the decision and without a pending decider`, () => {
+        const text = read(file);
+
+        assert.match(text, /^- \*\*Status:\*\* accepted$/m);
+        assert.match(text, new RegExp(`^- \\*\\*Date:\\*\\* ${ACCEPTED_ON}(, proposed \\d{4}-\\d{2}-\\d{2})?$`, 'm'));
+        assert.match(text, /^- \*\*Deciders:\*\* the maintainer$/m);
+        assert.doesNotMatch(text.split('\n## ')[0], /pending/);
+      });
+    }
+
+    it('ADR-0001 stays accepted', () => {
+      assert.match(read('docs/adr/0001-versioning-and-release-please.md'), /^- \*\*Status:\*\* accepted$/m);
+    });
+
+    it('ADR-0008 records the package boundary against the terminology ADR-0005', () => {
+      const text = read(ADRS['0008']);
+      const boundary = section(text, 'Package boundary');
+
+      assert.ok(boundary.includes(`\`${pkg.name}\``));
+      assert.match(boundary, /not a module of `bpmn-extension-medical-terminology`/);
+      assert.match(boundary, /deviates from the terminology ADR-0005 on purpose/);
+
+      const context = section(text, 'Context');
+
+      assert.ok(context.includes(
+        'bpmn-extension-medical-terminology/blob/a7383fd726d367017ef95c3e56b60fcf7441588c/docs/adr/' +
+        '0005-finding-contract-and-diagnostics-aggregator.md'
+      ));
+      assert.match(context, /"rejected for now"/);
+      assert.match(context, /The maintainer decided on 2026-12-22/);
+    });
+
+    it('ADR-0008 names both registries, and ADR-0004 refers to it', () => {
+      const registries = section(read(ADRS['0008']), 'Registries');
+
+      assert.match(registries, /published to GitHub Packages and to npmjs\.com/);
+      assert.match(registries, /Only the release workflow publishes/);
+
+      assert.ok(section(read(ADRS['0004']), 'Package naming convention').includes(`](${ADRS['0008'].split('/').pop()})`));
+      assert.ok(read(ADRS['0002']).includes(`](${ADRS['0008'].split('/').pop()})`));
+    });
+
+    it('ADR-0008 describes the render hook that the host renderers implement', async () => {
+      const hook = section(read(ADRS['0008']), 'Hook into the host renderers');
+
+      for (const name of [ '`createBanner`', '`createImportToast`', '`render`', '`translate`', '`close`', '`console.error`' ]) {
+        assert.ok(hook.includes(name), `missing ${name}`);
+      }
+
+      assert.match(hook, /adjust the default notice, replace it or\s+suppress it/);
+      assert.match(hook, /Without a hook the output is unchanged/);
+      assert.ok(hook.includes('](../host-renderers.md)'));
+
+      const host = await import('../src/host/index.js');
+
+      assert.equal(typeof host.createBanner, 'function');
+      assert.equal(typeof host.createImportToast, 'function');
+      assert.match(read('types/host.d.ts'), /render\?: BannerRenderHook \| null;/);
+      assert.match(read('types/host.d.ts'), /render\?: ImportToastRenderHook \| null;/);
+    });
 
     it('ADR-0002 contains the Severity, Scope and Finding typedefs', () => {
       const text = read(ADRS['0002']);

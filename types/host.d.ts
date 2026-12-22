@@ -19,6 +19,41 @@ export interface HostEventBus {
 }
 
 /**
+ * What a render hook returns.
+ *
+ * - An element is shown in place of the default notice.
+ * - `false` shows nothing. The finding or the summary is suppressed.
+ * - No value shows the default notice, with every change the hook made to it.
+ */
+export type RenderResult = HTMLElement | false | null | undefined | void;
+
+/** What every render hook receives, next to its finding or summary. */
+export interface RenderContext {
+
+  /**
+   * The severity of the notice. The renderer derives the role of the live
+   * region from it: `alert` for `error`, `status` for everything else.
+   */
+  readonly severity: Severity;
+
+  /**
+   * The default notice, with its action and its close button. It is built on
+   * the first call. Every later call returns the same element.
+   */
+  createDefault(): HTMLElement;
+
+  /** The `translate` of the renderer. It never returns an empty text. */
+  readonly translate: Translate;
+
+  /**
+   * Closes the notice, like the close button. A replacement needs a control
+   * that calls it. It does nothing before the notice is shown and after
+   * another notice took its place.
+   */
+  close(): void;
+}
+
+/**
  * What the banner shows. Every finding of the contract fits.
  * A finding that the host passes to `set()` needs no scope and no source.
  */
@@ -38,6 +73,20 @@ export interface BannerFinding {
   /** At most one. The banner offers no retry without it. */
   action?: FindingAction;
 }
+
+/** What the render hook of the banner receives. */
+export interface BannerRenderContext extends RenderContext {
+
+  /** The finding that the banner is about to show. */
+  readonly finding: Readonly<BannerFinding>;
+}
+
+/**
+ * The render hook of the banner.
+ * It runs once per finding and look, before the notice appears.
+ * A hook that throws is reported with `console.error`. The default notice is shown then.
+ */
+export type BannerRenderHook = (context: BannerRenderContext) => RenderResult;
 
 export interface BannerOptions {
 
@@ -61,6 +110,13 @@ export interface BannerOptions {
 
   /** Called after the user closed the banner. */
   onClose?: ((finding: Readonly<BannerFinding>) => void) | null;
+
+  /**
+   * The render hook. It adjusts, replaces or suppresses the notice of a
+   * finding. A suppressed finding makes room for the next one.
+   * Without it the banner shows the default notice.
+   */
+  render?: BannerRenderHook | null;
 }
 
 export interface Banner {
@@ -68,7 +124,10 @@ export interface Banner {
   /** The live region. It is empty while no banner shows. */
   readonly element: HTMLElement;
 
-  /** The finding that the banner shows. `null` if it shows none. */
+  /**
+   * The finding that the banner shows. `null` if it shows none.
+   * A finding that the render hook suppressed is never returned.
+   */
   getFinding(): Readonly<BannerFinding> | null;
 
   /**
@@ -103,6 +162,23 @@ export interface ImportToastAction {
   onClick(summary: Readonly<ImportSummary>): void;
 }
 
+/** What the render hook of the import toast receives. */
+export interface ImportToastRenderContext extends RenderContext {
+
+  /** The summary that the toast is about to show. */
+  readonly summary: Readonly<ImportSummary>;
+
+  /** `error` for a failed import, else `warning`. */
+  readonly severity: 'error' | 'warning';
+}
+
+/**
+ * The render hook of the import toast.
+ * It runs once per summary that the toast would show.
+ * A hook that throws is reported with `console.error`. The default notice is shown then.
+ */
+export type ImportToastRenderHook = (context: ImportToastRenderContext) => RenderResult;
+
 export interface ImportToastOptions {
 
   /** The element that receives the toast. It needs a CSS position. */
@@ -134,6 +210,12 @@ export interface ImportToastOptions {
 
   /** Called after the user closed the toast. */
   onClose?: ((summary: Readonly<ImportSummary>) => void) | null;
+
+  /**
+   * The render hook. It adjusts, replaces or suppresses the notice of a
+   * summary. Without it the toast shows the default notice.
+   */
+  render?: ImportToastRenderHook | null;
 }
 
 export interface ImportToast {
@@ -141,7 +223,10 @@ export interface ImportToast {
   /** The live region. It is empty while no toast shows. */
   readonly element: HTMLElement;
 
-  /** The summary that the toast shows. `null` if it shows none. */
+  /**
+   * The summary that the toast shows. `null` if it shows none.
+   * A summary that the render hook suppressed is never returned.
+   */
   getSummary(): Readonly<ImportSummary> | null;
 
   /**

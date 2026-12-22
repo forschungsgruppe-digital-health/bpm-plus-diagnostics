@@ -64,6 +64,10 @@ npx playwright install chromium
   `examples/integration` and `examples/migration`. They import the library by
   its package name, as a host does. `test/docs-samples.test.mjs` compares
   every code block of the two guides with its file.
+  `test/unit/docs-samples/host-renderers.test.js` runs the render hook sample
+  of [host-renderers.md](host-renderers.md). That sample is
+  `examples/host/render-hook.js`. The same node test compares the marked code
+  blocks of that guide with the file.
 
 jsdom has no layout engine. `test/helpers/jsdom-svg.js` stubs the SVG geometry
 calls of diagram-js with empty boxes and plain matrix arithmetic. Because of
