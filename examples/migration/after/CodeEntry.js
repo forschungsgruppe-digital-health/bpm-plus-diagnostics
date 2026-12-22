@@ -22,16 +22,20 @@ export function CodeEntry({ element, id }) {
   const debounce = useService('debounceInput');
   const codeLookup = useService('sampleCodeLookup');
 
-  const [ error, setError ] = useState(null);
+  const [ failure, setFailure ] = useState(null);
 
   const setValue = (value) => {
     modeling.updateProperties(element, { name: value });
 
     codeLookup.find(value).then(
-      () => setError(null),
-      () => setError(translate('The code could not be checked.'))
+      () => setFailure(null),
+      () => setFailure({ element, message: translate('The code could not be checked.') })
     );
   };
+
+  // The panel keeps this component when the selection changes. A failure of
+  // another element is no error of this one.
+  const error = failure && failure.element === element ? failure.message : null;
 
   // No import of the library and no `$inject`. The lookup returns a falsy
   // value in a host without the diagnostics service.

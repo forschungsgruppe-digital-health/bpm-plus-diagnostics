@@ -45,6 +45,10 @@ An extension that was not migrated keeps working next to this library.
 The entry keeps its error in its own state. The hook publishes it. The sample
 is a small entry that checks a code against a lookup service of the extension.
 
+The panel keeps the component of an entry when the selection changes. The state
+of the component then belongs to the element before. The sample therefore
+stores the element next to the message.
+
 <!-- sample: examples/migration/before/CodeEntry.js#before -->
 ```js
 import { TextFieldEntry } from '@bpmn-io/properties-panel';
@@ -61,16 +65,20 @@ export function CodeEntry({ element, id }) {
   const debounce = useService('debounceInput');
   const codeLookup = useService('sampleCodeLookup');
 
-  const [ error, setError ] = useState(null);
+  const [ failure, setFailure ] = useState(null);
 
   const setValue = (value) => {
     modeling.updateProperties(element, { name: value });
 
     codeLookup.find(value).then(
-      () => setError(null),
-      () => setError(translate('The code could not be checked.'))
+      () => setFailure(null),
+      () => setFailure({ element, message: translate('The code could not be checked.') })
     );
   };
+
+  // The panel keeps this component when the selection changes. A failure of
+  // another element is no error of this one.
+  const error = failure && failure.element === element ? failure.message : null;
 
   // The hook reads the complete error map of the panel, adds the own error
   // and fires `propertiesPanel.setErrors` with the result.
@@ -149,16 +157,20 @@ export function CodeEntry({ element, id }) {
   const debounce = useService('debounceInput');
   const codeLookup = useService('sampleCodeLookup');
 
-  const [ error, setError ] = useState(null);
+  const [ failure, setFailure ] = useState(null);
 
   const setValue = (value) => {
     modeling.updateProperties(element, { name: value });
 
     codeLookup.find(value).then(
-      () => setError(null),
-      () => setError(translate('The code could not be checked.'))
+      () => setFailure(null),
+      () => setFailure({ element, message: translate('The code could not be checked.') })
     );
   };
+
+  // The panel keeps this component when the selection changes. A failure of
+  // another element is no error of this one.
+  const error = failure && failure.element === element ? failure.message : null;
 
   // No import of the library and no `$inject`. The lookup returns a falsy
   // value in a host without the diagnostics service.
@@ -230,6 +242,9 @@ until its source withdraws it.
 - The sample keeps the error in the state of the entry. That state is lost when
   the entry leaves the panel. The entry therefore withdraws its finding in the
   cleanup of an effect. The behaviour equals the hook.
+- The same cleanup runs when the panel shows the entry for another element.
+  The finding of the element before goes away. The other element gets no
+  finding, because the stored failure names its element.
 - An extension that wants the marker to stay while another element is selected
   moves the error out of the component. A service of the extension keeps the
   errors and reports them. It withdraws a finding when the problem is solved or

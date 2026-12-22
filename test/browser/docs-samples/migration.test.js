@@ -29,10 +29,13 @@ import {
 
 import { bootstrapBpmnModeler, simpleBpmn } from '../../helpers/index.js';
 
-import { createApp, removeHosts, waitFor } from '../matrix/support/host.js';
+import { createApp, removeHosts, settle, waitFor } from '../matrix/support/host.js';
 
 const ENTRY_ID = 'sample-code';
 const MESSAGE = 'The code could not be checked.';
+
+// The elements that get the sample entry. The end event gets none.
+const ENTRY_TYPES = [ 'bpmn:Task', 'bpmn:StartEvent' ];
 
 afterEach(() => {
   removeHosts();
@@ -54,7 +57,7 @@ function sampleExtension(CodeEntry) {
       return (groups) => {
         const general = groups.find((group) => group.id === 'general');
 
-        if (general && element.type === 'bpmn:Task') {
+        if (general && ENTRY_TYPES.includes(element.type)) {
           general.entries.push({ id: ENTRY_ID, component: CodeEntry });
         }
 
@@ -150,6 +153,22 @@ describe('docs samples: migration guide (browser)', () => {
       await waitFor(() => host.panelMessage(ENTRY_ID) === null);
     });
 
+    it('shows no error of the element before at the same entry of another element', async () => {
+      const host = await bootstrap({ modules: [ sampleExtension(CodeEntryBefore) ] });
+
+      await host.select('Task_1');
+      await host.type('bad code');
+
+      await waitFor(() => host.panelMessage(ENTRY_ID) === MESSAGE);
+
+      // The start event has the entry too. The panel keeps the component.
+      await host.select('StartEvent_1');
+      await waitFor(() => host.panelMessage(ENTRY_ID) === null);
+      await settle();
+
+      expect(host.panelMessage(ENTRY_ID)).toBeNull();
+    });
+
     it('keeps working next to the panel adapter, as a foreign message (K2)', async () => {
       const host = await bootstrap({ modules: [ sampleExtension(CodeEntryBefore), PanelAdapterModule ] });
 
@@ -208,9 +227,36 @@ describe('docs samples: migration guide (browser)', () => {
 
       await waitFor(() => host.diagnostics.getBySource(SOURCE).length === 1);
 
+      await host.select('EndEvent_1');
+
+      await waitFor(() => host.diagnostics.getBySource(SOURCE).length === 0);
+    });
+
+    it('reports no finding for another element that shows the same entry', async () => {
+      const host = await bootstrap({ modules: [ sampleExtension(CodeEntryAfter), PanelAdapterModule ] });
+
+      const reported = [];
+
+      host.get('eventBus').on('bpmPlusDiagnostics.changed', ({ findings }) => {
+        reported.push(...findings.map(({ scope }) => scope.elementId));
+      });
+
+      await host.select('Task_1');
+      await host.type('bad code');
+
+      await waitFor(() => host.diagnostics.getBySource(SOURCE).length === 1);
+
+      // The start event has the entry too. The panel keeps the component.
       await host.select('StartEvent_1');
 
       await waitFor(() => host.diagnostics.getBySource(SOURCE).length === 0);
+      await settle();
+
+      expect(host.diagnostics.getBySource(SOURCE)).toEqual([]);
+      expect(host.panelMessage(ENTRY_ID)).toBeNull();
+
+      // Not even for a moment.
+      expect(reported).not.toContain('StartEvent_1');
     });
 
     it('stays functional in a host without the diagnostics service', async () => {
