@@ -228,6 +228,16 @@ describe('findings list component', () => {
       expect(rowsOf(root)).toHaveLength(2);
     });
 
+    it('keeps the filter on a click between the buttons', () => {
+      const { root, list } = create();
+
+      filterButton(root, 'warning').click();
+      filterButton(root, 'warning').parentElement.click();
+
+      expect(list.getFilter()).toEqual({ severities: [ 'warning' ], source: null });
+      expect(filterButton(root, 'warning').getAttribute('aria-pressed')).toBe('true');
+    });
+
     it('filters by source through a labelled select', () => {
       const { root, list } = create();
 
@@ -714,6 +724,16 @@ describe('findings list component', () => {
       expect(root.isConnected).toBe(false);
 
       store.clearAll();
+
+      expect(rowsOf(root)).toHaveLength(5);
+    });
+
+    it('ignores update() of a host that still holds the list', () => {
+      const { root, list, store } = create();
+
+      list.destroy();
+      store.clearAll();
+      list.update();
 
       expect(rowsOf(root)).toHaveLength(5);
     });

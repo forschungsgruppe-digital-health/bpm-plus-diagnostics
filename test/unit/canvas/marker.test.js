@@ -276,6 +276,27 @@ describe('marker list', () => {
     expect(marker.isOpen()).toBe(true);
   });
 
+  it('closes on close() until pointer and focus have left', () => {
+    const marker = mount([ error ]);
+
+    fire(marker.root, 'mouseenter');
+    marker.close();
+
+    expect(marker.isOpen()).toBe(false);
+    expect(marker.list.hidden).toBe(true);
+
+    // The pointer is still on the marker.
+    marker.button.focus();
+
+    expect(marker.isOpen()).toBe(false);
+
+    fire(marker.root, 'mouseleave');
+    marker.button.blur();
+    fire(marker.root, 'mouseenter');
+
+    expect(marker.isOpen()).toBe(true);
+  });
+
   it('listens on the document only while the list is open', () => {
     const add = vi.spyOn(document, 'addEventListener');
     const remove = vi.spyOn(document, 'removeEventListener');
@@ -328,6 +349,29 @@ describe('marker list', () => {
     marker.button.focus();
 
     expect(marker.list.classList.contains('bpd-marker__list--end')).toBe(true);
+    expect(marker.list.classList.contains('bpd-marker__list--below')).toBe(true);
+  });
+
+  it('places an open list again when its findings change', () => {
+    const marker = mount([ error ], {
+      getBoundary: () => ({ left: 0, top: 0, right: 600, bottom: 400 })
+    });
+
+    let height = 80;
+
+    marker.root.getBoundingClientRect = () => ({ left: 100, top: 100, right: 124, bottom: 124, width: 24, height: 24 });
+    marker.list.getBoundingClientRect = () => ({ left: 100, top: 100 - height, right: 300, bottom: 100, width: 200, height });
+
+    marker.button.focus();
+
+    expect(marker.list.classList.contains('bpd-marker__list--below')).toBe(false);
+
+    // The longer list has no room above the marker any more.
+    height = 160;
+    marker.update([ error, warning, info ]);
+
+    expect(marker.isOpen()).toBe(true);
+    expect(marker.list.querySelectorAll('li')).toHaveLength(3);
     expect(marker.list.classList.contains('bpd-marker__list--below')).toBe(true);
   });
 

@@ -30,6 +30,16 @@ describe('lint reports', () => {
     });
   });
 
+  it('leaves the detail out when the error of a rule or of the linter has no text', () => {
+    const source = 'sample-lint';
+
+    const failedRule = findingFromReport({ ...report, message: '', category: 'rule-error' }, { source });
+
+    expect(lintFailedFinding(new Error(), { source })).not.toHaveProperty('detail');
+    expect(failedRule.message).toBe('The lint rule "rule-a" failed.');
+    expect(failedRule).not.toHaveProperty('detail');
+  });
+
   it('builds the key of a failed linter in one place', () => {
     expect(bpmnlint.LINT_FAILED_KEY).toBe('bpmnlint:failed');
     expect(dmnlint.DMNLINT_FAILED_KEY).toBe('dmnlint:failed');
@@ -50,6 +60,12 @@ describe('linter of an optional peer', () => {
     await expect(createLinter({ linter: {} }, 'sample-lint')).rejects.toThrow(/sample-lint Linter/);
     await expect(createLinter({ config: {}, resolver: {} }, 'bpd-no-such-peer'))
       .rejects.toThrow(/could not load the optional peer "bpd-no-such-peer"/);
+  });
+
+  // `node:path` stands for an installed package of another shape.
+  it('names a peer that is installed and exports no Linter class', async () => {
+    await expect(createLinter({ config: {}, resolver: {} }, 'node:path'))
+      .rejects.toThrow('The installed "node:path" exports no Linter class.');
   });
 });
 

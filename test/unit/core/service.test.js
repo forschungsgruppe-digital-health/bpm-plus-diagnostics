@@ -282,6 +282,27 @@ describe('change event', () => {
     expect(diagnostics.getBySource('a')[0]).toBe(stored[0]);
   });
 
+  // A producer may attach its own data. A model element refers to its parent.
+  it('compares findings whose own data leads back to itself', () => {
+    const { diagnostics, changes } = createDiagram();
+
+    const cyclic = (name) => {
+      const parent = { name };
+
+      parent.child = { parent };
+
+      return finding('a1', { sample: parent });
+    };
+
+    diagnostics.set('a', [ cyclic('x') ]);
+
+    expect(diagnostics.set('a', [ cyclic('x') ])).toBe(false);
+    expect(changes).toHaveLength(1);
+
+    expect(diagnostics.set('a', [ cyclic('y') ])).toBe(true);
+    expect(changes).toHaveLength(2);
+  });
+
   it('does not fire if nothing is there to remove', () => {
     const { diagnostics, changes } = createDiagram();
 
@@ -931,6 +952,14 @@ describe('shared store', () => {
 
     expect(() => store.clear('a')).toThrow('synthetic listener error');
     expect(calls).toHaveLength(1);
+  });
+
+  it('rejects a listener that is no function at once, not at the next change', () => {
+    const store = createDiagnosticsStore();
+
+    expect(() => store.subscribe(undefined)).toThrow(/listener must be a function/);
+    expect(() => store.subscribe({ handleEvent() {} })).toThrow(TypeError);
+    expect(store.set('a', [ finding('a1') ])).toBe(true);
   });
 
   it('rejects a store that is none', () => {

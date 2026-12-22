@@ -259,6 +259,41 @@ describe('createDmnDiagnostics', () => {
     expect(get('selection').get()).toEqual([]);
   });
 
+  it('selects the DRG element of a part that no view shows', async () => {
+    const xml = simpleDmn.replace(
+      '<inputData id="InputData_1" name="Synthetic input data" />',
+      '<inputData id="InputData_1" name="Synthetic input data">' +
+      '<variable id="InputVariable_1" name="syntheticValue" typeRef="number" /></inputData>'
+    );
+
+    const { diagnostics, get } = await bootstrap({ xml });
+
+    const inVariable = finding('a', { type: 'element', elementId: 'InputVariable_1' });
+
+    const result = await diagnostics.navigate(inVariable);
+
+    expect(result).toMatchObject({ finding: inVariable, opened: false, selected: true });
+    expect(result.element).toBe(get('elementRegistry').get('InputData_1'));
+    expect(get('selection').get()).toEqual([ result.element ]);
+  });
+
+  it('opens the view only while the DRD has no findings list service', async () => {
+    const store = createDiagnosticsStore();
+    const { modeler, get } = await bootstrapDmnModeler({ xml: simpleDmn });
+    const diagnostics = createDmnDiagnostics(modeler, { store });
+
+    await diagnostics.navigate(finding('a', { type: 'element', elementId: 'Rule_1' }));
+
+    expect(modeler.getActiveView().type).toBe('decisionTable');
+
+    const result = await diagnostics.navigate(finding('b', { type: 'element', elementId: 'InputData_1' }));
+
+    expect(result).toMatchObject({ opened: true, element: null, selected: false, scrolled: false, entryId: null });
+    expect(result).not.toHaveProperty('error');
+    expect(modeler.getActiveView().type).toBe('drd');
+    expect(get('selection').get()).toEqual([]);
+  });
+
   it('reports a view that does not open', async () => {
     const { modeler, diagnostics } = await bootstrap();
 

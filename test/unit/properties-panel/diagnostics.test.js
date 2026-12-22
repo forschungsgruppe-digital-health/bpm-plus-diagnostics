@@ -120,6 +120,16 @@ describe('readPanelPayload', () => {
     ]);
   });
 
+  // Any extension can fire the events. One bad value must not hide the others.
+  it.each([ 'propertiesPanel.setErrors', 'propertiesPanel.setDiagnostics' ])('skips what is no message in %s', (eventName) => {
+    expect(readPanelPayload(eventName, {
+      '': 'No entry.',
+      flag: true,
+      count: 42,
+      name: [ 7, 'Broken.' ]
+    })).toEqual([ { entryId: 'name', diagnostic: { severity: 'error', message: 'Broken.' } } ]);
+  });
+
   it('reads nothing from a missing map', () => {
     expect(readPanelPayload('propertiesPanel.setErrors', undefined)).toEqual([]);
     expect(readPanelPayload('propertiesPanel.setDiagnostics', null)).toEqual([]);

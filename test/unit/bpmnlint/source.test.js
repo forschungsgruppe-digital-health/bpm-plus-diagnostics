@@ -118,6 +118,29 @@ describe('bpmnlint source, configuration', () => {
     expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
   });
 
+  // docs/bpmnlint-source.md: a report without a shape and without a participant.
+  it('shows a report on an element without a shape at the root element of the canvas', async () => {
+    const linter = { lint: async () => ({ 'rule-a': [ { id: 'Error_1', message: 'A1', category: 'warn' } ] }) };
+
+    const { source, diagnostics } = createSource({
+      services: {
+        bpmnjs: { getDefinitions: () => ({}) },
+        elementRegistry: { get: () => undefined, filter: () => [] },
+        canvas: { getRootElement: () => ({ id: 'Process_1' }) }
+      },
+      bpmnlint: { mode: 'standalone', linter }
+    });
+
+    await source.lint();
+
+    const [ finding ] = diagnostics.getBySource('bpmnlint');
+
+    expect(finding.scope).toEqual({ type: 'element', elementId: 'Process_1' });
+
+    // The report keeps the element that the rule named.
+    expect(finding.report.id).toBe('Error_1');
+  });
+
   it('drops a result of bpmn-js-bpmnlint that arrives after the diagram was cleared', () => {
     const { eventBus, diagnostics } = createSource({
       services: { linting: {} },
