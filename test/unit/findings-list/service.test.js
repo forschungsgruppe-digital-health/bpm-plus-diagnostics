@@ -22,7 +22,7 @@ import {
   simpleDmn
 } from '../../helpers/index.js';
 
-import { cellsOf, finding, rowsOf, sketchFindings, statusOf } from './support.js';
+import { applicationFinding, cellsOf, finding, rowsOf, sketchFindings, statusOf } from './support.js';
 
 function nextTask() {
   return new Promise((resolve) => setTimeout(resolve, 0));
@@ -132,6 +132,32 @@ describe('findings list service', () => {
       diagnostics.clear('import');
 
       expect(statusOf(host)).toBe('4 findings');
+    });
+
+    // Issue #76. The service keeps its own order.
+    it('puts an application finding before the others of its severity, also with a filter', async () => {
+      const { findingsList, diagnostics, host } = await bootstrap();
+
+      report(diagnostics, [
+        ...sketchFindings(),
+        applicationFinding('warning:server', { label: 'Retry', onClick() {} }, { source: 'z-source' })
+      ]);
+
+      const list = findingsList.mount(host);
+
+      const keys = () => rowsOf(host).map((row) => row.getAttribute('data-finding-key'));
+
+      expect(keys()).toEqual([
+        'error:lint', 'warning:server', 'warning:import', 'warning:code', 'info:server', 'info:histology'
+      ]);
+
+      list.setFilter({ severities: [ 'warning' ] });
+
+      expect(keys()).toEqual([ 'warning:server', 'warning:import', 'warning:code' ]);
+
+      expect(diagnostics.getAll().map(({ key }) => key)).toEqual([
+        'error:lint', 'warning:import', 'info:histology', 'warning:code', 'info:server', 'warning:server'
+      ]);
     });
 
     it('labels elements by their name, the diagram and the application', async () => {

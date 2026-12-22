@@ -10,7 +10,8 @@ import FindingsListModule, {
   createFindingsList,
   describeScope,
   describeStatus,
-  normalizeFilter
+  normalizeFilter,
+  sortFindings
 } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list';
 
 import type {
@@ -135,6 +136,17 @@ createFindingsList({ diagnostics: {} });
 
 const normalized: FindingsFilter = normalizeFilter({ severities: [ 'info' ] });
 const applied = applyFilter([ finding ], normalized);
+
+// `sortFindings` reads the scope of a finding that has one (issue #76). It
+// keeps the type of the findings and needs the severity only.
+const sorted: Finding[] = sortFindings([ finding ]);
+const withoutScope: { key: string; severity: 'error' | 'info' }[] = sortFindings(
+  new Set<{ key: string; severity: 'error' | 'info' }>([ { key: 'a', severity: 'info' } ])
+);
+
+// @ts-expect-error  the order needs a severity.
+sortFindings([ { scope: { type: 'application' } } ]);
+
 const total: number = applied.total;
 const sources: string[] = applied.sources;
 const label: string = describeScope(finding);
@@ -164,6 +176,6 @@ findingsList.unmount();
 findingsList.mount();
 
 export {
-  Service, collapsed, expanded, filter, init, label, mounted, name, navigable, result, root, sources, status, toggled,
-  total, visible, withCallback
+  Service, collapsed, expanded, filter, init, label, mounted, name, navigable, result, root, sorted, sources, status,
+  toggled, total, visible, withCallback, withoutScope
 };

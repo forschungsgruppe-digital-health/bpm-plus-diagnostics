@@ -1,5 +1,5 @@
 // The action of an application finding in the list, with real keys, a real
-// pointer and layout (issue #64).
+// pointer and layout (issue #64), and the place of its row (issue #76).
 //
 // The logic is covered in test/unit/findings-list/action.test.js. The matrix
 // cases a and e show the list next to the banner.
@@ -215,6 +215,56 @@ describe('action of an application finding in the list', () => {
 
     expect(controls).toHaveLength(24);
     expect(covered).toEqual([]);
+  });
+
+  // Issue #76. Ten warnings do not fit into the list.
+  describe('with more findings than the list can show', () => {
+
+    const warnings = () => Array.from({ length: 10 }, (_, index) => element(`w${index}`, 'Task_1', 'warning'));
+
+    const unreachable = () => server({ label: 'Retry', onClick() {} });
+
+    it('is in view without scrolling, below the errors and below the table header', () => {
+      const { host, action, row } = standalone([ ...warnings(), unreachable(), element('e', 'Task_1') ]);
+
+      const body = host.querySelector('.bpd-list__body');
+
+      expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+      expect(body.scrollTop).toBe(0);
+
+      const top = host.querySelector('thead th').getBoundingClientRect().bottom;
+      const bottom = body.getBoundingClientRect().top + body.clientHeight;
+
+      for (const node of [ row('server'), action() ]) {
+        expect(node.getBoundingClientRect().top).toBeGreaterThanOrEqual(top);
+        expect(node.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom);
+      }
+
+      expect(row('server').previousElementSibling).toBe(row('e'));
+    });
+
+    it('leaves the focus on the finding of the user when it appears and goes away', async () => {
+      const { report, row, onActivate } = standalone(warnings());
+
+      const button = row('w2').querySelector('button');
+
+      button.focus();
+
+      report(...warnings(), unreachable());
+
+      expect(row('server').nextElementSibling).toBe(row('w0'));
+      expect(document.activeElement).toBe(button);
+
+      await userEvent.keyboard('{Enter}');
+
+      report(...warnings());
+
+      expect(document.activeElement).toBe(button);
+
+      await userEvent.keyboard('{Enter}');
+
+      expect(onActivate.mock.calls.map(([ finding ]) => finding.key)).toEqual([ 'w2', 'w2' ]);
+    });
   });
 
   it('has the label as its name and the finding as its description', async () => {

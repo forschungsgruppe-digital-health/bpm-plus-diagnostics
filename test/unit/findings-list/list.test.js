@@ -4,7 +4,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDiagnosticsStore } from '../../../src/core/index.js';
 import { TEXTS, createFindingsList } from '../../../src/findings-list/index.js';
 
-import { cellsOf, filterButton, finding, press, rowsOf, sketchFindings, statusOf } from './support.js';
+import {
+  actionOf,
+  applicationFinding,
+  cellsOf,
+  filterButton,
+  finding,
+  press,
+  rowsOf,
+  sketchFindings,
+  statusOf
+} from './support.js';
 
 /** @type {Array<{ destroy: () => void }>} */
 const lists = [];
@@ -86,15 +96,28 @@ describe('findings list component', () => {
         [ 'Error: mt:Annotation requires a non-empty valid "id" attribute', 'Record clinical staging', 'bpmnlint' ],
         [ 'Warning: Unparsable content <mt:Foo> detected, line 42', 'Diagram', 'import' ],
         [ 'Warning: Code DEMO-042 is inactive on tx.example.org', 'Record clinical staging', 'terminology-checkchecked at 10:42' ],
-        [ 'Info: Code system version 2025 not available, using 2024', 'Code histology', 'terminology-check' ],
-        [ 'Info: Terminology server tx.example.org unreachabletx.example.org, HTTP 503', 'Application', 'terminology-request' ]
+        [ 'Info: Terminology server tx.example.org unreachabletx.example.org, HTTP 503', 'Application', 'terminology-request' ],
+        [ 'Info: Code system version 2025 not available, using 2024', 'Code histology', 'terminology-check' ]
       ]);
+    });
+
+    it('returns the visible findings in the order of the rows', () => {
+      const { root, list } = create();
+
+      const keys = () => rowsOf(root).map((row) => row.getAttribute('data-finding-key'));
+
+      expect(list.getVisibleFindings().map(({ key }) => key)).toEqual(keys());
+
+      list.setFilter({ severities: [ 'info' ] });
+
+      expect(keys()).toEqual([ 'info:server', 'info:histology' ]);
+      expect(list.getVisibleFindings().map(({ key }) => key)).toEqual(keys());
     });
 
     it('lists findings with the scope diagram and application with a readable label', () => {
       const { root } = create();
 
-      const [ , diagram, , , application ] = rowsOf(root);
+      const [ , diagram, , application ] = rowsOf(root);
 
       expect(diagram.children[1].textContent).toBe('Diagram');
       expect(diagram.children[1].classList.contains('bpd-list__cell--scope-diagram')).toBe(true);
@@ -276,8 +299,8 @@ describe('findings list component', () => {
       select.dispatchEvent(new Event('change', { bubbles: true }));
 
       expect(messages(root)).toEqual([
-        'Code system version 2025 not available, using 2024',
-        'Terminology server tx.example.org unreachable'
+        'Terminology server tx.example.org unreachable',
+        'Code system version 2025 not available, using 2024'
       ]);
     });
 
@@ -417,7 +440,7 @@ describe('findings list component', () => {
     it('renders plain text for a row that cannot be activated', () => {
       const { root, onActivate } = create({ canActivate: (item) => item.scope.type !== 'application' });
 
-      const row = rowsOf(root)[4];
+      const row = rowsOf(root)[3];
 
       expect(row.querySelector('button')).toBeNull();
       expect(row.classList.contains('bpd-list__row--activatable')).toBe(false);
@@ -474,7 +497,7 @@ describe('findings list component', () => {
       press(buttons[0], 'ArrowDown');
 
       expect(document.activeElement).toBe(buttons[1]);
-      expect(document.activeElement.textContent).toContain('Info: Code system version');
+      expect(document.activeElement.textContent).toContain('Info: Terminology server');
     });
 
     it('leaves other keys and modified keys to the browser', () => {
@@ -568,6 +591,47 @@ describe('findings list component', () => {
 
       expect(document.activeElement).toBe(button);
       expect(button.isConnected).toBe(true);
+    });
+
+    // Issue #76. Such a finding stands above the others of its severity.
+    it('keeps the focus on a row when an application finding appears above it and goes away', () => {
+      const { root, store } = create();
+
+      const button = rowsOf(root)[1].querySelector('button');
+
+      button.focus();
+
+      store.set('synthetic', [ applicationFinding('server', { label: 'Retry', onClick() {} }) ]);
+
+      expect(rowsOf(root)[1].getAttribute('data-finding-key')).toBe('server');
+      expect(rowsOf(root)[2].contains(button)).toBe(true);
+      expect(document.activeElement).toBe(button);
+
+      store.clear('synthetic');
+
+      expect(rowsOf(root)[1].contains(button)).toBe(true);
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('keeps the focus on an action when another application finding appears above it and goes away', () => {
+      const { root, store } = create();
+
+      const retry = { label: 'Retry', onClick() {} };
+
+      store.set('synthetic', [ applicationFinding('server', retry) ]);
+
+      const action = actionOf(root, 'server');
+
+      action.focus();
+
+      store.set('a-source', [ applicationFinding('registry', retry, { source: 'a-source' }) ]);
+
+      expect(rowsOf(root).slice(1, 3).map((row) => row.getAttribute('data-finding-key'))).toEqual([ 'registry', 'server' ]);
+      expect(document.activeElement).toBe(action);
+
+      store.clear('a-source');
+
+      expect(document.activeElement).toBe(action);
     });
 
     it('moves the focus to a neighbour when the focused row goes away', () => {
@@ -670,7 +734,7 @@ describe('findings list component', () => {
           .map((node) => node.textContent),
         ...rowsOf(root).map((row) => row.querySelector('.bpd-list__severity').textContent.replace(/: $/, '')),
         rowsOf(root)[1].children[1].textContent,
-        rowsOf(root)[4].children[1].textContent
+        rowsOf(root)[3].children[1].textContent
       ];
 
       for (const text of texts) {

@@ -151,7 +151,12 @@ export function normalizeFilter(
 /** Tell whether a finding passes the filter. */
 export function matchesFilter(finding: Readonly<Finding>, filter: FindingsFilter): boolean;
 
-/** Order findings for the list. The most severe comes first. */
+/**
+ * Order findings for the list. The most severe comes first. Inside a severity,
+ * findings with the scope `application` come before all others. Otherwise
+ * findings keep their order. A finding without a scope counts as one of the
+ * others.
+ */
 export function sortFindings<T extends { severity: Severity }>(findings: Iterable<T>): T[];
 
 /** Apply a filter and compute what the filter controls show. */
@@ -160,7 +165,7 @@ export function applyFilter<T extends Finding>(findings: Iterable<T>, filter: Fi
   /** The number of all findings. */
   total: number;
 
-  /** The findings that pass the filter, sorted. */
+  /** The findings that pass the filter, in the order of `sortFindings`. */
   visible: T[];
 
   /** Every source, and the selected one. */

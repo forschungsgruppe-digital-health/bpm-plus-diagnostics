@@ -330,7 +330,7 @@ describe('findings list in bpmn-js', () => {
     await userEvent.keyboard('{Enter}');
 
     expect(warning.getAttribute('aria-pressed')).toBe('true');
-    expect(editor.rows().map((row) => row.getAttribute('data-finding-key'))).toEqual([ 'b', 'c' ]);
+    expect(editor.rows().map((row) => row.getAttribute('data-finding-key'))).toEqual([ 'c', 'b' ]);
     expect(status.textContent).toBe('2 of 3 findings');
 
     // The count changed. The focus did not move.

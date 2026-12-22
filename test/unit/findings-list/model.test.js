@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import translate from 'diagram-js/lib/i18n/translate/translate.js';
 
+import { createDiagnosticsStore } from '../../../src/core/index.js';
+
 import {
   TEXTS,
   applyFilter,
@@ -17,7 +19,7 @@ import {
   sortFindings
 } from '../../../src/findings-list/index.js';
 
-import { finding, sketchFindings } from './support.js';
+import { applicationFinding, finding, sketchFindings } from './support.js';
 
 describe('findings list model', () => {
 
@@ -47,17 +49,90 @@ describe('findings list model', () => {
     });
   });
 
+  // Issue #76. By default the list is the only display that shows an
+  // application finding with its action.
+  describe('sortFindings', () => {
+
+    const keysOf = (findings) => sortFindings(findings).map(({ key }) => key);
+
+    const application = (key, overrides) => applicationFinding(key, undefined, overrides);
+
+    // One finding per severity and scope, from the source `synthetic`.
+    const others = () => [ 'info', 'warning', 'error' ].flatMap((severity) => [
+      finding(`${severity}:element`, { severity }),
+      finding(`${severity}:entry`, { severity, scope: { type: 'entry', elementId: 'Task_1', entryId: 'name' } }),
+      finding(`${severity}:diagram`, { severity, scope: { type: 'diagram' } })
+    ]);
+
+    const ORDER = [ 'error', 'warning', 'info' ].flatMap((severity) => (
+      [ 'element', 'entry', 'diagram' ].map((scope) => `${severity}:${scope}`)
+    ));
+
+    // The service orders the sources by name.
+    describe.each([
+      [ 'sorts before every other one', 'a-source' ],
+      [ 'sorts after every other one', 'z-source' ]
+    ])('a source whose name %s', (name, source) => {
+
+      it.each([ 'error', 'warning', 'info' ])('puts an application %s before the others of its severity', (severity) => {
+        const store = createDiagnosticsStore();
+
+        store.set('synthetic', others());
+        store.set(source, [ application('application', { severity, source }) ]);
+
+        const expected = [ ...ORDER ];
+
+        expected.splice(ORDER.indexOf(`${severity}:element`), 0, 'application');
+
+        expect(keysOf(store.getAll())).toEqual(expected);
+      });
+    });
+
+    it('keeps the order of several application findings and of all others', () => {
+      expect(keysOf([
+        finding('c', { severity: 'warning' }),
+        application('z'),
+        application('error', { severity: 'error' }),
+        finding('a', { severity: 'warning', scope: { type: 'diagram' } }),
+        application('y'),
+        finding('b', { severity: 'warning' }),
+        application('x')
+      ])).toEqual([ 'error', 'z', 'y', 'x', 'c', 'a', 'b' ]);
+    });
+
+    it('takes a finding without a scope as one of the others', () => {
+      expect(keysOf([
+        { key: 'none', severity: 'warning' },
+        { key: 'null', severity: 'warning', scope: null },
+        application('server'),
+        { key: 'error', severity: 'error' }
+      ])).toEqual([ 'error', 'server', 'none', 'null' ]);
+    });
+  });
+
   describe('applyFilter', () => {
 
     const keys = (filter) => applyFilter(sketchFindings(), normalizeFilter(filter)).visible.map(({ key }) => key);
 
-    it('sorts by severity and keeps the order within a severity', () => {
-      expect(keys()).toEqual([ 'error:lint', 'warning:import', 'warning:code', 'info:histology', 'info:server' ]);
+    it('sorts by severity, then the application findings, then the order of the input', () => {
+      expect(keys()).toEqual([ 'error:lint', 'warning:import', 'warning:code', 'info:server', 'info:histology' ]);
     });
 
     it('filters by severity', () => {
       expect(keys({ severities: [ 'warning' ] })).toEqual([ 'warning:import', 'warning:code' ]);
-      expect(keys({ severities: [ 'error', 'info' ] })).toEqual([ 'error:lint', 'info:histology', 'info:server' ]);
+      expect(keys({ severities: [ 'error', 'info' ] })).toEqual([ 'error:lint', 'info:server', 'info:histology' ]);
+    });
+
+    it('puts the application findings first with a filter by source too', () => {
+      const visible = (filter) => applyFilter([
+        finding('element', { severity: 'warning' }),
+        applicationFinding('other', undefined, { source: 'other' }),
+        applicationFinding('server'),
+        finding('error')
+      ], normalizeFilter(filter)).visible.map(({ key }) => key);
+
+      expect(visible({ source: 'synthetic' })).toEqual([ 'error', 'server', 'element' ]);
+      expect(visible({ source: 'synthetic', severities: [ 'warning' ] })).toEqual([ 'server', 'element' ]);
     });
 
     it('filters by source', () => {

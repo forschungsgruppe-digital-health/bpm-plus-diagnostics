@@ -336,10 +336,10 @@ describe('createDmnDiagnostics', () => {
       const rows = () => [ ...host.querySelectorAll('tbody tr') ];
 
       expect(diagnostics.getLists()).toEqual([ list ]);
-      expect(rows().map((row) => row.children[1].textContent)).toEqual([ 'Rule_1', 'Synthetic input data', 'Application' ]);
+      expect(rows().map((row) => row.children[1].textContent)).toEqual([ 'Rule_1', 'Application', 'Synthetic input data' ]);
 
       // The application finding has no view. Its row is no button.
-      expect(rows().map((row) => Boolean(row.querySelector('button')))).toEqual([ true, true, false ]);
+      expect(rows().map((row) => Boolean(row.querySelector('button')))).toEqual([ true, false, true ]);
 
       await openView('decisionTable');
 
@@ -356,6 +356,39 @@ describe('createDmnDiagnostics', () => {
     }
 
     expect(() => diagnostics.mountFindingsList(null)).toThrow(/"container" must be a DOM element/);
+  });
+
+  it('puts an application finding before the others of its severity in every view, also with a filter (issue #76)', async () => {
+    const { diagnostics, store, openView } = await bootstrap();
+
+    const host = document.createElement('div');
+
+    document.body.append(host);
+
+    try {
+      store.set('synthetic', [
+        finding('info', { type: 'diagram' }, { severity: 'info' }),
+        finding('warning', { type: 'element', elementId: 'Rule_1' }, { severity: 'warning' }),
+        finding('error', { type: 'element', elementId: 'InputData_1' })
+      ]);
+      store.set('z-source', [ finding('server', { type: 'application' }, { severity: 'warning' }) ]);
+
+      const list = diagnostics.mountFindingsList(host);
+
+      const keys = () => [ ...host.querySelectorAll('tbody tr') ].map((row) => row.getAttribute('data-finding-key'));
+
+      for (const type of [ 'drd', 'decisionTable' ]) {
+        await openView(type);
+
+        list.setFilter({ severities: [] });
+        expect(keys()).toEqual([ 'error', 'server', 'warning', 'info' ]);
+
+        list.setFilter({ severities: [ 'warning' ] });
+        expect(keys()).toEqual([ 'server', 'warning' ]);
+      }
+    } finally {
+      host.remove();
+    }
   });
 
   it('shows the action of an application finding in every view (issue #64)', async () => {

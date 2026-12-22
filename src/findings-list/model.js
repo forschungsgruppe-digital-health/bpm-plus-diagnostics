@@ -64,8 +64,14 @@ function matchesSource(finding, filter) {
 }
 
 /**
- * Order findings for the list. The most severe comes first. Findings of the
- * same severity keep their order.
+ * Order findings for the list.
+ *
+ * 1. The most severe comes first.
+ * 2. Inside a severity, findings with the scope `application` come before all
+ *    others. By default no other display shows them with their action.
+ * 3. Otherwise findings keep their order.
+ *
+ * A finding without a scope counts as one of the others.
  *
  * @param {Iterable<Finding>} findings
  *
@@ -74,8 +80,15 @@ function matchesSource(finding, filter) {
 export function sortFindings(findings) {
   return [ ...findings ]
     .map((finding, index) => ({ finding, index }))
-    .sort((a, b) => compareSeverity(a.finding.severity, b.finding.severity) || a.index - b.index)
+    .sort((a, b) => compareSeverity(a.finding.severity, b.finding.severity)
+      || scopeRank(a.finding) - scopeRank(b.finding)
+      || a.index - b.index)
     .map(({ finding }) => finding);
+}
+
+// A lower rank comes first.
+function scopeRank(finding) {
+  return finding.scope && finding.scope.type === 'application' ? 0 : 1;
 }
 
 /**
