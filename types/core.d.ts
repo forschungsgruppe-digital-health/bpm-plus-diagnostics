@@ -221,9 +221,13 @@ export interface BpmPlusDiagnosticsConfig {
   store?: DiagnosticsStore;
 }
 
-/** The part of the diagram-js event bus that the service needs. */
+/**
+ * The part of the diagram-js event bus that the services need. `on` takes a
+ * listener with and without a priority.
+ */
 export interface EventBusLike {
   on(events: string | string[], callback: (...args: any[]) => unknown): void;
+  on(events: string | string[], priority: number, callback: (...args: any[]) => unknown): void;
   fire(type: string, data?: object): unknown;
 }
 
@@ -248,6 +252,10 @@ export class BpmPlusDiagnostics implements DiagnosticsApi {
   /**
    * Tell whether the diagram of the service was destroyed. Such a service
    * changes nothing. `set`, `clear` and `clearAll` return `false` then.
+   *
+   * It is still `false` inside a listener of `diagram.destroy` or
+   * `viewer.destroy` with the default priority. A producer can withdraw its
+   * findings there.
    */
   isDestroyed(): boolean;
 }

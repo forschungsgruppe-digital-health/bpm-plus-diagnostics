@@ -57,7 +57,7 @@ const packed: BpmnlintSourceConfig = { config: { extends: 'bpmnlint:recommended'
 const broken: BpmnlintSourceConfig = { mode: 'sample' };
 
 const eventBus = {
-  on(events: string | string[], callback: (...args: any[]) => unknown): void {},
+  on(events: string | string[], priority: unknown, callback?: unknown): void {},
   fire(type: string, data?: object): unknown {
     return undefined;
   }

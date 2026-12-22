@@ -12,6 +12,7 @@
  *
  * This file imports no bpmn.io package.
  */
+import { DESTROY_EVENTS } from '../core/lifecycle.js';
 import { SERVICES } from '../core/names.js';
 import { resolveEntryIds } from '../properties-panel/entries.js';
 
@@ -70,9 +71,7 @@ export default class BpmPlusDiagnosticsFindingsList {
       }
     });
 
-    // diagram-js and table-js fire `diagram.destroy`. The literal expression
-    // and the boxed expression view of dmn-js fire `viewer.destroy` only.
-    eventBus.on([ 'diagram.destroy', 'viewer.destroy' ], () => {
+    eventBus.on(DESTROY_EVENTS, () => {
       this.unmount();
     });
   }

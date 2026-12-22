@@ -144,6 +144,10 @@ before the change. It fires after the change event.
   still works.
 - The literal expression and the boxed expression view of dmn-js fire
   `viewer.destroy` instead. The service treats it like `diagram.destroy`.
+- The service closes after the listeners of these two events with the default
+  priority. A producer or a display can still withdraw findings in its own
+  destroy listener. The service listens with the priority 250. diagram-js uses
+  1000 by default. Every later write is ignored.
 - The service does not react to an import or to `diagram.clear`. Each source
   decides what an import means for its findings.
 

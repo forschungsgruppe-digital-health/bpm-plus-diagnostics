@@ -3,7 +3,7 @@
 // They import each other through relative paths only. They touch no global.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { ROOT, specifier } from './helpers.mjs';
@@ -13,6 +13,7 @@ const FILES = [
   'src/core/module.js',
   'src/core/BpmPlusDiagnostics.js',
   'src/core/store.js',
+  'src/core/lifecycle.js',
   'src/core/names.js'
 ];
 
@@ -58,8 +59,9 @@ describe('core service without a DOM', () => {
     const fired = [];
     const listeners = new Map();
 
+    // `on` has the two forms of diagram-js: with and without a priority.
     const eventBus = {
-      on: (name, listener) => listeners.set(name, listener),
+      on: (name, priority, listener) => listeners.set(name, listener ?? priority),
       fire: (name, payload) => fired.push([ name, payload ])
     };
 
@@ -80,6 +82,20 @@ describe('core service without a DOM', () => {
 
     assert.deepEqual(diagnostics.getAll(), []);
     assert.equal(fired.length, 2);
+  });
+
+  it('names the events of a destroyed editor in src/core/lifecycle.js only', async () => {
+    const { DESTROY_EVENTS } = await import('../src/core/lifecycle.js');
+
+    assert.deepEqual([ ...DESTROY_EVENTS ], [ 'diagram.destroy', 'viewer.destroy' ]);
+    assert.ok(Object.isFrozen(DESTROY_EVENTS));
+    assert.equal(Object.hasOwn(await import(specifier('.')), 'DESTROY_EVENTS'), false);
+
+    // `viewer.destroy` is the event that a copy of the pair would miss.
+    const files = readdirSync(resolve(ROOT, 'src'), { recursive: true })
+      .filter((file) => file.endsWith('.js') && codeOf(join('src', file)).includes('viewer.destroy'));
+
+    assert.deepEqual(files, [ join('core', 'lifecycle.js') ]);
   });
 
   it('exposes the module as the default export', async () => {

@@ -6,6 +6,7 @@
  *
  * This file imports no bpmn.io package.
  */
+import { DESTROY_EVENTS } from './lifecycle.js';
 import { CHANGED_EVENT, CONFIG_KEY, NOTIFY_EVENT } from './names.js';
 import { createDiagnosticsStore, isDiagnosticsStore } from './store.js';
 
@@ -19,10 +20,15 @@ import { createDiagnosticsStore, isDiagnosticsStore } from './store.js';
  *   Without it the service creates its own store.
  */
 
+// Below the diagram-js default priority 1000. The service closes last. A
+// producer that cleans up in its own destroy listener still reaches it.
+const DETACH_PRIORITY = 250;
+
 export default class BpmPlusDiagnostics {
 
   /**
-   * @param {{ on: Function, fire: Function }} eventBus
+   * @param {{ on: Function, fire: Function }} eventBus   `on` takes a listener
+   *   with and without a priority, like the event bus of diagram-js
    * @param {Object} [config]   the diagram options. The service reads `config.bpmPlusDiagnostics`.
    */
   constructor(eventBus, config) {
@@ -70,10 +76,9 @@ export default class BpmPlusDiagnostics {
       }
     };
 
-    // diagram-js and table-js fire `diagram.destroy`. The literal expression
-    // and the boxed expression view of dmn-js fire `viewer.destroy` only.
-    eventBus.on('diagram.destroy', detach);
-    eventBus.on('viewer.destroy', detach);
+    for (const event of DESTROY_EVENTS) {
+      eventBus.on(event, DETACH_PRIORITY, detach);
+    }
   }
 
   /**
@@ -82,6 +87,10 @@ export default class BpmPlusDiagnostics {
    * A service of a destroyed diagram changes nothing and returns `false`.
    * That also holds for `clear` and `clearAll`. A shared store outlives the
    * diagram. A late producer of a dead diagram must not write to it.
+   *
+   * The service closes after the listeners of `diagram.destroy` and
+   * `viewer.destroy` with the default priority. A producer can withdraw its
+   * findings in such a listener.
    *
    * @param {string} source
    * @param {Iterable<Finding>} [findings]

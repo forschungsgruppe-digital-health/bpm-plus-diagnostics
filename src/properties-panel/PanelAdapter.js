@@ -105,8 +105,8 @@ const ECHO_MEMORY = 8;
 // before the panel and its entries react to the selection change.
 const SELECTION_PRIORITY = 1500;
 
-// Above the default priority. The core service stops writing at the default
-// priority of `diagram.destroy`. The adapter withdraws its snapshots before.
+// Above the default priority. The adapter withdraws its snapshots before the
+// other listeners take the diagram down. The core service closes last.
 const CLEANUP_PRIORITY = 2000;
 
 let owners = 0;

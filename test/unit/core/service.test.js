@@ -734,6 +734,39 @@ describe('diagram.destroy', () => {
     expect(second.diagnostics.set('b', [ finding('b1') ])).toBe(true);
   });
 
+  for (const event of [ 'diagram.destroy', 'viewer.destroy' ]) {
+
+    it(`accepts the clean-up of a producer in its own listener for ${event}`, () => {
+      const store = createDiagnosticsStore();
+
+      const first = createDiagram({ bpmPlusDiagnostics: { store } });
+      const second = createDiagram({ bpmPlusDiagnostics: { store } });
+
+      first.diagnostics.set('producer', [ finding('p1') ]);
+      second.diagnostics.set('other', [ finding('o1') ]);
+
+      second.changes.length = 0;
+
+      const seen = [];
+
+      // The service was created first. Its own listener is registered already.
+      first.eventBus.on(event, () => {
+        seen.push(first.diagnostics.isDestroyed(), first.diagnostics.clear('producer'));
+      });
+
+      first.eventBus.fire(event);
+
+      expect(seen).toEqual([ false, true ]);
+      expect(store.getSources()).toEqual([ 'other' ]);
+      expect(second.changes).toHaveLength(1);
+
+      // After the event the service is closed.
+      expect(first.diagnostics.isDestroyed()).toBe(true);
+      expect(first.diagnostics.set('producer', [ finding('p2') ])).toBe(false);
+      expect(store.getSources()).toEqual([ 'other' ]);
+    });
+  }
+
   it('stops writing on viewer.destroy too', () => {
     const store = createDiagnosticsStore();
 

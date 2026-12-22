@@ -14,12 +14,7 @@
  */
 export const CHANGE_EVENTS = Object.freeze([ 'commandStack.changed', 'elements.changed' ]);
 
-/**
- * The events that tell that an editor is gone. diagram-js and table-js fire
- * `diagram.destroy`. The literal expression and the boxed expression view
- * fire `viewer.destroy` only.
- */
-export const DESTROY_EVENTS = Object.freeze([ 'diagram.destroy', 'viewer.destroy' ]);
+export { DESTROY_EVENTS } from '../core/lifecycle.js';
 
 /**
  * Check that a value is a dmn-js instance.

@@ -141,7 +141,7 @@ event fires. Nothing throws. Nothing is reported.
 | A problem appears | Add the finding to the own list. Call `set(source, list)`. |
 | The same problem appears again | Report the same key. The service keeps one finding. `notify` does not fire again. |
 | The problem is gone | Remove the finding from the own list. Call `set(source, list)` or `clear(source)`. |
-| The diagram is destroyed | Nothing. The service drops all findings on `diagram.destroy`. Drop the own list too. A shared store is the exception. See below. |
+| The diagram is destroyed | Nothing. The service drops all findings on `diagram.destroy`. Drop the own list too. A shared store is the exception. There a producer may call `clear(source)` in its own listener for `diagram.destroy`. The service accepts it at the default priority or above and ignores every later write. |
 | A diagram is imported | The service does not react. The producer decides whether an import clears its findings. |
 
 Report on a change only. Setting an identical list fires no event. A changed
