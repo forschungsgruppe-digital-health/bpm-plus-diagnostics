@@ -31,7 +31,13 @@ flowchart TB
   FL --> CORE
   HO --> CORE
   TY -.-> CORE
+
+  DL -.->|DMN coordinator| IM
+  DL -.->|DMN coordinator| FL
 ```
+
+The two dotted arrows of `./dmnlint` belong to one file, the DMN coordinator.
+See the exception in 5.2.
 
 | Building block | Responsibility | Optional peers it talks to | Issue |
 |---|---|---|---|
@@ -40,7 +46,7 @@ flowchart TB
 | `./dmnlint` | Source and coordinator. Lints the DMN model on the manager of dmn-js. Shares one store between the views and navigates across them. See [ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md). | dmnlint, dmn-js | #17 |
 | `./import` | Source. Turns import warnings of bpmn-js and dmn-js into findings. | bpmn-js, dmn-js | #9 |
 | `./properties-panel` | Display adapter. Resolves entries and sends the merged map to the panel. Implements the modes `owner` and `consumer`. | `@bpmn-io/properties-panel`, bpmn-js-properties-panel, dmn-js-properties-panel | #7, #15 |
-| `./canvas` | Display. Markers with a hover list and a counter with a toggle. | none beyond diagram-js | #11, #12 |
+| `./canvas` | Display. Markers with a hover list and a counter with a toggle. Leaves out the markers of an active lint plugin. | none beyond diagram-js. It detects the lint plugins bpmn-js-bpmnlint and dmn-js-dmnlint by their services. | #11, #12 |
 | `./findings-list` | Display. The accessible list of all findings with filters and navigation. | properties panel, for `showEntry` | #13 |
 | `./host` | Optional default renderers for banner and toast. Never registered automatically. A host adjusts, replaces or suppresses a notice through the render hook. See [ADR-0008](../adr/0008-own-package-and-host-render-hook.md). | none | #14, #46 |
 | `./types` | TypeScript declarations for the contract and the public API. | none | #5 |
@@ -50,12 +56,24 @@ flowchart TB
 - A source and a display depend on the core. The core depends on nothing but
   diagram-js.
 - Sources and displays do not depend on each other. They meet only through the
-  core service and its events.
+  core service and its events. A source imports no other source. A display
+  imports no other display.
+- One file is the exception. The DMN coordinator
+  `src/dmnlint/DmnDiagnostics.js` composes the import source, the dmnlint
+  source and the findings list for dmn-js
+  ([ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md)). Its place in
+  `./dmnlint` is
+  [question 17-1](../open-questions.md#17-1-subpath-of-the-dmn-coordinator).
 - No building block imports an optional peer at module load. It asks the
   injector for the service with `injector.get(name, false)` and stays inert when
   the service is missing.
 - No building block imports code of an FGDH extension.
 - The repository folder `demo/` and the tests may depend on everything.
+
+`test/layering.test.mjs` enforces these rules. It reads the imports of every
+file under `src/`. A short allow-list names the exceptions. A new edge between
+two building blocks fails the test. So does an entry of the list that no import
+needs any more.
 
 ## 5.3 Level 2: the core
 
