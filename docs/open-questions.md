@@ -11,10 +11,11 @@ switches. Issue #64 added the action of application findings to the list. Issue
 #65 added the own text of a mirrored hint. Issue #66 added the recommended set of
 displays. Issue #72 made that set the default of the library. Issue #73 added one icon
 per severity, also in the properties panel. Issue #85 added the box around a message in
-the properties panel. Their own questions are at the end of the page. Issue #76 applied
+the properties panel. The first test of a release candidate in a real host led to the
+issues #83, #84, #91 and #92. Their own questions are at the end of the page. Issue #76 applied
 the decision of question 72-2 and raised no question. Issue #80 applied the decisions of
 the questions 47-2 and 47-3 and raised no question. Issue #86 added the release
-candidates and raised no question.
+candidates and raised no question. Issue #91 raised none either.
 
 How to read an entry:
 
@@ -132,7 +133,7 @@ is named below says the same.
 | #86 | The decision "Release candidates and SemVer" | Implemented in the release check, in `tools/dist-tag.mjs` and in both publish jobs. The Git tag has no package name, for example `v0.1.0-rc.2`. |
 | #85 | The decision "Box around a panel message" | Implemented in the stylesheet of issue #73, `./properties-panel/properties-panel.css`. It adds no export and no option. |
 
-The four issues and the issues #49, #57, #62 to #66, #72, #73 and #85 raised
+The four issues and the issues #49, #57, #62 to #66, #72, #73, #83 to #85 and #92 raised
 questions of their own. They are entries of this page with the status `open`. Six of
 them are closed already: 46-11, 47-2, 47-3, 47-9, 47-12 and 72-2.
 
@@ -149,7 +150,10 @@ them are closed already: 46-11, 47-2, 47-3, 47-9, 47-12 and 72-2.
 - [Issue #66](#issue-66-recommended-set-of-displays): 66-1 and 66-2
 - [Issue #72](#issue-72-default-displays): 72-1 to 72-3
 - [Issue #73](#issue-73-severity-icons): 73-1 to 73-3
+- [Issue #83](#issue-83-corner-of-the-markers): 83-1
+- [Issue #84](#issue-84-one-row-for-a-repeated-message): 84-1
 - [Issue #85](#issue-85-box-around-a-panel-message): 85-1
+- [Issue #92](#issue-92-open-marker-list-in-front): 92-1 and 92-2
 
 ### Status values
 
@@ -167,7 +171,7 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 85-1 came after the decisions. They belong to no group.
+The entries 45-1 to 92-2 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. There are six
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 47-2, 47-3, 47-12 and 72-2.
@@ -181,9 +185,9 @@ exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 80 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-3, 73-1, 73-2, 73-3, 85-1 |
+| open | 84 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-3, 73-1, 73-2, 73-3, 83-1, 84-1, 85-1, 92-1, 92-2 |
 
-The page has 188 entries.
+The page has 192 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -993,9 +997,10 @@ tests and a contrast calculation for the own stylesheets cover the rest.
 
 - A marker that is hovered, not focused, while its connection overlay is placed
   again may keep a stale hover state until the pointer moves.
-- `canvas.css` has one selector that names a foreign class,
-  `.djs-overlay:has(> .bpd-marker--open)`. It is scoped by a `bpd-` class and
-  needs `:has()` support.
+- `canvas.css` has selectors that name foreign classes, for example
+  `.djs-overlay:has(> .bpd-marker--open)`. Each one is scoped by a `bpd-` class
+  and needs `:has()` support. Issue #92 added three of them. The list is in
+  `tools/check-styles.mjs`.
 - With the deprecated host setting `keyboard.bindTo: document`, key presses on a
   focused marker other than Escape reach the editor.
 - Options:
@@ -1494,7 +1499,9 @@ marker with two errors of the same text.
 - Default taken: option 1. The matrix asserts this behaviour in case c.
 - Status: decided on 2026-12-22: option 1. A foreign panel message stays
   visible as a marker and as a list row. Issue #45 confirmed it. A foreign
-  message stays a finding of the source `external` with every precedence.
+  message stays a finding of the source `external` with every precedence. The
+  first test in a real host showed the doubled row as a defect. Issue #84 then
+  added option 3 for the messages of one sender with the same severity and text.
 
 ### 18-4 Two senders that run the hook
 
@@ -2660,6 +2667,42 @@ without "Error" or "Warning".
 - Status: open. Issue #73 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
+## Issue #83: corner of the markers
+
+The marker covered the badge of `bpmn-extension-medical-terminology`, which has the same
+size and the same corner. The option `corner` moves the markers to another corner. The
+guide is [Canvas markers](canvas-markers.md).
+
+### 83-1 Name of the option
+
+- Options:
+  1. `corner`, with the four corners as values.
+  2. `position`. The overlays of diagram-js have an option of this name with another
+     shape.
+- Default taken: option 1. A connection has no corner, and the option does not move its
+  marker.
+- Status: open. Issue #83 raised it after the decisions of 2026-12-22. The
+  default stays in effect. A change is only free of a break before 0.1.0.
+
+## Issue #84: one row for a repeated message
+
+An extension can report one message for a group entry and for the field in it. The adapter
+makes one finding of the two. The guide is
+[Properties panel adapter](properties-panel-adapter.md).
+
+### 84-1 Two separate fields with the same message
+
+Two visible fields of one element can have the same message, for example "Required". They
+also become one finding. The panel still shows the message at both fields.
+
+- Options:
+  1. One finding for the same severity and text at one element.
+  2. One finding only when one entry lies inside the other. The adapter then needs the
+     document when it stores a message.
+- Default taken: option 1.
+- Status: open. Issue #84 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
 ## Issue #85: box around a panel message
 
 The maintainer asked for a rectangle around a message below an input, in the colour of the
@@ -2681,6 +2724,31 @@ together.
 - Default taken: option 1. The issue leaves the switch out. The guide shows the rule that
   takes the box away, and a browser test runs it.
 - Status: open. Issue #85 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #92: open marker list in front
+
+The context pad covered a part of an open marker list. An open list now lies in front of
+the context pad. The guide is [Canvas markers](canvas-markers.md).
+
+### 92-1 A class for a marker on a lower corner
+
+- Options:
+  1. There is no class `bpd-marker--below`. No rule of the library needs it.
+  2. The marker gets the class. A host can then style a marker on a lower corner.
+- Default taken: option 1. The class was never released.
+- Status: open. Issue #92 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 92-2 A list that stays open through the focus
+
+A click on a marker gives it the focus. Its list then stays open without the pointer.
+
+- Options:
+  1. The list lies in front of the context pad, like a hovered list.
+  2. Only a hovered list lies in front of the context pad.
+- Default taken: option 1. The Escape key or a click elsewhere closes the list.
+- Status: open. Issue #92 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration
