@@ -217,7 +217,7 @@ the token itself.
 | CI installs the committed lock file. | Every workflow runs `npm ci`. `test/maintainer-decisions.test.mjs` compares `package-lock.json` with the `latest` set. |
 | The repository holds no screenshots and loads no font. | `test/maintainer-decisions.test.mjs` fails on a tracked file under `docs/screenshots` and on the name of a font host. |
 | The release steps pass for a candidate and for a stable version. | On 2026-12-22 the files of the release PR were written into a copy of the repository, for `0.1.0-rc.2`, `0.1.0` and `0.2.0-rc.1`. `npm ci`, `npm run verify`, `npm run release:check` and the dry runs of both publish commands passed. The dry runs named the tags `rc`, `latest` and `rc`. |
-| A wrong version stops the release. | The same steps failed for `0.1.0-beta.1`. No publish command reached npm. |
+| A wrong version stops the release. | With `0.1.0-beta.1` in the same kind of copy `npm run verify`, `npm run release:check` and both publish commands failed. No publish command reached npm. |
 | Nothing is released. | No tag and no GitHub Release exists. The two publish jobs only run after a merged release PR. On npmjs.com only the placeholder `0.0.0-stage` is public. |
 
 ### The tarball
@@ -338,8 +338,8 @@ no footer for the next one.
 
 The first row is a dry run of Release Please 17.13.1 against the branch of issue
 #86. The other rows come from a run of its code against a repository in memory.
-The version 17.3.0, which `googleapis/release-please-action@v4` contained on
-2026-12-22, gave the same result.
+Both gave the same result with the version 17.3.0. The action
+`googleapis/release-please-action@v4` contained that version on 2026-12-22.
 
 - [ ] After `dev` reached `main`, check the footer. Step 2 of the
   [release steps](#release-steps) has the command.
