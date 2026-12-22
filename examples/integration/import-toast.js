@@ -46,9 +46,11 @@ export function createImportToastWithList({ list, label, eventBus, ...options })
     toast.show(summary);
   }
 
-  // The user picked a source. From now on it is the filter of the user.
+  // The user picked a source. It takes the place of the one from before.
+  const onPick = () => { before = before && { ...before, source: list.getFilter().source }; };
+
   if (list) {
-    list.element.addEventListener('change', () => { before = null; });
+    list.element.addEventListener('change', onPick);
   }
 
   const onSummary = ({ summary }) => { show(summary); };
@@ -63,6 +65,10 @@ export function createImportToastWithList({ list, label, eventBus, ...options })
     destroy() {
       if (eventBus) {
         eventBus.off(IMPORT_SUMMARY_EVENT, onSummary);
+      }
+
+      if (list) {
+        list.element.removeEventListener('change', onPick);
       }
 
       toast.destroy();

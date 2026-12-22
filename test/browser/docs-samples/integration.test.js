@@ -22,6 +22,8 @@ import { createPrecedenceModeler } from '../../../examples/integration/panel-pre
 
 import { PANEL_EVENT_MARKER, readDisplays } from '../../../src/core/index.js';
 
+import { createFindingsList } from '../../../src/findings-list/index.js';
+
 import { SET_DIAGNOSTICS_EVENT, SET_ERRORS_EVENT } from '../../../src/properties-panel/index.js';
 
 import { importWarningBpmn, simpleBpmn, simpleDmn } from '../../helpers/index.js';
@@ -344,6 +346,19 @@ describe('docs samples: integration guide (browser)', () => {
       expect(list.getFilter()).toEqual({ severities: [ 'warning' ], source: null });
     });
 
+    it('a severity from before the button comes back, also after the user picked a source', async () => {
+      const { toast, list, store, importXML } = await bootstrap(warning);
+
+      store.set('sample-source', [ serverFinding ]);
+      pressSeverity(list, 'error');
+      listButton(toast).click();
+      pickSource(list, 'sample-source');
+
+      await importXML(clean);
+
+      expect(list.getFilter()).toEqual({ severities: [ 'error' ], source: 'sample-source' });
+    });
+
     it('a filter of a user who never used the button stays', async () => {
       const { list, importXML } = await bootstrap(warning);
 
@@ -392,6 +407,25 @@ describe('docs samples: integration guide (browser)', () => {
       toast.destroy();
 
       expect(listeners.size).toBe(0);
+    });
+
+    it('removes its listener from the list, which can outlive the toast', () => {
+      const { canvas, findings } = createApp();
+      const list = createFindingsList({ container: findings, findings: [] });
+
+      cleanups.push(() => list.destroy());
+
+      const added = vi.spyOn(list.element, 'addEventListener');
+      const removed = vi.spyOn(list.element, 'removeEventListener');
+
+      const toast = createImportToastWithList({ container: canvas, list, label: 'Show in findings list' });
+
+      expect(added.mock.calls).toEqual([ [ 'change', expect.any(Function) ] ]);
+      expect(removed).not.toHaveBeenCalled();
+
+      toast.destroy();
+
+      expect(removed.mock.calls).toEqual(added.mock.calls);
     });
   });
 
