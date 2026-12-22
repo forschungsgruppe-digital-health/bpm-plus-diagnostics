@@ -313,7 +313,8 @@ thicker than the others. The icon, the text and the action are inside the box.
 - The field keeps the look that the panel gives it. The panel shows no message at a toggle
   switch. So there is no box either.
 - The panel pulls a checkbox up to the checkbox before it. A box at a checkbox leaves the
-  usual 6 pixels to the next one.
+  usual 6 pixels to the next one. The panel pulls no field of another kind up and no
+  checkbox inside a checkbox group. A box at a checkbox leaves 14 pixels there.
 - The panel shows the action directly behind the text, or below it if the line is full. The
   box does not change that.
 - The dmn-js-properties-panel 3.13.1 ships an older stylesheet. It has no rule for the

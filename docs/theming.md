@@ -239,6 +239,10 @@ The box of a message in the properties panel uses `--bio-text` and `--bio-primar
 the surface of the severity. A dark theme must keep 4.5:1 for both. The glyph of the icon
 is a hole. It shows the background of the box. So the marker token must keep 3:1 there.
 
+The stylesheet of `@bpmn-io/properties-panel` 3.62.0 declares no `--bio-info-surface`. A
+dark theme that sets only the tokens of the panel keeps the light background of an info.
+The light text then has about 1.1:1. Set this token as well.
+
 ## Contrast
 
 The target is WCAG 2.2 AA. Text needs 4.5:1 (success criterion 1.4.3). An icon
