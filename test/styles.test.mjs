@@ -147,6 +147,13 @@ describe('style check', () => {
       [ 'a class without the prefix', '.list { margin: 0; }', /is global/ ],
       [ 'a foreign class next to an own class', '.bio-properties-panel .bpd-a { margin: 0; }', /".bio-properties-panel" .* lacks the prefix/ ],
       [ 'a foreign class inside :not()', '.bpd-a:not(.open) { margin: 0; }', /".open" .* lacks the prefix/ ],
+      [ 'an own class only inside :not()', 'div:not(.bpd-a) { margin: 0; }', /"div:not\(\.bpd-a\)" is global/ ],
+      [ 'an own class only inside :has()', 'body:has(.bpd-a) p { margin: 0; }', /is global/ ],
+      [ 'a global alternative inside :is()', ':is(.bpd-a, div) { margin: 0; }', /is global/ ],
+      [ 'a global alternative inside :where()', ':where(div, .bpd-a) span { margin: 0; }', /is global/ ],
+      [ 'a foreign sibling', '.bpd-a ~ div { margin: 0; }', /styles the sibling "div" outside the library/ ],
+      [ 'a foreign adjacent sibling', '.bpd-a + * { margin: 0; }', /styles the sibling "\*" outside the library/ ],
+      [ 'a text in generated content', '.bpd-a::before { content: "Error"; }', /"content" holds the text "Error"/ ],
       [ 'an ID', '#bpd-a.bpd-a { margin: 0; }', /uses an ID/ ],
       [ 'the theme parent class', '.bio-theme-parent { margin: 0; }', /is global/ ],
       [ '@import', '@import url("other.css");', /@import acts on the whole page/ ],
@@ -169,6 +176,17 @@ describe('style check', () => {
       assert.match(messagesOf('.djs-overlay { z-index: 10; }').join('\n'), /is global/);
     });
 
+    it('accepts own classes in pseudo-functions and next to sibling combinators', () => {
+      assert.deepEqual(messagesOf('.bpd-a:not(.bpd-b) { margin: 0; }'), []);
+      assert.deepEqual(messagesOf(':is(.bpd-a, .bpd-b) span { margin: 0; }'), []);
+      assert.deepEqual(messagesOf('.bpd-a:has(> button) { margin: 0; }'), []);
+      assert.deepEqual(messagesOf('.bpd-a + .bpd-b, .bpd-a ~ button.bpd-c { margin: 0; }'), []);
+    });
+
+    it('accepts generated content without a text', () => {
+      assert.deepEqual(messagesOf('.bpd-a::before { content: ""; } .bpd-b::after { content: "\\2022"; }'), []);
+    });
+
     it('reports the line of a problem', () => {
       const { problems } = checkStylesheet('.bpd-a {\n  margin: 0;\n  /* red */\n  color: red;\n}\n', { file: 'x.css' });
 
@@ -176,7 +194,7 @@ describe('style check', () => {
     });
 
     it('ignores comments, urls and strings', () => {
-      assert.deepEqual(messagesOf('/* red #fff */ .bpd-a { background: url(red.png); content: "red"; }'), []);
+      assert.deepEqual(messagesOf('/* red #fff */ .bpd-a { background: url(red.png); font-family: "red"; }'), []);
     });
 
     it('splits a value into var() calls and the rest', () => {

@@ -238,8 +238,15 @@ export function checkStylesheet(css, options = {}) {
         problem(index, `the selector "${trimmed}" uses an ID. Use a class with the prefix "${CLASS_PREFIX}".`);
       }
 
-      if (!classes.some((name) => name.startsWith(CLASS_PREFIX))) {
+      if (!isScoped(bare)) {
         problem(index, `the selector "${trimmed}" is global. It needs a class with the prefix "${CLASS_PREFIX}".`);
+      }
+
+      for (const compound of siblingsOf(bare)) {
+        if (!hasOwnClass(compound)) {
+          problem(index, `the selector "${trimmed}" styles the sibling "${compound}" outside the library. ` +
+            `It needs a class with the prefix "${CLASS_PREFIX}".`);
+        }
       }
 
       for (const name of classes) {
@@ -274,6 +281,11 @@ export function checkStylesheet(css, options = {}) {
 
       if (/^(animation|transition)(-|$)/.test(property) && !context.motionSafe && !/^(none|0s)$/.test(value)) {
         problem(at, `"${property}" must sit inside "@media (prefers-reduced-motion: no-preference)"`);
+      }
+
+      // Generated content is text that no `translate` call can reach.
+      if (property === 'content' && /\p{L}/u.test(stringsOf(value))) {
+        problem(at, `"content" holds the text ${value}. A user-facing text must pass through translate, not through a stylesheet.`);
       }
 
       checkValue(property, value, at, context);
@@ -339,6 +351,84 @@ export function checkStylesheet(css, options = {}) {
       problem(at, `the fallback of "${name}" drifted from the theme. Expected "${tokens.get(name)}", found "${themeForm(fallback)}".`);
     }
   }
+}
+
+/**
+ * Is the selector scoped by a class with the prefix?
+ *
+ * A class inside `:not()` scopes nothing: `div:not(.bpd-a)` matches every other
+ * `div` of the page. A class inside `:has()` only scopes next to a documented
+ * foreign class, as in `.djs-overlay:has(> .bpd-marker--open)`. `:is()` and
+ * `:where()` scope if every alternative does.
+ *
+ * @param {string} selector   one selector without attribute values
+ *
+ * @return {boolean}
+ */
+export function isScoped(selector) {
+  const { outside, groups } = splitPseudoFunctions(selector);
+
+  if (hasOwnClass(outside)) {
+    return true;
+  }
+
+  const everyBranch = (group) => splitTopLevel(group.args, ',').every((branch) => isScoped(branch));
+
+  if (groups.some((group) => [ 'is', 'where' ].includes(group.name) && everyBranch(group))) {
+    return true;
+  }
+
+  const foreign = classesOf(outside).some((name) => Object.hasOwn(FOREIGN_CLASSES, name));
+
+  return foreign && groups.some((group) => group.name === 'has' && everyBranch(group));
+}
+
+function classesOf(selector) {
+  return [ ...selector.matchAll(/\.(-?[A-Za-z_][\w-]*)/g) ].map((match) => match[1]);
+}
+
+function hasOwnClass(selector) {
+  return classesOf(selector).some((name) => name.startsWith(CLASS_PREFIX));
+}
+
+// The compounds that follow a sibling combinator, outside of pseudo-functions.
+function siblingsOf(selector) {
+  const { outside } = splitPseudoFunctions(selector);
+
+  return [ ...outside.matchAll(/[~+]\s*([^\s>~+]+)/g) ].map((match) => match[1]);
+}
+
+// Split a selector into the part outside of `:name(...)` and the arguments.
+function splitPseudoFunctions(selector) {
+  const groups = [];
+
+  let outside = '';
+  let index = 0;
+
+  while (index < selector.length) {
+    const match = /:([a-z-]+)\(/i.exec(selector.slice(index));
+
+    if (!match) {
+      outside += selector.slice(index);
+
+      break;
+    }
+
+    const open = index + match.index + match[0].length - 1;
+    const close = matchingParen(selector, open);
+
+    outside += selector.slice(index, index + match.index);
+    groups.push({ name: match[1].toLowerCase(), args: selector.slice(open + 1, close) });
+
+    index = close + 1;
+  }
+
+  return { outside, groups };
+}
+
+// The contents of the quoted strings of a value.
+function stringsOf(value) {
+  return [ ...value.matchAll(/"([^"]*)"|'([^']*)'/g) ].map((match) => match[1] ?? match[2]).join(' ');
 }
 
 /**
