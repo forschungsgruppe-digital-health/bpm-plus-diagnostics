@@ -240,6 +240,23 @@ describe('a foreign message at two entries of one element', () => {
       expect(editor.external()).toEqual([]);
     });
 
+    it('keeps the focus on its message while the group shows the problem of another field', () => {
+      const editor = bootstrap();
+
+      // The id of the group sorts first, so the key of the first message names it.
+      editor.setErrors({ 'a-group': TEXT, 'z-id': TEXT });
+
+      const [ row ] = editor.rows();
+
+      row.querySelector('button').focus();
+
+      editor.setErrors({ 'a-group': OTHER, 'z-id': TEXT, 'z-search': OTHER });
+
+      expect(editor.messages().sort()).toEqual([ OTHER, TEXT ].sort());
+      expect(document.activeElement).toBe(row.querySelector('button'));
+      expect(row.querySelector('.bpd-list__message').textContent).toBe(TEXT);
+    });
+
     it('tells a subscriber about one finding with a stable key', () => {
       const editor = bootstrap();
 
@@ -336,6 +353,20 @@ describe('a foreign message at two entries of one element', () => {
       panel.innerHTML = '<div data-entry-id="z-field"></div>';
 
       expect(follow(editor)).toEqual([ 'z-field' ]);
+    });
+
+    it('leads to one of two fields after the other, until both are fixed', () => {
+      const editor = bootstrap();
+
+      append('<div data-entry-id="name"></div><div data-entry-id="id"></div>');
+
+      editor.setErrors({ id: TEXT, name: TEXT });
+
+      expect(follow(editor)).toEqual([ 'name' ]);
+
+      editor.setErrors({ id: TEXT });
+
+      expect(follow(editor)).toEqual([ 'id' ]);
     });
 
     it('names every entry of the finding, the target first', () => {

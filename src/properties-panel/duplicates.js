@@ -22,8 +22,9 @@
  * text are equal. The merged finding does not depend on the order of the
  * entries. If only one of the messages has an action, it provides the finding.
  *
- * A message keeps its key as long as one of its entries still carries it. The
- * key moves on only if its own entry says something else now.
+ * A message keeps its key as long as one of its entries still carries it. Its
+ * row in the findings list then keeps the focus. The key moves on only if its
+ * entry has another message now that has no other key to take.
  *
  * @param {Finding[]} messages   one finding per entry, in the order of the sender
  * @param {Finding[]} [previous]   the findings that the result replaces
@@ -41,25 +42,66 @@ export function mergeDuplicates(messages, previous = []) {
     byContent.set(content, [ ...(byContent.get(content) || []), message ]);
   }
 
-  const contentByKey = new Map(messages.map((message) => [ message.key, contentOf(message) ]));
+  for (const parts of byContent.values()) {
+    parts.sort(compareEntries);
+  }
 
-  return [ ...byContent ].map(([ content, same ]) => {
-    const parts = same.sort(compareEntries);
+  const keyOf = createKeys(byContent, previous);
+
+  return [ ...byContent ].map(([ content, parts ]) => ({
+    ...(parts.find((part) => part.action) || parts[0]),
+    key: keyOf(content),
+    ...(parts.length > 1 ? { panelEntries: parts } : {})
+  }));
+}
+
+/**
+ * Choose the key of each merged message. No key occurs twice.
+ *
+ * @param {Map<string, Finding[]>} byContent   the messages that say the same, in the order of their entries
+ * @param {Finding[]} previous
+ *
+ * @return {(content: string) => string}
+ */
+function createKeys(byContent, previous) {
+
+  // The keys that a message had before.
+  const known = new Map();
+
+  for (const [ content, parts ] of byContent) {
     const entryIds = parts.map(entryIdOf);
 
-    const known = previous.find((finding) => {
-      return contentOf(finding) === content
-        && partsOf(finding).some((part) => entryIds.includes(entryIdOf(part)));
+    const finding = previous.find((other) => {
+      return contentOf(other) === content
+        && partsOf(other).some((part) => entryIds.includes(entryIdOf(part)));
     });
 
-    const keepsKey = known && (!contentByKey.has(known.key) || contentByKey.get(known.key) === content);
+    if (finding) {
+      known.set(content, finding.key);
+    }
+  }
 
-    return {
-      ...(parts.find((part) => part.action) || parts[0]),
-      key: keepsKey ? known.key : parts[0].key,
-      ...(parts.length > 1 ? { panelEntries: parts } : {})
-    };
-  });
+  const contentByKey = new Map([ ...byContent ].flatMap(([ content, parts ]) => {
+    return parts.map((part) => [ part.key, content ]);
+  }));
+
+  const knownKeys = new Set(known.values());
+
+  // The first key of the entries of a message that no other message had.
+  const freeKeyOf = (content) => byContent.get(content)
+    .map((part) => part.key)
+    .find((key) => !knownKeys.has(key) || known.get(content) === key);
+
+  return (content) => {
+    const key = known.get(content);
+    const holder = contentByKey.get(key);
+
+    if (key && (!holder || freeKeyOf(holder))) {
+      return key;
+    }
+
+    return freeKeyOf(content) || byContent.get(content)[0].key;
+  };
 }
 
 /**

@@ -112,6 +112,31 @@ describe('mergeDuplicates', () => {
       ]);
     });
 
+    // The group shows one of the problems of its fields. Its entry gets another
+    // message as soon as another field reports one.
+    it('stays when the entry of the key gets a message that has another entry too', () => {
+      const other = { message: 'Another text.' };
+
+      const first = take([], message('a-group'), message('id'));
+
+      expect(first.map((finding) => finding.key)).toEqual([ key('a-group') ]);
+
+      const second = take(first, message('a-group', other), message('id'), message('search', other));
+
+      expect(second.map((finding) => [ finding.key, finding.message ])).toEqual([
+        [ key('search'), 'Another text.' ],
+        [ key('a-group'), TEXT ]
+      ]);
+
+      // The group shows the first problem again.
+      const third = take(second, message('a-group'), message('id'), message('search', other));
+
+      expect(third.map((finding) => [ finding.key, finding.message ])).toEqual([
+        [ key('a-group'), TEXT ],
+        [ key('search'), 'Another text.' ]
+      ]);
+    });
+
     it('is a new one when the message moves to an entry that did not carry it', () => {
       expect(take(take([], message('field')), message('id')).map((finding) => finding.key)).toEqual([ key('id') ]);
     });

@@ -546,8 +546,9 @@ The rule for two messages:
 - The order of the entries in the foreign map does not matter.
 
 The finding lives as long as one of its entries carries the message. It keeps its key
-then, so its row stays in the list. The key moves on only if the entry in the key gets
-another message.
+then, so its row stays in the list and keeps the focus. This also holds while the entry
+of the group shows the problem of another field. The key moves on only if the entry in the
+key gets another message that has no other key to take.
 
 **The row leads to the entry that the panel shows.** `scope.entryId` of a merged finding
 is one of the entries. It does not say which one the user can see, because a map holds
@@ -708,7 +709,7 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 - Two fields of one element that report the same text through the same event are
   one row, for example two times "Enter a value.". The adapter cannot tell them from
   a field and its group. The row leads to the first of the two. The panel shows the
-  message at both.
+  message at both. The row stays until both are fixed. It leads to the field that is left.
 - The panel focuses an entry only if the component of the entry listens to
   `propertiesPanel.showEntry`. The entries of `@bpmn-io/properties-panel` do. The entry
   `annotation-search` of `bpmn-extension-medical-terminology` does not. The row then
