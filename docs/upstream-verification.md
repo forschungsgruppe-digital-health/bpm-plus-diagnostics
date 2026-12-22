@@ -15,9 +15,10 @@ version of each peer.
 - The deviations are listed in [section 7](#7-deviations).
 - The library targets bpmn.io versions that are one year old. The baseline is
   the newest stable version of each peer published on or before 2025-12-21.
-- Eight of nine peers can start at the baseline. `dmnlint` cannot. It has no
-  usable version in the baseline window. `bpmn-js-properties-panel` starts at
-  the baseline and needs an upper bound below 6. See
+- All nine peers start at the baseline. For `dmnlint` this is version 0.2.0
+  from 2020. Issue #17 proved it with the dmnlint source.
+  `bpmn-js-properties-panel` starts at the baseline and needs an upper bound
+  below 6. See
   [section 6](#6-lowest-supported-peer-versions).
 - The statements of sections 3 to 5 come from static reading of published
   packages. No upstream code was executed for them.
@@ -577,6 +578,17 @@ Consequences for the panel adapter:
   on `dmnlint ^0.2.0` and depends on `diagram-js ^5.1.1`. The dmn-js baseline
   depends on `diagram-js ^15.2.0` (5.6). The old plugin is therefore no
   supported partner.
+- Issue #17 read `lib/linter.js` and `lib/test-rule.js` of 0.2.0 and 1.0.0.
+  Both are the same code. `Linter#lint(moddleRoot)` resolves with
+  `{ [ruleName]: Array<{ id, message, category }> }`. That is the shape of
+  dmnlint 2.0.0 without `path`, `meta` and further fields.
+  `reporter.report(id, message)` drops a third argument.
+- The category of a report is `categoryMap[value] || value`
+  (`lib/linter.js`, `parseRuleValue`). A rule that is configured as `info`
+  therefore yields the category `info` in 0.2.0 as well.
+- `lib/index.js` of 0.2.0 requires the linter only. The command line
+  dependencies `chalk`, `meow` and `cli-table` are not loaded in a browser
+  bundle.
 
 ### 5.10 `@camunda/linting` 3.45.0 (test only)
 
@@ -611,22 +623,28 @@ published on or before 2025-12-21, taken from the npm `time` field.
 | dmn-js-properties-panel | 3.9.0 | 2025-12-18 | `>=3.9.0` | The package has no diagnostics API of its own in any version (5.3). It only passes the EventBus to the panel. |
 | bpmn-js-bpmnlint | 0.23.0 | 2025-02-19 | `>=0.23.0` | The JavaScript is byte-identical to 0.25.0 (5.7). |
 | bpmnlint | 11.7.2 | 2025-12-12 | `>=11.7.2` | Report shape and categories equal bpmnlint 12 (5.8). |
-| dmnlint | 0.2.0 | 2020-03-30 | `>=2.0.0` (raised) | The baseline cannot be supported. See below. |
+| dmnlint | 0.2.0 | 2020-03-30 | `>=0.2.0` | The report shape fits the dmnlint source (5.9). Issue #17 tests it in the `lowest` set. `info` and `rule-error` are full features of 2.0.0 only. |
 
 `@camunda/linting` is not a peer. It is a test fixture. The baseline set uses
 3.45.0 and the current set uses 4.4.0.
 
-### Why the `dmnlint` floor is raised
+### The `dmnlint` floor
 
-- The baseline version 0.2.0 is more than six years old. It has no `info`
-  category and predates the shared lint core.
-- The editor plugin `dmn-js-dmnlint` 0.2.0 requires `dmnlint ^2.0.0`. The only
-  older plugin version, 0.1.1, targets `dmnlint ^0.2.0` and diagram-js 5 (5.9).
-  No consumer can combine a current plugin with an older linter.
-- dmnlint 1.0.0 has a different report contract than 2.0.0. It lacks `info`
-  and `rule-error` (5.9). Supporting it would need a second mapping in the
-  dmnlint source. It stays excluded.
-- dmnlint 2.0.0 declares Node `>= 24`. The repository already requires Node 24.
+Issue #4 raised the floor to 2.0.0, because the dmnlint source did not exist
+yet. Issue #17 built the source and lowered the floor to the baseline.
+
+- The source takes the linter from the host. It reads `id`, `message` and
+  `category` of a report. Every dmnlint version delivers them (5.9).
+- The `lowest` set runs the unit and the browser tests of the source against
+  dmnlint 0.2.0.
+- dmnlint 1.0.0 has the linter code of 0.2.0. It is inside the range and not
+  part of the matrix.
+- A rule that throws is a `rule-error` in 2.0.0 only. Older versions report an
+  error without an element. [dmn.md](dmn.md) describes the difference.
+- The editor plugin `dmn-js-dmnlint` is no partner of this library. Its
+  version constraints do not bind the range.
+- dmnlint 1.0.0 and 2.0.0 declare Node `>= 24`. dmnlint 0.2.0 declares
+  Node `>= 8`. The repository requires Node 24.
 
 ### Why `bpmn-js-properties-panel` gets an upper bound
 
@@ -662,10 +680,10 @@ does not start at the `lowest` version.
 | dmn-js-properties-panel | `>=3.9.0` | 3.9.0 | 3.13.1 |
 | bpmn-js-bpmnlint | `>=0.23.0` | 0.23.0 | 0.25.0 |
 | bpmnlint | `>=11.7.2` | 11.7.2 | 12.2.0 |
-| dmnlint | `>=2.0.0` | 2.0.0 | 2.0.0 |
+| dmnlint | `>=0.2.0` | 0.2.0 | 2.0.0 |
 
 - CI runs the unit and the browser tests against both sets. No floor had to be
-  raised above the baseline, except `dmnlint` as explained above.
+  raised above the baseline.
 - The `lowest` set needs companions next to the peers. They are the dmn-js view
   packages at 17.5.0 and `ids` 1.0.5. Section 5.6 gives the reasons.
 - The upper bound `<6` for `bpmn-js-properties-panel` is proposed above but not
@@ -705,7 +723,7 @@ how a later issue must be implemented.
 | D15 | Node floor of the test stack | vitest 5.1.2 needs Node `^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0`. jsdom 31.3.0 needs `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0`. On the Node 24 line the floor is 24.15.0. | issue #4 |
 | D16 | Deprecated 6.x line | `bpmn-js-properties-panel` 6.0.0 and 6.0.1 are deprecated. An open peer range admits them. | section 6 |
 | D17 | `@camunda/linting` at the baseline | 3.45.0 fires `setErrors`, not `setDiagnostics`. | test case d, issue #18 |
-| D18 | Node requirement of dmnlint | dmnlint 1.0.0 and 2.0.0 declare `engines.node >= 24`. The spec table does not mention this. Consumers of the `./dmnlint` subpath need Node 24 for their tooling. The browser bundle is not affected by `engines`. | issue #17 |
+| D18 | Node requirement of dmnlint | dmnlint 1.0.0 and 2.0.0 declare `engines.node >= 24`. The spec table does not mention this. Consumers that install one of these versions need Node 24 for their tooling. The browser bundle is not affected by `engines`. dmnlint 0.2.0 declares Node `>= 8` and is inside the peer range since issue #17. | issue #17 |
 | D19 | Undeclared `ids` dependency | `dmn-js-drd` 17.5.0 imports `ids` without declaring it. The `lowest` set pins `ids` 1.0.5 as a companion. See section 5.6. | issue #4, test matrix |
 
 ## 8. Not verified

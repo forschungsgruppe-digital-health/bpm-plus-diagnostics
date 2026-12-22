@@ -1,0 +1,387 @@
+# DMN: coordinator and dmnlint source
+
+This page describes the findings layer in dmn-js. It covers issue #17.
+
+- The DRD shows markers at the elements with findings (sketch number 2).
+- Findings survive a view switch.
+- dmnlint results become findings of the source `dmnlint`.
+- The findings list opens the view of a finding (sketch number 8).
+- The properties panel of the DRD shows the findings (sketch numbers 4 to 7).
+
+Decision tables and expressions get the list and the panel only. Nothing is
+highlighted in a table cell. That is not part of v0.1.
+
+[ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md) records the decisions.
+
+## Why dmn-js needs a coordinator
+
+dmn-js is a manager. It creates one editor per view type, on demand. The view
+types are `drd`, `decisionTable`, `literalExpression` and `boxedExpression`.
+
+- Each editor has its own injector and its own event bus. So each editor has
+  its own service `bpmPlusDiagnostics`.
+- `import.done` fires on the manager. No view sees it.
+- The DRD is cleared when another view opens. Its overlays are lost.
+- Only the DRD knows the decisions as diagram elements. No editor knows the
+  rules of a decision table while another view is open.
+
+Two functions of `./dmnlint` bridge this. `withDmnDiagnostics` prepares the
+options of dmn-js. `createDmnDiagnostics` binds to the manager.
+
+Both live in the export `./dmnlint`. The export holds everything that is
+specific to dmn-js. dmnlint itself stays optional and is loaded on demand.
+
+## Setup
+
+```js
+import DmnModeler from 'dmn-js/lib/Modeler';
+import { Linter } from 'dmnlint';
+import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-properties-panel';
+
+import { createDiagnosticsStore } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
+import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
+import PanelAdapterModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel';
+import { createDmnDiagnostics, withDmnDiagnostics }
+  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmnlint';
+
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css';
+import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list/findings-list.css';
+
+const store = createDiagnosticsStore();
+
+// Step 1: the options of dmn-js.
+const dmnModeler = new DmnModeler(withDmnDiagnostics({
+  container: '#canvas',
+  drd: {
+    additionalModules: [ DmnPropertiesPanelModule, DmnPropertiesProviderModule ],
+    propertiesPanel: { parent: '#panel' },
+    bpmPlusDiagnostics: { propertiesPanel: { fallbackEntryId: 'name' } }
+  }
+}, {
+  store,
+  modules: { drd: [ CanvasModule, PanelAdapterModule ] }
+}));
+
+// Step 2: the manager.
+const diagnostics = createDmnDiagnostics(dmnModeler, {
+  store,
+  dmnlint: { Linter, config, resolver }
+});
+
+diagnostics.mountFindingsList(document.querySelector('#findings'));
+
+await dmnModeler.importXML(xml);
+```
+
+The two steps exist because dmn-js reads the view options when it creates an
+editor. Modules cannot be added to an editor later. The library does not write
+to the private options of the manager (K7).
+
+### `withDmnDiagnostics(config, options)`
+
+It returns a copy of the dmn-js options. The options of the host are not
+changed.
+
+| Option | Meaning |
+|---|---|
+| `store` | Required. The store that all views share. |
+| `modules` | Further modules of this library. A list goes to every view type. An object names them per view type, for example `{ drd: [ CanvasModule ] }`. |
+
+For each of the four view types it does three things.
+
+- It appends the core module and the findings list module to
+  `additionalModules`. A module that is listed already is not added twice.
+- It appends the modules of the option `modules`.
+- It sets `bpmPlusDiagnostics.store`. The other options under
+  `bpmPlusDiagnostics` stay. dmn-js merges `common` and the view options on the
+  first level only. The function therefore copies `common.bpmPlusDiagnostics`
+  into each view.
+
+It throws if a view already names another store.
+
+A host that does not want the helper configures the same by hand. Every view
+type needs the core module in `additionalModules` and the same store in
+`bpmPlusDiagnostics.store`. The DRD also needs the findings list module. The
+coordinator uses its `navigate`.
+
+Which module belongs to which view:
+
+| Module | DRD | Decision table, expressions |
+|---|---|---|
+| core (`.`) | yes | yes |
+| `./findings-list` | yes | harmless. A list of the coordinator needs it in the DRD only. |
+| `./canvas` | yes | loads and draws nothing. These views have no overlays. |
+| `./properties-panel` | yes, next to dmn-js-properties-panel | loads and stays inert. These views have no panel. |
+
+### `createDmnDiagnostics(dmnModeler, options)`
+
+| Option | Meaning |
+|---|---|
+| `store` | Required. The same store as in step 1. |
+| `dmnlint` | The linter, see below. Without it nothing is linted. |
+| `import` | Options of the [import source](import-source.md): `onSummary`, `translate`. `false` turns the source off. |
+| `translate` | Translates the texts of both sources. The default is the `translate` service of the active view. |
+
+| Member | Meaning |
+|---|---|
+| `store` | The shared store. |
+| `importSource` | The binding of `bindDmnImport`. `null` if turned off. |
+| `dmnlint` | The binding of `bindDmnlint`. `null` without the option. |
+| `getTarget(finding)` | The view and the element that show a finding. `null` if no view does. |
+| `canNavigate(finding)` | Whether `navigate` can do something. |
+| `navigate(finding)` | Opens the view. Returns a promise of the result. It never rejects. |
+| `describeElement(elementId)` | The name of an element in the DMN model. |
+| `getCurrentElementId()` | The selected element of the DRD or the decision of another view. |
+| `mountFindingsList(container, options)` | A findings list for all views. |
+| `getLists()` | The mounted lists. |
+| `destroy()` | Removes the listeners and the lists. The findings stay. |
+| `isDestroyed()` | Whether `destroy` ran. |
+
+The manager of dmn-js has no destroy event. The coordinator listens to
+`diagram.destroy` and `viewer.destroy` of the editors. dmn-js destroys its
+editors together. The coordinator destroys itself then.
+
+The store belongs to the host. `destroy` leaves it as it is. The host clears it
+with `store.clearAll()`.
+
+## dmnlint source
+
+dmnlint checks the whole DMN model. The source therefore binds to the manager
+and not to one view.
+
+```js
+import { bindDmnlint } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmnlint';
+
+const binding = bindDmnlint(dmnModeler, { store, Linter, config, resolver });
+```
+
+`createDmnDiagnostics` calls it for the option `dmnlint`. A host uses
+`bindDmnlint` directly if it needs the lint source only.
+
+| Option | Meaning |
+|---|---|
+| `linter` | A ready linter, for example `new Linter({ config, resolver })`. |
+| `Linter` | The `Linter` class of dmnlint. It is used with `config` and `resolver`. |
+| `config`, `resolver` | A dmnlint configuration and its resolver, for example a packed config. |
+| `debounce` | The delay between a change and the lint run in milliseconds. The default is 300. |
+| `store` | The shared store. Without it the findings go to the service of the active view. |
+| `translate` | Translates the messages of the rules. |
+
+- The order is `linter`, then `Linter`, then the optional peer `dmnlint`. The
+  peer is loaded with a dynamic import, and only in the last case.
+- The source lints after every successful import.
+- It lints again after a change in any view. It listens to
+  `commandStack.changed` and `elements.changed` of every editor. Changes within
+  the delay cause one run.
+- A new import drops the findings of the import before.
+- A linter that fails becomes one finding with the key `dmnlint:failed` and
+  the scope `diagram`.
+- The source ships no rules. It has no user-facing text of its own. It uses the
+  three templates of the [bpmnlint source](bpmnlint-source.md).
+
+| Method of the binding | Returns |
+|---|---|
+| `lint()` | A promise of the findings. It lints now. It rejects if the linter fails. |
+| `getFindings()` | The findings of the last run. |
+| `unbind()` | Nothing. It removes the listeners. The findings stay. |
+
+The name `bpmPlusDiagnosticsDmnlintSource` stays reserved in
+[ADR-0004](adr/0004-name-scope-and-naming-conventions.md). No view registers a
+service with that name. The source is no service of a view.
+
+### Findings
+
+| Report | Severity | Scope | Key |
+|---|---|---|---|
+| category `error` | `error` | see below | `<rule>:<reported id>:<message>` |
+| category `warn` | `warning` | see below | the same |
+| category `info` | `info` | see below | the same |
+| category `rule-error` | `error` | `diagram` | `<rule>::<message>` |
+
+A finding carries its report in `finding.report`, like a finding of bpmnlint
+([ADR-0005](adr/0005-lint-report-on-findings.md)).
+
+### Which element a finding names
+
+A scope holds one element id. The DRD is the only view with markers and with a
+panel. So `scope.elementId` is the element that the DRD draws.
+`finding.report.id` keeps the element that the rule reported.
+
+| Reported element | `scope.elementId` |
+|---|---|
+| A decision, an input data, a knowledge source, a business knowledge model | the element itself |
+| A requirement, a text annotation, an association | the element itself |
+| A part of a decision: a rule, an input, an output, an entry, an expression | the decision |
+| The definitions and everything else | the definitions |
+| No element | none. The scope is `diagram`. |
+
+- A marker of a decision therefore counts the findings of its table too.
+- The definitions are the root of the DRD. A root has no marker. The panel
+  shows its findings when nothing is selected.
+
+### dmnlint versions
+
+| Version | Works | Remark |
+|---|---|---|
+| 2.0.0 | yes | Built on `@bpmn-io/lint-core`. Categories `error`, `warn`, `info`, `rule-error`. Needs Node 24 for its own tooling. |
+| 1.0.0 | by the report shape | Same linter code as 0.2.0. Not part of the test matrix. |
+| 0.2.0 | yes | The one-year baseline. The `lowest` peer set tests it. |
+
+dmnlint 0.2.0 and 1.0.0 differ from 2.0.0 in three points.
+
+- `reporter.report` takes two arguments. A report has no `path` and no
+  `propertiesPanel.entryIds`.
+- A rule that throws becomes a report with the category `error` and the
+  message `Rule error: …`. It has no element. The finding has the scope
+  `diagram` and that message. dmnlint 2.0.0 reports `rule-error`. The finding
+  then says which rule failed and keeps the error text as `detail`.
+- The category map knows `warn` and `error`. A rule that is configured as
+  `info` still yields the category `info`, because the linter passes unknown
+  category names through.
+
+The editor plugin dmn-js-dmnlint is not taken over. Its results are not
+adopted. A host that runs it next to this library sees its overlays. The
+canvas markers then skip the source `dmnlint`, see
+[canvas markers](canvas-markers.md).
+
+## Markers in the DRD
+
+The module `./canvas` draws the markers. Nothing is specific to DMN.
+
+- dmn-js clears the DRD when another view opens. The overlays are lost.
+- The DRD imports the model again when it opens. It fires `import.done` on its
+  own event bus. The markers are drawn again from the shared store then.
+- A finding that arrives while another view is open shows as soon as the DRD
+  opens.
+
+## Findings list across the views
+
+A list that a view mounts belongs to that view. It reads the element registry
+of that view. `diagnostics.mountFindingsList(container)` mounts a list that
+belongs to no view.
+
+- It reads the shared store. It stays when the view changes.
+- The element column shows the name from the DMN model.
+- A row is a button if a view shows the finding.
+- In the DRD the row of the selected element is marked. In another view the
+  rows of the decision of that view are marked.
+
+`mountFindingsList` takes the options `filter`, `onActivate`, `describeSource`,
+`formatTime` and `translate`. They match the options of
+[the findings list](findings-list.md). `onActivate` runs after the navigation
+with the result.
+
+### Navigation
+
+`navigate(finding)` looks at `finding.report.id`, if a lint rule reported an
+element. Otherwise it looks at the element of the scope.
+
+| The element is | View | Then |
+|---|---|---|
+| drawn by the DRD | the DRD | The element is scrolled into view and selected. Its entry opens in the panel. |
+| a part of a decision | the view of that decision: decision table or expression | Nothing is selected or highlighted. |
+| a part of a DRG element without a view of its own | the DRD | The DRG element is selected. |
+| the definitions, or the scope is `diagram` | the DRD | The selection is cleared. The panel shows the definitions. |
+| unknown, or the scope is `application` | none | The row is plain text. |
+
+- The view is opened with `dmnModeler.open(view)` before anything is selected.
+  A view that is open already is not opened again.
+- In the DRD the findings list service of that view does the rest. See
+  [findings list](findings-list.md).
+- The result is `{ finding, view, opened, element, selected, scrolled, entryId }`.
+  If dmn-js could not open the view, `error` holds the reason.
+
+## Properties panel
+
+dmn-js-properties-panel belongs to the DRD. The panel adapter works there as
+in bpmn-js. See [properties panel adapter](properties-panel-adapter.md).
+
+- No version of dmn-js-properties-panel has `getEntryId`. Step 3 of the entry
+  resolution is skipped. The adapter detects that at runtime.
+- A lint finding names no entry. The option `fallbackEntryId` gives it one.
+  `name` exists for every DRG element. A function can decide per finding.
+- A finding with the scope `entry` names its entry itself. The entries of
+  dmn-js-properties-panel include `id`, `name`, `documentation`, `description`,
+  `question`, `allowedAnswers`, `typeRef`, `versionTag` and
+  `historyTimeToLive`.
+- A panel without `propertiesPanel.setDiagnostics` gets the errors through
+  `propertiesPanel.setErrors`. Warnings and infos then show in the canvas and
+  in the list only. `@bpmn-io/properties-panel` 3.35.1 of the `lowest` set is
+  such a panel.
+- The panel detaches when another view opens. The adapter sends the map again
+  when the DRD comes back.
+
+### Foreign panel messages in a shared store
+
+Diagrams that share a store also share the source `external`. Each panel
+adapter marks the snapshots that it took from its panel.
+
+- An adapter replaces and drops its own snapshots only.
+- An adapter shows its own snapshots only.
+- With a shared store the key holds the owner:
+  `external:<owner>:<event>:<element>:<entry>`. Two views can show an element
+  with the same id.
+- An adapter withdraws its snapshots on `diagram.clear` and on
+  `diagram.destroy`. So a foreign message of the DRD panel leaves when another
+  view opens.
+- A diagram with a store of its own keeps the plain keys.
+
+## Destroyed editors
+
+A shared store outlives its editors. The service of a destroyed editor changes
+nothing. `set`, `clear` and `clearAll` return `false`. `isDestroyed()` tells
+the state. Reading still works. See
+[diagnostics service](diagnostics-service.md).
+
+## Compatibility
+
+| Peer | `lowest` set | `latest` set |
+|---|---|---|
+| dmn-js | 17.5.0 | 18.2.0 |
+| dmn-js-properties-panel | 3.9.0 | 3.13.1 |
+| `@bpmn-io/properties-panel` | 3.35.1 | 3.62.0 |
+| dmnlint | 0.2.0 | 2.0.0 |
+
+The coordinator uses this part of the manager: `on`, `off`, `getViews`,
+`getActiveView`, `getActiveViewer`, `getDefinitions`, `open`, and the events
+`import.parse.start`, `import.done`, `views.changed` and `viewer.created`. Both
+dmn-js versions have all of it. Nothing is detected by a version number.
+
+## Limits
+
+- Nothing is highlighted in a decision table or in an expression.
+- A view type of a custom view provider gets no modules from
+  `withDmnDiagnostics`. The host configures it by hand.
+- An editor that was created before `createDmnDiagnostics` ran is found when it
+  becomes the active view. Call `createDmnDiagnostics` before the first import.
+- Each editor has its own `translate` service. A host registers the same
+  translation in every view.
+- The list of the coordinator does not render `finding.action`, like every
+  findings list.
+
+## Accessibility
+
+The coordinator adds no control of its own.
+
+- The markers of the DRD are the buttons of [canvas markers](canvas-markers.md).
+- The list is the table of [findings list](findings-list.md), with the same
+  keyboard handling and the same status region.
+- A view switch moves no focus by itself. The focus moves only if the panel
+  opens an entry after the user activated a row. A browser test activates the
+  rows by keyboard.
+- No colour is new. The contrast checks of the stylesheets stay valid.
+
+## Tests
+
+| File | Proves |
+|---|---|
+| `test/unit/dmnlint/model.test.js` | the index of the model, the shown element, the navigation target |
+| `test/unit/dmnlint/source.test.js` | lint after import and change, debounce, failure, translate, unbind, destroy |
+| `test/unit/dmnlint/coordinator.test.js` | the dmn-js options, the sources, navigation, the list, destroy |
+| `test/unit/properties-panel/adapter.test.js` | two adapters on a shared store |
+| `test/unit/core/service.test.js` | no write through a destroyed service |
+| `test/browser/dmn.test.js` | DRD markers, findings after a view switch, dmnlint findings, list navigation across views, the panel without `getEntryId` and without `setDiagnostics` |
+| `test/dmnlint-optional-peer.test.mjs` | `./dmnlint` loads without dmnlint. No source file reads a private field of dmn-js. |
+| `test/types/dmnlint/dmnlint.ts` | the declarations of `./dmnlint` |
+
+The browser tests run on both peer sets. See [testing.md](testing.md).

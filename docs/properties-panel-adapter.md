@@ -396,7 +396,14 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
   library sent at the same entry since the panel shows the element. This also
   holds after the finding behind that message went away.
 - A diagram that shares its store with another diagram also shares the source
-  `external`. Issue #17 decides how DMN views handle that.
+  `external`. Each adapter marks its snapshots and touches only its own. With a
+  shared store the owner is part of the key. An adapter withdraws its snapshots
+  on `diagram.clear` and `diagram.destroy`. See [dmn.md](dmn.md) and
+  [ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md).
+- The findings list and the markers still show the snapshot of another
+  diagram on the same store. Two bpmn-js instances on one store are such a
+  case. dmn-js clears a view before it opens another one, so its views never
+  hold snapshots at the same time.
 - A mirrored hint in a closed group is not visible. The panel shows no badge
   for the severity `info`.
 - The check time is part of the message text. A screen reader reads it with
@@ -408,7 +415,7 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 |---|---|
 | `test/unit/properties-panel/entries.test.js` | every step of the entry resolution order |
 | `test/unit/properties-panel/diagnostics.test.js` | severity and action mapping, the collapse rule, the legacy error map |
-| `test/unit/properties-panel/adapter.test.js` | both modes, the channels, K2, echoes, no event loop, the inert state without a panel |
+| `test/unit/properties-panel/adapter.test.js` | both modes, the channels, K2, echoes, no event loop, the inert state without a panel, two adapters on a shared store |
 | `test/unit/properties-panel/mirror.test.js` | the mirror rules: validation, matching by source and key, one hint per entry |
 | `test/unit/properties-panel/checkedAt.test.js` | the format of the check time and the translated message |
 | `test/unit/properties-panel/adapter-mirror.test.js` | hints and check time in the adapter: one hint per cause, no extra finding, echoes, the mode `consumer` |

@@ -32,7 +32,8 @@ const ADRS = {
   '0003': 'docs/adr/0003-panel-ownership-and-compatibility-modes.md',
   '0004': 'docs/adr/0004-name-scope-and-naming-conventions.md',
   '0005': 'docs/adr/0005-lint-report-on-findings.md',
-  '0006': 'docs/adr/0006-theme-tokens-through-fallbacks.md'
+  '0006': 'docs/adr/0006-theme-tokens-through-fallbacks.md',
+  '0007': 'docs/adr/0007-dmn-coordinator-on-manager-level.md'
 };
 
 const arc42Files = readdirSync(resolve(ROOT, 'docs/arc42')).map((file) => `docs/arc42/${file}`);
@@ -223,10 +224,10 @@ describe('docs', () => {
   describe('open questions', () => {
     const text = read('docs/open-questions.md');
 
-    it('has one section per issue of the milestones M0 to M3', () => {
+    it('has one section per issue of the milestones M0 to M4', () => {
       const sections = headings(text, '##');
 
-      for (let issue = 1; issue <= 16; issue++) {
+      for (let issue = 1; issue <= 17; issue++) {
         assert.ok(sections.some((heading) => heading.startsWith(`Issue #${issue}:`)), `missing issue #${issue}`);
       }
     });

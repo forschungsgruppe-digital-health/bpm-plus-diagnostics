@@ -10,8 +10,8 @@ It covers two kinds of hosts.
 - A host without a lint integration. The source runs a linter of the host.
   This is the mode `standalone`.
 
-dmnlint is not part of this module. Issue #17 covers it. The module ships no
-lint rules.
+dmnlint is not part of this module. [dmn.md](dmn.md) describes the dmnlint
+source. The module ships no lint rules.
 
 ## Setup
 

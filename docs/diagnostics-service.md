@@ -139,6 +139,9 @@ before the change. It fires after the change event.
 ## Lifecycle
 
 - The findings are cleared on `diagram.destroy`. No event fires for this.
+- The service of a destroyed diagram changes nothing. `set`, `clear` and
+  `clearAll` return `false` then. `isDestroyed()` tells the state. Reading
+  still works.
 - The literal expression and the boxed expression view of dmn-js fire
   `viewer.destroy` instead. The service treats it like `diagram.destroy`.
 - The service does not react to an import or to `diagram.clear`. Each source
@@ -172,6 +175,10 @@ const modeler = new DmnModeler({
 - Every diagram that uses the store fires both events on its own event bus.
 - A shared store outlives a diagram. Destroying a diagram only detaches it
   from the store. The host clears the store with `store.clearAll()`.
+- A destroyed diagram cannot write to the shared store any more. A late
+  producer that still holds its service changes nothing.
+- `withDmnDiagnostics` of `./dmnlint` writes this configuration for every view
+  type of dmn-js. See [dmn.md](dmn.md).
 - The store has the same methods as the service, plus `subscribe(listener)`.
   It knows no editor and can be used without one.
 

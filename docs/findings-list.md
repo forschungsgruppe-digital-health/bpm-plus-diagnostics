@@ -129,8 +129,11 @@ findingsList.mount(container, {
 
 The module works in the DRD view like in bpmn-js. In the decision table view
 and in the expression views the list shows the findings, but its rows are
-plain text. These views have no diagram-js canvas. Opening the matching view is
-the task of issue #17.
+plain text. These views have no diagram-js canvas.
+
+A list that a view mounts belongs to that view. The DMN coordinator mounts a
+list that spans the views. It opens the view of a finding before it selects.
+See [dmn.md](dmn.md).
 
 ## Accessibility
 
@@ -313,7 +316,8 @@ The service follows the editor.
 ## Limits
 
 - The list does not render `finding.action`.
-- The list does not open the matching view of dmn-js (issue #17).
+- A list that a view of dmn-js mounts does not open another view. The list of
+  the DMN coordinator does. See [dmn.md](dmn.md).
 - The list does not virtualise its rows. It renders one row per finding.
 
 ## Comparison with the sketch

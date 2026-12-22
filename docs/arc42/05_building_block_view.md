@@ -37,7 +37,7 @@ flowchart TB
 |---|---|---|---|
 | `.` (core) | The finding contract, pure helpers and the service `bpmPlusDiagnostics`. Stores findings per source. Fires the change and notify events. | none | #5, #6 |
 | `./bpmnlint` | Source. Takes over the results of bpmn-js-bpmnlint or lints on its own. | bpmn-js-bpmnlint, bpmnlint | #8 |
-| `./dmnlint` | Source. Lints DMN diagrams. | dmnlint | #17 |
+| `./dmnlint` | Source and coordinator. Lints the DMN model on the manager of dmn-js. Shares one store between the views and navigates across them. See [ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md). | dmnlint, dmn-js | #17 |
 | `./import` | Source. Turns import warnings of bpmn-js and dmn-js into findings. | bpmn-js, dmn-js | #9 |
 | `./properties-panel` | Display adapter. Resolves entries and sends the merged map to the panel. Implements the modes `owner` and `consumer`. | `@bpmn-io/properties-panel`, bpmn-js-properties-panel, dmn-js-properties-panel | #7, #15 |
 | `./canvas` | Display. Markers with a hover list and a counter with a toggle. | none beyond diagram-js | #11, #12 |

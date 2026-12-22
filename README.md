@@ -56,9 +56,9 @@ The numbers match the editor mockup.
 | Export | Content | Status | Guide |
 |---|---|---|---|
 | `.` | Finding contract, helpers, core module | implemented | [finding contract](docs/finding-contract.md), [diagnostics service](docs/diagnostics-service.md), [producer API](docs/producer-api.md) |
-| `./properties-panel` | Panel adapter | implemented for BPMN. DMN follows in #17. | [properties panel adapter](docs/properties-panel-adapter.md) |
+| `./properties-panel` | Panel adapter for BPMN and DMN | implemented | [properties panel adapter](docs/properties-panel-adapter.md), [DMN](docs/dmn.md) |
 | `./bpmnlint` | Source: bpmnlint results | implemented | [bpmnlint source](docs/bpmnlint-source.md) |
-| `./dmnlint` | Source: dmnlint results | placeholder until #17 | none yet |
+| `./dmnlint` | Source: dmnlint results. Coordinator for the views of dmn-js. | implemented | [DMN](docs/dmn.md) |
 | `./import` | Source: import warnings of bpmn-js and dmn-js | implemented | [import source](docs/import-source.md) |
 | `./canvas` | Markers, hover list, counter | implemented | [canvas markers](docs/canvas-markers.md), [canvas counter](docs/canvas-counter.md) |
 | `./findings-list` | Findings list | implemented | [findings list](docs/findings-list.md) |

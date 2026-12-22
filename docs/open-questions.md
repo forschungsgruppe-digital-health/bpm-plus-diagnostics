@@ -1,7 +1,8 @@
 # Open questions for the maintainers
 
-This page is the decision list of the milestones M0 to M3. The issues #1 to #15
-were implemented as stacked pull requests (#23 to #37). Each implementation took
+This page is the decision list of the milestones M0 to M4. The issues #1 to #15
+were implemented as stacked pull requests (#23 to #37). The issues #16 and #17
+follow the same pattern. Each implementation took
 the most conservative option where the specification left a choice. This page
 collects those choices. Questions that several reports raised appear once.
 
@@ -23,6 +24,10 @@ The proposed ADRs are part of the list. They have the status `proposed`. See
   naming conventions
 - [ADR-0005](adr/0005-lint-report-on-findings.md): lint findings carry their
   lint report
+- [ADR-0006](adr/0006-theme-tokens-through-fallbacks.md): theme tokens through
+  fallbacks
+- [ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md): DMN coordinator on
+  manager level
 
 ## Integration (M0 to M3 stack)
 
@@ -193,7 +198,9 @@ from 2020 and predates `@bpmn-io/lint-core`. 1.0.0 has another report contract.
   1. Accept `>=2.0.0`.
   2. Inspect and test 1.0.0 in issue #17 and lower the floor if it works.
   3. `>=0.2.0`, the strict one-year rule.
-- Default taken: option 1.
+- Default taken: option 3, since issue #17. The report shape of 0.2.0 and
+  1.0.0 fits the dmnlint source. The `lowest` set tests 0.2.0. See question
+  17-3.
 
 ### 3-2 Check of the package name against the registries
 
@@ -412,7 +419,9 @@ or show the foreign snapshot of another view. This concerns the DMN views.
   1. Decide in issue #17 together with the DMN adapter.
   2. Use one source name per diagram.
   3. Keep foreign messages out of a shared store.
-- Default taken: option 1. The docs list it as a known limit.
+- Default taken: option 1. Issue #17 settled it. Each adapter marks its
+  snapshots and touches only its own. See question 17-5 and
+  [ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md).
 
 ### 7-7 Host callbacks that throw
 
@@ -994,6 +1003,101 @@ without `setDiagnostics` a hint is not visible at all.
   2. Screenshots from the demo.
 - Default taken: option 1. The demo of issue #19 does not exist yet. This
   matches question 11-8.
+
+## Issue #17: DMN
+
+[ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md) records the decisions
+of this issue. [dmn.md](dmn.md) is the guide.
+
+### 17-1 Subpath of the DMN coordinator
+
+`withDmnDiagnostics` and `createDmnDiagnostics` are not specific to dmnlint.
+
+- Options:
+  1. Export them from `./dmnlint`. The specification lists no other DMN
+     subpath.
+  2. A new subpath `./dmn` for the coordinator. `./dmnlint` keeps the lint
+     source only.
+- Default taken: option 1. A new subpath export is public API and needs a
+  maintainer decision. A move is cheap before the first release.
+
+### 17-2 One call or two steps
+
+dmn-js reads the view options when it creates an editor.
+
+- Options:
+  1. Two steps. `withDmnDiagnostics` prepares the options before
+     `new DmnModeler(...)`. `createDmnDiagnostics` binds to the instance.
+  2. One call that writes the modules into `dmnModeler._options` before the
+     first import.
+- Default taken: option 1. Option 2 writes to a private field of the manager.
+  That breaks K7.
+
+### 17-3 Lower bound of `dmnlint`
+
+- Options:
+  1. `>=0.2.0`, the one-year baseline. A failed rule shows as a plain error
+     there, and a report has no `path`.
+  2. `>=2.0.0`, the only version on `@bpmn-io/lint-core`.
+- Default taken: option 1. The `lowest` set proves it. dmnlint 1.0.0 is inside
+  the range and has the linter code of 0.2.0. It is not part of the matrix.
+
+### 17-4 Which element a finding inside a decision names
+
+- Options:
+  1. The decision in `scope.elementId` and the reported element in
+     `finding.report.id`. The DRD shows a marker at the decision.
+  2. The reported element in `scope.elementId`. Nothing shows in the DRD.
+  3. A new scope type for parts of a decision table.
+- Default taken: option 1. Option 3 changes the contract and belongs to cell
+  highlighting, which is not part of v0.1.
+
+### 17-5 Foreign panel snapshots in a shared store
+
+- Options:
+  1. Each adapter marks its snapshots. With a shared store the owner is part of
+     the key. A store of its own keeps the plain keys.
+  2. The owner is always part of the key.
+  3. One source name per diagram.
+- Default taken: option 1. It changes nothing for bpmn-js hosts.
+
+### 17-6 Where a row of the list leads for a decision itself
+
+The issue says that a row opens the view of the affected decision.
+
+- Options:
+  1. A finding on a decision opens the DRD and selects the decision. The panel
+     entry opens. A finding on a part of the decision opens the decision table
+     or the expression.
+  2. Every finding of a decision opens its decision table or expression.
+- Default taken: option 1. Only the DRD has a properties panel. A finding with
+  the scope `entry` needs it.
+
+### 17-7 Results of the editor plugin dmn-js-dmnlint
+
+- Options:
+  1. Do not adopt them. The host passes a linter to the dmnlint source.
+  2. A mode `adopt` like the one of the bpmnlint source.
+- Default taken: option 1. The plugin was not installed and its events are not
+  verified. The canvas markers skip the source `dmnlint` while a lint plugin
+  shows its own markers (question 11-3).
+
+### 17-8 Custom view types of dmn-js
+
+- Options:
+  1. `withDmnDiagnostics` configures the four built-in view types.
+  2. An option that lists further view types.
+- Default taken: option 1. No consumer has a custom view provider. A host
+  configures such a view by hand.
+
+### 17-9 Screenshots
+
+- Options:
+  1. No new screenshot. The markers, the list and the panel look like in
+     bpmn-js. The screenshots of the issues #11, #13 and #15 show them.
+  2. Screenshots of the DRD from the browser test.
+  3. Screenshots from the demo of issue #19.
+- Default taken: option 1. Issue #17 adds no control and no style.
 
 ## Settled during the integration
 

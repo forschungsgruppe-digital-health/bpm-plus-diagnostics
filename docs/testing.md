@@ -140,7 +140,7 @@ holds two sets.
 | `dmn-js-properties-panel` | 3.9.0 | 3.13.1 |
 | `bpmn-js-bpmnlint` | 0.23.0 | 0.25.0 |
 | `bpmnlint` | 11.7.2 | 12.2.0 |
-| `dmnlint` | 2.0.0 | 2.0.0 |
+| `dmnlint` | 0.2.0 | 2.0.0 |
 
 `package.json` follows the matrix. `test/unit/peer-matrix.test.js` fails if
 
@@ -168,10 +168,14 @@ dmn-js. A unit test checks that.
 ### dmnlint
 
 The baseline table of the maintainer requirement has no entry for dmnlint.
-The only version that is older than one year is 0.2.0 from 2020. It predates
-`@bpmn-io/lint-core`, which the dmnlint source of this library builds on.
-The lower bound therefore stays at 2.0.0 until the dmnlint source exists and
-proves a lower version. dmnlint 2.0.0 requires Node 24.
+The newest version that is older than one year is 0.2.0 from 2020. It predates
+`@bpmn-io/lint-core`. Its report shape still fits the dmnlint source. The
+`lowest` set therefore runs dmnlint 0.2.0, and the peer range starts there.
+[dmn.md](dmn.md) lists what the old version cannot report. dmnlint 2.0.0
+requires Node 24 for its own tooling.
+
+The synthetic rules of `test/fixtures/dmnlint.js` call `reporter.report` with
+two arguments. That is the form that every dmnlint version understands.
 
 ### Running a set locally
 

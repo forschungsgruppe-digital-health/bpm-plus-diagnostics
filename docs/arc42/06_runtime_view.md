@@ -11,4 +11,5 @@ diagrams. Each scenario is added by the issue that implements it.
 | A diagram is imported with warnings | Import source, findings list and toast | #9, #14 |
 | An extension reports an unreachable service | Finding with scope `application`, notify event and banner | #10, #14 |
 | The user clicks a finding in the list | Select the element, scroll to it and open the panel entry | #13 |
-| A DMN view is opened | One injector per view and the manager-level import event | #17 |
+| A DMN view is opened | One injector per view, one shared store and the sources on the manager. The DRD draws its markers again. See [ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md). | #17 |
+| The user clicks a finding of another DMN view | The coordinator opens the view first. The DRD then selects the element. | #17 |

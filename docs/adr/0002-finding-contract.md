@@ -184,7 +184,8 @@ field.
   [ADR-0005](0005-lint-report-on-findings.md) settles this point. A lint
   finding carries its report in the property `report`, outside the contract.
 - The identifiers in a scope are plain strings. dmn-js runs one injector per
-  view. Issue #17 defines which identifier a finding in a decision table uses.
+  view. [ADR-0007](0007-dmn-coordinator-on-manager-level.md) defines which
+  identifier a finding in a decision table uses. It is the id of the decision.
 - A `rule-error` report of a linter has no element id. The bpmnlint source maps
   it to the scope `diagram`.
 - The separate package deviates from the decision of the terminology
