@@ -169,7 +169,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ├── eslint.config.js           # ESLint flat config
 ├── release-please-config.json # SemVer release automation (Release Please v4)
 ├── .release-please-manifest.json
-├── src/                       # library source, one directory per subpath export
+├── src/                       # library source, one directory per subpath export and the internal ones
 │   ├── core/                  # "."
 │   ├── properties-panel/      # "./properties-panel"
 │   ├── bpmnlint/              # "./bpmnlint"
@@ -178,6 +178,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   ├── canvas/                # "./canvas"
 │   ├── findings-list/         # "./findings-list"
 │   ├── host/                  # "./host"
+│   ├── shared/                # internal, code that several displays need
 │   └── types/                 # runtime stub of "./types"
 ├── types/                     # TypeScript declarations, one file per export
 ├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/

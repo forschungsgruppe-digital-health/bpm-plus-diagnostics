@@ -182,7 +182,15 @@ describe('i18n', () => {
     });
 
     it('contains every text literal of the texts modules', () => {
-      for (const file of [ 'canvas/texts.js', 'findings-list/texts.js', 'host/translate.js', 'import/texts.js', 'bpmnlint/texts.js', 'properties-panel/texts.js' ]) {
+      for (const file of [
+        'canvas/texts.js',
+        'findings-list/texts.js',
+        'host/translate.js',
+        'import/texts.js',
+        'bpmnlint/texts.js',
+        'properties-panel/texts.js',
+        'shared/severity-texts.js'
+      ]) {
         const source = readFileSync(resolve(ROOT, 'src', file), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 
         const literals = [ ...source.matchAll(/(?<![\w.])'((?:[^'\\\n]|\\.)*)'/g) ]

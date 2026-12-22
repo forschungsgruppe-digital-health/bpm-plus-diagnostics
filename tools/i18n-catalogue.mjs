@@ -5,11 +5,12 @@
 //
 // The command line is `tools/check-i18n.mjs`.
 import { BPMNLINT_TEXTS } from '../src/bpmnlint/texts.js';
-import * as canvas from '../src/canvas/texts.js';
-import * as findingsList from '../src/findings-list/texts.js';
+import { COUNTER_TEXTS } from '../src/canvas/texts.js';
+import { TEXTS } from '../src/findings-list/texts.js';
 import { HOST_TEXTS } from '../src/host/translate.js';
 import { IMPORT_TEXTS } from '../src/import/texts.js';
 import { PANEL_TEXTS } from '../src/properties-panel/texts.js';
+import { COUNT_TEMPLATES, SEVERITY_NAMES } from '../src/shared/severity-texts.js';
 
 /**
  * The pairs of templates that count something. The first template is the form
@@ -18,13 +19,12 @@ import { PANEL_TEXTS } from '../src/properties-panel/texts.js';
  *
  * @type {ReadonlyArray<readonly [ string, string ]>}
  */
-export const PLURAL_PAIRS = Object.freeze(unique([
-  ...Object.values(canvas.COUNT_TEMPLATES),
-  ...Object.values(findingsList.COUNT_TEMPLATES),
-  [ findingsList.TEXTS.COUNT_ONE, findingsList.TEXTS.COUNT_MANY ],
-  [ findingsList.TEXTS.COUNT_FILTERED_ONE, findingsList.TEXTS.COUNT_FILTERED_MANY ],
-  [ IMPORT_TEXTS.FINISHED_ONE, IMPORT_TEXTS.FINISHED_MANY ]
-]));
+export const PLURAL_PAIRS = Object.freeze([
+  ...Object.values(COUNT_TEMPLATES),
+  Object.freeze([ TEXTS.COUNT_ONE, TEXTS.COUNT_MANY ]),
+  Object.freeze([ TEXTS.COUNT_FILTERED_ONE, TEXTS.COUNT_FILTERED_MANY ]),
+  Object.freeze([ IMPORT_TEXTS.FINISHED_ONE, IMPORT_TEXTS.FINISHED_MANY ])
+]);
 
 /**
  * The keys per subpath export.
@@ -32,8 +32,8 @@ export const PLURAL_PAIRS = Object.freeze(unique([
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
 export const KEYS_BY_SUBPATH = Object.freeze({
-  './canvas': keysOf(canvas.COUNT_TEMPLATES, canvas.SEVERITY_NAMES, canvas.COUNTER_TEXTS),
-  './findings-list': keysOf(findingsList.TEXTS, findingsList.COUNT_TEMPLATES, findingsList.SEVERITY_NAMES),
+  './canvas': keysOf(COUNT_TEMPLATES, SEVERITY_NAMES, COUNTER_TEXTS),
+  './findings-list': keysOf(TEXTS, COUNT_TEMPLATES, SEVERITY_NAMES),
   './host': keysOf(HOST_TEXTS),
   './import': keysOf(IMPORT_TEXTS),
   './bpmnlint': keysOf(BPMNLINT_TEXTS),
@@ -120,17 +120,6 @@ export function checkTranslation(translations) {
   }
 
   return problems;
-}
-
-// Two modules may share a pair. It is listed once.
-function unique(pairs) {
-  const seen = new Map();
-
-  for (const [ one, other ] of pairs) {
-    seen.set(`${one}\n${other}`, Object.freeze([ one, other ]));
-  }
-
-  return [ ...seen.values() ];
 }
 
 function keysOf(...groups) {

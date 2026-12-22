@@ -2,7 +2,8 @@
 
 ## 5.1 Level 1: the library and its building blocks
 
-Each building block is one subpath export. The arrows show who uses whom.
+Each building block is one subpath export. A part marked as internal is the
+exception. No export names it. The arrows show who uses whom.
 
 ```mermaid
 flowchart TB
@@ -19,6 +20,7 @@ flowchart TB
     CA["./canvas"]
     FL["./findings-list"]
     HO["./host"]
+    SH["src/shared<br/>(internal)"]
   end
 
   TY["./types"]
@@ -30,7 +32,12 @@ flowchart TB
   CA --> CORE
   FL --> CORE
   HO --> CORE
+  SH --> CORE
   TY -.-> CORE
+
+  CA --> SH
+  FL --> SH
+  HO --> SH
 
   DL -.->|DMN coordinator| IM
   DL -.->|DMN coordinator| FL
@@ -50,6 +57,7 @@ See the exception in 5.2.
 | `./findings-list` | Display. The accessible list of all findings with filters and navigation. | properties panel, for `showEntry` | #13 |
 | `./host` | Optional default renderers for banner and toast. Never registered automatically. A host adjusts, replaces or suppresses a notice through the render hook. See [ADR-0008](../adr/0008-own-package-and-host-render-hook.md). | none | #14, #46 |
 | `./types` | TypeScript declarations for the contract and the public API. | none | #5 |
+| `src/shared` (internal) | What several displays need and no source needs. The geometry of the severity icons and the texts that name and count severities. | none | #49 |
 
 ## 5.2 Dependency rules
 
@@ -58,6 +66,9 @@ See the exception in 5.2.
 - Sources and displays do not depend on each other. They meet only through the
   core service and its events. A source imports no other source. A display
   imports no other display.
+- Code that several displays need lives in `src/shared`. The folder depends on
+  the core only. Only displays import it. No subpath export names it, so it is
+  no public API.
 - One file is the exception. The DMN coordinator
   `src/dmnlint/DmnDiagnostics.js` composes the import source, the dmnlint
   source and the findings list for dmn-js

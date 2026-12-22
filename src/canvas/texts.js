@@ -8,6 +8,7 @@
  */
 import { fallbackTranslate, safeTranslate } from '../core/safe-translate.js';
 import { SEVERITIES, countBySeverity } from '../core/severity.js';
+import { COUNT_TEMPLATES, SEVERITY_NAMES, severityName } from '../shared/severity-texts.js';
 
 /**
  * @typedef {import('../core/contract.js').Finding} Finding
@@ -17,29 +18,7 @@ import { SEVERITIES, countBySeverity } from '../core/severity.js';
  * @typedef {import('../core/safe-translate.js').Translate} Translate
  */
 
-export { fallbackTranslate, safeTranslate };
-
-/**
- * The templates that count findings. Index 0 is the singular form.
- *
- * @type {Readonly<Record<Severity, ReadonlyArray<string>>>}
- */
-export const COUNT_TEMPLATES = Object.freeze({
-  error: Object.freeze([ '{count} error', '{count} errors' ]),
-  warning: Object.freeze([ '{count} warning', '{count} warnings' ]),
-  info: Object.freeze([ '{count} info', '{count} infos' ])
-});
-
-/**
- * The names of the severities.
- *
- * @type {Readonly<Record<Severity, string>>}
- */
-export const SEVERITY_NAMES = Object.freeze({
-  error: 'Error',
-  warning: 'Warning',
-  info: 'Info'
-});
+export { COUNT_TEMPLATES, SEVERITY_NAMES, fallbackTranslate, safeTranslate, severityName };
 
 /**
  * The texts of the counter.
@@ -85,16 +64,4 @@ export function describeSeverityCounts(counts, translate = fallbackTranslate) {
  */
 export function describeCounts(findings, translate = fallbackTranslate) {
   return describeSeverityCounts(countBySeverity(findings), translate);
-}
-
-/**
- * The name of a severity, such as "Warning".
- *
- * @param {Severity} severity
- * @param {Translate} [translate]
- *
- * @return {string}
- */
-export function severityName(severity, translate = fallbackTranslate) {
-  return translate(SEVERITY_NAMES[severity]);
 }

@@ -7,13 +7,14 @@
  * Pure functions. This file imports no bpmn.io package.
  */
 import { fallbackTranslate, safeTranslate } from '../core/safe-translate.js';
+import { COUNT_TEMPLATES, SEVERITY_NAMES, severityName } from '../shared/severity-texts.js';
 
 /**
  * @typedef {import('../core/severity.js').Severity} Severity
  * @typedef {import('../core/safe-translate.js').Translate} Translate
  */
 
-export { fallbackTranslate, safeTranslate };
+export { COUNT_TEMPLATES, SEVERITY_NAMES, fallbackTranslate, safeTranslate, severityName };
 
 /**
  * Every template of the findings list. A translation needs these keys.
@@ -44,28 +45,6 @@ export const TEXTS = Object.freeze({
   EMPTY_FILTERED: 'No finding matches the filters.',
 
   CHECKED_AT: 'checked at {time}'
-});
-
-/**
- * The templates that count findings per severity. Index 0 is the singular form.
- *
- * @type {Readonly<Record<Severity, ReadonlyArray<string>>>}
- */
-export const COUNT_TEMPLATES = Object.freeze({
-  error: Object.freeze([ '{count} error', '{count} errors' ]),
-  warning: Object.freeze([ '{count} warning', '{count} warnings' ]),
-  info: Object.freeze([ '{count} info', '{count} infos' ])
-});
-
-/**
- * The names of the severities.
- *
- * @type {Readonly<Record<Severity, string>>}
- */
-export const SEVERITY_NAMES = Object.freeze({
-  error: 'Error',
-  warning: 'Warning',
-  info: 'Info'
 });
 
 /**
@@ -103,16 +82,4 @@ export function describeStatus(shown, total, translate = fallbackTranslate) {
     total === 1 ? TEXTS.COUNT_FILTERED_ONE : TEXTS.COUNT_FILTERED_MANY,
     { shown: String(shown), total: String(total), count: String(total) }
   );
-}
-
-/**
- * The name of a severity, such as "Warning".
- *
- * @param {Severity} severity
- * @param {Translate} [translate]
- *
- * @return {string}
- */
-export function severityName(severity, translate = fallbackTranslate) {
-  return translate(SEVERITY_NAMES[severity]);
 }

@@ -25,17 +25,23 @@ const MAY_IMPORT = {
   core: [],
   types: [],
 
+  // Internal. No subpath export names it. Only the displays import it.
+  shared: [ 'core' ],
+
   // Sources
   bpmnlint: [ 'core' ],
   dmnlint: [ 'core' ],
   import: [ 'core' ],
 
   // Displays
-  canvas: [ 'core' ],
-  'findings-list': [ 'core' ],
-  host: [ 'core' ],
-  'properties-panel': [ 'core' ]
+  canvas: [ 'core', 'shared' ],
+  'findings-list': [ 'core', 'shared' ],
+  host: [ 'core', 'shared' ],
+  'properties-panel': [ 'core', 'shared' ]
 };
+
+/** The folders that no subpath export names. */
+const INTERNAL = [ 'shared' ];
 
 /**
  * The files that import more than the table allows.
@@ -108,6 +114,12 @@ describe('layering (arc42 5.2)', () => {
     assert.deepEqual([ ...new Set(FILES.map(folderOf)) ].sort(), Object.keys(MAY_IMPORT).sort());
   });
 
+  it('exports no internal folder', () => {
+    const exported = SUBPATHS.map((subpath) => pkg.exports[subpath].default.split('/')[2]);
+
+    assert.deepEqual(Object.keys(MAY_IMPORT).filter((folder) => !exported.includes(folder)), INTERNAL);
+  });
+
   it('knows every subpath export', () => {
     for (const subpath of SUBPATHS) {
       const folder = pkg.exports[subpath].default.split('/')[2];
@@ -135,6 +147,20 @@ describe('layering (arc42 5.2)', () => {
         assert.ok(imported.includes(target), `${file} does not import ${target} any more`);
         assert.ok(!MAY_IMPORT[folderOf(file)].includes(folderOf(target)), `the table allows ${target} already`);
       }
+    }
+  });
+
+  it('loads the internal folders without a DOM and without a side effect', async () => {
+    assert.equal(typeof globalThis.document, 'undefined');
+
+    for (const file of FILES.filter((name) => INTERNAL.includes(folderOf(name)))) {
+      const code = withoutComments(read(file));
+
+      assert.doesNotMatch(code, /\b(window|globalThis|customElements)\b/, `${file} touches a global`);
+      assert.doesNotMatch(code, /innerHTML|outerHTML|insertAdjacentHTML|domify/, `${file} parses markup`);
+      assert.doesNotMatch(code, /__init__|__depends__|\$inject/, `${file} declares a diagram-js module`);
+
+      await assert.doesNotReject(import(new URL(`../src/${file}`, import.meta.url)), file);
     }
   });
 
