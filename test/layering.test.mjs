@@ -8,11 +8,12 @@
 // A type import in a JSDoc comment is no dependency. It does not exist at
 // runtime. The tests strip the comments.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { ROOT, SUBPATHS, pkg } from './helpers.mjs';
+import { ROOT, SUBPATHS, pkg, specifier } from './helpers.mjs';
 
 /**
  * The folders that the files of a folder may import, besides their own.
@@ -104,6 +105,53 @@ function violationsOf(file, code) {
   });
 }
 
+/** The entry file of a subpath export, relative to `src`. */
+const entryOf = (subpath) => posix.relative('./src', pkg.exports[subpath].default);
+
+/** Every file of `src` that a file reaches through static imports, itself included. */
+function reachableFrom(file, seen = new Set()) {
+  if (!seen.has(file)) {
+    seen.add(file);
+
+    importsOf(file, read(file)).forEach((target) => reachableFrom(target, seen));
+  }
+
+  return [ ...seen ].sort();
+}
+
+/**
+ * Every file of `src` that Node loads for a subpath. A process of its own
+ * imports the subpath through the package name and records each load.
+ */
+function loadedBy(subpath) {
+  const output = execFileSync(process.execPath, [ '--input-type=module', '--eval', `
+    import { registerHooks } from 'node:module';
+
+    const urls = [];
+
+    registerHooks({
+      load(url, context, nextLoad) {
+        urls.push(url);
+
+        return nextLoad(url, context);
+      }
+    });
+
+    await import(${JSON.stringify(specifier(subpath))});
+
+    console.log(JSON.stringify(urls));
+  ` ], { cwd: ROOT, encoding: 'utf8' });
+
+  const source = new URL('../src/', import.meta.url).href;
+
+  return JSON.parse(output)
+    .filter((url) => url.startsWith(source))
+    .map((url) => url.slice(source.length))
+    .sort();
+}
+
+const foldersOf = (files) => [ ...new Set(files.map(folderOf)) ].sort();
+
 describe('layering (arc42 5.2)', () => {
 
   it('knows every folder of src', () => {
@@ -172,6 +220,18 @@ describe('layering (arc42 5.2)', () => {
     const files = FILES.filter((file) => /\bimport\s*\(/.test(withoutComments(read(file))));
 
     assert.deepEqual(files, LOADS_ON_DEMAND);
+  });
+
+  describe('import graph of "./dmnlint" (issue #57)', () => {
+    const files = reachableFrom(entryOf('./dmnlint'));
+
+    it('reaches these folders', () => {
+      assert.deepEqual(foldersOf(files), [ 'core', 'dmnlint', 'findings-list', 'import', 'lint', 'shared' ]);
+    });
+
+    it('is what Node loads for the subpath', () => {
+      assert.deepEqual(files, loadedBy('./dmnlint'));
+    });
   });
 
   it('negative control: finds an edge that the rules forbid', () => {

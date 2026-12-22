@@ -31,6 +31,30 @@ const EXPECTED_STYLESHEETS = {
   './host/host.css': './src/host/host.css'
 };
 
+// The runtime exports of the DMN subpaths (issue #57). A name that joins or
+// leaves one of them changes the public API.
+const EXPECTED_DMN_EXPORTS = {
+  './dmnlint': [
+    'DEFAULT_DEBOUNCE',
+    'DMNLINT_FAILED_KEY',
+    'DMNLINT_SOURCE',
+    'DMNLINT_SOURCE_MODES',
+    'DMN_VIEW_TYPES',
+    'DRD_VIEW_TYPE',
+    'DmnDiagnostics',
+    'bindDmnlint',
+    'createDmnDiagnostics',
+    'createLinter',
+    'findNavigationTarget',
+    'indexDmnElements',
+    'isDrdElement',
+    'reportsFromDmnLintingIssues',
+    'sameView',
+    'shownElementId',
+    'withDmnDiagnostics'
+  ]
+};
+
 const REQUIRED_PEERS = Object.keys(pkg.peerDependencies).filter(
   (peer) => !pkg.peerDependenciesMeta?.[peer]?.optional
 );
@@ -51,6 +75,13 @@ describe('subpath exports', () => {
       assert.equal(pkg.exports[stylesheet], file);
       assert.ok(existsSync(resolve(ROOT, file)), `${file} does not exist`);
       assert.ok(pkg.files.some((entry) => file.startsWith(`./${entry}/`)), `${file} is not covered by "files"`);
+    });
+  }
+
+  for (const [ subpath, names ] of Object.entries(EXPECTED_DMN_EXPORTS)) {
+
+    it(`"${subpath}" exports exactly the agreed names`, async () => {
+      assert.deepEqual(Object.keys(await import(specifier(subpath))).sort(), names);
     });
   }
 
