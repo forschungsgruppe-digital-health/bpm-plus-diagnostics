@@ -5,8 +5,8 @@ were implemented as stacked pull requests (#23 to #44). Each implementation
 took the most conservative option where the specification left a choice. This
 page collects those choices. Questions that several reports raised appear once.
 The issues #45 to #48 of the milestone M6 applied the maintainer decisions.
-Issue #49 inspected the structure of `src`. Their own questions are at the end
-of the page.
+Issue #49 inspected the structure of `src`. Issue #57 moved the DMN coordinator.
+Their own questions are at the end of the page.
 
 How to read an entry:
 
@@ -63,6 +63,8 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Visible behaviour | The defaults are accepted. | see the groups below | already the case |
 | API shape | The defaults are accepted. | see the groups below | already the case |
 | Interplay with foreign findings | A configurable precedence rule in the API. By default the library adopts foreign results, for example lint results. | 7-1, 17-7, 18-3 and the group below | issue #45 |
+| Subpath of the DMN coordinator | It moves to `./dmn`. `./dmnlint` holds the lint source only. | 17-1 | issue #57 |
+| Lint sources | BPMN lint next to DMN lint. CMMN lint if a linter exists. | none | `./bpmnlint` exists since issue #8. Issue #57 found no CMMN linter. |
 | Architecture next to the terminology extension | The library stays a release package of its own. The host renderers take a configurable hook, the option `render`. | 2-1, 2-5, 10-1 | issue #46 |
 
 The maintainers look at the visible behaviour and the API shape again in the
@@ -102,16 +104,18 @@ is named below says the same.
 | #47 | 21-2 | `dev` is to be set up again on top of `main`. Option 2. It is decided but not executed. It needs a maintainer. |
 | #47 | 21-4 | All three options of the release check are available: the manual script, the job `publish` and `npm run verify` behind a switch. |
 | #47 | 7-1, 17-7, 18-3 | The precedence between own and foreign findings becomes a configurable option of the API. Its default adopts foreign results. Issue #47 recorded it. Issue #45 implemented it. |
-| #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. |
+| #47 | The groups of the visible behaviour and of the API shape | The 31 entries of the visible behaviour and the 37 entries of the API shape are marked as accepted with their defaults. Issue #57 took 17-1 out of the API shape. |
+| #57 | 17-1 Subpath of the DMN coordinator | Option 2. The coordinator lives in `./dmn`. `./dmnlint` has no alias for it. |
 
-The four issues and issue #49 raised questions of their own. They are entries of
-this page with the status `open`. Two of them are closed already.
+The four issues, issue #49 and issue #57 raised questions of their own. They are
+entries of this page with the status `open`. Two of them are closed already.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
 - [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
 - [Issue #47](#issue-47-maintainer-decisions): 47-1 to 47-12
 - [Issue #48](#issue-48-docker-demo-and-option-controls): 48-1 to 48-11
 - [Issue #49](#issue-49-solid-review): 49-1 to 49-4
+- [Issue #57](#issue-57-subpath-dmn): 57-1 and 57-2
 
 ### Status values
 
@@ -129,22 +133,22 @@ The decisions named five groups. The entries carry no group of their own. Issue
 #47 assigned each entry to a group. A wrong assignment is a mistake of that
 pass, not a decision.
 
-The entries 45-1 to 49-4 came after the decisions. They belong to no group.
+The entries 45-1 to 57-2 came after the decisions. They belong to no group.
 They are `open` until the maintainers go through them. The two exceptions are
 46-11 and 47-9. The stack closed them itself.
 
 | Status | Count | Questions |
 |---|---|---|
-| decided | 18 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4 |
+| decided | 19 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-1, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4 |
 | accepted, visible behaviour | 31 | 8-4, 9-1, 9-2, 9-3, 10-2, 10-3, 11-2, 11-5, 11-6, 11-7, 11-11, 12-2, 12-3, 12-4, 12-6, 13-3, 14-1, 14-2, 14-3, 14-4, 14-5, 15-1, 15-2, 15-3, 15-5, 16-4, 16-6, 16-7, 17-4, 17-6, 20-1 |
-| accepted, API shape | 37 | I-3, 2-3, 2-4, 3-1, 5-1, 5-2, 5-3, 6-1, 6-2, 6-3, 6-4, 6-5, 6-6, 7-7, 8-1, 8-2, 8-3, 8-6, 9-4, 9-5, 9-6, 11-1, 12-1, 12-5, 14-6, 15-4, 16-2, 16-3, 16-5, 17-1, 17-2, 17-3, 17-5, 17-8, 18-6, 20-2, 20-3 |
+| accepted, API shape | 36 | I-3, 2-3, 2-4, 3-1, 5-1, 5-2, 5-3, 6-1, 6-2, 6-3, 6-4, 6-5, 6-6, 7-7, 8-1, 8-2, 8-3, 8-6, 9-4, 9-5, 9-6, 11-1, 12-1, 12-5, 14-6, 15-4, 16-2, 16-3, 16-5, 17-2, 17-3, 17-5, 17-8, 18-6, 20-2, 20-3 |
 | accepted, architecture | 1 | 10-1 |
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 61 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 47-12, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4 |
+| open | 63 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 47-12, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2 |
 
-The page has 165 entries.
+The page has 167 entries.
 
 ## Integration (M0 to M3 stack)
 
@@ -1283,21 +1287,20 @@ of this issue. [dmn.md](dmn.md) is the guide.
 
 `withDmnDiagnostics` and `createDmnDiagnostics` are not specific to dmnlint.
 
-Issue #49 added evidence. It did not change the default.
+Issue #49 added the evidence. Issue #57 moved the coordinator.
 
-- The coordinator is one file, `src/dmnlint/DmnDiagnostics.js`. It imports two
-  files of `./findings-list` and one file of `./import`. No other file of `src`
-  crosses the rules of [arc42 section 5.2](arc42/05_building_block_view.md).
-  `test/layering.test.mjs` allows exactly this file.
-- A host that only calls `bindDmnlint` loads the coordinator too. The static
-  imports of `./dmnlint` reach 33 files of `src` in six folders. Without the
-  coordinator they reach 17 files in three folders. A bundler that removes
-  unused code hides the difference. An unbundled host sees it.
-- With option 2 only `DmnDiagnostics.js` moves. `watch.js` and `model.js` stay,
-  because the dmnlint source uses them. The subpath `./dmnlint` loses
-  `DmnDiagnostics`, `createDmnDiagnostics` and `withDmnDiagnostics`.
-- The findings cross-1 and sources-1 of the [SOLID review](solid-review.md)
-  confirm the point. They are deferred until the maintainer decides otherwise.
+- The coordinator imports two files of `./findings-list` and one file of
+  `./import`. In `./dmnlint` it was the only file of `src` that crossed the rules
+  of [arc42 section 5.2](arc42/05_building_block_view.md).
+- A host that only called `bindDmnlint` loaded the coordinator too. The static
+  imports of `./dmnlint` reached 34 files of `src` in six folders. Since the move
+  they reach 18 files in three folders: `core`, `dmnlint` and `lint`.
+- `watch.js` and the index of the DMN model stay in `src/dmnlint`, because the
+  dmnlint source uses them. The subpath `./dmnlint` lost `DmnDiagnostics`,
+  `createDmnDiagnostics`, `withDmnDiagnostics`, `findNavigationTarget` and
+  `sameView`.
+- The move fixes the findings cross-1 and sources-1 of the
+  [SOLID review](solid-review.md).
 
 - Options:
   1. Export them from `./dmnlint`. The specification lists no other DMN
@@ -1306,7 +1309,9 @@ Issue #49 added evidence. It did not change the default.
      source only.
 - Default taken: option 1. A new subpath export is public API and needs a
   maintainer decision. A move is cheap before the first release.
-- Status: accepted on 2026-12-22 (API shape). The default stays.
+- Status: decided on 2026-12-22: option 2. The coordinator moved to `./dmn`. The
+  maintainer had accepted the default first and changed that on the same day.
+  Issue #57 implemented it. No alias is left in `./dmnlint`.
 
 ### 17-2 One call or two steps
 
@@ -2210,6 +2215,46 @@ TypeScript code that relied on the old declaration can fail to compile.
 - Default taken: option 1. No version is published yet. A correction after the
   first release is a breaking change.
 - Status: open. Issue #49 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+## Issue #57: subpath ./dmn
+
+[ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md) records the decision
+about the subpath. See question 17-1.
+
+### 57-1 Home of the view type constants
+
+`DMN_VIEW_TYPES` and `DRD_VIEW_TYPE` describe dmn-js. After the move only the
+code of `./dmn` reads them. The decision about 17-1 names five exports that
+leave `./dmnlint`. The two constants are not among them.
+
+- Options:
+  1. They stay in `./dmnlint`. `./dmn` exports the same constants.
+  2. They move to `./dmn` and leave `./dmnlint`.
+- Default taken: option 1. A host that binds the lint source without the
+  coordinator configures each view by hand and needs the list. Option 2 would
+  remove two more exports than the decision names.
+- Status: open. Issue #57 raised it after the decisions of 2026-12-22. The
+  default stays in effect.
+
+### 57-2 A maintained fork of cmmn-js
+
+[ADR-0004](adr/0004-name-scope-and-naming-conventions.md) keeps CMMN out of
+scope. It names a maintained CMMN editor for bpmn.io as the precondition of a
+change. The CMMN repositories of bpmn-io are archived. `@jylups/cmmn-js` calls
+itself a maintained fork of cmmn-js. Its releases on npm date from 2026-11-14 to
+2026-11-27. It depends on diagram-js 15 and has a service `problems`. That
+service is no linter.
+[Upstream verification](upstream-verification.md#10-cmmn-linters) holds the
+evidence.
+
+- Options:
+  1. CMMN stays out of scope. Check again when a CMMN linter appears.
+  2. Support the fork. This needs a new ADR. The findings could come from the
+     event `problems.changed`.
+- Default taken: option 1. The fork has one npm maintainer and a release history
+  of two weeks. The scope is a decision of the maintainer.
+- Status: open. Issue #57 raised it after the decisions of 2026-12-22. The
   default stays in effect.
 
 ## Settled during the integration

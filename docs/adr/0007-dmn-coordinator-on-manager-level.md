@@ -32,7 +32,12 @@ with a properties panel.
 
 ## Decision
 
-We will add a coordinator above the views. It lives in the export `./dmnlint`.
+We will add a coordinator above the views. It lives in the export `./dmn`.
+
+The maintainer decided the subpath on 2026-12-22 (issue #57,
+[question 17-1](../open-questions.md#17-1-subpath-of-the-dmn-coordinator)). The
+first version of this ADR placed the coordinator in `./dmnlint`. `./dmnlint` now
+holds the lint source only. It keeps no alias, because nothing is published.
 
 1. **One store for all views.** `withDmnDiagnostics(config, { store, modules })`
    returns dmn-js options in which every view type has the core module, the
@@ -72,11 +77,20 @@ We will add a coordinator above the views. It lives in the export `./dmnlint`.
   its own. The key is no public contract. Nothing but the adapter reads it.
 - The reserved service name `bpmPlusDiagnosticsDmnlintSource` of
   [ADR-0004](0004-name-scope-and-naming-conventions.md) stays unused.
-- `./dmnlint` holds more than the lint source. The maintainers may move the
-  coordinator to a subpath of its own before the first release.
+- `./dmn` is the one building block that depends on sources and on a display.
+  Nothing imports it. `./dmnlint` loads neither the findings list nor the import
+  source. `test/layering.test.mjs` guards both rules.
+- `findNavigationTarget` and `sameView` belong to `./dmn`. The index of the DMN
+  model stays in `./dmnlint`, because the source needs it.
+- The view types of dmn-js are defined in `./dmnlint` and exported by both. A
+  host that binds the source without the coordinator needs them to configure
+  each view.
 
 ## Alternatives considered
 
+- **The coordinator in `./dmnlint`** — a host that wants the lint source only
+  would load the findings list and the import source as well. A move after the
+  first release would be a breaking change.
 - **A dmnlint service per view** — each view would lint the whole model. Four
   editors would run four linters and write the same source.
 - **One call `createDmnDiagnostics(dmnModeler)` that adds the modules itself**

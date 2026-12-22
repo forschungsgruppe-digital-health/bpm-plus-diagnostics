@@ -378,6 +378,7 @@ describe('maintainer decisions of 2026-12-22', () => {
       '11-8': /no screenshots/,
       '16-1': /option 1/,
       '16-8': /no screenshots/,
+      '17-1': /option 2/,
       '17-9': /no screenshots/,
       '18-1': /option 1/,
       '21-1': /option 2/,

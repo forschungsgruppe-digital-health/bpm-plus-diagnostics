@@ -39,8 +39,8 @@ edges between the building blocks.
 
 ## Findings
 
-The column "File" names the main place at the time of the inspection. Issue #49
-moved some of these files.
+The column "File" names the main place at the time of the inspection. The issues
+#49 and #57 moved some of these files.
 
 | ID | Principle | File | Verdict | Outcome |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ moved some of these files.
 | panel-4 | DIP | `src/properties-panel/PanelAdapter.js` | cosmetic | Rejected. The adapter reads a documented option of the library. The two readings of it cannot differ in a documented setup. |
 | panel-5 | SRP | `src/properties-panel/PanelAdapter.js` | cosmetic | Rejected on its own. The fix of cross-7 removed the duplicate anyway. |
 | panel-6 | LSP | `src/properties-panel/PanelAdapter.js` | confirmed | Fixed together with cross-3. |
-| sources-1 | DIP | `src/dmnlint/DmnDiagnostics.js` | confirmed | Part A is fixed. arc42 5.2 names the coordinator as the one exception and `test/layering.test.mjs` enforces the rules. Part B is the same move as cross-1 and deferred with it. |
+| sources-1 | DIP | `src/dmnlint/DmnDiagnostics.js` | confirmed | Fixed. Part A gave arc42 5.2 its rules, and `test/layering.test.mjs` enforces them. Part B is the same move as cross-1. Issue #57 fixed it. |
 | sources-2 | SRP | `src/dmnlint/DmnDiagnostics.js` | cosmetic | Rejected. The complex logic lives in `model.js`, `watch.js` and the two bindings already. The rest is a facade. |
 | sources-3 | DIP | `src/dmnlint/DmnlintSource.js` | cosmetic | Rejected on its own. The fix of cross-2 removed the import from the sibling anyway. |
 | sources-4 | SRP | `src/bpmnlint/BpmnlintSource.js` | confirmed | Fixed. `src/lint/runner.js` holds the debounce, the count of the runs, the linter and the failure path. The sources keep their triggers and their modes. |
@@ -72,7 +72,7 @@ moved some of these files.
 | ui-6 | DIP | `src/host/toast.js` | confirmed | Fixed together with cross-8. |
 | ui-7 | SRP | `src/findings-list/BpmPlusDiagnosticsFindingsList.js` | cosmetic | Rejected. The service connects one component to one editor. A split adds a file and an indirection. |
 | ui-8 | OCP | `src/findings-list/list.js` | cosmetic | Rejected. A public option `onDestroy` would serve internal bookkeeping only. |
-| cross-1 | DIP | `src/dmnlint/DmnDiagnostics.js` | confirmed | Deferred to the maintainer. See [the open decision](#the-open-decision-cross-1). |
+| cross-1 | DIP | `src/dmnlint/DmnDiagnostics.js` | confirmed | Fixed by issue #57. The coordinator lives in `./dmn`. See [the decision](#the-decision-about-cross-1). |
 | cross-2 | SRP | `src/bpmnlint/findings.js` | confirmed | Fixed. `src/lint` holds what both lint sources need. |
 | cross-3 | LSP | `src/canvas/texts.js` | confirmed | Fixed. `src/core/safe-translate.js` holds the one policy for the `translate` of a host. The type `Translate` is declared once. |
 | cross-4 | OCP | `src/canvas/icons.js` | confirmed | Fixed. `src/shared` holds one icon geometry and one set of severity texts. |
@@ -87,7 +87,7 @@ moved some of these files.
 
 ## Behaviour that changed
 
-No export was removed or renamed. These changes are visible to a host.
+Issue #49 removed and renamed no export. These changes are visible to a host.
 
 - A blank translation yields the English text in `./canvas` and in
   `./findings-list`. It left a control without a name before.
@@ -107,6 +107,9 @@ No export was removed or renamed. These changes are visible to a host.
   them.
 
 The fixes of panel-1 and sources-4 move code only.
+
+Issue #57 moved five exports from `./dmnlint` to `./dmn`. Their behaviour is the
+same. See [the decision about cross-1](#the-decision-about-cross-1).
 
 ## Declared types that changed
 
@@ -134,21 +137,29 @@ the maintainer.
 | Place of the lint runner | A copy in each source, `src/bpmnlint` or a neutral folder | `src/lint`. The folder exists since cross-2. `./dmnlint` needs no import from `./bpmnlint`. |
 | Provider of the findings list | One helper in the core for list and banner, or types only | Types only. The banner and the list each honour their own declared type. |
 
-## The open decision: cross-1
+## The decision about cross-1
 
-The DMN coordinator lives in `./dmnlint`. It composes the import source, the
-dmnlint source and the findings list. So a source contains the one file that
+The DMN coordinator lived in `./dmnlint`. It composes the import source, the
+dmnlint source and the findings list. So a source contained the one file that
 imports a display and another source.
 
-- **Option 1, the current state.** `withDmnDiagnostics` and
-  `createDmnDiagnostics` stay in `./dmnlint`. arc42 5.2 names the exception.
-  The layering test allows exactly this one file.
+- **Option 1.** `withDmnDiagnostics` and `createDmnDiagnostics` stay in
+  `./dmnlint`. arc42 5.2 names the exception. The layering test allows exactly
+  this one file.
 - **Option 2.** A new subpath `./dmn` holds the coordinator. `./dmnlint` becomes
-  a pure source. The layering test then needs no exception for a source. The
-  move changes the public API. It is cheap before the first release and
-  breaking after it.
+  a pure source. The move changes the public API. It is cheap before the first
+  release and breaking after it.
 
-The maintainer accepted option 1 on 2026-12-22. Issue #49 changed nothing here.
+The maintainer decided for option 2 on 2026-12-22. Issue #57 implemented it.
+
+- `src/dmn` is the one composition block of arc42 5.2. The allow-list of
+  `test/layering.test.mjs` is empty.
+- `./dmnlint` reaches the core and `src/lint` only. The same test walks its
+  imports and compares the result with the files that Node loads.
+- `findNavigationTarget` and `sameView` moved along. The index of the DMN model
+  and the listeners stay in `src/dmnlint`, because the source uses them.
+- `./dmnlint` has no alias for the moved exports. Nothing was published before.
+
 [Question 17-1](open-questions.md#17-1-subpath-of-the-dmn-coordinator) holds
 the evidence.
 

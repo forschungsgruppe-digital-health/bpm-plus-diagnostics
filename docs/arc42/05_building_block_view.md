@@ -7,6 +7,10 @@ exception. No export names it. The arrows show who uses whom.
 
 ```mermaid
 flowchart TB
+  subgraph COMPOSITION["Composition"]
+    DM["./dmn<br/>DMN coordinator"]
+  end
+
   subgraph SOURCES["Sources"]
     BL["./bpmnlint"]
     DL["./dmnlint"]
@@ -44,18 +48,21 @@ flowchart TB
   FL --> SH
   HO --> SH
 
-  DL -.->|DMN coordinator| IM
-  DL -.->|DMN coordinator| FL
+  DM --> DL
+  DM --> IM
+  DM --> FL
+  DM --> CORE
 ```
 
-The two dotted arrows of `./dmnlint` belong to one file, the DMN coordinator.
-See the exception in 5.2.
+`./dmn` is the one building block that composes others. It connects two sources
+and a display for dmn-js. No other building block uses it.
 
 | Building block | Responsibility | Optional peers it talks to | Issue |
 |---|---|---|---|
 | `.` (core) | The finding contract, pure helpers and the service `bpmPlusDiagnostics`. Stores findings per source. Fires the change and notify events. | none | #5, #6 |
 | `./bpmnlint` | Source. Takes over the results of bpmn-js-bpmnlint or lints on its own. | bpmn-js-bpmnlint, bpmnlint | #8 |
-| `./dmnlint` | Source and coordinator. Lints the DMN model on the manager of dmn-js. Shares one store between the views and navigates across them. See [ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md). | dmnlint, dmn-js | #17 |
+| `./dmnlint` | Source. Takes over the results of dmn-js-dmnlint or lints on its own. It binds to the manager of dmn-js. | dmnlint, dmn-js. It detects the plugin dmn-js-dmnlint by its service. | #17, #45 |
+| `./dmn` | Composition. The DMN coordinator. Shares one store between the views of dmn-js, binds the import source and the dmnlint source, mounts a findings list and navigates across the views. See [ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md). | dmn-js | #17, #57 |
 | `./import` | Source. Turns import warnings of bpmn-js and dmn-js into findings. | bpmn-js, dmn-js | #9 |
 | `./properties-panel` | Display adapter. Resolves entries and sends the merged map to the panel. Implements the modes `owner` and `consumer`. | `@bpmn-io/properties-panel`, bpmn-js-properties-panel, dmn-js-properties-panel | #7, #15 |
 | `./canvas` | Display. Markers with a hover list and a counter with a toggle. Leaves out the markers of an active lint plugin. | none beyond diagram-js. It detects the lint plugins bpmn-js-bpmnlint and dmn-js-dmnlint by their services. | #11, #12 |
@@ -74,14 +81,15 @@ See the exception in 5.2.
   imports no other display.
 - Code that both lint sources need lives in `src/lint`. Code that several
   displays need lives in `src/shared`. Both folders depend on the core only.
-  Only lint sources import `src/lint`. Only displays import `src/shared`. No
-  subpath export names them, so they are no public API.
-- One file is the exception. The DMN coordinator
-  `src/dmnlint/DmnDiagnostics.js` composes the import source, the dmnlint
-  source and the findings list for dmn-js
-  ([ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md)). Its place in
-  `./dmnlint` is
-  [question 17-1](../open-questions.md#17-1-subpath-of-the-dmn-coordinator).
+  Of the sources only the lint sources import `src/lint`. No source imports
+  `src/shared` and no display imports `src/lint`. No subpath export names the
+  two folders, so they are no public API.
+- `./dmn` is the composition block. It is the only one that may depend on
+  sources and on a display. It imports `./dmnlint`, `./import`,
+  `./findings-list` and the core. It may also use the internal folders. No
+  building block imports `./dmn`. So `./dmnlint` stays a source that loads no
+  display and no other source
+  ([ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md)).
 - No building block imports an optional peer at module load. It asks the
   injector for the service with `injector.get(name, false)` and stays inert when
   the service is missing.
@@ -89,10 +97,10 @@ See the exception in 5.2.
 - The repository folder `demo/` and the tests may depend on everything.
 
 `test/layering.test.mjs` enforces these rules. It reads the imports of every
-file under `src/`. A short allow-list names the exceptions. A new edge between
-two building blocks fails the test. So does an entry of the list that no import
-needs any more. The [SOLID review](../solid-review.md) explains how the rules
-came about.
+file under `src/`. A new edge between two building blocks fails the test. Its
+allow-list for single files is empty. The test also walks the imports of
+`./dmnlint` and compares the walk with the files that Node loads. The
+[SOLID review](../solid-review.md) explains how the rules came about.
 
 ## 5.3 Level 2: the core
 
@@ -122,5 +130,17 @@ editor. They get what they need as arguments. Each one has its own tests.
 `adapter.test.js` checks them together. The other files of the folder hold pure
 functions for one topic each: the payloads of the panel events, the precedence,
 the mirrored hints, the check time and the texts.
+
+## 5.5 Level 2: the DMN coordinator
+
+The folder is `src/dmn`. The parts that the dmnlint source needs too stay in
+`src/dmnlint`.
+
+| Part | File | Responsibility |
+|---|---|---|
+| Coordinator | `src/dmn/DmnDiagnostics.js` | Prepares the options of dmn-js. Binds the sources to the manager. Mounts the findings list. Opens the view of a finding. |
+| Navigation | `src/dmn/navigation.js` | Finds the view and the element that show a finding. Pure functions. |
+| Model index | `src/dmnlint/model.js` | Finds an element of the DMN model and the element that the DRD draws for it. Pure functions. |
+| Listeners | `src/dmnlint/watch.js` | Binds the same listeners to the editor of every view, now and later. |
 
 The other building blocks get their level 2 with their issues.

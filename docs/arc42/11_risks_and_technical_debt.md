@@ -13,7 +13,6 @@ risk gets an owner issue and a mitigation when work on it starts.
 | R-6 | The extraction criteria of ADR-0005 of `bpmn-extension-medical-terminology` are only partly met. Issue #18 ran the library next to the real extension. The contract is not yet used inside a consumer. | ADR-0002 | #18, #20 |
 | R-7 | `bpmn-extension-medical-terminology` sends no success signal. A banner for a failed request cannot resolve itself. | analysis of the terminology extension | #10 |
 
-Technical debt: the [SOLID review](../solid-review.md) lists what is left. One
-confirmed point is deferred to the maintainer. It is the place of the DMN
-coordinator in `./dmnlint`, which is
-[question 17-1](../open-questions.md#17-1-subpath-of-the-dmn-coordinator).
+Technical debt: the [SOLID review](../solid-review.md) lists every finding with
+its outcome. No confirmed finding is left open. Issue #57 fixed the last one, the
+place of the DMN coordinator.
