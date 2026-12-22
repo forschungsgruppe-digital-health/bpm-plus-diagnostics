@@ -157,7 +157,9 @@ event. The hook `usePropertiesPanelErrors` of
   2. Switch to observe-and-resend. The foreign event passes and the merged map
      follows.
   3. Make it configurable.
-- Default taken: option 1. ADR-0003 names option 2 as the fallback.
+- Default taken: option 1. ADR-0003 names option 2 as the fallback. Issue #18
+  proved option 1 with the real extension on both peer sets. The hook keeps
+  working next to the adapter. See question 18-1.
 
 ### 2-3 Is a finding key unique per source or across sources?
 
@@ -225,7 +227,8 @@ Section 9.1.1 of the report describes feature branches that were not merged at
 the time of the check. This is a follow-up, not a choice. The section must be
 checked again when they merge. Two independent `propertiesPanel.setErrors`
 senders then run side by side. Matrix case c in issue #18 should gain a variant
-with two senders.
+with two senders. Issue #18 added none, because the branches are not merged.
+See question 18-4.
 
 ## Issue #4: test infrastructure
 
@@ -632,7 +635,9 @@ behaviour is not verified.
   1. Leave it to the host through `skipSources: ['bpmnlint']`.
   2. Add a specific detection in issue #18 (matrix case d) after a test against
      the real package.
-- Default taken: option 1.
+- Default taken: option 1. Matrix case d ran the real package. It fires no
+  `linting.completed`, so the detection does not see it. A test proves
+  `skipSources` next to it.
 
 ### 11-5 Actions outside the panel
 
@@ -803,7 +808,8 @@ collapsed sub-process.
 - Options:
   1. Cover it in the integration matrix of issue #18.
   2. Add a fixture and a browser test now.
-- Default taken: option 1.
+- Default taken: option 1. Matrix case a follows a finding into the plane of a
+  collapsed sub-process.
 
 ### 13-3 Filter behaviour
 
@@ -1098,6 +1104,84 @@ The issue says that a row opens the view of the affected decision.
   2. Screenshots of the DRD from the browser test.
   3. Screenshots from the demo of issue #19.
 - Default taken: option 1. Issue #17 adds no control and no style.
+
+## Issue #18: integration matrix
+
+### 18-1 The real medical-terminology extension in CI
+
+The package is private on GitHub Packages. CI has no token for it. Matrix
+case c runs a test double in CI. The suite against the real extension is
+opt-in through `BPD_MT_PATH`. It passed locally against version 1.0.0-rc.2 on
+both peer sets.
+
+- Options:
+  1. Keep the double in CI and the real suite opt-in.
+  2. Grant the workflow read access to the package and add it as a
+     devDependency. This needs a repository setting and a token.
+  3. Check the public repository out in CI and point `BPD_MT_PATH` to it. The
+     checkout needs its own install with the FHIR packages of the extension.
+- Default taken: option 1. Repository settings and tokens are not changed
+  without the maintainers.
+
+### 18-2 Version of `@camunda/linting` in the `lowest` set
+
+`@camunda/linting` 4 needs `@bpmn-io/properties-panel` 3.56.0 or later. It
+cannot join the `lowest` set.
+
+- Options:
+  1. Run 3.45.0 in the `lowest` set. It is the newest version from before
+     2025-12-21. It sends `propertiesPanel.setErrors`.
+  2. Skip case d in the `lowest` set with a logged reason.
+- Default taken: option 1. Case d then runs against a real foreign linter in
+  both sets. `test/matrix.json` pins both versions as a companion.
+
+### 18-3 Foreign panel messages as markers and list rows
+
+In the mode `owner` a foreign panel message becomes a finding of the source
+`external`. The canvas marks the element and the list shows a row. The search
+error of the terminology extension reaches two entries. The task then shows a
+marker with two errors of the same text.
+
+- Options:
+  1. Keep it. A foreign message is a finding like every other.
+  2. Leave the source `external` out of the markers and the counter.
+  3. Count foreign messages with the same text at one element once.
+- Default taken: option 1. The matrix asserts this behaviour in case c.
+
+### 18-4 Two senders that run the hook
+
+The unmerged branches of `bpmn-extension-fhir-mapping` copy the hook
+`usePropertiesPanelErrors`. A host with both extensions has two such senders.
+
+- Options:
+  1. Add the variant when the branches are merged and the extension can be
+     installed or checked out.
+  2. Add a second double now.
+- Default taken: option 1. A double of unmerged code would prove nothing.
+
+### 18-5 A foreign map that arrives while a diagram is imported
+
+While a diagram is imported the panel shows no element. A foreign panel event
+then passes the adapter. `@camunda/linting/modeler` sends an empty map when the
+import clears the selection. The next own event replaces it.
+
+- Options:
+  1. Keep it. The foreign map cannot be bound to an element.
+  2. Stop such an event as well and drop its content.
+- Default taken: option 1. The matrix records the panel events after the
+  import only.
+
+### 18-6 `propertiesPanel.showEntry` without a properties panel
+
+The findings list fires `propertiesPanel.showEntry` after it selected the
+element of a finding. It does so in a host without the service
+`propertiesPanel` too. Nothing listens then.
+
+- Options:
+  1. Keep it. A host with a panel of its own can follow the event.
+  2. Fire the event only if the service `propertiesPanel` exists.
+- Default taken: option 1. The event changes no state. The adapter still
+  sends no panel map without a panel (K4).
 
 ## Settled during the integration
 

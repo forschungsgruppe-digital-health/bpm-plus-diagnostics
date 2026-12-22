@@ -244,7 +244,8 @@ The service `bpmPlusDiagnosticsMarkers` has these methods.
   to the participant. This library does not. See "What gets a marker".
 - `@camunda/linting` draws markers of its own. The detection does not recognise
   it unless it fires `linting.completed`. Set `skipSources` if both show the same
-  findings.
+  findings. Matrix case d proves this next to the real package in the versions
+  3.45.0 and 4.4.0.
 
 ## Comparison with the sketch
 

@@ -81,7 +81,7 @@ The status values have a fixed meaning.
 | 10c | Fires `setDiagnostics` on `selection.changed` | confirmed | `lib/modeler/Linting.js:19`: `eventBus.on('selection.changed', () => this._update());`. `:89-91` fires `propertiesPanel.setDiagnostics`. It also fires on `setErrors(reports)`, `activate()` and `deactivate()`. |
 | 10d | Resolves entries via `propertiesPanel.entryIds` or `path`/`getEntryId` | confirmed | `lib/utils/properties-panel.js:131-152` (`getReportEntryIds`) and `:176-185` (`getEntryIds`). The order is described in section 4.9. |
 | 10e | Its linter only works with Camunda diagrams | confirmed | `lib/Linter.js:66-71`: returns `[]` when `modeler:executionPlatform` or `modeler:executionPlatformVersion` is missing. |
-| 10f | Reference only, no dependency | confirmed | This is a design decision, not an upstream fact. The checkable part holds: `package.json` of this repository lists `@camunda/linting` nowhere. The peers of 4.4.0 are `bpmn-js-properties-panel >= 2.0.0` and `@bpmn-io/properties-panel >= 3.56.0`. |
+| 10f | Reference only, no dependency | confirmed | This is a design decision, not an upstream fact. The checkable part holds: `@camunda/linting` is neither a dependency nor a peer of this repository. Since issue #18 it is a devDependency for the test of matrix case d. The peers of 4.4.0 are `bpmn-js-properties-panel >= 2.0.0` and `@bpmn-io/properties-panel >= 3.56.0`. |
 | 11a | `@bpmn-io/theme` is 0.3.0 | confirmed | `npm view` → 0.3.0 (2026-09-24). Only three versions exist. |
 | 11b | Tokens `--bio-danger*`, `--bio-warning*`, `--bio-info*`, `--bio-success`, marker tokens with glyph rule | confirmed | `assets/theme.css:59-87`. The full list with values is in section 4.10. There is no dark variant in the package. |
 | 11c | Tool `bpmn-io-theme-validate` | confirmed | `package.json`: `"bin": { "bpmn-io-theme-validate": "bin/validate.js" }`. Logic in `lib/validate.js`. |
@@ -598,6 +598,12 @@ Consequences for the panel adapter:
 - 4.4.0 fires `setDiagnostics` and peers on `@bpmn-io/properties-panel >= 3.56.0`.
 - Test case d therefore needs two setups. The baseline set uses 3.45.0 with
   `setErrors`. The current set uses 4.4.0 with `setDiagnostics`.
+- Issue #18 runs both. `test/matrix.json` pins the two versions as a
+  companion. 3.45.0 depends on bpmnlint `^11.7.1` and 4.4.0 on bpmnlint
+  `^12.0.0`. Each one shares the bpmnlint of its set.
+- Both versions resolve a report through `propertiesPanel.entryIds` without
+  Camunda specific data. 4.4.0 sends a list of diagnostics per entry. The
+  panel adapter keeps each of them.
 
 ### 5.11 Packages without a baseline version
 

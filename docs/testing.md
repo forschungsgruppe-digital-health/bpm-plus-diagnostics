@@ -42,8 +42,10 @@ npx playwright install chromium
 - **`test/unit/`** checks logic. Examples are the finding contract, the
   service, entry resolution and DOM structure with ARIA attributes.
 - **`test/browser/`** checks everything that needs layout. Examples are
-  markers and overlays in the canvas, positions, focus and hover behaviour and
-  the integration matrix a–e.
+  markers and overlays in the canvas, positions, focus and hover behaviour.
+- **`test/browser/matrix/`** holds the integration matrix a–e. Each suite
+  composes the complete library next to another extension. See
+  [Integration matrix](#integration-matrix-a-to-e).
 
 jsdom has no layout engine. `test/helpers/jsdom-svg.js` stubs the SVG geometry
 calls of diagram-js with empty boxes and plain matrix arithmetic. Because of
@@ -158,6 +160,7 @@ transitive versions.
 |---|---|---|---|
 | `dmn-js-drd`, `dmn-js-shared`, `dmn-js-decision-table`, `dmn-js-literal-expression`, `dmn-js-boxed-expression` | 17.5.0 | 18.2.0 | dmn-js is a thin wrapper. It requires its view packages with a caret range. Without a pin, dmn-js 17.5.0 installs the newest 17.x view packages. Those bring a second copy of diagram-js 15.30.1 for the DRD. |
 | `ids` | 1.0.5 | not pinned | dmn-js-drd 17.5.0 imports `ids` but does not declare it. It needs the default export of ids 1.x at the top level of `node_modules`. Newer dmn-js-drd versions declare `ids`. |
+| `@camunda/linting` | 3.45.0 | 4.4.0 | The foreign linter of matrix case d. It is a test fixture and a devDependency. The library never imports it. Version 4 needs `@bpmn-io/properties-panel` 3.56.0 or later, so the `lowest` set runs the newest version from before 2025-12-21. That version depends on bpmnlint 11 and sends `propertiesPanel.setErrors`. Version 4 depends on bpmnlint 12 and sends `propertiesPanel.setDiagnostics`. Neither set gets a second copy of a peer this way. |
 
 `npm run matrix:install` installs the companions together with the peers.
 `npm run matrix:check` and `BPD_PEER_SET` check them too. Both also fail if a
@@ -207,13 +210,12 @@ Raising a `lowest` version narrows the public peer range. Record the reason in
 section also holds the table of ranges and tested versions. Keep it in step
 with `test/matrix.json`.
 
-### What the matrix proves today
+### What the matrix proves
 
-The sample tests prove that both sets install together and that bpmn-js and
-dmn-js start in jsdom and in Chromium. They do not prove library features yet,
-because the library has none at this stage. Every later issue adds its tests
-to `test/unit` or `test/browser`. They then run against both sets without
-further setup.
+Every test under `test/unit` and `test/browser` runs against both sets without
+further setup. The suites under `test/browser/matrix` prove the compatibility
+requirements next to other extensions. See
+[Integration matrix](#integration-matrix-a-to-e).
 
 ### Findings from the first matrix run
 
@@ -235,6 +237,92 @@ further setup.
   in section 5.6 and as deviation D19.
 - `test/browser/peers.test.js` starts bpmn-js-properties-panel,
   dmn-js-properties-panel and bpmn-js-bpmnlint with bpmnlint on both sets.
+
+## Integration matrix a to e
+
+`test/browser/matrix/` holds one suite per case of the test matrix. Every suite
+starts a synthetic host application with a banner slot, a canvas, a properties
+panel and a findings list. The host loads every module of the library, the way
+a real host would. `support/host.js` builds it.
+
+| Case | File | Next to | Proves |
+|---|---|---|---|
+| a | `case-a-library-alone.test.js` | nothing | The basic function in every display. The import toast. Navigation to a second plane. Every subpath module alone (K9). No panel and no lint plugin (K4). |
+| b | `case-b-bpmn-js-bpmnlint.test.js` | the real bpmn-js-bpmnlint and bpmnlint | The adoption of the lint results. No second marker (K3). The lint error at its panel entry. |
+| c | `case-c-medical-terminology.test.js` | a test double of bpmn-extension-medical-terminology | Foreign `setErrors` messages survive (K2). The banner from `medicalTerminology.error`. The mirrored hint. |
+| c, opt-in | `case-c-medical-terminology.real.test.js` | the real bpmn-extension-medical-terminology | The same checks as the double. |
+| d | `case-d-camunda-linting.test.js` | the real `@camunda/linting/modeler` | A foreign sender that tracks the selection survives (K2). The modes `owner` and `consumer`. |
+| e | `case-e-dmn.test.js` | dmn-js with the real dmn-js-properties-panel and dmnlint | The DRD, the decision table and the import through the manager. |
+| K4 | `k4-optional-peers.test.js` | every combination of panel and lint plugin | The same host starts with and without each optional peer. |
+
+The CI job `browser` runs `npm run test:browser` once per peer set. The matrix
+suites are part of that run. So each case runs against the `lowest` and the
+`latest` set.
+
+A test that needs a warning, a hint or an action in the panel is skipped on the
+`lowest` set. The panel 3.35.1 renders errors only. The report of the run lists
+the skipped tests.
+
+### Tests that fail without the protecting code
+
+K2, K3 and K4 each have tests that fail when the code that protects the
+requirement is removed. This was checked by hand on both peer sets. The code
+was broken locally, the matrix ran, and the change was discarded.
+
+| Requirement | Local breakage | Tests that fail |
+|---|---|---|
+| K2 | `PanelAdapter#_intercept` returns at once. Foreign panel events pass. | Case c: "keeps the errors of the extension while the own findings change". Case d: "keeps the foreign message next to the own finding through selection changes". Case e: "shows a lint finding in dmn-js-properties-panel next to a foreign error". On the `latest` set also the tests that keep an own warning. |
+| K3 | `BpmPlusDiagnosticsMarkers#_lintPluginShowsMarkers` always returns `false`. | Case b: "draws no second marker for a lint result while the plugin shows its own" and "draws the markers itself while the plugin is switched off". |
+| K4 | The panel adapter looks up `propertiesPanel` strictly. | Every test of case a and the combinations without a panel in `k4-optional-peers.test.js`. |
+| K4 | The bpmnlint source looks up `linting` strictly. | Every test of case a and the combinations without a lint plugin in `k4-optional-peers.test.js`. |
+
+### Case c: test double and real extension
+
+`@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` is a
+private package on GitHub Packages. CI has no token for it. The package is
+therefore no devDependency.
+
+- `support/medical-terminology-double.js` is a **test double**. It is not the
+  extension. It rebuilds the two error paths that reach a host. Its entry runs
+  a verbatim copy of the hook `usePropertiesPanelErrors` with the four entry
+  ids of the extension. A failed search fires `medicalTerminology.error` with
+  the payload `{ element, error, operation, providerId }`.
+- `support/medical-terminology-suite.js` holds the checks. They run against a
+  driver. The double and the real extension each have one.
+- `case-c-medical-terminology.real.test.js` drives the real extension. It runs
+  only when `BPD_MT_PATH` points to a checkout of the repository. The checkout
+  needs its own `node_modules`. Nothing is installed into it and nothing is
+  changed in it.
+
+```bash
+BPD_MT_PATH=../bpmn-extension-medical-terminology npm run test:browser -- matrix/case-c
+```
+
+With `BPD_MT_PATH` the Vitest configuration points the import
+`bpd-opt-in/medical-terminology` to `extension/src/index.js` of the checkout.
+It also resolves the peers of the extension to the installed peer set. Without
+the variable the import resolves to a stub and the suite reports one skipped
+test that names the reason. A path without the extension stops the run.
+
+The real suite uses a synthetic terminology registry whose search rejects. The
+panel module, the entry, the hook and the event are the ones of the extension.
+The suite passed locally against version 1.0.0-rc.2 on both peer sets. CI does
+not run it.
+
+### bpmn-extension-fhir-mapping
+
+The extension is not part of the automated matrix.
+
+- Its default branch has no error path in the editor. It only has bpmnlint
+  rules that run through a private command line tool.
+- Its package is private and not published. CI cannot install it.
+- Unmerged branches add a copy of the hook `usePropertiesPanelErrors` and an
+  event `fhirMapping.error`. [upstream-verification.md](upstream-verification.md)
+  describes them in section 9.1.1.
+
+No test double exists for it. A double of code that is not merged would prove
+nothing. Case c covers the hook that those branches copy. The matrix gains a
+case once the extension ships an error path.
 
 ## Continuous integration
 

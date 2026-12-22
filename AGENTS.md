@@ -14,7 +14,7 @@ Node 24, ES modules, no build step. The library has no XML namespace of its own.
 
 - `src/` — library source. One directory per subpath export.
 - `types/` — TypeScript declarations. One file per subpath export.
-- `test/` — `*.test.mjs` run by `node --test`. `unit/` runs in Vitest with jsdom. `browser/` runs in Vitest Browser Mode. `helpers/` and `fixtures/` are shared. `matrix.json` defines the peer versions. See `docs/testing.md`.
+- `test/` — `*.test.mjs` run by `node --test`. `unit/` runs in Vitest with jsdom. `browser/` runs in Vitest Browser Mode. `browser/matrix/` holds the integration matrix a–e. `helpers/` and `fixtures/` are shared. `matrix.json` defines the peer versions. See `docs/testing.md`.
 - `tools/` — deterministic checkers. Their exit code is the source of truth for pass/fail.
 - `examples/` — copyable examples. `producers/` holds a producer. `i18n/` holds the German translation. Not published.
 - `skills/` — agent skills.
