@@ -10,6 +10,11 @@ rendering" switches the banner and the toast between the default notice and a
 render hook of the host. The demo also runs in Docker with one command. This
 covers issue #48.
 
+A row of checkboxes switches the six displays and the start state of the list.
+The scenario "Recommended set" starts with the displays that the
+[integration guide](integration-guide.md#choosing-displays) recommends. This
+covers issue #66.
+
 - The sketch is
   [sketch-editor.png](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/a7383fd726d367017ef95c3e56b60fcf7441588c/docs/concepts/validation-ui/sketch-editor.png).
 - The mockup of the sketch is [`mockups/editor-mockup.html`](mockups/editor-mockup.html).
@@ -30,7 +35,9 @@ The demo is hosted on GitHub Pages (maintainer decision of 2026-12-22).
   instead. See [testing.md](testing.md#screenshots).
 
 The scenario [All states](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=all) shows every display of the
-sketch in the BPMN tab.
+sketch in the BPMN tab. The scenario
+[Recommended set](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=recommended) shows the
+same findings with the recommended displays.
 
 ## Run it
 
@@ -49,9 +56,11 @@ state 6.
 | `scenario` | `1` to `9`, `all`, `precedence`, `render`, `clean` | `all` |
 | `precedence` | `foreign-first`, `own-first`, `most-severe`, `merge`, `host-rule` | `foreign-first` |
 | `render` | `default`, `custom` | `default` |
+| `banner`, `markers`, `counter`, `propertiesPanel`, `findingsList`, `toast` | `on`, `off` | the scenario decides |
+| `list` | `collapsed`, `expanded` | the scenario decides |
 
-An unknown value falls back to the default. The address leaves out
-`precedence` and `render` while they hold their default.
+An unknown value falls back to the default. The address leaves out every
+parameter but `tab` and `scenario` while it holds its default.
 
 ## Run it in Docker
 
@@ -114,11 +123,12 @@ The shell follows the mockup.
 |---|---|---|
 | Host bar | Title, the tabs BPMN and DMN, the "Scenario" control | the demo |
 | Options bar | The controls "Precedence" and "Host rendering" | the demo. It is not part of the sketch. |
+| Displays bar | A checkbox per display switch and one for the start state of the list | the demo. It is not part of the sketch. |
 | Banner area | The system status banner (number 1) | `createBanner` of `./host` |
 | Canvas | Markers (2), counter (3), import toast (9) | `./canvas`, `createImportToast` of `./host` |
-| Findings area | The findings list (8) | `./findings-list` |
+| Findings area | The findings list (8). It is 190 pixels high while the list is open. A collapsed list needs its header only. The canvas gets the rest. | `./findings-list`. The demo owns the height. |
 | Panel | Group badge (4), field error (5), warning with an action (6), hint (7) | the properties panel, fed by `./properties-panel` |
-| Footer | One sentence about the scenario | the demo |
+| Footer | What the scenario shows, and the displays that the user switched off | the demo |
 
 A scenario starts a fresh editor. It imports a synthetic diagram, runs the
 sources and then puts the display of the state in front. Every step uses the
@@ -188,24 +198,62 @@ The control sets the option `render` of `createBanner` and of
   and the toast at once. The control works in every scenario that shows one of
   them.
 
+## The display controls
+
+The bar "Displays" has one checkbox per switch of the option `displays`. The
+numbers are those of the sketch. See [Display switches](displays.md). A second
+control sets the start state of the findings list.
+
+| Control | Option of the library |
+|---|---|
+| 1 Banner | `displays.banner` |
+| 2 Markers | `displays.markers` |
+| 3 Counter | `displays.counter` |
+| 4–7 Panel | `displays.propertiesPanel` |
+| 8 List | `displays.findingsList` |
+| 9 Toast | `displays.toast` |
+| List starts collapsed | `findingsList.collapsed` |
+
+- The library reads the options when an editor starts. A changed control starts a
+  fresh editor.
+- The scenario "Recommended set" starts with the file `demo/src/diagnostics.json`.
+  It is a copy of the file in the integration guide. The counter is off and the
+  list is collapsed.
+- Every other scenario starts with all displays and an expanded list. So the
+  numbered scenarios and "All states" show the nine states of the sketch.
+- A choice of the user wins over the scenario. It stays when the scenario or the
+  tab changes. The scenario "Recommended set" is the exception. It loads the file
+  and forgets the earlier choices.
+- The button in the header of the list collapses and expands it without a fresh
+  editor. The control "List starts collapsed" follows. The next scenario starts
+  with the same state.
+- The counter needs the markers. Its control is disabled while the markers are
+  off. The control of the start state is disabled while the list is off.
+- The footer names every display that the user switched off. Otherwise a scenario
+  would describe a display that nobody sees.
+
 ## Wiring
 
 | Module | BPMN tab (`demo/src/bpmn-editor.js`) | DMN tab (`demo/src/dmn-editor.js`) |
 |---|---|---|
-| core (`.`) | through the other modules | `createDiagnosticsStore`, one store for all views |
+| core (`.`) | through the other modules, and `readDisplays` | `createDiagnosticsStore`, one store for all views, and `readDisplays` |
 | `./import` | the module in `additionalModules` | through the coordinator, `import: { onSummary }` |
 | `./bpmnlint` | the module in the mode `standalone` | not used |
 | `./dmnlint` | not used | through the coordinator, `dmnlint: { Linter, config, resolver }` |
 | `./dmn` | not used | `withDmnDiagnostics` and `createDmnDiagnostics` |
 | `./canvas` | the module | the module in the DRD |
-| `./findings-list` | `bpmPlusDiagnosticsFindingsList.mount` | `coordinator.mountFindingsList` |
+| `./findings-list` | `bpmPlusDiagnosticsFindingsList.mount` with `onToggle` | `coordinator.mountFindingsList` with `onToggle` |
 | `./properties-panel` | the module with a `mirror` rule and the option `precedence` | the module in the DRD with a `mirror` rule and the option `precedence` |
 | `./host` | `createBanner` and `createImportToast`, both with the option `render` | the same. The banner follows the store. |
 
 The demo imports the library from `../src`. It never copies library code.
 
-The toast gets a host action. "Show in findings list" filters the list by the
-source `import`. The toast keeps exactly one action.
+The toast gets a host action. "Show in findings list" expands the list, filters it
+by the source `import`, moves the focus to the list and closes the toast. The next
+import takes the filter back. The code is `demo/src/import-toast.js`. It is the
+sample of the [integration guide](integration-guide.md#the-button-of-the-toast)
+with the import paths of the demo. A static check compares the two. Without a list
+the toast has its own button "Show details".
 
 ## Synthetic data
 
@@ -256,7 +304,7 @@ Each state exists in both tabs. The links open the BPMN tab of the hosted demo.
 | 4 | [Badge at the group](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=4) | The closed group shows the badge of its most severe entry. |
 | 5 | [Error at the field](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=5) | The lint error shows at the entry that the report names. |
 | 6 | [Warning with an action](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=6) | The warning shows the check time and one action. The action writes the successor code. |
-| 7 | [Hint at an entry](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=7) | The finding about the server shows as a hint at "Search concept". The banner keeps the action. The list shows the cause once. |
+| 7 | [Hint at an entry](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=7) | The banner says what happened. The hint at "Search concept" says what it means for the search. It has its own text. The banner keeps the action. The list shows the cause once. |
 | 8 | [Findings list](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=8) | A row was activated. The element is selected and its entry is open. In DMN the row [opens the decision table](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?tab=dmn&scenario=8). |
 | 9 | [Toast after the import](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=9) | "Import finished with 1 warning", the first warning and one action. |
 
@@ -265,6 +313,10 @@ The scenario "All states" shows everything at once, like the sketch. The
 
 In DMN the decision table and the expressions have no markers and no panel.
 They get the list only. This is the scope of v0.1.
+
+The scenario [Recommended set](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=recommended) shows the
+findings of "All states" with fewer displays. It exists in both tabs. It is no
+state of the sketch.
 
 Two more scenarios belong to the option controls. They are no states of the
 sketch. Each exists in both tabs.
@@ -287,13 +339,14 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 | 2 | The list shows the rule name below a message. | The list shows the source below every message. |
 | 2 | The list opens above and to the right of the marker. | The list opens above the marker. Near an edge of the canvas it opens to the other side. |
 | 3 | "1 error, 2 warnings, 2 infos". | "1 error, 3 warnings, 1 info". The finding about the server is a warning in the demo. The sketch lists it as an info, but shows a warning banner. One finding has one severity. |
+| 3 | In the lower left corner, below the palette. | At the lower edge, to the right of the palette. The palette of bpmn-js is higher than the one of the sketch and would cover the counter. The demo moves it with its own stylesheet. See [canvas-counter.md](canvas-counter.md#limits). |
 | 4 | A red dot and the count "2". | A red dot. The panel renders the badge itself. It shows no count. |
 | 4 | The group is open. | The scenario 4 shows the closed group. The other panel scenarios show the open group with the same dot. |
 | 5 | An icon in front of the error text. | No icon. The panel renders the error itself. The field has a red border and a red background, as in the sketch. |
 | 6 | "Inactive on tx.example.org (checked 10:42)." with an icon. | The full message and "(checked at 10:42)". No icon. The adapter appends the check time to the message. |
 | 6 | An action with an orange outline. | An action with the outline of the panel theme. The panel renders the button. |
 | 6 | The coding shows as a chip with a code system and a display text. | A plain text field. The chip belongs to the terminology extension, not to this library. |
-| 7 | "Server unreachable. Bundled code systems only." | The message of the finding, unchanged. The hint shows what the banner shows. |
+| 7 | "Server unreachable. Bundled code systems only." | The same text and the word "synthetic". The mirror rule has a `message` of its own. See [own text of a hint](properties-panel-adapter.md#own-text-of-a-hint). |
 | 7 | A filled info icon. | The outlined info icon of the panel. |
 | 8 | A count pill, severity pills and a hint text at the right. | A count text with `role="status"`, severity buttons with `aria-pressed` and a source filter at the right. |
 | 8 | No column headers. Rows of 30 pixels. | Column headers "Message", "Element" and "Source". A row with a detail or a check time is higher. Three to four rows fit into the 190 pixels of the sketch. The list scrolls. |
@@ -302,7 +355,8 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 | 9 | A "Show" link, no close control. | The button "Show in findings list" and a close button. A toast with an action never hides by itself. |
 | 9 | "Unparsable mt: content in line 42". | The warning of the import as the editor reports it. |
 | Shell | "File", "Edit", "View" in the host bar. | The tabs, the "Scenario" control and a footer line. |
-| Shell | No options bar. | A second bar with the controls "Precedence" and "Host rendering". The canvas is 31 pixels lower because of it. |
+| 8 | Always open. | The header has a button that collapses the list. The numbered scenarios start with an open list. |
+| Shell | No options bar. | Two more bars. One has the controls "Precedence" and "Host rendering". The other one has the display controls. The canvas is 62 pixels lower because of them. |
 | Shell | The font stack `Arial, sans-serif`. | The same. This is the default of bpmn-js. Neither the mockup nor the demo loads a font. The demo loads nothing from another host. |
 | Shell | A text annotation with an "MT" badge at the task. The toggles and the annotation list in the panel. | Not shown. They belong to the terminology extension. |
 
@@ -312,6 +366,10 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 - The "Scenario" control is a native `<select>` with a label. So are the
   controls "Precedence" and "Host rendering". The options bar is a group with
   the name "Library options".
+- The display controls are native checkboxes with a label. They are a group with
+  the name "Displays". A label is 24 pixels high (WCAG 2.2, 2.5.8 Target Size).
+- "Show in findings list" moves the focus to the list, because the button goes away
+  with the toast. The list is a region with a name.
 - The shell adds no live region. The banner, the toast and the list bring
   their own.
 - A state that loads from the URL moves the focus to the display that it
@@ -327,12 +385,12 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 
 | Command | What it does |
 |---|---|
-| `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. The control "Precedence" offers every strategy of the library. The foreign plugin imports nothing from the library. The Docker files build in two stages, run without root rights and publish the port 8080. |
-| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens the 24 scenarios in headless Chromium. It checks each state in the DOM and runs the action of the numbers 1, 3, 6 and 9. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
+| `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. The control "Precedence" offers every strategy of the library. Every display switch of the library has a control. The configuration file and the toast are those of the integration guide. The foreign plugin imports nothing from the library. The Docker files build in two stages, run without root rights and publish the port 8080. |
+| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens 13 scenarios in both tabs in headless Chromium. It checks each state in the DOM and runs the action of the numbers 1, 3, 6 and 9 and of the recommended set. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
 | `npm --prefix demo run check -- --url http://localhost:8080/` | The same checks against a demo that is served already, for example the Docker container. It builds and serves nothing. The variable `DEMO_URL` does the same. |
 | `npm --prefix demo run screenshots` | The same as `check`. It also writes one screenshot per state to `docs/screenshots/demo/`. The folder is git-ignored. |
 
-The browser check covers the two option controls.
+The browser check covers the controls of the shell.
 
 - **Precedence.** It selects each of the five values in the scenario
   "Precedence". It reads the severity and the text of both shared entries. It
@@ -345,6 +403,22 @@ The browser check covers the two option controls.
   of the status line work. Both controls are at least 24 by 24 pixels and their
   border has a contrast of 3 to 1. The toast keeps its action and shows the
   added line. Back at "Default notice" the default markup shows again.
+
+- **Displays.** It switches each display off and on again with the keyboard. Only
+  that display goes away. With the markers the counter goes too. The control keeps
+  the focus. The address carries the value. Without the list the toast says "Show
+  details".
+- **Start state of the list.** The button of the list, the control and the address
+  each collapse the list. The canvas gets the freed room. The state stays through a
+  change of the scenario and of the tab.
+- **Recommended set.** The counter is off and the list starts collapsed with its
+  counts in the header. An earlier choice is gone. The button of the toast opens
+  the list, filters it and moves the focus. The scenario 3 shows every display
+  again.
+
+The browser check runs no second import in the same editor. The demo has no
+control for it. `test/browser/docs-samples/integration.test.js` checks that the
+next import takes the filter of the toast back.
 
 The check passed against the container of `docker compose up --build`. A
 content security policy that blocked a part of the demo would fail it, because

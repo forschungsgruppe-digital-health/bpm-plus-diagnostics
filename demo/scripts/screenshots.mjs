@@ -7,8 +7,9 @@
 //
 // The script builds the demo, serves the build on localhost and opens every
 // scenario in headless Chromium. Each state of the sketch (1 to 9) is checked
-// in the BPMN tab and in the DMN tab. So are the two option controls of the
-// shell, "Precedence" and "Host rendering". The exit code is the result.
+// in the BPMN tab and in the DMN tab. So are the recommended set of displays
+// and the controls of the shell: "Precedence", "Host rendering", the six display
+// switches and the start state of the list. The exit code is the result.
 //
 // With `--url` the script builds and serves nothing. It checks the demo at
 // that address, for example the Docker container of docs/demo.md. The
@@ -70,7 +71,7 @@ const VIEWPORT = { width: 1280, height: 720 };
 
 const TABS = [ 'bpmn', 'dmn' ];
 
-const SCENARIOS = [ 'all', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'precedence', 'render' ];
+const SCENARIOS = [ 'all', 'recommended', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'precedence', 'render' ];
 
 // Every text of a finding must be recognisable as synthetic.
 const SYNTHETIC = /synthetic|DEMO-|example\.org|demo:/;
@@ -130,6 +131,19 @@ const PRECEDENCES = {
 
 const DEFAULT_PRECEDENCE = 'foreign-first';
 
+// The own text of the hint of number 7. The banner keeps its message.
+const HINT = /^Server unreachable\. Bundled code systems only \(synthetic\)\.$/;
+
+// The six display switches of the shell.
+const DISPLAYS = [ 'banner', 'markers', 'counter', 'propertiesPanel', 'findingsList', 'toast' ];
+
+// What the header of a collapsed list keeps in view. The DMN diagram has one
+// lint warning more.
+const COUNTS = {
+  bpmn: /^1 error, 3 warnings, 1 info$/,
+  dmn: /^1 error, 4 warnings, 1 info$/
+};
+
 // The separator of the strategy `merge`.
 const MERGE_SEPARATOR = ' · ';
 
@@ -175,6 +189,23 @@ async function assertVisible(page, selector) {
   assert(await locator.isVisible(), `"${selector}" is not visible`);
 }
 
+// Visible, and nothing of the page lies on top of it. The left edge and the
+// right edge count too.
+async function assertUncovered(page, selector) {
+  await assertVisible(page, selector);
+
+  const covered = await page.locator(selector).first().evaluate((node) => {
+    const { left, right, top, bottom } = node.getBoundingClientRect();
+
+    return [ left + 4, (left + right) / 2, right - 4 ]
+      .map((x) => node.ownerDocument.elementFromPoint(x, (top + bottom) / 2))
+      .filter((hit) => !node.contains(hit))
+      .map((hit) => (hit ? String(hit.className) : 'nothing'));
+  });
+
+  assert(covered.length === 0, `"${selector}" is covered by "${covered.join('", "')}"`);
+}
+
 async function assertAbsent(page, selector) {
   assert(await page.locator(selector).count() === 0, `"${selector}" must not show`);
 }
@@ -199,6 +230,35 @@ async function checkToast(page) {
   assert(await page.locator('#demo-canvas .bpd-toast .bpd-notice__action').count() === 1, 'the toast has one action');
   assert(await page.locator('#demo-canvas .bpd-toast[role="status"], #demo-canvas .bpd-toast [role="status"]').count() > 0,
     'the toast needs role="status"');
+}
+
+// The controls of the shell say which displays are on.
+async function checkSwitches(page, off, { collapsed = false } = {}) {
+  for (const name of DISPLAYS) {
+    assert(await page.locator(`#demo-display-${name}`).isChecked() === !off.includes(name),
+      `the control of "${name}" must be ${off.includes(name) ? 'off' : 'on'}`);
+  }
+
+  assert(await page.locator('#demo-list-collapsed').isChecked() === collapsed,
+    `the control of the start state must be ${collapsed ? 'on' : 'off'}`);
+}
+
+const heightOf = async (page, selector) => (await page.locator(selector).boundingBox()).height;
+
+const expanded = (page) => page.locator('#demo-findings .bpd-list__toggle').getAttribute('aria-expanded');
+
+// A collapsed list is its header with the counts. The canvas gets the room.
+async function checkCollapsed(page) {
+  assert(await expanded(page) === 'false', 'the findings list is not collapsed');
+  assert(!(await page.locator('#demo-findings [data-finding-key]').first().isVisible()), 'the rows of a collapsed list show');
+
+  await assertVisible(page, '#demo-findings .bpd-list__counts');
+
+  const list = await heightOf(page, '#demo-findings');
+  const [ editor, canvas ] = [ await heightOf(page, '.demo-editor'), await heightOf(page, '#demo-canvas') ];
+
+  assert(list < 60, `the collapsed list takes ${list} pixels`);
+  assert(Math.abs(editor - canvas - list) < 1, `the canvas has ${canvas} of ${editor} pixels next to a list of ${list}`);
 }
 
 async function checkPanelEntry(page, entryId, severity, pattern) {
@@ -349,7 +409,7 @@ const CHECKS = {
   },
 
   async 3(page) {
-    await assertVisible(page, '#demo-canvas .bpd-counter__button');
+    await assertUncovered(page, '#demo-canvas .bpd-counter__button');
     await assertText(page, '#demo-canvas .bpd-counter__text', /1 error, \d warnings, 1 info/);
 
     const pressed = await page.locator('#demo-canvas .bpd-counter__button').getAttribute('aria-pressed');
@@ -381,12 +441,15 @@ const CHECKS = {
   },
 
   async 7(page) {
-    await checkPanelEntry(page, 'demo-search', 'info', /tx\.example\.org is unreachable \(synthetic\)/);
+
+    // The banner says what happened. The hint says what it means here.
+    await checkPanelEntry(page, 'demo-search', 'info', HINT);
     await checkBanner(page);
 
     // The hint is no finding. The list still shows the cause once.
     assert(await page.locator('#demo-findings [data-finding-key="network:tx.example.org"]').count() === 1,
       'the findings list shows the finding about the server once');
+    await assertText(page, '#demo-findings [data-finding-key="network:tx.example.org"]', /tx\.example\.org is unreachable/);
 
     // The action stays at the banner.
     assert(await page.locator(`#demo-panel ${entry('demo-search')} button`, { hasText: 'Retry' }).count() === 0,
@@ -449,12 +512,29 @@ const CHECKS = {
     await checkBanner(page);
     await checkToast(page);
     await assertVisible(page, '#demo-canvas .bpd-marker');
-    await assertVisible(page, '#demo-canvas .bpd-counter__button');
+    await assertUncovered(page, '#demo-canvas .bpd-counter__button');
     await assertVisible(page, '#demo-findings .bpd-list');
     await assertVisible(page, `#demo-panel ${GROUP} .bio-properties-panel-dot--error`);
     await checkPanelEntry(page, 'demo-annotation-id', 'error', /synthetic rule/);
     await checkPanelEntry(page, 'demo-coding', 'warning', /DEMO-042 is inactive/);
-    await checkPanelEntry(page, 'demo-search', 'info', /tx\.example\.org is unreachable/);
+    await checkPanelEntry(page, 'demo-search', 'info', HINT);
+    await checkSwitches(page, []);
+
+    assert(await expanded(page) === 'true', 'the findings list is expanded');
+  },
+
+  // The set of demo/src/diagnostics.json with the same findings as "all".
+  async recommended(page, tab) {
+    await checkBanner(page);
+    await checkToast(page);
+    await assertVisible(page, '#demo-canvas .bpd-marker');
+    await assertAbsent(page, '#demo-canvas .bpd-counter');
+    await assertVisible(page, `#demo-panel ${GROUP} .bio-properties-panel-dot--error`);
+    await checkPanelEntry(page, 'demo-coding', 'warning', /DEMO-042 is inactive/);
+    await checkPanelEntry(page, 'demo-search', 'info', HINT);
+    await checkCollapsed(page);
+    await assertText(page, '#demo-findings .bpd-list__counts', COUNTS[tab]);
+    await checkSwitches(page, [ 'counter' ], { collapsed: true });
   }
 };
 
@@ -501,8 +581,32 @@ const ACTIONS = {
     const source = await page.locator('#demo-findings select').inputValue();
 
     assert(source === 'import', `the findings list filters by "${source}", expected the source "import"`);
+
+    await checkToastAction(page);
+  },
+
+  // The button of the toast opens the list that starts collapsed.
+  async recommended(page) {
+    const before = await heightOf(page, '#demo-canvas');
+
+    await page.locator('#demo-canvas .bpd-toast .bpd-notice__action').click();
+
+    assert(await page.locator('#demo-findings select').inputValue() === 'import', 'the list does not filter by the import');
+
+    await checkToastAction(page);
+
+    assert(await heightOf(page, '#demo-canvas') < before - 100, 'the open list takes no room from the canvas');
+    await checkSwitches(page, [ 'counter' ]);
   }
 };
+
+// After the button of the toast: the list is open and has the focus.
+async function checkToastAction(page) {
+  assert(await expanded(page) === 'true', 'the button of the toast did not expand the list');
+  assert(await page.locator('#demo-findings [data-finding-key]').first().isVisible(), 'the finding of the import does not show');
+  assert(await page.locator('#demo-findings .bpd-list').evaluate((node) => node.matches(':focus')), 'the list has no focus');
+  await assertAbsent(page, '.bpd-toast .bpd-notice');
+}
 
 const ready = (page, tab, scenario) =>
   page.waitForSelector(`body[data-demo-ready="${tab}:${scenario}"]`, { timeout: 30000 });
@@ -673,6 +777,131 @@ const INTERACTIONS = {
     await checkBanner(page);
     await assertAbsent(page, '.demo-host-notice');
     await assertAbsent(page, '.demo-host-note');
+  },
+
+  // Issue #66: one control per display of the library.
+  async 'every display switch hides its display and keeps the focus'(page, tab, base) {
+    const displays = {
+      banner: '#demo-banner .bpd-notice',
+      markers: '#demo-canvas .bpd-marker',
+      counter: '#demo-canvas .bpd-counter',
+      propertiesPanel: `#demo-panel ${entry('demo-coding')} .bio-properties-panel-warning`,
+      findingsList: '#demo-findings .bpd-list',
+      toast: '#demo-canvas .bpd-toast .bpd-notice'
+    };
+
+    await page.goto(`${base}?tab=${tab}&scenario=all`);
+    await ready(page, tab, 'all');
+
+    const canvas = await heightOf(page, '#demo-canvas');
+
+    for (const name of DISPLAYS) {
+      const control = page.locator(`#demo-display-${name}`);
+
+      await control.focus();
+      await page.keyboard.press('Space');
+      await ready(page, tab, 'all');
+
+      // The counter toggles the markers. It goes with them.
+      const off = name === 'markers' ? [ 'markers', 'counter' ] : [ name ];
+
+      await checkSwitches(page, off);
+
+      for (const [ display, selector ] of Object.entries(displays)) {
+        const shows = await page.locator(selector).count() > 0 && await page.locator(selector).first().isVisible();
+
+        assert(shows === !off.includes(display), `"${display}" ${shows ? 'shows' : 'does not show'} with "${name}" off`);
+      }
+
+      assert(await activeId(page) === `demo-display-${name}`, `the control of "${name}" lost the focus`);
+      assert(new URL(page.url()).searchParams.get(name) === 'off', `the address does not say that "${name}" is off`);
+
+      await assertText(page, '#demo-hint', /Switched off here: \d/);
+
+      if (name === 'markers') {
+        assert(await page.locator('#demo-display-counter').isDisabled(), 'the control of the counter needs the markers');
+      }
+
+      if (name === 'findingsList') {
+        assert(await page.locator('#demo-list-collapsed').isDisabled(), 'a list that is off has no start state');
+        assert(await heightOf(page, '#demo-canvas') > canvas + 100, 'the canvas did not get the room of the list');
+
+        // Without a list the toast shows the details itself.
+        await assertText(page, '.bpd-toast .bpd-notice__action', /^Show details$/);
+      }
+
+      await page.keyboard.press('Space');
+      await ready(page, tab, 'all');
+
+      await checkSwitches(page, []);
+
+      assert(!new URL(page.url()).searchParams.has(name), `the address still carries "${name}"`);
+    }
+  },
+
+  async 'the start state of the list has a control and survives a change of the scenario'(page, tab, base) {
+    await page.goto(`${base}?tab=${tab}&scenario=all`);
+    await ready(page, tab, 'all');
+
+    const canvas = await heightOf(page, '#demo-canvas');
+
+    // The button of the list. The editor keeps running.
+    await page.locator('#demo-findings .bpd-list__toggle').click();
+
+    await checkCollapsed(page);
+    await checkSwitches(page, [], { collapsed: true });
+
+    assert(await heightOf(page, '#demo-canvas') > canvas + 100, 'the canvas did not get the room of the list');
+    assert(await page.locator('#demo-findings .bpd-list__toggle').evaluate((node) => node.matches(':focus')),
+      'the button of the list lost the focus');
+    assert(await page.locator('body[data-demo-ready]').count() === 1, 'the button of the list restarted the editor');
+
+    await page.selectOption('#demo-scenario', '1');
+    await ready(page, tab, '1');
+
+    await checkCollapsed(page);
+
+    // The other tab keeps it too.
+    const other = tab === 'bpmn' ? 'dmn' : 'bpmn';
+
+    await page.locator(`#demo-tab-${other}`).click();
+    await ready(page, other, '1');
+
+    await checkCollapsed(page);
+
+    // The control of the shell.
+    await page.locator('#demo-list-collapsed').focus();
+    await page.keyboard.press('Space');
+    await ready(page, other, '1');
+
+    assert(await expanded(page) === 'true', 'the control did not start the list expanded');
+    assert(await activeId(page) === 'demo-list-collapsed', 'the control of the start state lost the focus');
+
+    // The address sets it.
+    await page.goto(`${base}?tab=${tab}&scenario=all&list=collapsed&counter=off&toast=unknown`);
+    await ready(page, tab, 'all');
+
+    await checkCollapsed(page);
+    await checkSwitches(page, [ 'counter' ], { collapsed: true });
+  },
+
+  async 'the recommended set loads the file, the numbered scenarios show every display again'(page, tab, base) {
+    await page.goto(`${base}?tab=${tab}&scenario=all&banner=off`);
+    await ready(page, tab, 'all');
+
+    await page.selectOption('#demo-scenario', 'recommended');
+    await ready(page, tab, 'recommended');
+
+    // The earlier choice is gone.
+    await CHECKS.recommended(page, tab);
+
+    await page.selectOption('#demo-scenario', '3');
+    await ready(page, tab, '3');
+
+    await checkSwitches(page, []);
+
+    assert(await expanded(page) === 'true', 'the list of the scenario 3 is expanded');
+    await assertVisible(page, '#demo-canvas .bpd-counter__button');
   },
 
   // A scenario that is replaced at once must not break the editor of the

@@ -8,14 +8,15 @@ import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-pr
 import { Linter } from 'dmnlint';
 
 import CanvasModule from '../../src/canvas/index.js';
-import { createDiagnosticsStore } from '../../src/core/index.js';
+import { createDiagnosticsStore, readDisplays } from '../../src/core/index.js';
 import { createDmnDiagnostics, withDmnDiagnostics } from '../../src/dmn/index.js';
-import { createBanner, createImportToast } from '../../src/host/index.js';
+import { createBanner } from '../../src/host/index.js';
 import PanelAdapterModule from '../../src/properties-panel/index.js';
 
 import { CODING, dmnDemoModdle } from './data.js';
 import { createForeignSenderModule } from './foreign-sender.js';
 import { bannerHook, toastHook } from './host-rendering.js';
+import { createImportToastWithList } from './import-toast.js';
 import { dmnLint } from './lint.js';
 import { createProviderModule } from './provider.js';
 import { CHECK_SOURCE, MIRROR_RULE, REQUEST_SOURCE, checkCodings, checkServer } from './terminology.js';
@@ -32,11 +33,15 @@ import { CHECK_SOURCE, MIRROR_RULE, REQUEST_SOURCE, checkCodings, checkServer } 
  * @param {string | Function} [options.precedence]   the option `precedence` of the panel adapter
  * @param {boolean} [options.renderHook]   whether the banner and the toast get the hooks of the host
  * @param {boolean} [options.foreignSender]   whether the synthetic foreign plugin writes to the panel
+ * @param {Object} [options.config]   the display switches and the start state of the list
+ * @param {(state: { collapsed: boolean }) => void} [options.onToggle]   the user collapsed or expanded the list
  *
  * @return {Object} the editor handle that the scenarios drive
  */
 export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: listSlot, panel: panelSlot }, options = {}) {
-  const { precedence, renderHook = false, foreignSender = false } = options;
+  const { precedence, renderHook = false, foreignSender = false, config, onToggle } = options;
+
+  const displays = readDisplays(config);
 
   const store = createDiagnosticsStore();
 
@@ -44,6 +49,9 @@ export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: l
   const modeler = new DmnModeler(withDmnDiagnostics({
     container: canvasSlot,
     moddleExtensions: { demo: dmnDemoModdle },
+
+    // The switches of the displays. `common` reaches every view.
+    common: { bpmPlusDiagnostics: config },
     drd: {
       additionalModules: [
         DmnPropertiesPanelModule,
@@ -66,37 +74,36 @@ export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: l
   }));
 
   // Sketch number 1. The banner follows the shared store.
-  const banner = createBanner({
-    container: bannerSlot,
-    diagnostics: store,
-    render: renderHook ? bannerHook : undefined
-  });
-
-  let list;
-
-  // Sketch number 9. dmn-js fires no summary on an event bus that outlives a
-  // view. The coordinator hands the summary over.
-  const toast = createImportToast({
-    container: canvasSlot,
-    render: renderHook ? toastHook : undefined,
-    action: {
-      label: 'Show in findings list',
-      onClick(summary) {
-        list.setFilter({ severities: [], source: summary.source });
-        list.element.scrollIntoView({ block: 'nearest' });
-      }
-    }
-  });
+  const banner = displays.banner
+    ? createBanner({
+      container: bannerSlot,
+      diagnostics: store,
+      render: renderHook ? bannerHook : undefined
+    })
+    : null;
 
   // Step 2: the manager. It binds the import source and the dmnlint source.
+  // dmn-js fires no summary on an event bus that outlives a view. The
+  // coordinator hands the summary over.
   const coordinator = createDmnDiagnostics(modeler, {
     store,
     dmnlint: { Linter, ...dmnLint },
-    import: { onSummary: toast.show }
+    findingsList: config?.findingsList,
+    import: { onSummary: (summary) => toast && toast.show(summary) }
   });
 
   // Sketch number 8. This list spans the views.
-  list = coordinator.mountFindingsList(listSlot);
+  const list = displays.findingsList ? coordinator.mountFindingsList(listSlot, { onToggle }) : null;
+
+  // Sketch number 9. The single action of the toast leads to the findings list.
+  const toast = displays.toast
+    ? createImportToastWithList({
+      container: canvasSlot,
+      render: renderHook ? toastHook : undefined,
+      list,
+      label: 'Show in findings list'
+    })
+    : null;
 
   const drd = () => {
     const view = modeler.getActiveView();
@@ -190,8 +197,8 @@ export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: l
 
     destroy() {
       coordinator.destroy();
-      banner.destroy();
-      toast.destroy();
+      banner?.destroy();
+      toast?.destroy();
       modeler.destroy();
     }
   };

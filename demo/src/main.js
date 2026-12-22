@@ -23,6 +23,7 @@ import '../../src/host/host.css';
 import './style.css';
 
 import { ELEMENTS, createBpmnXml, createDmnXml } from './data.js';
+import { SWITCHES, configOf, describeDisplays, noChoices, readChoices } from './displays.js';
 import {
   DEFAULT_PRECEDENCE,
   DEFAULT_RENDERING,
@@ -55,6 +56,7 @@ const tabs = [ ...document.querySelectorAll('[data-demo-tab]') ];
 const scenarioSelect = document.getElementById('demo-scenario');
 const precedenceSelect = document.getElementById('demo-precedence');
 const renderSelect = document.getElementById('demo-render');
+const listCollapsed = document.getElementById('demo-list-collapsed');
 const hint = document.getElementById('demo-hint');
 const main = document.getElementById('demo-main');
 
@@ -66,8 +68,40 @@ const state = {
 
   // The two options of the library that the shell switches.
   precedence: findPrecedence(params.get('precedence')).id,
-  render: findRendering(params.get('render')).id
+  render: findRendering(params.get('render')).id,
+
+  // The displays that the user switched. They win over those of the scenario.
+  choices: readChoices(params)
 };
+
+// One control per display switch of the library.
+const switches = SWITCHES.map(({ name, label }) => {
+  const control = document.createElement('label');
+  const text = document.createElement('span');
+  const input = document.createElement('input');
+
+  control.className = 'demo-switch';
+  text.textContent = label;
+  input.type = 'checkbox';
+  input.id = `demo-display-${name}`;
+
+  control.append(input, text);
+  document.getElementById('demo-displays').append(control);
+
+  input.addEventListener('change', () => {
+    state.choices.displays[name] = input.checked;
+
+    apply();
+  });
+
+  return { name, input };
+});
+
+listCollapsed.addEventListener('change', () => {
+  state.choices.collapsed = listCollapsed.checked;
+
+  apply();
+});
 
 let editor = null;
 let run = 0;
@@ -117,6 +151,22 @@ function render() {
     hints.push(findRendering(state.render).hint);
   }
 
+  const { displays, collapsed, parameters, switchedOff } = describeDisplays(scenario, state.choices);
+
+  for (const { name, input } of switches) {
+    input.checked = displays[name];
+  }
+
+  // The counter toggles the markers. Without them the library shows none. A
+  // list that is off has no start state.
+  switches.find(({ name }) => name === 'counter').input.disabled = !displays.markers;
+  listCollapsed.disabled = !displays.findingsList;
+  listCollapsed.checked = collapsed;
+
+  if (switchedOff.length) {
+    hints.push(`Switched off here: ${switchedOff.join(', ')}.`);
+  }
+
   hint.textContent = hints.join(' ');
 
   const url = new URL(window.location.href);
@@ -127,6 +177,10 @@ function render() {
   // A default value keeps the address short.
   setOrDelete(url.searchParams, 'precedence', state.precedence, DEFAULT_PRECEDENCE);
   setOrDelete(url.searchParams, 'render', state.render, DEFAULT_RENDERING);
+
+  for (const [ name, value ] of Object.entries(parameters)) {
+    setOrDelete(url.searchParams, name, value, null);
+  }
 
   window.history.replaceState(null, '', url);
 }
@@ -143,12 +197,34 @@ function setOrDelete(searchParams, name, value, defaultValue) {
 // focus away from the control that the user operates (WCAG 2.2, 3.2.2 On
 // Input). A scenario moves the focus only when the shell controls do not hold
 // it, for example after the page loaded with a state in the URL.
-const selects = [ scenarioSelect, precedenceSelect, renderSelect ];
+const controls = [
+  scenarioSelect,
+  precedenceSelect,
+  renderSelect,
+  ...switches.map(({ input }) => input),
+  listCollapsed,
+  ...tabs
+];
 
 function focusedControl() {
   const active = document.activeElement;
 
-  return selects.includes(active) || tabs.includes(active) ? active : null;
+  return controls.includes(active) ? active : null;
+}
+
+// The host owns the room of the list. A collapsed list needs its header only.
+function layoutList(collapsed) {
+  slots.list.classList.toggle('demo-findings--collapsed', collapsed);
+}
+
+// The user opened or closed the list, or the toast opened it. The next editor
+// starts the same way.
+function onToggle({ collapsed }) {
+  layoutList(collapsed);
+
+  state.choices.collapsed = collapsed;
+
+  render();
 }
 
 // Put the display of the scenario in front. Every step uses the editor like
@@ -189,7 +265,7 @@ async function present(scenario, isCurrent, moveFocus) {
     }
   }
 
-  if (scenario.activate && isCurrent()) {
+  if (scenario.activate && editor.list && isCurrent()) {
     const finding = editor.list.getVisibleFindings().find(scenario.activate[editor.notation]);
 
     const row = finding && [ ...editor.list.element.querySelectorAll('[data-finding-key]') ]
@@ -226,11 +302,17 @@ async function show(isCurrent) {
 
   slots.panel.classList.remove('demo-panel--empty');
 
+  const config = configOf(scenario, state.choices);
+
+  layoutList(config.findingsList.collapsed);
+
   // The options are read when the editor starts.
   editor = await notation.mount(slots, {
     precedence: precedence.value,
     renderHook: rendering.hook,
-    foreignSender: Boolean(scenario.foreignSender)
+    foreignSender: Boolean(scenario.foreignSender),
+    config,
+    onToggle
   });
 
   try {
@@ -313,6 +395,11 @@ for (const scenario of SCENARIOS) {
 
 scenarioSelect.addEventListener('change', () => {
   state.scenario = scenarioSelect.value;
+
+  // The recommended set starts as the file says.
+  if (findScenario(state.scenario).recommended) {
+    state.choices = noChoices();
+  }
 
   apply();
 });

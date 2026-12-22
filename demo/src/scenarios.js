@@ -11,6 +11,9 @@
 //
 // Two scenarios belong to an option control of the shell. `option` names it.
 // The footer then also says what the chosen value shows.
+//
+// `recommended` starts a scenario with the displays of `diagnostics.json`.
+// Every other scenario starts with all displays. See `displays.js`.
 import { ENTRIES } from './data.js';
 import { EMPTY_ENTRY_MESSAGE } from './lint.js';
 
@@ -31,6 +34,7 @@ const EVERYTHING = Object.freeze({
  * @property {import('./data.js').DiagramOptions} [diagram]
  * @property {boolean} [serverUnreachable]
  * @property {boolean} [foreignSender]   a foreign plugin writes its own messages to the panel
+ * @property {boolean} [recommended]   starts with the recommended set of displays
  * @property {'precedence' | 'render'} [option]   the option control that the scenario demonstrates
  * @property {'first' | 'second'} [select]   the element to select
  * @property {string} [showEntry]   the entry to open in the properties panel
@@ -47,6 +51,16 @@ export const SCENARIOS = Object.freeze([
     hint: 'Every display of the sketch at once. All data is synthetic.',
     diagram: EVERYTHING,
     serverUnreachable: true,
+    select: 'first',
+    showEntry: ENTRIES.CODING
+  },
+  {
+    id: 'recommended',
+    label: 'Recommended set',
+    hint: 'The findings of "All states" with the recommended set of the integration guide. The list starts collapsed and its header keeps the counts, so the counter is off. "Show in findings list" in the toast opens the list.',
+    diagram: EVERYTHING,
+    serverUnreachable: true,
+    recommended: true,
     select: 'first',
     showEntry: ENTRIES.CODING
   },
@@ -104,7 +118,7 @@ export const SCENARIOS = Object.freeze([
     id: '7',
     number: 7,
     label: '7 Hint at an entry',
-    hint: 'The finding about the server shows once more as a hint at "Search concept". The banner keeps the action.',
+    hint: 'The banner says what happened. The hint at "Search concept" says what it means for the search. It has its own text. The banner keeps the action.',
     serverUnreachable: true,
     select: 'first',
     showEntry: ENTRIES.SEARCH

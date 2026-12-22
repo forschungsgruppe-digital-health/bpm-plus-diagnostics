@@ -38,6 +38,20 @@
         <span class="demo-options__note">"Precedence" shows in the scenario "Precedence". "Host rendering" shows in every scenario with a banner or a toast.</span>
       </div>
 
+      <!-- The displays of the library. The numbers are those of the sketch. `main.js` adds the six switches. -->
+      <div class="demo-options" role="group" aria-labelledby="demo-displays-label">
+        <span id="demo-displays-label" class="demo-options__label">Displays</span>
+
+        <span id="demo-displays" class="demo-switches"></span>
+
+        <label class="demo-switch demo-switch--start">
+          <input type="checkbox" id="demo-list-collapsed" />
+          <span>List starts collapsed</span>
+        </label>
+
+        <span class="demo-options__note">"Recommended set" loads the file diagnostics.json.</span>
+      </div>
+
       <!-- Sketch number 1. The host owns this slot. The banner renderer fills it. -->
       <div id="demo-banner" class="demo-banner"></div>
 

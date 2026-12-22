@@ -104,9 +104,13 @@ export function checkServer({ reachable, retry }) {
   } ];
 }
 
-/** The mirror rule of the panel adapter for the finding about the server. */
+/**
+ * The mirror rule of the panel adapter for the finding about the server. The
+ * banner says what happened. The hint says what it means for the search.
+ */
 export const MIRROR_RULE = Object.freeze({
   source: REQUEST_SOURCE,
   key: /^network:/,
-  entryIds: [ ENTRIES.SEARCH ]
+  entryIds: [ ENTRIES.SEARCH ],
+  message: 'Server unreachable. Bundled code systems only (synthetic).'
 });

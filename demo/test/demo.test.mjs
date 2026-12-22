@@ -4,15 +4,20 @@
 // - The demo data is recognisable as synthetic.
 // - The demo loads nothing from another host.
 // - The two option controls offer what the library offers.
+// - Each display switch of the library has a control. The recommended set and
+//   the toast are those of the integration guide.
 // - The synthetic foreign plugin knows nothing about the library.
 //
 // `scripts/screenshots.mjs` checks the rendered states in a browser.
+
+/* global URLSearchParams */
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { readDisplays } from '../../src/core/index.js';
 import {
   DEFAULT_PANEL_PRECEDENCE,
   PANEL_PRECEDENCES,
@@ -30,6 +35,8 @@ import {
   createBpmnXml,
   createDmnXml
 } from '../src/data.js';
+import recommended from '../src/diagnostics.json' with { type: 'json' };
+import { LIST_PARAMETER, SWITCHES, configOf, describeDisplays, noChoices, readChoices } from '../src/displays.js';
 import {
   FOREIGN_CODING_MESSAGE,
   FOREIGN_ID_MESSAGE,
@@ -136,6 +143,10 @@ test('the synthetic server yields one application finding that the mirror rule m
   assert.equal(MIRROR_RULE.source, REQUEST_SOURCE);
   assert.ok(MIRROR_RULE.key.test(finding.key));
   assert.deepEqual(MIRROR_RULE.entryIds, [ ENTRIES.SEARCH ]);
+
+  // The hint says what the cause means for the entry. It does not repeat the banner.
+  assert.ok(MIRROR_RULE.message);
+  assert.ok(!finding.message.includes(MIRROR_RULE.message));
 });
 
 test('every text of a finding is recognisable as synthetic', () => {
@@ -145,6 +156,7 @@ test('every text of a finding is recognisable as synthetic', () => {
       { useCode() {} }
     ).map((finding) => finding.message),
     ...checkServer({ reachable: false, retry() {} }).map((finding) => finding.message),
+    MIRROR_RULE.message,
     REQUIRES_ID_MESSAGE,
     EMPTY_ENTRY_MESSAGE
   ];
@@ -319,6 +331,118 @@ test('the shell has a labelled control for each option', async () => {
   for (const [ id, label ] of [ [ 'demo-precedence', 'Precedence' ], [ 'demo-render', 'Host rendering' ] ]) {
     assert.match(html, new RegExp(`<label[^>]*>\\s*<span>${label}</span>\\s*<select id="${id}"></select>\\s*</label>`));
   }
+});
+
+// The displays (issue #66) ------------------------------------------------------
+
+const RECOMMENDED = findScenario('recommended');
+
+const every = (value) => Object.fromEntries(Object.keys(readDisplays()).map((name) => [ name, value ]));
+
+test('the file and the toast of the demo are those of the integration guide', async () => {
+  const samples = path.resolve(demoDir, '..', 'examples', 'integration');
+
+  const read = (...file) => readFile(path.join(...file), 'utf8');
+
+  assert.equal(await read(demoDir, 'src', 'diagnostics.json'), await read(samples, 'diagnostics.json'));
+
+  const code = (source) => source.slice(source.indexOf('// #region toast'));
+
+  const sample = code(await read(samples, 'import-toast.js'))
+    .replace("'@forschungsgruppe-digital-health/bpm-plus-diagnostics'", "'../../src/core/index.js'")
+    .replace("'@forschungsgruppe-digital-health/bpm-plus-diagnostics/host'", "'../../src/host/index.js'");
+
+  assert.equal(code(await read(demoDir, 'src', 'import-toast.js')), sample);
+});
+
+test('each display switch of the library has one control with the number of the sketch', async () => {
+  assert.deepEqual(SWITCHES.map(({ name }) => name).sort(), Object.keys(readDisplays()).sort());
+
+  // The panel shows the numbers 4 to 7.
+  assert.deepEqual(SWITCHES.map(({ label }) => label.match(/^\d/)[0]), [ '1', '2', '3', '4', '8', '9' ]);
+
+  const html = await readFile(path.join(demoDir, 'index.html'), 'utf8');
+
+  assert.match(html, /role="group" aria-labelledby="demo-displays-label">\s*<span id="demo-displays-label"[^>]*>Displays<\/span>\s*<span id="demo-displays"/);
+  assert.match(html, /<label[^>]*>\s*<input type="checkbox" id="demo-list-collapsed" \/>\s*<span>List starts collapsed<\/span>\s*<\/label>/);
+});
+
+test('one scenario starts with the recommended set, every other one with all displays', () => {
+  assert.deepEqual(SCENARIOS.filter((scenario) => scenario.recommended), [ RECOMMENDED ]);
+
+  assert.deepEqual(configOf(RECOMMENDED), recommended);
+  assert.deepEqual(readDisplays(configOf(RECOMMENDED)), { ...every(true), counter: false });
+
+  // It shows the findings of "All states", so the two can be compared.
+  const { diagram, serverUnreachable, select, showEntry } = findScenario('all');
+
+  assert.deepEqual([ RECOMMENDED.diagram, RECOMMENDED.serverUnreachable, RECOMMENDED.select, RECOMMENDED.showEntry ],
+    [ diagram, serverUnreachable, select, showEntry ]);
+
+  for (const scenario of SCENARIOS.filter((candidate) => candidate !== RECOMMENDED)) {
+    assert.deepEqual(configOf(scenario), {
+      displays: every(true),
+      findingsList: { collapsible: true, collapsed: false }
+    }, scenario.id);
+  }
+});
+
+test('a choice of the user wins over the base of every scenario', () => {
+  const choices = { displays: { banner: false, counter: true }, collapsed: true };
+
+  assert.deepEqual(configOf(findScenario('1'), choices), {
+    displays: { ...every(true), banner: false },
+    findingsList: { collapsible: true, collapsed: true }
+  });
+
+  assert.deepEqual(configOf(RECOMMENDED, { ...choices, collapsed: false }), {
+    displays: { ...every(true), banner: false },
+    findingsList: { collapsible: true, collapsed: false }
+  });
+
+  // The choices of one scenario never change the base.
+  assert.deepEqual(configOf(RECOMMENDED), recommended);
+});
+
+test('the address carries the choices that differ from the base', () => {
+  const all = findScenario('all');
+
+  const parametersOf = (scenario, choices) => Object.fromEntries(
+    Object.entries(describeDisplays(scenario, choices).parameters).filter(([ , value ]) => value !== null)
+  );
+
+  assert.deepEqual(parametersOf(all, noChoices()), {});
+  assert.deepEqual(parametersOf(RECOMMENDED, noChoices()), {});
+
+  const choices = { displays: { toast: false, counter: true }, collapsed: false };
+
+  assert.deepEqual(parametersOf(all, choices), { toast: 'off' });
+  assert.deepEqual(parametersOf(RECOMMENDED, choices), { toast: 'off', counter: 'on', [LIST_PARAMETER]: 'expanded' });
+  assert.deepEqual(parametersOf(all, { displays: {}, collapsed: true }), { [LIST_PARAMETER]: 'collapsed' });
+
+  // The address brings the same configuration back.
+  const search = new URLSearchParams(parametersOf(RECOMMENDED, choices));
+
+  assert.deepEqual(configOf(RECOMMENDED, readChoices(search)), configOf(RECOMMENDED, choices));
+
+  // A wrong value never reaches the library. It would throw there.
+  assert.deepEqual(readChoices(new URLSearchParams('banner=no&toast=&ribbon=off&list=open&markers=off')), {
+    displays: { markers: false }
+  });
+});
+
+test('the shell names the displays that the user switched off', () => {
+  const off = (scenario, displays) => describeDisplays(scenario, { displays }).switchedOff;
+
+  assert.deepEqual(off(findScenario('all'), {}), []);
+  assert.deepEqual(off(findScenario('all'), { toast: false }), [ '9 Toast' ]);
+
+  // The counter goes with the markers.
+  assert.deepEqual(off(findScenario('all'), { markers: false }), [ '2 Markers', '3 Counter' ]);
+
+  // The counter is off in the file. Its hint says so.
+  assert.deepEqual(off(RECOMMENDED, {}), []);
+  assert.deepEqual(off(RECOMMENDED, { counter: false }), []);
 });
 
 // The synthetic foreign plugin ------------------------------------------------

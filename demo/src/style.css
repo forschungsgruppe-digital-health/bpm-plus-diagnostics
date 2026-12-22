@@ -23,7 +23,7 @@ body {
 
 .demo-app {
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
   height: 100%;
   min-width: 960px;
 }
@@ -113,6 +113,47 @@ body {
   padding: 0 16px;
   background: var(--bio-surface-subtle, hsl(225, 10%, 97%));
   border-bottom: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+}
+
+/* The displays that are switched on. One control per switch of the library. */
+.demo-options__label {
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+}
+
+.demo-switches {
+  display: flex;
+  gap: 16px;
+}
+
+/* The label belongs to the target. It is 24 pixels high (WCAG 2.2, 2.5.8). */
+.demo-switch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  color: var(--bio-text, hsl(225, 10%, 15%));
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.demo-switch--start {
+  padding-left: 16px;
+  border-left: 1px solid var(--bio-border, hsl(225, 10%, 75%));
+}
+
+.demo-switch input {
+  margin: 0;
+}
+
+.demo-switch input:focus-visible {
+  outline: 2px solid var(--bio-focus, hsl(205, 100%, 50%));
+  outline-offset: 1px;
+}
+
+/* A switch without an effect: the counter needs the markers. */
+.demo-switch:has(input:disabled) {
+  color: var(--bio-text-subtle, hsl(225, 10%, 35%));
+  cursor: default;
 }
 
 .demo-options__note {
@@ -205,7 +246,7 @@ body {
 
 .demo-editor {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 190px;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
   border-right: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
@@ -218,10 +259,27 @@ body {
   overflow: hidden;
 }
 
+/*
+ * The palette reaches the lower left corner of this low canvas. The counter
+ * moves to its right. See docs/canvas-counter.md.
+ */
+.demo-canvas .bpd-counter {
+  left: 124px;
+}
+
+/* The list takes its room only while it is open. The canvas gets the rest. */
 .demo-findings {
-  min-height: 0;
+  height: 190px;
   overflow: auto;
   border-top: 1px solid var(--bio-border-subtle, hsl(225, 10%, 86%));
+}
+
+.demo-findings--collapsed {
+  height: auto;
+}
+
+.demo-findings:empty {
+  display: none;
 }
 
 .demo-panel {
