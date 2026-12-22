@@ -375,7 +375,7 @@ describe('release preparation', () => {
 
       // The notice of the README and the issues #49, #50 and #57 follow in one
       // line. The issues #62 to #66 fork into two lines. The branch of issue #66
-      // joins them. The branches of the issues #72 and #73 follow it.
+      // joins them. The branches of the issues #72, #73 and #76 follow it.
       assert.deepEqual(rows.slice(16), [
         { step: 17, branches: [ 'docs/readme-disclaimer-stack' ], base: 'feat/48-docker-demo' },
         { step: 18, branches: [ 'refactor/49-solid-foundation' ], base: 'docs/readme-disclaimer-stack' },
@@ -391,7 +391,8 @@ describe('release preparation', () => {
         { step: 24, branches: [ 'feat/65-mirror-text' ], base: 'feat/63-display-switches' },
         { step: 25, branches: [ 'docs/66-recommended-display-set' ], base: 'feat/64-list-application-action' },
         { step: 26, branches: [ 'feat/72-default-displays' ], base: 'docs/66-recommended-display-set' },
-        { step: 27, branches: [ 'feat/73-severity-icons' ], base: 'feat/72-default-displays' }
+        { step: 27, branches: [ 'feat/73-severity-icons' ], base: 'feat/72-default-displays' },
+        { step: 28, branches: [ 'feat/76-application-findings-first' ], base: 'feat/73-severity-icons' }
       ]);
 
       // A branch is merged after the branch it targets.

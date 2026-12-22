@@ -25,8 +25,8 @@ Release Please owns the version, the changelog and the tag.
 
 ### The tarball
 
-With issue #73 on 2026-12-22 `npm pack --dry-run` listed 97 files with about
-452 kB unpacked.
+With issue #76 on 2026-12-22 `npm pack --dry-run` listed 97 files with about
+453 kB unpacked.
 
 | Part | Files |
 |---|---|
@@ -292,6 +292,7 @@ before its merge.
 | 25 | #71 | `docs/66-recommended-display-set` | `feat/64-list-application-action` |
 | 26 | #74 | `feat/72-default-displays` | `docs/66-recommended-display-set` |
 | 27 | #75 | `feat/73-severity-icons` | `feat/72-default-displays` |
+| 28 | the pull request of issue #76 | `feat/76-application-findings-first` | `feat/73-severity-icons` |
 
 Notes:
 
@@ -337,9 +338,11 @@ Notes:
 - `feat/73-severity-icons` follows `feat/72-default-displays` in the same line. It adds
   the subpath export `./properties-panel/properties-panel.css`. The maintainer approved
   it.
-- A shorter way exists. `feat/73-severity-icons` contains every commit of
+- `feat/76-application-findings-first` follows `feat/73-severity-icons` in the same line.
+  It changes the order of the rows in the findings list. It adds no export and no option.
+- A shorter way exists. `feat/76-application-findings-first` contains every commit of
   every branch of this table, and those of #52 and #54. Review the pull requests in
-  the order above and merge only `feat/73-severity-icons` into `dev` with a
+  the order above and merge only `feat/76-application-findings-first` into `dev` with a
   merge commit. The other pull requests of this table and #52 and #54 are then closed
   by hand. This is a decision of the maintainers.
 

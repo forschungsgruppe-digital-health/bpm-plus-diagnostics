@@ -167,8 +167,10 @@ a server that is not reachable. By default it shows in the findings list only.
   [findings list](findings-list.md#action-of-an-application-finding).
 - The canvas has no marker for it, because it belongs to no element. The panel shows
   it only with a [mirror rule](properties-panel-adapter.md#mirrored-hints-number-7).
-- The rows are ordered by severity. In a low list the row can lie below the visible
-  rows. The user then has to scroll.
+- The row comes first among the findings of its severity. A warning about a server stands
+  below the errors and above every other warning. With many errors the row can lie below
+  the visible rows of a low list. The user then has to scroll. See
+  [order of the rows](findings-list.md#order-of-the-rows).
 - A collapsed list hides the state behind a count in its header, such as
   "1 warning". The user has to open the list to read it and to reach the action.
 - The banner is a live region. It reads the message to a screen reader, an error at

@@ -222,8 +222,10 @@ control sets the start state of the findings list.
   library. The markers, the panel and the expanded list show. The banner, the counter
   and the toast are off. Their controls turn them on.
 - Only the list then shows the warning of the import and "Retry" for the unreachable
-  server. The panel shows the hint at "Search concept" without an action. The row of
-  the server lies below the visible rows. The user scrolls to it.
+  server. The panel shows the hint at "Search concept" without an action.
+- The row of the server is the second one, below the error and above the other warnings.
+  At 1280 by 720 pixels the row and "Retry" are visible without scrolling. See
+  [order of the rows](findings-list.md#order-of-the-rows).
 - The canvas gets the room of the banner. At 1280 by 720 pixels it is 390 pixels high
   next to the expanded list. The whole diagram fits.
 - Every other scenario names all six displays and starts with an expanded list. The
@@ -360,7 +362,8 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 | 7 | "Server unreachable. Bundled code systems only." | The same text and the word "synthetic". The mirror rule has a `message` of its own. See [own text of a hint](properties-panel-adapter.md#own-text-of-a-hint). |
 | 7 | A filled info icon. | The same. The stylesheet replaces the outlined info icon of the panel. |
 | 8 | A count pill, severity pills and a hint text at the right. | A count text with `role="status"`, severity buttons with `aria-pressed` and a source filter at the right. |
-| 8 | No column headers. Rows of 30 pixels. | Column headers "Message", "Element" and "Source". A row with a detail or a check time is higher. Three to four rows fit into the 190 pixels of the sketch. The list scrolls. |
+| 8 | No column headers. Rows of 30 pixels. | Column headers "Message", "Element" and "Source". A row with a detail, a check time or an action is higher. About three rows fit into the 190 pixels of the sketch. The list scrolls. |
+| 8 | The finding about the server is the last row. | It is the second row in both tabs. It is a warning in the demo. An application finding comes first among the findings of its severity. |
 | 8 | One selected row. | Every row of the selected element is marked with `aria-current`. |
 | 9 | Aligned with the counter at the lower edge. | Lower right corner, above the bpmn.io logo. |
 | 9 | A "Show" link, no close control. | The button "Show in findings list" and a close button. A toast with an action never hides by itself. |
@@ -424,11 +427,13 @@ The browser check covers the controls of the shell.
   change of the scenario and of the tab.
 - **Recommended set.** The markers, the panel and the expanded list show. The banner,
   the counter and the toast do not. The list has the row of the server with "Retry"
-  and the warning of the import. The canvas has more than half of the editor and cuts
-  no element off. The list collapses to its counts and gives its room to the canvas.
-  "Retry" in the list resolves the finding. The controls turn the banner, the counter
-  and the toast on, one after the other. An earlier choice is gone after the scenario
-  was selected again. The scenario 3 shows every display again.
+  and the warning of the import. At 1280 by 720 pixels that row and its button lie inside
+  the scroll area of the list, below its sticky header. The list is not scrolled. The
+  canvas has more than half of the editor and cuts no element off. The list collapses to
+  its counts and gives its room to the canvas. "Retry" in the list resolves the finding.
+  The controls turn the banner, the counter and the toast on, one after the other. An
+  earlier choice is gone after the scenario was selected again. The scenario 3 shows every
+  display again.
 
 The browser check runs no second import in the same editor. The demo has no
 control for it. `test/browser/docs-samples/integration.test.js` checks that the

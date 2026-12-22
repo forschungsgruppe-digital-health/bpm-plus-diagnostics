@@ -348,7 +348,8 @@ describe('maintainer decisions of 2026-12-22', () => {
         'Visible behaviour',
         'API shape',
         'Default displays',
-        'Severity icons'
+        'Severity icons',
+        'Order of the findings list'
       ]) {
         assert.match(text, new RegExp(`^\\| ${topic} \\| `, 'm'), topic);
       }
@@ -386,7 +387,8 @@ describe('maintainer decisions of 2026-12-22', () => {
       '21-1': /option 2/,
       '21-2': /option 2/,
       '21-3': /option 1/,
-      '21-4': /all three options/
+      '21-4': /all three options/,
+      '72-2': /option 2/
     })) {
 
       it(`marks question ${id} as decided`, () => {

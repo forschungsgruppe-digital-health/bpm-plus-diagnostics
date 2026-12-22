@@ -11,7 +11,7 @@ switches. Issue #64 added the action of application findings to the list. Issue
 #65 added the own text of a mirrored hint. Issue #66 added the recommended set of
 displays. Issue #72 made that set the default of the library. Issue #73 added one icon
 per severity, also in the properties panel. Their own questions are at the end of the
-page.
+page. Issue #76 applied the decision of question 72-2 and raised no question.
 
 How to read an entry:
 
@@ -74,6 +74,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | Lint sources | BPMN lint next to DMN lint. CMMN lint if a linter exists. | none | `./bpmnlint` exists since issue #8. Issue #57 found no CMMN linter. |
 | Default displays | The markers, the properties panel and the findings list are on. The banner, the toast and the counter are switches that a host turns on. This holds in the library itself. The list of the recommended set starts expanded. | none | issue #72 |
 | Severity icons | Every severity has an icon of its own: circle with a cross, triangle with `!`, circle with `i`. This holds in every display and in the properties panel. The panel gets a stylesheet with a new subpath export. | none | issue #73 |
+| Order of the findings list | An application finding comes first among the findings of its severity. There is no option. | 72-2 | issue #76 |
 | Architecture next to the terminology extension | The library stays a release package of its own. The host renderers take a configurable hook, the option `render`. | 2-1, 2-5, 10-1 | issue #46 |
 
 The maintainers look at the visible behaviour and the API shape again in the
@@ -119,10 +120,11 @@ is named below says the same.
 | #72 | The decision "Default displays" | Implemented in `readDisplays` and in every module that reads a switch. The recommended file equals the defaults. |
 | #73 | 11-1 Stylesheet exports | Option 1 stays. The maintainer approved a fourth export of the same kind, `./properties-panel/properties-panel.css`. |
 | #73 | The decision "Severity icons" | Implemented in `src/shared/severity-icon.js` for the displays and in the new stylesheet for the panel. The cross replaces the `!` of the sketch for an error. |
+| #76 | 72-2 An application finding below the visible rows | Option 2. `sortFindings` of `./findings-list` puts it first among the findings of its severity. |
 
 The four issues and the issues #49, #57, #62 to #66, #72 and #73 raised questions of
-their own. They are entries of this page with the status `open`. Two of them are
-closed already.
+their own. They are entries of this page with the status `open`. Four of them are
+closed already: 46-11, 47-9, 47-12 and 72-2.
 
 - [Issue #45](#issue-45-precedence-and-adopted-lint-results): 45-1 to 45-10
 - [Issue #46](#issue-46-render-hook-and-accepted-adrs): 46-1 to 46-11
@@ -155,20 +157,20 @@ The decisions named five groups. The entries carry no group of their own. Issue
 pass, not a decision.
 
 The entries 45-1 to 73-3 came after the decisions. They belong to no group.
-They are `open` until the maintainers go through them. There are three
+They are `open` until the maintainers go through them. There are four
 exceptions. The stack closed 46-11 and 47-9 itself. The maintainer decided
-47-12.
+47-12 and 72-2.
 
 | Status | Count | Questions |
 |---|---|---|
-| decided | 20 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-1, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4, 47-12 |
+| decided | 21 | I-2, I-4, 1-1, 1-2, 1-3, 1-4, 7-1, 11-8, 16-1, 16-8, 17-1, 17-7, 17-9, 18-1, 18-3, 21-1, 21-2, 21-3, 21-4, 47-12, 72-2 |
 | accepted, visible behaviour | 31 | 8-4, 9-1, 9-2, 9-3, 10-2, 10-3, 11-2, 11-5, 11-6, 11-7, 11-11, 12-2, 12-3, 12-4, 12-6, 13-3, 14-1, 14-2, 14-3, 14-4, 14-5, 15-1, 15-2, 15-3, 15-5, 16-4, 16-6, 16-7, 17-4, 17-6, 20-1 |
 | accepted, API shape | 36 | I-3, 2-3, 2-4, 3-1, 5-1, 5-2, 5-3, 6-1, 6-2, 6-3, 6-4, 6-5, 6-6, 7-7, 8-1, 8-2, 8-3, 8-6, 9-4, 9-5, 9-6, 11-1, 12-1, 12-5, 14-6, 15-4, 16-2, 16-3, 16-5, 17-2, 17-3, 17-5, 17-8, 18-6, 20-2, 20-3 |
 | accepted, architecture | 1 | 10-1 |
 | assigned to issue #45 | 9 | 2-2, 7-2, 7-3, 7-4, 7-5, 8-5, 11-3, 11-4, 18-5 |
 | assigned to issue #46 | 2 | 2-1, 2-5 |
 | settled earlier | 6 | 7-6, 13-1, 13-2, 14-7, 46-11, 47-9 |
-| open | 82 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-2, 72-3, 73-1, 73-2, 73-3 |
+| open | 81 | I-1, 1-5, 3-2, 3-3, 3-4, 4-1, 4-2, 4-3, 4-4, 11-9, 11-10, 18-2, 18-4, 20-4, 21-5, 45-1, 45-2, 45-3, 45-4, 45-5, 45-6, 45-7, 45-8, 45-9, 45-10, 46-1, 46-2, 46-3, 46-4, 46-5, 46-6, 46-7, 46-8, 46-9, 46-10, 47-1, 47-2, 47-3, 47-4, 47-5, 47-6, 47-7, 47-8, 47-10, 47-11, 48-1, 48-2, 48-3, 48-4, 48-5, 48-6, 48-7, 48-8, 48-9, 48-10, 48-11, 49-1, 49-2, 49-3, 49-4, 57-1, 57-2, 62-1, 62-2, 62-3, 63-1, 63-2, 63-3, 63-4, 64-1, 64-2, 64-3, 65-1, 65-2, 66-1, 66-2, 72-1, 72-3, 73-1, 73-2, 73-3 |
 
 The page has 187 entries.
 
@@ -2554,20 +2556,21 @@ file gets the same displays, but its list has no button.
 ### 72-2 An application finding below the visible rows
 
 Without the banner the list is the only display that shows a finding about the whole
-application with its action. A mirrored hint in the panel has no action. The list
-orders by severity and then by the order of the service. In the demo at 1280 by 720
-pixels the row of the unreachable server is the fourth one. The user has to scroll to
-it and to "Retry".
+application with its action. A mirrored hint in the panel has no action. With issue #72
+the list ordered by severity and then by the order of the service. In the demo at 1280
+by 720 pixels the row of the unreachable server was the fourth one in BPMN and the fifth
+one in DMN. The user had to scroll to it and to "Retry".
 
 - Options:
   1. The order stays. The guide names the limit. A host that wants the state in view
      turns the banner on.
   2. An application finding comes first among the findings of its severity.
   3. An application finding comes first in the whole list.
-- Default taken: option 1. The issue changes the switches and not the order of the
+- Default taken: option 1. Issue #72 changed the switches and not the order of the
   list. Option 3 puts an info above an error.
-- Status: open. Issue #72 raised it after the decisions of 2026-12-22. The
-  default stays in effect.
+- Status: decided on 2026-12-22: option 2. Issue #76 implemented it. In the demo the row
+  is the second one in both tabs. It is visible without scrolling. See
+  [order of the rows](findings-list.md#order-of-the-rows).
 
 ### 72-3 A host without a findings list
 

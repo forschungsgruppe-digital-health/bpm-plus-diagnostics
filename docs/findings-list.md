@@ -57,8 +57,25 @@ peers except diagram-js stay optional.
 | Column element | The name of the element, "Diagram" or "Application" |
 | Column source | The source and the time of `finding.checkedAt`. An application finding with an action shows it here as a button. See [action](#action-of-an-application-finding). |
 
-The rows are ordered by severity. The most severe comes first. Findings of the
-same severity keep the order of the service.
+### Order of the rows
+
+1. The severity decides first. The most severe comes first.
+2. Inside a severity, findings with the scope `application` come before all others.
+3. Otherwise the findings keep the [order of the service](diagnostics-service.md#order).
+
+- **Why.** By default the list is the only display that shows a finding about the whole
+  application with its [action](#action-of-an-application-finding). The user should not
+  have to scroll to it.
+- **An error stays above it.** A warning about a server never comes before an error at
+  an element. With many errors the row of the server can still lie below the visible rows.
+- **Filters.** The order is the same with an active filter.
+- **Everywhere in the list.** The list of the service, the list of the DMN coordinator and
+  `createFindingsList` use this order. There is no option.
+- **Only in the list.** `getAll()` of the service and the markers keep their own order.
+- **For a host.** `sortFindings(findings)` of `./findings-list` returns a new array in this
+  order. A finding without a scope counts as one of the others.
+
+### Label of the element
 
 The element column depends on the scope of the finding.
 
@@ -341,7 +358,8 @@ pattern expects. The arrow keys skip the action of a finding.
 ### Focus
 
 - A row keeps its DOM node while its finding stays the same. The focus stays
-  on it when other findings change.
+  on it when other findings change. This also holds when an application finding
+  appears above it or goes away.
 - If the focused row goes away, the focus moves to the same finding, else to a
   neighbour row, else to the list itself. It never falls back to the page.
 - If the action of a finding has the focus and the finding goes away, the focus
@@ -516,6 +534,7 @@ synthetic.
 | A severity icon, the message, the element, the source | Same |
 | Round icons for all severities, told apart by colour and glyph | The error has a cross instead of the `!` of the sketch. The warning has a triangle. Shape, glyph and colour tell the severities apart. See [severity icons](theming.md#severity-icons). |
 | "Diagram" and "Application" in the element column | Same |
+| The finding about the server is the last row. | It is the fourth row. An application finding comes first among the findings of its severity. Issue #76 added the rule. See [order of the rows](#order-of-the-rows). |
 | The source with a time, "terminology check, 10:42" | The source and "checked at 10:42" in a second line |
 | No action in a row | An application finding with an action shows a button below its source. Issue #64 added it. |
 | One selected row with a blue background | Every row of the selected element has a blue background and a bar on the left. |
