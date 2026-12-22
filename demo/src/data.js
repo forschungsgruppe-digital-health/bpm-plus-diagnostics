@@ -206,17 +206,17 @@ export function createDmnXml(options = {}) {
   <dmndi:DMNDI>
     <dmndi:DMNDiagram id="DMNDiagram_Demo">
       <dmndi:DMNShape id="Decision_Staging_di" dmnElementRef="Decision_Staging">
-        <dc:Bounds x="160" y="190" width="180" height="80" />
+        <dc:Bounds x="320" y="100" width="180" height="80" />
       </dmndi:DMNShape>
       <dmndi:DMNShape id="Decision_Histology_di" dmnElementRef="Decision_Histology">
-        <dc:Bounds x="440" y="190" width="180" height="80" />
+        <dc:Bounds x="600" y="100" width="180" height="80" />
       </dmndi:DMNShape>
       <dmndi:DMNShape id="InputData_Demo_di" dmnElementRef="InputData_Demo">
-        <dc:Bounds x="188" y="350" width="125" height="45" />
+        <dc:Bounds x="330" y="240" width="125" height="45" />
       </dmndi:DMNShape>
       <dmndi:DMNEdge id="InformationRequirement_1_di" dmnElementRef="InformationRequirement_1">
-        <di:waypoint x="250" y="350" />
-        <di:waypoint x="250" y="270" />
+        <di:waypoint x="392" y="240" />
+        <di:waypoint x="392" y="180" />
       </dmndi:DMNEdge>
     </dmndi:DMNDiagram>
   </dmndi:DMNDI>
