@@ -448,7 +448,7 @@ adapter marks the snapshots that it took from its panel.
 - An adapter shows its own snapshots only.
 - With a shared store the key holds the owner:
   `external:<owner>:<event>:<element>:<entry>`. Two views can show an element
-  with the same id.
+  with the same id. A message at several entries has the key of one of them.
 - An adapter withdraws its snapshots on `diagram.clear` and on
   `diagram.destroy`. So a foreign message of the DRD panel leaves when another
   view opens.

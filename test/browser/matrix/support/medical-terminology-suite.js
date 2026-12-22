@@ -104,13 +104,14 @@ export function describeMedicalTerminologyCase(title, createDriver) {
         expect(new Set(panelIcons(host.panel))).toEqual(new Set([ 'error: library' ]));
 
         // The extension publishes the search error at the search and at its
-        // list entry. Both are findings of the source `external` now.
-        expect(host.diagnostics.getBySource('external').map((finding) => finding.scope.entryId).sort())
-          .toEqual([ SEARCH_ENTRY, LIST_ENTRY ]);
+        // list entry. It is one finding of the source `external` with both
+        // entries (issue #84).
+        expect(host.diagnostics.getBySource('external')).toMatchObject([
+          { severity: 'error', message: inline, scope: { type: 'entry', elementId: 'Task_1' } }
+        ]);
 
-        expect(host.diagnostics.getBySource('external').every((finding) => {
-          return finding.severity === 'error' && finding.message === inline && finding.scope.elementId === 'Task_1';
-        })).toBe(true);
+        expect(host.diagnostics.getBySource('external')[0].panelEntries.map((part) => part.scope.entryId).sort())
+          .toEqual([ SEARCH_ENTRY, LIST_ENTRY ]);
 
         // The own findings change. The adapter sends a new map. The errors of
         // the extension are still in it.
@@ -170,6 +171,43 @@ export function describeMedicalTerminologyCase(title, createDriver) {
         await host.driver.clearSearch(host);
 
         await waitFor(() => !header().querySelector('.bio-properties-panel-dot--error'));
+      });
+
+      it('shows one problem of the extension once and leads to the search (issue #84)', async () => {
+        const host = await bootstrap();
+
+        await host.driver.open(host);
+
+        const shown = [];
+
+        host.eventBus.on('propertiesPanel.showEntry', ({ id }) => {
+          shown.push(id);
+        });
+
+        const inline = await host.fail('server', 503);
+
+        await waitFor(() => host.panelMessage(SEARCH_ENTRY) === inline && host.rows().length > 0);
+        await settle();
+
+        expect(host.rows().map((row) => row.querySelector('.bpd-list__message').textContent)).toEqual([ inline ]);
+        expect(host.counter().textContent).toBe('1 error');
+        expect(host.markerOf('Task_1').querySelectorAll('.bpd-marker__item')).toHaveLength(1);
+
+        // The panel still has the error at the list entry. The dot of the group comes from it.
+        expect(host.get('bpmPlusDiagnosticsPanelAdapter').getDiagnostics()).toMatchObject({
+          [SEARCH_ENTRY]: { severity: 'error', message: inline },
+          [LIST_ENTRY]: { severity: 'error', message: inline }
+        });
+
+        host.rows()[0].querySelector('button').click();
+
+        await waitFor(() => shown.length === 1);
+
+        expect(shown).toEqual([ SEARCH_ENTRY ]);
+
+        await host.driver.clearSearch(host);
+
+        await waitFor(() => host.rows().length === 0);
       });
 
       // On a panel with `setDiagnostics` a foreign `setErrors` event replaces

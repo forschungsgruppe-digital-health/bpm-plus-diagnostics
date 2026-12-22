@@ -109,6 +109,8 @@ first step that yields an entry wins.
 
 `resolveEntryIds(finding, context)` is exported as a pure function. The service
 method `resolveEntryIds(finding, element)` adds `getEntryId` and the fallback.
+It also knows every entry of
+[one foreign message at several entries](#one-foreign-message-at-several-entries).
 
 ## Severity, action and the rule for several findings
 
@@ -516,6 +518,54 @@ or `errors` it receives the merged error map with every send.
 - While several elements are selected, the panel shows no entries. A foreign
   event then passes untouched. The next own event replaces it.
 
+### One foreign message at several entries
+
+A group shows its dot only if one of its own entries has a message. An extension with
+a field deeper inside therefore reports its text twice: once for the field and once for
+the entry of the group. `bpmn-extension-medical-terminology` does. It is one problem, so
+the adapter stores one finding (issue #84).
+
+| Display | What it shows |
+|---|---|
+| Properties panel | The message at every entry that the sender named. The dot of the group stays. |
+| Findings list | One row. |
+| Canvas marker and counter | One finding. |
+
+The rule for two messages:
+
+- **They merge if the panel event, the element, the severity and the text are equal.** Each
+  difference keeps two findings.
+- Only foreign messages of one panel merge. A finding of a source of this library never
+  does. Neither does a finding that a host puts into the source `external` itself.
+- The adapter merges before it stores. So every reader of the core service sees one
+  finding: a display, `getCounts()` and a listener of `bpmPlusDiagnostics.changed`.
+- The finding keeps the message of every entry in `panelEntries`. That property is not part
+  of the finding contract. A message at one entry has no such property.
+- An action that only one of the messages has becomes the action of the finding. In the
+  panel each entry shows its own action.
+- The order of the entries in the foreign map does not matter.
+
+The finding lives as long as one of its entries carries the message. It keeps its key
+then, so its row stays in the list. The key moves on only if the entry in the key gets
+another message.
+
+**The row leads to the entry that the panel shows.** `scope.entryId` of a merged finding
+is one of the entries. It does not say which one the user can see, because a map holds
+entry ids only. The adapter therefore reads the document at the time of the click. It
+looks for the elements with the attribute `data-entry-id`, like the panel itself does.
+
+1. An entry without an element is no target. Neither is an entry whose own element is
+   hidden. An entry in a closed group is a target. The panel renders it, and
+   `propertiesPanel.showEntry` opens the group.
+2. An entry that contains another one of the finding is no target. The inner one is the
+   field.
+3. Among several targets the first one outside of a closed group wins. If all of them are
+   in closed groups, the first one in the document wins.
+4. Without any target the adapter takes `scope.entryId`. This is the entry of the message
+   with an action, else the first entry id in alphabetical order.
+
+`resolveEntryIds(finding)` of the service returns every entry, the target first.
+
 ### Echoes
 
 Some senders read the complete map from the panel and send it back with their
@@ -655,6 +705,14 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
   `foreign-first` and `most-severe` always show the text of a `setErrors`
   sender. Hosts that run this hook keep one of the two. A browser test proves
   the limit.
+- Two fields of one element that report the same text through the same event are
+  one row, for example two times "Enter a value.". The adapter cannot tell them from
+  a field and its group. The row leads to the first of the two. The panel shows the
+  message at both.
+- The panel focuses an entry only if the component of the entry listens to
+  `propertiesPanel.showEntry`. The entries of `@bpmn-io/properties-panel` do. The entry
+  `annotation-search` of `bpmn-extension-medical-terminology` does not. The row then
+  names the right entry and selects the element, but the panel does not move.
 - The strategy `merge` joins the most severe message of each side. A third
   message at the same entry stays a finding and shows in the canvas and in
   the list only.
@@ -685,6 +743,9 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/unit/properties-panel/precedence.test.js` | the option `precedence` as pure functions: every strategy, the function form, the fallbacks, the joined diagnostic |
 | `test/unit/properties-panel/adapter-precedence.test.js` | the option in the adapter: every strategy, the function form and the default in both modes and on both events, the error map, echoes of a merged message, no event loop |
 | `test/browser/panel-precedence.test.js` | the option in the real panel on both peer sets: every strategy, the function form, the default, the mode `consumer`, a copy of the hook next to `merge`, the limit of the hook with `own-first` |
+| `test/unit/properties-panel/duplicates.test.js` | one foreign message at several entries as pure functions: what merges, the keys over time, the way back to the panel, the entry that a row leads to |
+| `test/unit/properties-panel/adapter-duplicates.test.js` | the same message in the adapter with the findings list, the marker and the counter: one row and one count, both entries in the panel, the events of the store, the navigation |
+| `test/browser/panel-duplicates.test.js` | the same message in the real panel on both peer sets: the dot of the group, one row, the focus in the field of a closed group |
 | `test/unit/properties-panel/mirror.test.js` | the mirror rules: validation, matching by source and key, one hint per entry, the text of a rule |
 | `test/unit/properties-panel/checkedAt.test.js` | the format of the check time and the translated message |
 | `test/unit/properties-panel/adapter-mirror.test.js` | hints and check time in the adapter: one hint per cause, no extra finding, echoes, the mode `consumer` |

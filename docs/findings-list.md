@@ -217,6 +217,9 @@ Details:
   fallback entry of the adapter applies then. Without the adapter the same
   resolution runs without a fallback entry. See
   [properties-panel-adapter.md](properties-panel-adapter.md).
+- A foreign panel message can stand at a field and at the entry of its group. It is one
+  row. The row leads to the entry that the panel shows. See
+  [One foreign message at several entries](properties-panel-adapter.md#one-foreign-message-at-several-entries).
 - A finding that resolves to no entry still selects and scrolls.
 - `propertiesPanel.showEntry` fires in the next task. The panel renders the
   entries of the new element after the selection change. An entry that is not

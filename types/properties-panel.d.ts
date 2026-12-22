@@ -336,7 +336,10 @@ export class PanelAdapter {
   /** The element that the panel shows. `null` for several selected elements. */
   getPanelElement(): { id: string } | null;
 
-  /** Resolve the entries at which a finding appears. */
+  /**
+   * Resolve the entries at which a finding appears. A foreign message can appear
+   * at several entries of its element. The entry that the panel shows comes first.
+   */
   resolveEntryIds(finding: Readonly<PanelFinding>, element?: object): string[];
 
   /** The entries at which an application finding is mirrored as a hint. */
