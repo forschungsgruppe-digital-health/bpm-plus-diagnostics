@@ -75,6 +75,9 @@ jobs:
   # file first and then the pinned versions of its set on top.
   # The run against `latest` also writes the display screenshots to the
   # git-ignored folder docs/screenshots and uploads them as an artifact.
+  # `npm run coverage` runs the unit and the browser tests in one go. It takes
+  # the place of the two test steps in the job for `latest`, so no test runs
+  # twice in a job. The job fails if a threshold of vitest.config.js is not met.
   browser:
     name: browser (${{ matrix.peers }} peers)
     runs-on: ubuntu-latest
@@ -101,12 +104,26 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Unit tests (jsdom)
+        if: ${{ matrix.peers != 'latest' }}
         run: npm run test:unit
 
       - name: Browser tests (headless Chromium)
+        if: ${{ matrix.peers != 'latest' }}
         run: npm run test:browser
+
+      - name: Unit and browser tests with coverage thresholds
+        if: ${{ matrix.peers == 'latest' }}
+        run: npm run coverage
         env:
-          VITE_BPD_SCREENSHOTS: ${{ matrix.peers == 'latest' && '1' || '' }}
+          VITE_BPD_SCREENSHOTS: '1'
+
+      - name: Upload the coverage report
+        if: ${{ always() && matrix.peers == 'latest' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: warn
 
       - name: Upload the display screenshots
         if: ${{ always() && matrix.peers == 'latest' }}

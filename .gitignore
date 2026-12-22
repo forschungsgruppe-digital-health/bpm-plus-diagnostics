@@ -7,3 +7,5 @@ test/types/.negative-*/
 test/types/.coverage-*/
 # Screenshots are test output. CI uploads them as an artifact.
 docs/screenshots/
+# The report of `npm run coverage`. CI uploads it as an artifact.
+coverage/

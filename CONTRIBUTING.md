@@ -23,6 +23,7 @@ npm run demo       # optional: demo playground at http://localhost:5173
 | `npm run i18n` | The German example covers every text. See [docs/i18n.md](docs/i18n.md). |
 | `npm test` | Node test runner and Vitest unit tests in jsdom. Includes the smoke test that imports every subpath export. |
 | `npm run test:browser` | Vitest Browser Mode in headless Chromium. Run `npx playwright install chromium` once. |
+| `npm run coverage` | The unit and the browser tests in one run with the coverage of `src`. Fails under a threshold. See [docs/testing.md](docs/testing.md#coverage). |
 | `npm run matrix:install -- <lowest\|latest>` | Installs a peer set of `test/matrix.json`. `npm ci` restores the default. |
 | `npm run demo` | Optional demo playground. Not a pass/fail gate. |
 

@@ -5,7 +5,7 @@ import bpd from './tools/eslint/translated-text.mjs';
 
 export default [
   {
-    ignores: [ '**/node_modules/**', '**/dist/**', '.cache/**', '.claude/**', 'docs/**' ]
+    ignores: [ '**/node_modules/**', '**/dist/**', '.cache/**', '.claude/**', 'docs/**', 'coverage/**' ]
   },
   js.configs.recommended,
   {

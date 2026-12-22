@@ -75,6 +75,22 @@ const shared = {
 
 export default defineConfig({
   test: {
+
+    // `npm run coverage` runs both projects once and merges their coverage. The
+    // thresholds apply to the whole of `src`, not to a single file. They are a
+    // floor and do not follow the measured values. See docs/testing.md.
+    coverage: {
+      provider: 'v8',
+      include: [ 'src/**/*.js' ],
+      reporter: [ 'text', 'html', 'json-summary' ],
+      reportsDirectory: './coverage',
+      thresholds: {
+        lines: 80,
+        statements: 80,
+        functions: 80,
+        branches: 75
+      }
+    },
     projects: [
       {
         test: {

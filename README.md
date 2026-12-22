@@ -226,6 +226,7 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run test:unit` | Unit tests pass in jsdom (Vitest). Part of `npm test`. |
 | `npm run test:types` | The declarations compile in a TypeScript consumer. Part of `verify`. |
 | `npm run test:browser` | Canvas and integration tests pass in headless Chromium (Vitest Browser Mode). Needs `npx playwright install chromium` once. Not part of `verify`. |
+| `npm run coverage` | The unit and the browser tests in one run cover at least 80 percent of `src`. Needs Chromium. Not part of `verify`. See [docs/testing.md](docs/testing.md#coverage). |
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | All of the above. This is the quality gate. |
 | `npm run validate` | Alias of `verify`. |
@@ -250,8 +251,9 @@ decision.
 - **`validate.yml`** runs `npm run verify` on Node 24 for every push and every
   pull request. PRs are stacked, so there is no branch filter. A second
   job runs the unit and the browser tests against the peer sets `lowest` and
-  `latest`. A third job checks the states of the demo. The jobs upload their
-  screenshots as artifacts. The repository holds none.
+  `latest`. The run against `latest` also checks the coverage thresholds. A
+  third job checks the states of the demo. The jobs upload their screenshots
+  and the coverage report as artifacts. The repository holds none.
 - **`release-please.yml`** runs on every push to `main`. It maintains a release
   PR from the Conventional Commits. After a maintainer merges that PR, it tags
   the release and publishes to GitHub Packages. It also publishes to npmjs.com

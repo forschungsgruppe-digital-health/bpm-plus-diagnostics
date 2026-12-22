@@ -9,7 +9,7 @@ import { ROOT, pkg, readJson } from './helpers.mjs';
 
 const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
 
-const TEST_TOOLS = [ 'vitest', '@vitest/browser-playwright', 'playwright', 'jsdom' ];
+const TEST_TOOLS = [ 'vitest', '@vitest/browser-playwright', '@vitest/coverage-v8', 'playwright', 'jsdom' ];
 
 describe('test infrastructure', () => {
 

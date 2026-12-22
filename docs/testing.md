@@ -10,6 +10,7 @@ builds on it.
 | `npm run test:node` | Node test runner | `test/*.test.mjs` | Node |
 | `npm run test:unit` | Vitest | `test/unit/**/*.test.js` | jsdom |
 | `npm run test:browser` | Vitest Browser Mode | `test/browser/**/*.test.js` | headless Chromium through Playwright |
+| `npm run coverage` | Vitest with coverage | the unit and the browser tests in one run | jsdom and headless Chromium |
 | `npm run test:types` | TypeScript (`tsc --noEmit`) through `tools/type-tests.mjs` | every project under `test/types` | none, compile only |
 | `npm test` | | node tests and unit tests | |
 | `npm run styles` | `tools/check-styles.mjs` | every stylesheet under `src/` | Node |
@@ -20,6 +21,8 @@ builds on it.
 | `npm run verify` | | lint, conventions, package contents, release gate, styles, contrast, i18n, `npm run test:types`, `npm test` | |
 
 `npm run verify` is the quality gate. It does not start a browser.
+`npm run coverage` is therefore no step of it. CI runs it. See
+[Coverage](#coverage).
 `npm run styles`, `npm run contrast` and `npm run i18n` are steps of the gate.
 [theming.md](theming.md) and [i18n.md](i18n.md) describe them.
 `npm run pack:check` is a step of the gate. It runs `npm pack --dry-run` and
@@ -400,6 +403,55 @@ No test double exists for it. A double of code that is not merged would prove
 nothing. Case c covers the hook that those branches copy. The matrix gains a
 case once the extension ships an error path.
 
+## Coverage
+
+`npm run coverage` runs the unit and the browser tests in one run. It measures
+which part of `src/` they execute and prints a table with the values per file.
+The script needs Chromium, like `npm run test:browser`.
+
+The script fails if a test fails or if a value is below its threshold. The
+thresholds are in `vitest.config.js`. They apply to the whole of `src/`, not to
+a single file.
+
+| Value | Threshold | Both projects | Unit tests only | Browser tests only |
+|---|---|---|---|---|
+| Lines | 80 % | 99.4 % | 99.0 % | 89.4 % |
+| Statements | 80 % | 99.5 % | 99.1 % | 89.4 % |
+| Functions | 80 % | 100 % | 99.6 % | 93.3 % |
+| Branches | 75 % | 96.3 % | 95.9 % | 78.9 % |
+
+The values are from 2026-12-22 and from the `latest` peer set. The run of both
+projects on the `lowest` set gave the same values. No test compares them with a
+later run.
+
+- The maintainer asked for a coverage of about 80 percent. The thresholds are
+  that floor. They do not follow the measured values. A change with a small gap
+  passes.
+- A high value proves that the code ran. It does not prove that a test checks
+  the result. Add a test for a behaviour, not for a line.
+- The code without a test is mostly an early return. It protects against a host
+  that breaks the types, or against a state that the callers rule out. It has
+  no test on purpose.
+- The tests under `test/*.test.mjs` run in the Node test runner. They are not
+  part of the measurement. The imports without an optional peer are an example.
+- The style sheets and the type declarations are not measured.
+
+The folder `coverage/` holds the report. It is git-ignored. Open
+`coverage/index.html` to see the lines and the branches without a test.
+`coverage/coverage-summary.json` holds the numbers. If a test fails, Vitest
+writes no report.
+
+```bash
+npm run coverage
+npm run coverage -- --project unit                      # without a browser
+npm run coverage -- --coverage.thresholds.lines=100     # must fail
+```
+
+The provider `@vitest/coverage-v8` is a devDependency. It must have the version
+of `vitest`. Update both together. `test/coverage.test.mjs` compares the two
+versions. It also compares the table above with the configuration. Neither peer
+set pins the provider, and the provider brings no second copy of a peer.
+
 ## Screenshots
 
 The repository holds no screenshots (maintainer decision of 2026-12-22). The
@@ -412,7 +464,7 @@ Tests still write screenshots. The folder `docs/screenshots/` is git-ignored.
 
 | Command | Writes |
 |---|---|
-| `VITE_BPD_SCREENSHOTS=1 npm run test:browser` | The display screenshots of the browser tests, to `docs/screenshots/`. A run without the variable skips these tests. |
+| `VITE_BPD_SCREENSHOTS=1 npm run test:browser` | The display screenshots of the browser tests, to `docs/screenshots/`. A run without the variable skips these tests. `npm run coverage` reads the variable too. |
 | `npm --prefix demo run screenshots` | One screenshot per state of the demo, to `docs/screenshots/demo/`. |
 
 CI uploads both folders as artifacts. The job `browser` of the `latest` set
@@ -435,3 +487,6 @@ system fonts of the machine that wrote it.
 - **`browser`** runs once per peer set. It installs the set with its companions, installs Chromium
   and runs the unit and the browser tests with `BPD_PEER_SET`. The run of the
   `latest` set writes the display screenshots and uploads them as an artifact.
+  - The `lowest` set runs `npm run test:unit` and `npm run test:browser`.
+  - The `latest` set runs `npm run coverage` in their place. The tests are the
+    same. They run once. The job uploads the report as the artifact `coverage`.

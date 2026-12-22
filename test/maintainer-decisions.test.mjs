@@ -116,7 +116,8 @@ describe('maintainer decisions of 2026-12-22', () => {
     it('uploads the screenshots as artifacts in CI', () => {
       const workflow = read(`${WORKFLOWS}/validate.yml`);
       const uploads = [ ...workflow.matchAll(/uses: actions\/upload-artifact@v\d+\n\s+with:\n\s+name: (\S+)\n\s+path: (\S+)/g) ]
-        .map(([ , name, path ]) => ({ name, path }));
+        .map(([ , name, path ]) => ({ name, path }))
+        .filter(({ name }) => name.startsWith('screenshots-'));
 
       assert.deepEqual(uploads, [
         { name: 'screenshots-demo', path: 'docs/screenshots/demo' },
@@ -124,7 +125,12 @@ describe('maintainer decisions of 2026-12-22', () => {
       ]);
 
       assert.match(workflow, /npm --prefix demo run screenshots/);
-      assert.match(workflow, /VITE_BPD_SCREENSHOTS: \$\{\{ matrix\.peers == 'latest' && '1' \|\| '' \}\}/);
+
+      // The step for the `latest` set runs the browser tests with coverage.
+      assert.match(
+        workflow,
+        /if: \$\{\{ matrix\.peers == 'latest' \}\}\n\s+run: npm run coverage\n\s+env:\n\s+VITE_BPD_SCREENSHOTS: '1'/
+      );
     });
 
     it('describes the screenshots in the testing guide', () => {
