@@ -30,7 +30,7 @@ import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host/host.css';
 
 ## Banner (sketch number 1)
 
-![A warning banner above the canvas and the import toast in the lower right corner](screenshots/host-banner-warning-toast.png)
+The [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=1) shows a warning banner above the canvas.
 
 The banner shows the findings with the scope `application`.
 
@@ -93,9 +93,10 @@ banner.set([ {
 - **Texts.** `message` and `detail` arrive translated. They are written as text,
   never as markup.
 
-![An error banner with an action and the toast with open details](screenshots/host-banner-error-toast-details.png)
-
 ## Import toast (sketch number 9)
+
+The [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=9) shows the toast in the lower right corner
+of the canvas.
 
 The toast shows the summary of one import. The summary comes from the
 [import source](import-source.md).
@@ -244,7 +245,10 @@ The mockup is [`docs/mockups/editor-mockup.html`](mockups/editor-mockup.html).
 | `test/browser/host-renderers.test.js` | Layout, keyboard, contrast, reduced motion, bpmn-js and dmn-js |
 | `test/host.test.mjs` | No effect on import, stylesheet conventions, types |
 
-The screenshots come from the browser test.
+The browser test also writes two screenshots, one with a warning banner and
+one with an error banner and the open details of the toast. This command
+writes them to the git-ignored folder `docs/screenshots/`. CI uploads them as
+an artifact. The repository holds no screenshots. See [testing.md](testing.md#screenshots).
 
 ```sh
 VITE_BPD_SCREENSHOTS=1 npm run test:browser -- host-renderers

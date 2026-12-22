@@ -5,7 +5,9 @@ The findings list shows every finding in one place. It is number 8 of the
 It is the accessible alternative to the canvas markers. It also shows findings
 that have no element.
 
-![A BPMN diagram with the findings list below it. The first task is selected. Its two rows are marked.](screenshots/findings-list.png)
+The [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=8) shows the list below a BPMN diagram. In
+the scenario 8 a row was activated. Its element is selected and the rows of
+that element are marked.
 
 ## Usage
 
@@ -322,9 +324,10 @@ The service follows the editor.
 
 ## Comparison with the sketch
 
-The screenshot above comes from the browser test
-`test/browser/findings-list.test.js`. The demo is still a placeholder (issue
-#19). Create the screenshot again with this command.
+The comparison used a screenshot of the browser test
+`test/browser/findings-list.test.js`. This command writes it to the
+git-ignored folder `docs/screenshots/`. CI uploads it as an artifact.
+The repository holds no screenshots. See [testing.md](testing.md#screenshots).
 
 ```bash
 VITE_BPD_SCREENSHOTS=1 npm run test:browser -- findings-list

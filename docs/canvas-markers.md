@@ -7,7 +7,8 @@ of the [editor sketch](mockups/editor-mockup.html).
 The counter shows and hides the markers. See [Canvas counter](canvas-counter.md)
 for the counter, the toggle and the editor action (number 3).
 
-![Two tasks with markers. The list of the first task is open.](screenshots/canvas-markers.png)
+The [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=2) shows the markers. In the scenario 2 a
+task carries a marker and its list is open.
 
 ## Usage
 
@@ -249,8 +250,10 @@ The service `bpmPlusDiagnosticsMarkers` has these methods.
 
 ## Comparison with the sketch
 
-The screenshot above comes from the browser test
-`test/browser/canvas-markers.test.js`. Create it again with this command.
+The comparison used a screenshot of the browser test
+`test/browser/canvas-markers.test.js`. This command writes it to the
+git-ignored folder `docs/screenshots/`. CI uploads it as an artifact.
+The repository holds no screenshots. See [testing.md](testing.md#screenshots).
 
 ```bash
 VITE_BPD_SCREENSHOTS=1 npm run test:browser -- canvas-markers

@@ -5,7 +5,8 @@ per severity. It is also the toggle that shows and hides the
 [canvas markers](canvas-markers.md). This is number 3 of the
 [editor sketch](mockups/editor-mockup.html).
 
-![The counter reads "1 error, 2 warnings, 2 infos". Three elements carry a marker.](screenshots/canvas-counter.png)
+The [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=3) shows the counter. The scenario 3 reads
+"1 error, 3 warnings, 1 info" and three elements carry a marker.
 
 ## Usage
 
@@ -221,8 +222,10 @@ The service `bpmPlusDiagnosticsCounter` has two methods.
 
 ## Comparison with the sketch
 
-The screenshots come from the browser test
-`test/browser/canvas-counter.test.js`. Create them again with this command.
+The comparison used two screenshots of the browser test
+`test/browser/canvas-counter.test.js`. This command writes them to the
+git-ignored folder `docs/screenshots/`. CI uploads them as an artifact.
+The repository holds no screenshots. See [testing.md](testing.md#screenshots).
 
 ```bash
 VITE_BPD_SCREENSHOTS=1 npm run test:browser -- canvas-counter
@@ -237,4 +240,4 @@ VITE_BPD_SCREENSHOTS=1 npm run test:browser -- canvas-counter
 | A light red background | Same. Each severity has the tint of its surface token. |
 | The state of the toggle is not drawn | The second screenshot shows it. The border is dashed and the markers are gone. |
 
-![The counter with a dashed border. No element carries a marker.](screenshots/canvas-counter-off.png)
+A click on the counter in the hosted demo shows the second state.

@@ -9,10 +9,22 @@ of the editor sketch. It covers issue #19.
 - The mockup of the sketch is [`mockups/editor-mockup.html`](mockups/editor-mockup.html).
 - The demo lives in [`../demo`](../demo/README.md). It is a private npm workspace.
 
-The demo is not a pass/fail gate of the package. It is not published through
-GitHub Pages. The Pages workflow stays manual.
+The demo is not a pass/fail gate of the package.
 
-![The BPMN tab with every display of the sketch](screenshots/demo/bpmn-all-states.png)
+## Hosted demo
+
+The demo is hosted on GitHub Pages (maintainer decision of 2026-12-22).
+
+- The address is <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/>.
+- `.github/workflows/pages.yml` builds and deploys it on every push to `main`.
+  A maintainer can also start the workflow by hand.
+- The site shows the state of `main`. It does not exist before the first
+  deploy from `main`.
+- The repository holds no screenshots. The guides link the hosted demo
+  instead. See [testing.md](testing.md#screenshots).
+
+The scenario [All states](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=all) shows every display of the
+sketch in the BPMN tab.
 
 ## Run it
 
@@ -96,32 +108,30 @@ undone.
 
 ## The states
 
-Each state exists in both tabs. The screenshots show the BPMN tab.
+Each state exists in both tabs. The links open the BPMN tab of the hosted demo.
 
 | Number | Scenario | What it shows |
 |---|---|---|
-| 1 | [Banner](screenshots/demo/bpmn-state-1.png) | The server is unreachable. One banner with `role="status"`, the action "Retry" and a close button. |
-| 2 | [Marker with a findings list](screenshots/demo/bpmn-state-2.png) | An error and a warning at one element. The marker has the focus, so its list is open. |
-| 3 | [Counter](screenshots/demo/bpmn-state-3.png) | The counter counts per severity. It has the focus. A click hides the markers. |
-| 4 | [Badge at the group](screenshots/demo/bpmn-state-4.png) | The closed group shows the badge of its most severe entry. |
-| 5 | [Error at the field](screenshots/demo/bpmn-state-5.png) | The lint error shows at the entry that the report names. |
-| 6 | [Warning with an action](screenshots/demo/bpmn-state-6.png) | The warning shows the check time and one action. The action writes the successor code. |
-| 7 | [Hint at an entry](screenshots/demo/bpmn-state-7.png) | The finding about the server shows as a hint at "Search concept". The banner keeps the action. The list shows the cause once. |
-| 8 | [Findings list](screenshots/demo/bpmn-state-8.png) | A row was activated. The element is selected and its entry is open. In DMN the row [opens the decision table](screenshots/demo/dmn-state-8.png). |
-| 9 | [Toast after the import](screenshots/demo/bpmn-state-9.png) | "Import finished with 1 warning", the first warning and one action. |
+| 1 | [Banner](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=1) | The server is unreachable. One banner with `role="status"`, the action "Retry" and a close button. |
+| 2 | [Marker with a findings list](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=2) | An error and a warning at one element. The marker has the focus, so its list is open. |
+| 3 | [Counter](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=3) | The counter counts per severity. It has the focus. A click hides the markers. |
+| 4 | [Badge at the group](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=4) | The closed group shows the badge of its most severe entry. |
+| 5 | [Error at the field](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=5) | The lint error shows at the entry that the report names. |
+| 6 | [Warning with an action](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=6) | The warning shows the check time and one action. The action writes the successor code. |
+| 7 | [Hint at an entry](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=7) | The finding about the server shows as a hint at "Search concept". The banner keeps the action. The list shows the cause once. |
+| 8 | [Findings list](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=8) | A row was activated. The element is selected and its entry is open. In DMN the row [opens the decision table](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?tab=dmn&scenario=8). |
+| 9 | [Toast after the import](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=9) | "Import finished with 1 warning", the first warning and one action. |
 
-The scenario "All states" shows everything at once, like the sketch. The DMN
-tab looks like this.
-
-![The DMN tab with every display of the sketch](screenshots/demo/dmn-all-states.png)
+The scenario "All states" shows everything at once, like the sketch. The
+[DMN tab](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?tab=dmn&scenario=all) has the same scenario.
 
 In DMN the decision table and the expressions have no markers and no panel.
 They get the list only. This is the scope of v0.1.
 
 ## Comparison with the sketch
 
-The screenshots were compared with the mockup at the same size, 1280 by 720
-pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
+Screenshots of the demo were compared with the mockup at the same size, 1280
+by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 
 | Number | Sketch | Demo |
 |---|---|---|
@@ -146,7 +156,7 @@ pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 | 9 | A "Show" link, no close control. | The button "Show in findings list" and a close button. A toast with an action never hides by itself. |
 | 9 | "Unparsable mt: content in line 42". | The warning of the import as the editor reports it. |
 | Shell | "File", "Edit", "View" in the host bar. | The tabs, the "Scenario" control and a footer line. |
-| Shell | The IBM Plex Sans font from a font server. | A system font. The demo loads nothing from another host. |
+| Shell | The font stack `Arial, sans-serif`. | The same. This is the default of bpmn-js. Neither the mockup nor the demo loads a font. The demo loads nothing from another host. |
 | Shell | A text annotation with an "MT" badge at the task. The toggles and the annotation list in the panel. | Not shown. They belong to the terminology extension. |
 
 ## Accessibility of the shell
@@ -170,13 +180,31 @@ pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 |---|---|
 | `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. |
 | `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens the 20 scenarios in headless Chromium. It checks each state in the DOM and runs the action of the numbers 1, 3, 6 and 9. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
-| `npm --prefix demo run screenshots` | The same. It also writes one screenshot per state to `docs/screenshots/demo/`. |
+| `npm --prefix demo run screenshots` | The same. It also writes one screenshot per state to `docs/screenshots/demo/`. The folder is git-ignored. |
 
 Run `npx playwright install chromium` once before the browser checks.
 
 CI builds the demo and runs the static checks in the job `verify`. The job
-`demo` runs the browser check. Neither job deploys anything.
+`demo` runs the browser check, writes the screenshots and uploads them as the
+artifact `screenshots-demo`. Neither job deploys anything. Only `pages.yml`
+deploys.
 
-The screenshots come from macOS. Another system renders another system font.
-Create them again after a change of the displays and compare them with the
-mockup.
+A screenshot depends on the fonts of the system that wrote it. Arial is not
+installed everywhere. Write the screenshots again after a change of the
+displays and compare them with the mockup.
+
+## Fonts
+
+The demo and the mockup use the font stack `Arial, sans-serif` (maintainer
+decision of 2026-12-22). No font is loaded from a font host.
+
+| Upstream package | Default font stack | Where |
+|---|---|---|
+| bpmn-js 18.9.1 and 18.33.1 | `Arial, sans-serif` | `--bjs-font-family` in `bpmn-js.css` and the label font of `TextRenderer` |
+| `@bpmn-io/properties-panel` 3.35.1 and 3.62.0 | `sans-serif` and `monospace` | `--font-family` and `--font-family-monospace` in `properties-panel.css` |
+| diagram-js 15.30.1 | `"IBM Plex Sans", sans-serif` | The popup menu, the search pad and the hover tooltip. The stylesheet names the font and does not load it. |
+| `@bpmn-io/theme` 0.3.0 | none | The theme has no font token. A token `--bio-font-family` does not exist. |
+
+The values were read in the installed packages of both peer sets. The shell of
+the demo therefore sets the stack directly and reads no token. The panel and
+the popups keep their own upstream defaults.

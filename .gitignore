@@ -5,3 +5,5 @@ dist/
 .cache/
 test/types/.negative-*/
 test/types/.coverage-*/
+# Screenshots are test output. CI uploads them as an artifact.
+docs/screenshots/

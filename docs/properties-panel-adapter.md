@@ -125,7 +125,9 @@ hook would never withdraw it. The stored copy would outlive the error.
 The panel renders these states itself. The adapter only sends the map. Browser
 tests prove each state in the real bpmn-js-properties-panel.
 
-![The panel with a group badge, a field error, a warning with an action and a mirrored hint](screenshots/panel-states-4-to-7.png)
+The hosted demo shows each state:
+[4](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=4), [5](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=5), [6](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=6) and
+[7](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=7).
 
 | Number | State | What the panel renders |
 |---|---|---|
@@ -424,7 +426,9 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
 | `test/browser/matrix/` | the integration matrix: K2 next to a double and the real bpmn-extension-medical-terminology (case c), next to the real `@camunda/linting/modeler` in both modes (case d) and in dmn-js-properties-panel (case e). See [testing.md](testing.md#integration-matrix-a-to-e). |
 | `test/browser/panel-adapter-echo.test.js` | a copy of the hook `usePropertiesPanelErrors` inside the real panel: its errors survive, no echo of own findings, no event loop, no stale message when the hook and a finding share an entry |
 
-The screenshot comes from the browser test.
+The browser test also writes a screenshot of the panel with the states 4 to
+7. This command writes it to the git-ignored folder `docs/screenshots/`. CI
+uploads it as an artifact. The repository holds no screenshots. See [testing.md](testing.md#screenshots).
 
 ```bash
 VITE_BPD_SCREENSHOTS=1 npm run test:browser -- panel-mirror

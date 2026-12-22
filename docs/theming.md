@@ -147,10 +147,10 @@ createImportToast({ container: document.querySelector('#canvas'), eventBus });
 The class on the canvas container of the host also covers an old diagram-js
 that does not set the class itself. A browser test proves this setup.
 
-![The displays with German texts and a synthetic dark theme](screenshots/theming-german-dark.png)
-
-The screenshot shows a synthetic dark theme from the browser test. The diagram
-itself keeps the look of bpmn-js. Its colours are not part of this library.
+The [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/) shows the displays with the default values. The
+browser test renders them with a synthetic dark theme and the German texts.
+The diagram itself keeps the look of bpmn-js. Its colours are not part of this
+library.
 
 ### Dark themes
 
@@ -257,7 +257,9 @@ The focus outline is 2 pixels wide. It has at least 3:1 against the surfaces.
 
 Both commands are steps of `npm run verify`.
 
-The screenshots come from the browser test.
+The browser test also writes two screenshots, one with the default values and
+one with the synthetic dark theme. This command writes them to the git-ignored
+folder `docs/screenshots/`. CI uploads them as an artifact. The repository holds no screenshots. See [testing.md](testing.md#screenshots).
 
 ```sh
 VITE_BPD_SCREENSHOTS=1 npm run test:browser -- theming
