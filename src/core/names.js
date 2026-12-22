@@ -33,11 +33,26 @@ export const CHANGED_EVENT = 'bpmPlusDiagnostics.changed';
 export const NOTIFY_EVENT = 'bpmPlusDiagnostics.notify';
 
 /**
- * The events of the library.
+ * Fires once per import, after the import source replaced its findings.
+ * The payload is `{ summary }`. The module `./import` fires it.
+ */
+export const IMPORT_SUMMARY_EVENT = 'bpmPlusDiagnostics.importSummary';
+
+/**
+ * Fires after the canvas markers were shown or hidden. The payload is
+ * `{ visible: boolean }`. The module `./canvas` fires it.
+ */
+export const MARKERS_TOGGLED_EVENT = 'bpmPlusDiagnostics.markers.toggled';
+
+/**
+ * The events of the library. Every event name of the library is defined in
+ * this file.
  */
 export const EVENTS = Object.freeze({
   CHANGED: CHANGED_EVENT,
-  NOTIFY: NOTIFY_EVENT
+  NOTIFY: NOTIFY_EVENT,
+  IMPORT_SUMMARY: IMPORT_SUMMARY_EVENT,
+  MARKERS_TOGGLED: MARKERS_TOGGLED_EVENT
 });
 
 /**

@@ -33,6 +33,8 @@ assertType<Equal<typeof SERVICE_NAME, 'bpmPlusDiagnostics'>>();
 assertType<Equal<typeof CHANGED_EVENT, 'bpmPlusDiagnostics.changed'>>();
 assertType<Equal<typeof NOTIFY_EVENT, 'bpmPlusDiagnostics.notify'>>();
 assertType<Equal<typeof EVENTS.CHANGED, typeof CHANGED_EVENT>>();
+assertType<Equal<typeof EVENTS.IMPORT_SUMMARY, 'bpmPlusDiagnostics.importSummary'>>();
+assertType<Equal<typeof EVENTS.MARKERS_TOGGLED, 'bpmPlusDiagnostics.markers.toggled'>>();
 assertType<Equal<typeof SOURCES.IMPORT, 'import'>>();
 
 // The module has the shape that diagram-js expects.

@@ -2,7 +2,7 @@
 //
 // They import each other through relative paths only. They touch no global.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -98,7 +98,14 @@ describe('core service without a DOM', () => {
       EVENT_PREFIX: 'bpmPlusDiagnostics.',
       CHANGED_EVENT: 'bpmPlusDiagnostics.changed',
       NOTIFY_EVENT: 'bpmPlusDiagnostics.notify',
-      EVENTS: { CHANGED: 'bpmPlusDiagnostics.changed', NOTIFY: 'bpmPlusDiagnostics.notify' },
+      IMPORT_SUMMARY_EVENT: 'bpmPlusDiagnostics.importSummary',
+      MARKERS_TOGGLED_EVENT: 'bpmPlusDiagnostics.markers.toggled',
+      EVENTS: {
+        CHANGED: 'bpmPlusDiagnostics.changed',
+        NOTIFY: 'bpmPlusDiagnostics.notify',
+        IMPORT_SUMMARY: 'bpmPlusDiagnostics.importSummary',
+        MARKERS_TOGGLED: 'bpmPlusDiagnostics.markers.toggled'
+      },
       SERVICES: {
         CORE: 'bpmPlusDiagnostics',
         PANEL_ADAPTER: 'bpmPlusDiagnosticsPanelAdapter',
@@ -115,5 +122,59 @@ describe('core service without a DOM', () => {
       TOGGLE_MARKERS_ACTION: 'toggleBpmPlusDiagnosticsMarkers',
       PANEL_EVENT_MARKER: 'bpmPlusDiagnostics'
     });
+  });
+
+  it('every event of the library starts with the event prefix', async () => {
+    const { EVENTS, EVENT_PREFIX } = await import('../src/core/names.js');
+
+    for (const name of Object.values(EVENTS)) {
+      assert.ok(name.startsWith(EVENT_PREFIX), name);
+    }
+
+    assert.equal(new Set(Object.values(EVENTS)).size, Object.keys(EVENTS).length);
+  });
+
+  it('defines every event name of the library in src/core/names.js', async () => {
+    const { EVENTS } = await import('../src/core/names.js');
+    const known = new Set(Object.values(EVENTS));
+
+    // The code of a source file, without its comments.
+    const codeOf = (file) => readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+
+    const files = readdirSync(resolve(ROOT, 'src'), { recursive: true })
+      .filter((file) => file.endsWith('.js'))
+      .map((file) => resolve(ROOT, 'src', file));
+
+    assert.ok(files.length > 20);
+
+    for (const file of files) {
+      const code = codeOf(file);
+
+      if (file !== resolve(ROOT, 'src/core/names.js')) {
+
+        // No other file builds an event name from the prefix.
+        assert.doesNotMatch(code, /EVENT_PREFIX\}/, file);
+        assert.doesNotMatch(code, /EVENT_PREFIX\s*\+/, file);
+      }
+
+      // A literal event name is one of the known events.
+      for (const [ , name ] of code.matchAll(/['"`](bpmPlusDiagnostics\.[A-Za-z.]+)['"`]/g)) {
+        assert.ok(known.has(name), `${file} names the unknown event ${name}`);
+        assert.equal(file, resolve(ROOT, 'src/core/names.js'), `${file} repeats the event name ${name}`);
+      }
+    }
+  });
+
+  it('the subpaths re-export the event names of the core', async () => {
+    const core = await import(specifier('.'));
+    const canvas = await import(specifier('./canvas'));
+    const importSource = await import(specifier('./import'));
+
+    assert.equal(canvas.MARKERS_TOGGLED_EVENT, core.MARKERS_TOGGLED_EVENT);
+    assert.equal(importSource.IMPORT_SUMMARY_EVENT, core.IMPORT_SUMMARY_EVENT);
+    assert.equal(core.EVENTS.MARKERS_TOGGLED, core.MARKERS_TOGGLED_EVENT);
+    assert.equal(core.EVENTS.IMPORT_SUMMARY, core.IMPORT_SUMMARY_EVENT);
   });
 });

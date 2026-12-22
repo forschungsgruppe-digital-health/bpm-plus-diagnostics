@@ -252,9 +252,17 @@ export const EVENT_PREFIX: 'bpmPlusDiagnostics.';
 export const CHANGED_EVENT: 'bpmPlusDiagnostics.changed';
 export const NOTIFY_EVENT: 'bpmPlusDiagnostics.notify';
 
+/** Fires once per import. The payload is `{ summary }`. `./import` fires it. */
+export const IMPORT_SUMMARY_EVENT: 'bpmPlusDiagnostics.importSummary';
+
+/** Fires after the canvas markers were shown or hidden. `./canvas` fires it. */
+export const MARKERS_TOGGLED_EVENT: 'bpmPlusDiagnostics.markers.toggled';
+
 export const EVENTS: Readonly<{
   CHANGED: 'bpmPlusDiagnostics.changed';
   NOTIFY: 'bpmPlusDiagnostics.notify';
+  IMPORT_SUMMARY: 'bpmPlusDiagnostics.importSummary';
+  MARKERS_TOGGLED: 'bpmPlusDiagnostics.markers.toggled';
 }>;
 
 /** The names of all services. Each one is registered by the module that implements it. */

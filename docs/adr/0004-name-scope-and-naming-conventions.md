@@ -82,6 +82,8 @@ sources only.
 | Core service | `bpmPlusDiagnostics` |
 | Change event | `bpmPlusDiagnostics.changed` |
 | Notify event | `bpmPlusDiagnostics.notify` |
+| Import summary event | `bpmPlusDiagnostics.importSummary` (fired by `./import`) |
+| Markers toggled event | `bpmPlusDiagnostics.markers.toggled` (fired by `./canvas`) |
 | Event prefix | `bpmPlusDiagnostics.` |
 | Overlay type | `bpd-marker` |
 | CSS class prefix | `bpd-` |
@@ -106,9 +108,13 @@ sources only.
   | `bpmPlusDiagnosticsDmnlintSource` | `./dmnlint` |
   | `bpmPlusDiagnosticsImportSource` | `./import` |
 
-- **Events.** Every event of the library starts with `bpmPlusDiagnostics.`. The
-  library fires no event under a foreign prefix, except the two panel events
-  that ADR-0003 describes.
+- **Events.** Every event of the library starts with `bpmPlusDiagnostics.`.
+  Every event name is defined in `src/core/names.js` and listed in `EVENTS`.
+  A test guards this rule. The library fires no event under a foreign prefix,
+  with two exceptions. The panel adapter fires the two panel events that
+  ADR-0003 describes. The findings list fires `propertiesPanel.showEntry` to
+  open an entry. These three names belong to `@bpmn-io/properties-panel`. The
+  modules that fire them hold them as constants.
 - **Overlay types.** Every overlay type starts with `bpd-`. The library never
   uses the type `linting`.
 - **CSS classes.** Every class starts with `bpd-`. The stylesheets contain no

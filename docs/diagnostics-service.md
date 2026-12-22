@@ -184,6 +184,9 @@ All public names live in `src/core/names.js`. The `.` export re-exports them.
 | `CONFIG_KEY` | `bpmPlusDiagnostics` |
 | `CHANGED_EVENT` | `bpmPlusDiagnostics.changed` |
 | `NOTIFY_EVENT` | `bpmPlusDiagnostics.notify` |
+| `IMPORT_SUMMARY_EVENT` | `bpmPlusDiagnostics.importSummary`. `./import` fires it. |
+| `MARKERS_TOGGLED_EVENT` | `bpmPlusDiagnostics.markers.toggled`. `./canvas` fires it. |
+| `EVENTS` | All four event names |
 | `SOURCES` | `bpmnlint`, `dmnlint`, `import`, `external` |
 | `SERVICES` | The service names that ADR-0004 reserves |
 | `CSS_PREFIX` | `bpd-` |

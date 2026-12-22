@@ -13,7 +13,7 @@ import { dedupeFindings } from '../core/dedupe.js';
 import {
   CHANGED_EVENT,
   CONFIG_KEY,
-  EVENT_PREFIX,
+  MARKERS_TOGGLED_EVENT,
   MARKER_OVERLAY_TYPE,
   SERVICE_NAME,
   SOURCES,
@@ -40,9 +40,9 @@ export const MARKERS_CONFIG_KEY = 'markers';
 
 /**
  * Fires after the markers were shown or hidden. The payload is
- * `{ visible: boolean }`.
+ * `{ visible: boolean }`. The name is defined in `src/core/names.js`.
  */
-export const MARKERS_TOGGLED_EVENT = `${EVENT_PREFIX}markers.toggled`;
+export { MARKERS_TOGGLED_EVENT };
 
 /**
  * The sources whose findings a lint plugin draws itself.
