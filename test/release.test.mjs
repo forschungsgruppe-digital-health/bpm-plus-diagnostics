@@ -193,7 +193,7 @@ describe('release preparation', () => {
 
     // The inputs of the one setup-node step of a job.
     const setupNode = (job) => {
-      const steps = [ ...job.matchAll(/- uses: actions\/setup-node@v\d+\n {8}with:\n((?: {10}[^\n]+\n)+)/g) ];
+      const steps = [ ...job.matchAll(/- uses: actions\/setup-node@[0-9a-f]{40}\n {8}with:\n((?: {10}[^\n]+\n)+)/g) ];
 
       assert.equal(steps.length, 1);
 
@@ -232,10 +232,14 @@ describe('release preparation', () => {
     it('gives each publish job only the permission of its registry', () => {
       assert.deepEqual(block(github, 'permissions', 4), { contents: 'read', packages: 'write' });
       assert.deepEqual(block(npm, 'permissions', 4), { contents: 'read', 'id-token': 'write' });
+    });
 
-      // The workflow itself hands neither of the two to the job of Release Please.
-      assert.deepEqual(block(code, 'permissions', 0), { contents: 'write', 'pull-requests': 'write' });
-      assert.doesNotMatch(jobs.get('release-please'), /permissions:/);
+    it('gives write rights on the repository to the job of Release Please only', () => {
+      assert.deepEqual(block(jobs.get('release-please'), 'permissions', 4), { contents: 'write', 'pull-requests': 'write' });
+
+      // The workflow itself is read-only. A new job gets no write scope by accident.
+      assert.deepEqual(block(code, 'permissions', 0), { contents: 'read' });
+      assert.equal(code.match(/contents: write/g).length, 1);
     });
 
     it('uses the environment npm in the npm job only', () => {
@@ -330,10 +334,11 @@ describe('release preparation', () => {
       assert.doesNotMatch(workflow, /npm_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|_authToken/);
     });
 
-    it('clears the token of setup-node, names the reason of a refused sign-in and fails when npm fails', () => {
+    it('clears the token variable, names the reason of a refused sign-in and fails when npm fails', () => {
       const [ step ] = npm.split(/^(?= {6}- )/m).filter((text) => text.includes('npm stage publish'));
 
-      // setup-node exports a placeholder. With it npm goes on after a refused
+      // The user configuration of setup-node names the variable. npm takes the
+      // text of an unset variable as a token. With it npm goes on after a refused
       // sign-in and signs the provenance statement. `shell: bash` turns on
       // pipefail. Without it `tee` hides the exit code of npm.
       assert.match(step, /^ {8}shell: bash$/m);

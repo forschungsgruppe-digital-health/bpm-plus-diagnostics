@@ -115,7 +115,7 @@ describe('maintainer decisions of 2026-12-22', () => {
 
     it('uploads the screenshots as artifacts in CI', () => {
       const workflow = read(`${WORKFLOWS}/validate.yml`);
-      const uploads = [ ...workflow.matchAll(/uses: actions\/upload-artifact@v\d+\n\s+with:\n\s+name: (\S+)\n\s+path: (\S+)/g) ]
+      const uploads = [ ...workflow.matchAll(/uses: actions\/upload-artifact@[0-9a-f]{40} # v[\d.]+\n\s+with:\n\s+name: (\S+)\n\s+path: (\S+)/g) ]
         .map(([ , name, path ]) => ({ name, path }))
         .filter(({ name }) => name.startsWith('screenshots-'));
 

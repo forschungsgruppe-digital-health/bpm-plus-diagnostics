@@ -76,7 +76,7 @@ describe('coverage gate', () => {
     it('uploads the report, also after a failed threshold', () => {
       assert.match(
         workflow,
-        /if: \$\{\{ always\(\) && matrix\.peers == 'latest' \}\}\n\s+uses: actions\/upload-artifact@v\d+\n\s+with:\n\s+name: coverage\n\s+path: coverage\n/
+        /if: \$\{\{ always\(\) && matrix\.peers == 'latest' \}\}\n\s+uses: actions\/upload-artifact@[0-9a-f]{40} # v[\d.]+\n\s+with:\n\s+name: coverage\n\s+path: coverage\n/
       );
     });
   });
