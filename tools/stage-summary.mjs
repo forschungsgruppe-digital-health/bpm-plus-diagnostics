@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 //
-// Print the job summary of the job `stage-npmjs` as Markdown.
+// Print the summary of a staged version as Markdown.
 //
-// The input is a file with the output of `npm stage publish --json`. The
+// The job `stage-npmjs` stages the version. The job `stage-summary` runs this
+// script. The input is a file with the output of `npm stage publish --json`. The
 // summary shows the version, the tag, the stage id and the two commands for a
 // maintainer. The script only reads the file. It never approves and never talks
 // to a registry.
 //
-// npm staged the version before this script runs. A registry takes a version
-// once, so a second run of the job would fail. The script therefore does not
-// fail when npm names no stage id. The summary then says where to look.
+// npm staged the version before this script runs. A failure here would look like
+// a failed release. The script therefore does not fail when npm names no stage
+// id. The summary then says where to look.
 //
 // Usage:
 //   node tools/stage-summary.mjs <file>
@@ -87,7 +88,8 @@ export function stageSummary(output) {
   if (!stageId) {
     lines.push(
       'npm staged the version, but its output names no stage id. Look for the version',
-      'under "Staged Packages" in the avatar menu of npmjs.com. Do not run this job again.',
+      'under "Staged Packages" in the avatar menu of npmjs.com. Do not run the job',
+      '`stage-npmjs` again.',
       ''
     );
   }

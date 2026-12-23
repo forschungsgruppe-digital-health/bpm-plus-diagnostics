@@ -63,6 +63,7 @@ Edit a skill under `skills/` only. A new skill needs the links `.claude/skills/<
 - Pin every action in `.github/workflows/` to the full commit SHA of a release, with the release in a comment. Look the SHA up, never guess it. See *Pinned actions* in `CONTRIBUTING.md`.
 - Keep `permissions: contents: read` at the top of every workflow. Give a wider scope to the one job that needs it. Set `persist-credentials: false` on every checkout.
 - Keep the job names of `validate.yml`. The ruleset of `main` requires them as checks. Only the job that joins their results is called `validate`.
+- Keep the jobs `publish-github-packages` and `stage-npmjs` of `release-please.yml` free of repository code. They check out nothing, install nothing and pass the tarball of the job `pack` to npm. `test/release-jobs.test.mjs` guards this.
 
 ## Ask first
 - Running `npm run template:update`. It changes many files at once. Report `npm run template:status` first.
@@ -83,12 +84,17 @@ Edit a skill under `skills/` only. A new skill needs the links `.claude/skills/<
 English. Short, standalone sentences. No semicolons between clauses.
 
 ## Commits & releases
-Use [Conventional Commits](https://www.conventionalcommits.org/): `fix:` → patch,
-`feat:` → minor, `feat!:`/`BREAKING CHANGE:` → major. Release Please turns these
-into a release PR. A merge of that PR publishes to GitHub Packages. With the
-repository variable `NPM_STAGED_PUBLISH` it also stages the version on npmjs.com.
-A maintainer approves it there with 2FA. Feature branches are named
-`<type>/<issue-nr>-<slug>` and target `dev`. See `CONTRIBUTING.md`.
+Use [Conventional Commits](https://www.conventionalcommits.org/). Below `1.0.0`:
+`fix:` and `feat:` → patch, `feat!:`/`BREAKING CHANGE:` → minor. From `1.0.0` on:
+`fix:` → patch, `feat:` → minor, breaking → major. `docs:` and `perf:` → patch,
+because the changelog shows them. Release Please turns these into a release PR. A
+merge of that PR runs the whole gate, creates the tag and publishes to GitHub
+Packages. With the repository variable `NPM_STAGED_PUBLISH` it also stages the
+version on npmjs.com. A maintainer approves it there with 2FA. Every version after
+a candidate needs the commit footer `Release-As:`. A squash merge can lose it, so
+merge every pull request on the way to `main` with a merge commit. Feature
+branches are named `<type>/<issue-nr>-<slug>` and target `dev`. See
+`CONTRIBUTING.md`.
 
 ## Commands
 - Full check: `npm run verify` (lint, conventions, package contents, release gate, styles, contrast, i18n, type tests, tests)

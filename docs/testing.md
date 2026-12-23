@@ -491,6 +491,8 @@ system fonts of the machine that wrote it.
 
 `.github/workflows/validate.yml` has three jobs that test and one that joins
 their results. Each test job installs with `npm ci` from the committed lock file.
+`release-please.yml` calls the same file before it creates a tag. The whole gate
+then runs as a part of the release.
 
 - **`verify`** runs `npm run verify` on Node 24. This includes the type tests
   and the unit tests. It also builds the demo and runs its static checks. The

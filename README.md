@@ -303,7 +303,7 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | Lint, package conventions, package contents, release gate, styles, contrast, translations, type tests and `npm test`. This is the quality gate. |
 | `npm run validate` | Alias of `verify`. |
-| `npm run release:check` | No known release blocker is left, for example an unnamed copyright holder in `LICENSE` or a version that is not valid SemVer. Both publish jobs run it before they publish. See the [release checklist](docs/release-checklist.md). |
+| `npm run release:check` | No known release blocker is left, for example an unnamed copyright holder in `LICENSE` or a version that is not valid SemVer. The release workflow runs it before it packs. See the [release checklist](docs/release-checklist.md). |
 | `npm run release:gate` | The same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. The switch is on. |
 | `npm run demo` | Starts the demo playground. Not a gate. |
 | `docker compose up --build` | Builds the demo and serves it on <http://localhost:8080/> in a local container. Not a gate. See the [demo guide](docs/demo.md#run-it-in-docker). |
@@ -330,10 +330,11 @@ decision.
   runs `npm audit --audit-level=high`. The check `validate` joins the results of
   all jobs.
 - **`release-please.yml`** runs on every push to `main`. It maintains a release
-  PR from the Conventional Commits. After a maintainer merges that PR, it tags
-  the release and publishes to GitHub Packages. It also stages the version on
-  npmjs.com when the repository variable `NPM_STAGED_PUBLISH` is `true`. A
-  maintainer approves the staged version with 2FA. No npm token is stored.
+  PR from the Conventional Commits. After a maintainer merges that PR, it runs
+  the gate of `validate.yml`, tags the release and packs one tarball. It publishes
+  the tarball to GitHub Packages. It also stages it on npmjs.com when the
+  repository variable `NPM_STAGED_PUBLISH` is `true`. A maintainer approves the
+  staged version with 2FA. No npm token is stored.
 - **`pages.yml`** deploys the `demo/` playground to GitHub Pages. It runs on
   every push to `main` and on demand.
 - **`template-status.yml`** compares the repository with the template it was

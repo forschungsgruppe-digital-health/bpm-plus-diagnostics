@@ -27,6 +27,8 @@ Run `npm run conventions`. Its exit code is the decision. Then confirm:
 - Publishing runs inside `.github/workflows/release-please.yml` when the Release
   Please PR is merged. It does not run on a tag push, because a tag pushed by
   `GITHUB_TOKEN` starts no second workflow.
+- The two publish jobs of that workflow run no code of the repository. They pass
+  the tarball of the job `pack` to npm. `npm test` proves this.
 
 Report violations with the exact field to change.
 Do not bump versions or publish unless asked.

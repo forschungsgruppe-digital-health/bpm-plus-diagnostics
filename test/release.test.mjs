@@ -7,7 +7,8 @@
 // dry check of its files and of the publish workflow.
 // Nothing is tagged, released or published.
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -26,10 +27,9 @@ import {
 import { distTag } from '../tools/dist-tag.mjs';
 import { readStaged, stageSummary } from '../tools/stage-summary.mjs';
 import { ROOT, pkg, readJson } from './helpers.mjs';
+import { WORKFLOWS, blockOf, jobKey, jobsOf, needsOf, scriptOf, stepsOf, withoutComments } from './workflow-helpers.mjs';
 
 const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
-
-const WORKFLOWS = '.github/workflows';
 
 // The versions of the acceptance criteria of issue #86, and more of their kind.
 const ACCEPTED = { '0.1.0': 'latest', '1.2.3': 'latest', '0.1.0-rc.2': 'rc', '0.2.0-rc.1': 'rc', '1.0.0-rc.10': 'rc' };
@@ -152,65 +152,61 @@ describe('release preparation', () => {
       assert.ok(existsSync(resolve(ROOT, '.release-please-manifest.json')));
     });
 
-    // The workflow without comments and without empty lines.
-    const code = workflow.split('\n')
-      .map((line) => line.replace(/(^|\s+)#.*$/, ''))
-      .filter((line) => line.trim())
-      .join('\n') + '\n';
-
-    // The text of each job by its id. A job id has two spaces of indentation.
-    const jobs = new Map(
-      code.slice(code.indexOf('\njobs:\n') + '\njobs:\n'.length)
-        .split(/^(?= {2}\S)/m)
-        .map((text) => [ /^ {2}([\w-]+):\n/.exec(text)[1], text ])
-    );
+    const code = withoutComments(workflow);
+    const jobs = jobsOf(workflow);
 
     const GITHUB_JOB = 'publish-github-packages';
     const NPM_JOB = 'stage-npmjs';
 
+    const pack = jobs.get('pack') || '';
     const github = jobs.get(GITHUB_JOB) || '';
     const npm = jobs.get(NPM_JOB) || '';
 
-    const TAG = 'tag="$(node tools/dist-tag.mjs)" && ';
-    const PUBLISH = `${TAG}npm publish --tag "$tag"`;
-    const STAGE = `${TAG}npm stage publish --registry https://registry.npmjs.org --tag "$tag" --access public --provenance --json`
-      + ' | tee "$RUNNER_TEMP/npm-stage.json"';
-    const SUMMARY = 'node tools/stage-summary.mjs "$RUNNER_TEMP/npm-stage.json" >> "$GITHUB_STEP_SUMMARY"';
+    const PUBLISH = 'npm publish "$RUNNER_TEMP/package/$FILE" --tag "$TAG"';
+    const STAGE = 'npm stage publish "$RUNNER_TEMP/package/$FILE" --registry https://registry.npmjs.org --tag "$TAG"'
+      + ' --access public --provenance --json | tee "$RUNNER_TEMP/npm-stage.json"';
 
-    // The value of a key of the job itself, for example `needs`.
-    const jobKey = (job, key) => new RegExp(`^ {4}${key}: (.+)$`, 'm').exec(job)?.[1];
+    const scripts = (job) => stepsOf(job).map(scriptOf).filter((script) => script !== undefined);
 
-    // The entries of a block with the given indentation of its key.
-    const block = (text, key, indent) => {
-      const pattern = new RegExp(`^ {${indent}}${key}:\\n((?: {${indent + 2}}[\\w-]+: [^\\n]+\\n)+)`, 'm');
+    // The step of a job with the given text.
+    const stepWith = (job, text) => {
+      const steps = stepsOf(job).filter((step) => step.includes(text));
 
-      return Object.fromEntries(
-        pattern.exec(text)[1].trim().split('\n').map((line) => line.trim().split(': '))
-      );
+      assert.equal(steps.length, 1, text);
+
+      return steps[0];
     };
-
-    const commands = (job) => [ ...job.matchAll(/^\s+(?:- )?run: (.+)$/gm) ].map((match) => match[1]);
 
     // The inputs of the one setup-node step of a job.
-    const setupNode = (job) => {
-      const steps = [ ...job.matchAll(/- uses: actions\/setup-node@[0-9a-f]{40}\n {8}with:\n((?: {10}[^\n]+\n)+)/g) ];
-
-      assert.equal(steps.length, 1);
-
-      return Object.fromEntries(steps[0][1].trim().split('\n').map((line) => line.trim().split(': ')));
-    };
+    const setupNode = (job) => blockOf(stepWith(job, 'uses: actions/setup-node@'), 'with', 8);
 
     it('has one job per registry, and their names say which', () => {
-      assert.deepEqual([ ...jobs.keys() ], [ 'release-please', GITHUB_JOB, NPM_JOB ]);
+      assert.deepEqual([ ...jobs.keys() ], [
+        'verify',
+        'release-please',
+        'release-pr',
+        'pack',
+        GITHUB_JOB,
+        NPM_JOB,
+        'stage-summary'
+      ]);
     });
 
-    it('needs Release Please only, so that a failed publish job can run again alone', () => {
-      assert.equal(jobKey(github, 'needs'), 'release-please');
-      assert.equal(jobKey(npm, 'needs'), 'release-please');
-      assert.equal(jobKey(jobs.get('release-please'), 'needs'), undefined);
+    it('runs the whole gate before Release Please creates a tag', () => {
+      assert.equal(jobKey(jobs.get('verify'), 'uses'), './.github/workflows/validate.yml');
+      assert.doesNotMatch(jobs.get('verify'), /secrets|with:/);
+      assert.deepEqual(needsOf(jobs.get('release-please')), [ 'verify' ]);
+      assert.equal(jobKey(jobs.get('release-please'), 'if'), undefined);
+    });
+
+    it('needs no other publish job, so that a failed one can run again alone', () => {
+      assert.deepEqual(needsOf(pack), [ 'release-please' ]);
+      assert.deepEqual(needsOf(github), [ 'release-please', 'pack' ]);
+      assert.deepEqual(needsOf(npm), [ 'release-please', 'pack' ]);
     });
 
     it('publishes only after Release Please created a release', () => {
+      assert.equal(jobKey(pack, 'if'), "${{ needs.release-please.outputs.release_created == 'true' }}");
       assert.equal(jobKey(github, 'if'), "${{ needs.release-please.outputs.release_created == 'true' }}");
       assert.match(jobs.get('release-please'), /release_created: \$\{\{ steps\.release\.outputs\.release_created \}\}/);
     });
@@ -224,22 +220,38 @@ describe('release preparation', () => {
       );
     });
 
+    it('does one run at a time and cancels none', () => {
+
+      // A run in progress may hold a tag without its packages.
+      assert.deepEqual(blockOf(code, 'concurrency', 0), { group: 'release-please', 'cancel-in-progress': 'false' });
+    });
+
     it('has no other condition and hides no failure', () => {
-      assert.equal(code.match(/\bif: /g).length, 2);
+
+      // The fourth one belongs to a step that only warns.
+      assert.equal(code.match(/\bif: /g).length, 4);
+      assert.match(
+        stepWith(pack, 'Warn if the tag points to another commit'),
+        /^ {8}if: \$\{\{ needs\.release-please\.outputs\.sha != github\.sha \}\}\n {8}run: echo "::warning /m
+      );
       assert.doesNotMatch(code, /continue-on-error|\|\| true/);
     });
 
     it('gives each publish job only the permission of its registry', () => {
-      assert.deepEqual(block(github, 'permissions', 4), { contents: 'read', packages: 'write' });
-      assert.deepEqual(block(npm, 'permissions', 4), { contents: 'read', 'id-token': 'write' });
+      assert.deepEqual(blockOf(github, 'permissions', 4), { contents: 'read', packages: 'write' });
+      assert.deepEqual(blockOf(npm, 'permissions', 4), { contents: 'read', 'id-token': 'write' });
     });
 
-    it('gives write rights on the repository to the job of Release Please only', () => {
-      assert.deepEqual(block(jobs.get('release-please'), 'permissions', 4), { contents: 'write', 'pull-requests': 'write' });
+    it('gives write rights on the repository to the jobs of Release Please only', () => {
+      for (const id of [ 'release-please', 'release-pr' ]) {
+        assert.deepEqual(blockOf(jobs.get(id), 'permissions', 4), { contents: 'write', 'pull-requests': 'write' }, id);
+      }
 
       // The workflow itself is read-only. A new job gets no write scope by accident.
-      assert.deepEqual(block(code, 'permissions', 0), { contents: 'read' });
-      assert.equal(code.match(/contents: write/g).length, 1);
+      assert.deepEqual(blockOf(code, 'permissions', 0), { contents: 'read' });
+      assert.equal(code.match(/contents: write/g).length, 2);
+      assert.deepEqual(blockOf(pack, 'permissions', 4), { contents: 'read' });
+      assert.deepEqual(blockOf(jobs.get('stage-summary'), 'permissions', 4), { contents: 'read' });
     });
 
     it('uses the environment npm in the npm job only', () => {
@@ -247,76 +259,119 @@ describe('release preparation', () => {
       assert.equal(code.match(/environment:/g).length, 1);
     });
 
-    it('installs the lock file, then runs the quality gate and the release check before it publishes', () => {
-      const before = [ 'npm ci --no-audit --no-fund', 'npm run verify', 'npm run release:check' ];
+    it('runs the release check and the contents check before it packs, and both before it publishes', () => {
+      const [ version, warning, ...checks ] = scripts(pack);
 
-      assert.deepEqual(commands(github), [ ...before, PUBLISH ]);
-      assert.deepEqual(commands(npm), [ ...before, STAGE, SUMMARY ]);
-      assert.deepEqual(commands(jobs.get('release-please')), []);
-      assert.doesNotMatch(workflow, /\bnpm (install|i)\b/);
+      assert.match(version, /^version=/);
+      assert.match(warning, /^echo "::warning /);
+      assert.deepEqual(checks.slice(0, 2), [ 'npm run release:check', 'npm run pack:check' ]);
+      assert.equal(checks.length, 3);
+      assert.match(checks[2], /^tag="\$\(node tools\/dist-tag\.mjs\)"\n[\s\S]*\nnpm pack --ignore-scripts /);
+
+      assert.equal(scripts(github).at(-1), PUBLISH);
+      assert.ok(scripts(npm).includes(STAGE));
+
+      for (const id of [ 'release-please', 'release-pr' ]) {
+        assert.deepEqual(scripts(jobs.get(id)), [], id);
+      }
     });
 
-    // The shell line of the workflow with `echo npm` in place of `npm`. So it
-    // shows the arguments and never publishes.
-    const echoed = (command, version) => {
-      const harmless = command.replace('&& npm ', '&& echo npm ');
+    // The script of the job `pack` with a stand-in for npm. It writes a file in
+    // place of the tarball and packs nothing.
+    const packed = (version) => withRelease(version, (folder) => {
+      const bin = join(folder, 'bin');
+      const output = join(folder, 'output.txt');
 
-      assert.doesNotMatch(harmless, /(?<!echo )\bnpm /, 'the test would call npm');
+      mkdirSync(bin);
+      mkdirSync(join(folder, 'temp'));
+      writeFileSync(join(bin, 'npm'), '#!/bin/sh\necho "npm $*"\nwhile [ "$1" != --pack-destination ]; do shift; done\necho example > "$2/example.tgz"\n');
+      chmodSync(join(bin, 'npm'), 0o755);
+      writeFileSync(output, '');
 
-      return withRelease(version, (folder) => spawnSync('bash', [ '-eo', 'pipefail', '-c', harmless ], {
+      const result = spawnSync('bash', [ '--noprofile', '--norc', '-eo', 'pipefail', '-c', scripts(pack).at(-1) ], {
         cwd: folder,
         encoding: 'utf8',
-        env: { ...process.env, RUNNER_TEMP: folder, NPM_CONFIG_DRY_RUN: 'true' }
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH}`,
+          RUNNER_TEMP: join(folder, 'temp'),
+          GITHUB_OUTPUT: output
+        }
+      });
+
+      return { ...result, output: readFileSync(output, 'utf8') };
+    });
+
+    it('passes the file, its hash and the tag of the version to the publish jobs', () => {
+      const hash = createHash('sha256').update('example\n').digest('hex');
+
+      for (const [ version, tag ] of Object.entries(ACCEPTED)) {
+        const { status, stderr, output } = packed(version);
+
+        assert.equal(status, 0, stderr);
+        assert.equal(output, `file=example.tgz\nsha256=${hash}\ntag=${tag}\n`, version);
+      }
+
+      assert.deepEqual(blockOf(pack, 'outputs', 4), {
+        file: '${{ steps.pack.outputs.file }}',
+        sha256: '${{ steps.pack.outputs.sha256 }}',
+        tag: '${{ steps.pack.outputs.tag }}'
+      });
+    });
+
+    it('packs nothing when the tag names another version', () => {
+      const step = stepWith(pack, 'Compare the version with the tag');
+      const run = (TAG_NAME) => withRelease('0.1.0-rc.2', (cwd) => spawnSync('bash', [ '-e', '-c', scriptOf(step) ], {
+        cwd,
+        encoding: 'utf8',
+        env: { PATH: process.env.PATH, TAG_NAME }
       }));
-    };
 
-    for (const [ job, command ] of Object.entries({ [GITHUB_JOB]: PUBLISH, [NPM_JOB]: STAGE })) {
+      assert.deepEqual(blockOf(step, 'env', 8), { TAG_NAME: '${{ needs.release-please.outputs.tag_name }}' });
+      assert.equal(run('v0.1.0-rc.2').status, 0);
 
-      it(`passes the tag of the version to npm in the job ${job}`, () => {
-        for (const [ version, tag ] of Object.entries(ACCEPTED)) {
-          const { status, stdout, stderr } = echoed(command, version);
+      for (const tag of [ 'v0.1.0-rc.3', 'v0.1.0', '0.1.0-rc.2', '' ]) {
+        const { status, stdout } = run(tag);
 
-          assert.equal(status, 0, stderr);
-          assert.deepEqual(stdout.match(/--tag \S*/g), [ `--tag ${tag}` ], version);
-        }
-      });
+        assert.equal(status, 1, tag);
+        assert.match(stdout, /^::error .*0\.1\.0-rc\.2/, tag);
+      }
+    });
 
-      it(`does not reach npm in the job ${job} when the version gets no tag`, () => {
-        for (const version of [ '0.1', '0.1.0-rc2', '0.1.0-beta.1' ]) {
-          const { status, stdout, stderr } = echoed(command, version);
+    it('packs nothing when the version gets no tag', () => {
+      for (const version of [ '0.1', '0.1.0-rc2', '0.1.0-beta.1' ]) {
+        const { status, stdout, stderr, output } = packed(version);
 
-          assert.equal(status, 1, version);
-          assert.doesNotMatch(stdout, /npm/, version);
-          assert.ok(stderr.includes(version), stderr);
-        }
-      });
-    }
+        assert.equal(status, 1, version);
+        assert.doesNotMatch(stdout, /npm/, version);
+        assert.equal(output, '', version);
+        assert.ok(stderr.includes(version), stderr);
+      }
+    });
 
     it('leaves the tag to one script and names none itself', () => {
       assert.equal(code.match(/--tag /g).length, 2);
-      assert.equal(code.match(/--tag "\$tag"/g).length, 2);
-      assert.equal(code.match(/node tools\/dist-tag\.mjs/g).length, 2);
+      assert.equal(code.match(/--tag "\$TAG"/g).length, 2);
+      assert.equal(code.match(/ TAG: \$\{\{ needs\.pack\.outputs\.tag \}\}\n/g).length, 2);
+      assert.equal(code.match(/node tools\/dist-tag\.mjs/g).length, 1);
       assert.equal(pkg.publishConfig.tag, undefined);
     });
 
     it('points the scope of package.json to the registry of the job', () => {
       const scope = pkg.name.split('/')[0];
 
-      assert.deepEqual(setupNode(github), {
-        'node-version': "'24'",
-        'registry-url': `'${pkg.publishConfig.registry}'`,
-        scope: `'${scope}'`
-      });
-
       // The scope registry of the user configuration wins over --registry. A
       // release build uses no package manager cache.
-      assert.deepEqual(setupNode(npm), {
-        'node-version': "'24'",
-        'registry-url': "'https://registry.npmjs.org'",
-        scope: `'${scope}'`,
-        'package-manager-cache': 'false'
-      });
+      for (const [ job, registry ] of [ [ github, pkg.publishConfig.registry ], [ npm, 'https://registry.npmjs.org' ] ]) {
+        assert.deepEqual(setupNode(job), {
+          'node-version': "'24'",
+          'registry-url': `'${registry}'`,
+          scope: `'${scope}'`,
+          'package-manager-cache': 'false'
+        });
+      }
 
+      assert.deepEqual(setupNode(pack), { 'node-version': "'24'", 'package-manager-cache': 'false' });
       assert.ok(pkg.repository.url.includes(`github.com/${scope.slice(1)}/`));
     });
 
@@ -326,7 +381,10 @@ describe('release preparation', () => {
       // variable is the one that the staging step clears.
       assert.doesNotMatch(npm, /secrets\.|github\.token/);
       assert.deepEqual(npm.match(/.*TOKEN.*/g), [ "          NODE_AUTH_TOKEN: ''" ]);
-      assert.match(github, /run: tag=.* npm publish .*\n {8}env:\n {10}NODE_AUTH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n/);
+      assert.equal(blockOf(stepWith(github, 'run: npm publish '), 'env', 8).NODE_AUTH_TOKEN, '${{ secrets.GITHUB_TOKEN }}');
+
+      // The job that runs scripts of the repository gets no token either.
+      assert.doesNotMatch(pack + jobs.get('stage-summary'), /secrets\.|github\.token/);
 
       const secrets = [ ...workflow.matchAll(/secrets\.(\w+)/g) ].map((match) => match[1]);
 
@@ -335,20 +393,22 @@ describe('release preparation', () => {
     });
 
     it('clears the token variable, names the reason of a refused sign-in and fails when npm fails', () => {
-      const [ step ] = npm.split(/^(?= {6}- )/m).filter((text) => text.includes('npm stage publish'));
+      const step = stepWith(npm, 'npm stage publish');
+      const { NODE_AUTH_TOKEN, NPM_CONFIG_LOGLEVEL } = blockOf(step, 'env', 8);
 
       // The user configuration of setup-node names the variable. npm takes the
       // text of an unset variable as a token. With it npm goes on after a refused
       // sign-in and signs the provenance statement. `shell: bash` turns on
       // pipefail. Without it `tee` hides the exit code of npm.
       assert.match(step, /^ {8}shell: bash$/m);
-      assert.deepEqual(block(step, 'env', 8), { NODE_AUTH_TOKEN: "''", NPM_CONFIG_LOGLEVEL: 'verbose' });
+      assert.deepEqual({ NODE_AUTH_TOKEN, NPM_CONFIG_LOGLEVEL }, { NODE_AUTH_TOKEN: "''", NPM_CONFIG_LOGLEVEL: 'verbose' });
     });
 
     it('shows the staged version in the job summary and never approves it', () => {
-      const [ last ] = npm.split(/^(?= {6}- )/m).slice(-1);
+      const summary = jobs.get('stage-summary');
 
-      assert.ok(last.includes(`run: ${SUMMARY}\n`));
+      assert.deepEqual(needsOf(summary), [ NPM_JOB ]);
+      assert.match(scripts(summary).join(''), /^node tools\/stage-summary\.mjs "\$RUNNER_TEMP\/npm-stage\.json" >> "\$GITHUB_STEP_SUMMARY"$/m);
       assert.doesNotMatch(code, /npm stage (approve|reject)/);
     });
 
@@ -533,10 +593,14 @@ describe('release preparation', () => {
       assert.equal(result.status, placeholder ? 1 : 0, result.stdout + result.stderr);
     });
 
-    it('runs in both publish jobs', () => {
-      const steps = read(`${WORKFLOWS}/release-please.yml`).match(/- name: Release blockers\n {8}run: npm run release:check\n/g);
+    it('runs in the job pack, which both publish jobs need', () => {
+      const jobs = jobsOf(read(`${WORKFLOWS}/release-please.yml`));
 
-      assert.equal(steps.length, 2);
+      assert.match(jobs.get('pack'), /- name: Release blockers\n {8}run: npm run release:check\n/);
+
+      for (const id of [ 'publish-github-packages', 'stage-npmjs' ]) {
+        assert.ok(needsOf(jobs.get(id)).includes('pack'), id);
+      }
     });
 
     it('is a step of verify behind a switch', () => {
@@ -975,7 +1039,7 @@ describe('release preparation', () => {
     });
 
     it('names the three places of the release check', () => {
-      for (const text of [ 'The manual script `npm run release:check`', 'The jobs `publish-github-packages` and `stage-npmjs`', 'The step `release:gate` of `npm run verify`' ]) {
+      for (const text of [ 'The manual script `npm run release:check`', 'The job `pack` of the release workflow', 'The step `release:gate` of `npm run verify`' ]) {
         assert.ok(checklist.includes(text), text);
       }
     });

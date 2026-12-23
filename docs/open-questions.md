@@ -63,7 +63,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | GitHub Pages | Enabled. `pages.yml` deploys the demo on a push to `main` and on demand. | 1-2 | issue #47 |
 | Screenshots | No screenshots in the repository. The guides link the hosted demo. Tests write to a git-ignored folder. CI uploads artifacts. | 11-8, 16-8, 17-9 | issue #47 |
 | Fonts | No extra fonts. The mockup and the demo use the default font stack of bpmn-js. No request to a font host. | 1-4 | issue #47 |
-| Release check | All three options. The manual script stays. Both publish jobs run it. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
+| Release check | All three options. The manual script stays. The release workflow runs it before it publishes. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
 | Copyright holder | 2026 Technische Universität Dresden, Forschungsgruppe Digital Health. This is the line of `bpmn-extension-medical-terminology`. | 1-1 | a later commit of 2026-12-22 |
 | Registry | GitHub Packages and npmjs.com. | 1-3 | issue #47 |
 | Way to npmjs.com | Trusted publishing and staged publishing. A job of its own signs in with OIDC and only stages the version. A maintainer approves it with 2FA. No npm token is stored. | 47-2, 47-3 | issue #80. The maintainer sets up npmjs.com. |
@@ -1670,7 +1670,8 @@ publish job.
 - Status: decided on 2026-12-22: all three options. The script stays. Both
   publish jobs run it before they publish. The step `release:gate` of `npm run
   verify` runs it once the switch in `tools/release-gate.json` is on. Issue #47
-  did this.
+  did this. The job `pack` later took over the check for both publish jobs. The
+  gate now runs before the tag exists, so a blocker leaves no tag behind.
 
 ### 21-5 `CHANGELOG.md` in the tarball
 
