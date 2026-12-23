@@ -30,8 +30,7 @@ The demo is hosted on GitHub Pages (maintainer decision of 2026-12-22).
 - The address is <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/>.
 - `.github/workflows/pages.yml` builds and deploys it on every push to `main`.
   A maintainer can also start the workflow by hand.
-- The site shows the state of `main`. It does not exist before the first
-  deploy from `main`.
+- The site shows the state of `main`. It has been online since 2026-12-22.
 - The repository holds no screenshots. The guides link the hosted demo
   instead. See [testing.md](testing.md#screenshots).
 

@@ -664,7 +664,7 @@ describe('release preparation', () => {
         'Check that your account belongs to the organisation `forschungsgruppe-digital-health` on npmjs.com.',
         'Create the environment `npm` on GitHub',
         'Create the repository variable `NPM_STAGED_PUBLISH` with the value `true`',
-        'The sign-in of GitHub Actions at npmjs.com is not tested for this package.',
+        'The sign-in of GitHub Actions at npmjs.com works for this package.',
         'The provenance statement goes to a public transparency log when the version is staged. That is before the approval.',
         'The job summary shows the version, the tag, the stage id and the two commands to approve or to reject.',
         'Release Please does this for every version below 1.0.0.',

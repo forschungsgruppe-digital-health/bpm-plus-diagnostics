@@ -2,7 +2,7 @@
   "name": "bpm-plus-diagnostics-demo",
   "private": true,
   "version": "0.0.0",
-  "description": "Demo of bpm-plus-diagnostics with a BPMN and a DMN editor. Synthetic data only. Not published.",
+  "description": "Demo host for bpm-plus-diagnostics with a BPMN and a DMN editor. Synthetic data only. Hosted on GitHub Pages. Not published as a package.",
   "type": "module",
   "scripts": {
     "dev": "vite",

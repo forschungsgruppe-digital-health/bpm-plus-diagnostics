@@ -12,13 +12,13 @@ the properties panel, a findings list and through host channels.
 
 Node 24, ES modules, no build step. The library has no XML namespace of its own.
 
-- `src/` — library source. One directory per subpath export.
+- `src/` — library source. One directory per subpath export. `src/lint/` and `src/shared/` are internal. No export names them.
 - `types/` — TypeScript declarations. One file per subpath export.
 - `test/` — `*.test.mjs` run by `node --test`. `unit/` runs in Vitest with jsdom. `browser/` runs in Vitest Browser Mode. `browser/matrix/` holds the integration matrix a–e. `helpers/` and `fixtures/` are shared. `matrix.json` defines the peer versions. See `docs/testing.md`.
 - `tools/` — deterministic checkers. Their exit code is the source of truth for pass/fail.
 - `examples/` — copyable examples. `integration/` holds the hosts of the integration guide. `host/` holds the render hooks of the host renderers guide. `migration/` holds the before and after example of the migration guide. `producers/` holds a producer. `i18n/` holds the German translation. Not published.
 - `skills/` — agent skills.
-- `docs/` — `concepts.md`, ADRs under `docs/adr/`, the editor mockup under `docs/mockups/`.
+- `docs/` — `concepts.md` explains the idea. Each building block has its own guide. `integration-guide.md` is for hosts, `migration-guide.md` is for extension authors. `open-questions.md` is the decision list. `release-checklist.md` holds the release steps. ADRs are under `docs/adr/`, the architecture documentation is under `docs/arc42/`, the editor mockup is under `docs/mockups/`.
 - `demo/` — private (non-published) demo playground. An npm workspace. NOT a pass/fail gate. `docs/demo.md` is its guide. `compose.yaml` and `demo/Dockerfile` serve it in a local container.
 - `.devcontainer/` + `.github/workflows/` — dev environment, CI, release and the Pages deploy for `demo/`.
 
@@ -37,9 +37,10 @@ Node 24, ES modules, no build step. The library has no XML namespace of its own.
 | `./host` | `src/host/` | `types/host.d.ts` | Optional banner and toast renderers |
 | `./types` | `src/types/` (runtime stub) | `types/index.d.ts` | Shared types |
 
-The entry of every subpath is `src/<dir>/index.js`. A feature branch fills in its
-own directory and its own `.d.ts` file. The `exports` map in `package.json`
-already lists every subpath.
+The entry of every subpath is `src/<dir>/index.js`. Every subpath is implemented.
+Keep the `.d.ts` file of a subpath in step with its exports. A new subpath needs a
+directory, a `.d.ts` file and an entry in the `exports` map of `package.json`. Ask
+first, because it is public API.
 
 ## Always do
 - Run `npm run verify` before proposing a commit or PR. `npm run validate` is an alias.

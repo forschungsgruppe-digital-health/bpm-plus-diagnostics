@@ -32,8 +32,8 @@ published on or before 2025-12-21.
 | bpmn-js-bpmnlint | 0.23.0 | |
 | bpmnlint | 11.7.2 | |
 
-- The baseline is a target. It is not yet a tested fact.
-- The test matrix of issue #4 runs the baseline as its `lowest` set and the
+- The baseline is tested. CI runs the unit and the browser tests against it.
+- The test matrix of issue #4 holds the baseline as its `lowest` set and the
   current versions as its `latest` set (K5).
 - A peer range in `package.json` starts at the baseline only when the tests
   prove it.

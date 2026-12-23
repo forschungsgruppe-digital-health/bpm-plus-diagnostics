@@ -1,18 +1,18 @@
 # Release checklist for 0.1.0
 
-This page lists what the maintainers decide and do for the release candidate
-`0.1.0-rc.2` and then for `0.1.0`. The steps come first. The rules, the
-decisions and the one-time setup follow.
+This page lists what the maintainers decide and do for a release candidate and
+for `0.1.0`. The candidate `0.1.0-rc.2` was released on 2026-12-22. The next step
+is [the way to 0.1.0](#the-way-to-010). The release steps come first. The rules,
+the decisions and the one-time setup follow.
 
 It covers issue #21. Issue #47 applied the maintainer decisions of 2026-12-22 to
 it. Issue #80 moved npmjs.com to trusted and staged publishing. Issue #86 added
-the release candidates. None of these issues merged, tagged or published
-anything.
+the release candidates.
 
-| Version | State on 2026-12-22 |
+| Version | State on 2026-12-23 |
 |---|---|
-| `0.1.0-rc.1` | Built by hand for a trial. It is staged on npmjs.com with the tag `rc`. It is not approved. Its number is used. |
-| `0.1.0-rc.2` | The next version. It is the first one that goes through the release workflow. |
+| `0.1.0-rc.1` | Built by hand for a trial. It was staged on npmjs.com, never approved and then rejected. npm deleted it. Its number is used. |
+| `0.1.0-rc.2` | Released on 2026-12-22. It is the first version that went through the release workflow. It is public on npmjs.com with the tag `rc`. |
 | `0.1.0` | The first stable version. It follows the last candidate. |
 
 [open-questions.md](open-questions.md) records each decision with its date.
@@ -25,6 +25,9 @@ Release Please owns the version, the changelog and the tag.
 
 ### The way to the candidate 0.1.0-rc.2
 
+`0.1.0-rc.2` was released on 2026-12-22. An open box is a point that is left. The
+steps stay here, because the next release repeats them without the setup.
+
 1. Prepare the accounts and the environment `npm`. The list "Prepare these
    points" of the [setup of npmjs.com](#one-time-setup-of-npmjscom) names them.
    They have no time limit.
@@ -32,18 +35,18 @@ Release Please owns the version, the changelog and the tag.
    Release Please does not read the footer that sets the version. See
    [blocker 3](#3-the-next-version-number).
    - [x] The whole library reached `main` on 2026-12-22 with #78.
-   - [ ] Merge #96 into `dev` with a merge commit. It contains the commits of
+   - [x] Merge #96 into `dev` with a merge commit. It contains the commits of
      #81, #82, #87, #88, #89, #90, #94 and #95. Do not merge those eight one by
      one. GitHub writes the title of a pull request into its merge commit. Release
      Please reads this title too, and `CHANGELOG.md` would name five changes twice.
-   - [ ] Close #95 by hand. Its base is not `dev`. GitHub marks the other seven as
-     merged.
-   - [ ] Merge any other open pull request into `dev` now when it belongs to the
+   - [x] Close #95 by hand. This was not needed. Its base was changed to `dev`
+     first, so GitHub marked it as merged like the other seven.
+   - [x] Merge any other open pull request into `dev` now when it belongs to the
      candidate. A later merge belongs to the next version. See
      [A branch from before the last release](#a-branch-from-before-the-last-release).
-   - [ ] Open a pull request from `dev` to `main`. Merge it with a merge commit.
+   - [x] Open a pull request from `dev` to `main`. Merge it with a merge commit.
      `pages.yml` then deploys the demo.
-   - [ ] Check the footer. This command must print `Release-As: 0.1.0-rc.2`.
+   - [x] Check the footer. This command must print `Release-As: 0.1.0-rc.2`.
 
      ```sh
      git fetch origin
@@ -57,19 +60,19 @@ Release Please owns the version, the changelog and the tag.
    number and the branch stay. The title changes from
    `chore(main): release bpm-plus-diagnostics 0.1.0` to
    `chore(main): release 0.1.0-rc.2`. Do not merge #79 before that.
-   - [ ] The title names `0.1.0-rc.2`.
-   - [ ] It changes `package.json`, `package-lock.json`,
+   - [x] The title names `0.1.0-rc.2`.
+   - [x] It changes `package.json`, `package-lock.json`,
      `.release-please-manifest.json` and `CHANGELOG.md`, and no other file.
-   - [ ] `CHANGELOG.md` lists features, fixes and documentation.
+   - [x] `CHANGELOG.md` lists features, fixes and documentation.
 4. Run the checks on the branch of the release PR. `gh pr checkout 79` gets the
    branch. You can also close and reopen the pull request. GitHub then runs the
    workflow `validate`, which covers the first four points.
-   - [ ] `npm ci`
-   - [ ] `npm run verify`
-   - [ ] `npm run test:browser` with both peer sets, see [testing.md](testing.md)
-   - [ ] `npm run release:check`. Both publish jobs run it again and fail on a
+   - [x] `npm ci`
+   - [x] `npm run verify`
+   - [x] `npm run test:browser` with both peer sets, see [testing.md](testing.md)
+   - [x] `npm run release:check`. Both publish jobs run it again and fail on a
      blocker.
-   - [ ] `npm run pack:check` passes. `npm pack --dry-run` lists nothing
+   - [x] `npm run pack:check` passes. `npm pack --dry-run` lists nothing
      unexpected. `CHANGELOG.md` is listed only if question 21-5 was decided
      that way.
 5. Do the numbered steps 1 and 2 of the
@@ -85,7 +88,7 @@ Release Please owns the version, the changelog and the tag.
    [Steps on npmjs.com for each release](#steps-on-npmjscom-for-each-release).
    This ends the 2 days of the trusted publisher.
 8. After the release:
-   - [ ] The GitHub Release `v0.1.0-rc.2` is marked as a pre-release.
+   - [x] The GitHub Release `v0.1.0-rc.2` is marked as a pre-release.
    - [ ] The package page on GitHub Packages shows the version and the README.
    - [ ] The package page on npmjs.com shows the version, the README and the
      provenance statement. Without the variable `NPM_STAGED_PUBLISH` the
@@ -111,7 +114,7 @@ Release Please owns the version, the changelog and the tag.
      in the "Danger Zone". A public package can never become private again.
    - [ ] A host can install the candidate from each registry. See
      [Install a candidate](#install-a-candidate).
-   - [ ] Merge `main` into `dev` with a merge commit. `dev` then holds the
+   - [x] Merge `main` into `dev` with a merge commit. `dev` then holds the
      version and `CHANGELOG.md`.
 
 ### The way to 0.1.0
@@ -134,6 +137,8 @@ Release Please owns the version, the changelog and the tag.
      same pull request. It says "No stable version is published yet." The README
      is part of the package. No script finds the old note, and a published
      version is never replaced.
+   - [ ] Change the section "Install" of the README too. The command needs no tag
+     then.
 
 3. Do the steps 2, 3, 4, 6, 7 and 8 above for `0.1.0`. These points differ.
 
@@ -253,7 +258,7 @@ the token itself.
 | The repository holds no screenshots and loads no font. | `test/maintainer-decisions.test.mjs` fails on a tracked file under `docs/screenshots` and on the name of a font host. |
 | The release steps pass for a candidate and for a stable version. | On 2026-12-22 the files of the release PR were written into a copy of the repository, for `0.1.0-rc.2`, `0.1.0` and `0.2.0-rc.1`. `npm ci`, `npm run verify`, `npm run release:check` and the dry runs of both publish commands passed. The dry runs named the tags `rc`, `latest` and `rc`. |
 | A wrong version stops the release. | With `0.1.0-beta.1` in the same kind of copy `npm run verify`, `npm run release:check` and both publish commands failed. No publish command reached npm. |
-| Nothing is released. | No tag and no GitHub Release exists. The two publish jobs only run after a merged release PR. On npmjs.com only the placeholder `0.0.0-stage` is public. |
+| The release workflow works for a candidate. | The run of 2026-12-22 released `0.1.0-rc.2`. The jobs `release-please`, `publish-github-packages` and `stage-npmjs` passed. npmjs.com serves the version with the tag `rc` and a provenance statement. GitHub marks the release as a pre-release. |
 
 ### The tarball
 
@@ -398,9 +403,9 @@ repository in memory. Both gave the same result with the version 17.3.0. The
 action `googleapis/release-please-action@v4` contained that version on
 2026-12-22.
 
-- [ ] After `dev` reached `main`, check the footer. Step 2 of the
+- [x] After `dev` reached `main`, check the footer. Step 2 of the
   [release steps](#release-steps) has the command.
-- [ ] Check that the release PR proposes `0.1.0-rc.2`.
+- [x] Check that the release PR proposes `0.1.0-rc.2`.
 
 The Git tag is the version with a leading `v`, for example `v0.1.0-rc.2`. The
 option `include-component-in-tag` is `false`, because the repository holds one
@@ -449,7 +454,7 @@ These points are left to do for GitHub Packages and for the consumers.
   starts private, also when the repository is public. It takes over the access
   permissions of the repository, but not the visibility. See the
   [GitHub docs](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
-  The package exists after the first release. Step 8 of the
+  The package has existed since the release of `0.1.0-rc.2`. Step 8 of the
   [release steps](#release-steps) says where to change it.
 - [ ] Tell consumers how to install. [Install a candidate](#install-a-candidate)
   has the commands for both registries. From `0.1.0` on, a plain `npm install`
@@ -474,9 +479,8 @@ Know these limits.
   Look for the staged version before you run the job again. npm takes the same
   version again after you rejected it. That only helps a second run of the same
   commit. A changed version gets the next number.
-- The two jobs cannot be exercised before the first release. The sign-in of
-  GitHub Actions at npmjs.com is not tested for this package. It runs for the
-  first time with the first release.
+- Both jobs ran for the first time with `0.1.0-rc.2` on 2026-12-22. Both passed.
+  The sign-in of GitHub Actions at npmjs.com works for this package.
 - The same way works in the repository `bpmn-extension-medical-terminology` of
   the same organisation. A run of 2026-10-28 signed in, staged a version and
   signed the provenance statement.
@@ -487,7 +491,10 @@ Know these limits.
 
 ### One-time setup of npmjs.com
 
-A maintainer does this once. The sources are the npm pages
+A maintainer does this once. The numbered steps 1 to 5 were done for `0.1.0-rc.2`.
+npm deleted the staged `0.1.0-rc.1` after its rejection. Step 6 is not confirmed yet. The text
+stays as it was before that release. It helps when the trusted publisher must be
+created again. The sources are the npm pages
 [Trusted publishing](https://docs.npmjs.com/trusted-publishers),
 [Staged publishing](https://docs.npmjs.com/staged-publishing) and
 [npm stage](https://docs.npmjs.com/cli/v11/commands/npm-stage).
@@ -518,7 +525,7 @@ The npm docs leave more points open.
   and publish packages. The organisation exists. It already holds the package
   `@forschungsgruppe-digital-health/bpmn-extension-medical-terminology`. An
   owner of the organisation can invite you.
-- [ ] Create the environment `npm` on GitHub under Settings, Environments. You
+- [x] Create the environment `npm` on GitHub under Settings, Environments. You
   need admin access to the repository. Choose "Selected branches and tags" under
   "Deployment branches" and add a rule for the branch `main`. The environment
   needs no secret. If it is missing, GitHub creates it with the first run and
@@ -634,16 +641,15 @@ question 1-2 in [open-questions.md](open-questions.md) and [demo.md](demo.md).
 - `pages.yml` deploys the demo on every push to `main` and on demand.
 - The site is
   <https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/>.
-- The guides link the site where a screenshot was embedded before. The links
-  lead nowhere until the first deploy from `main`. On 2026-12-22 the address
-  answered with the status 404.
+- The guides link the site where a screenshot was embedded before. The first
+  deploy from `main` ran on 2026-12-22. The site has been online since then.
 
-- [ ] After `dev` reached `main`, check that the run of `deploy-demo` is green.
-- [ ] Open the site and one deep link, for example `?scenario=3`.
+- [x] After `dev` reached `main`, check that the run of `deploy-demo` is green.
+- [x] Open the site and one deep link, for example `?scenario=3`.
 
 ### Repository settings for Release Please
 
-- [ ] Allow GitHub Actions to create pull requests. The setting is under
+- [x] Allow GitHub Actions to create pull requests. The setting is under
   Settings, Actions, General, Workflow permissions. Without it the workflow
   cannot open the release PR.
 - [ ] Know that a pull request opened with `GITHUB_TOKEN` starts no other
@@ -703,6 +709,9 @@ a change of the switch.
 
 ## Merge order of the stacked pull requests
 
+This section is a record. The stack reached `dev` with #77 and `main` with #78 on
+2026-12-22. A new pull request targets `dev` directly and needs none of these steps.
+
 The pull requests are stacked. Each one targets the branch of the issue it
 depends on. Merge from the bottom to the top. Use merge commits. A squash merge
 of a lower pull request leaves its children with conflicts.
@@ -711,7 +720,7 @@ GitHub retargets a child to the base of its parent only when the branch of the
 parent is deleted on merge. Otherwise retarget each child to `dev` by hand
 before its merge.
 
-| Step | Pull request | Branch | Targets today |
+| Step | Pull request | Branch | Target |
 |---|---|---|---|
 | 1 | #23 | `chore/1-convert-template` | `dev` |
 | 2 | #24, #25, #26 | `docs/2-arc42-adrs`, `docs/3-upstream-verification`, `test/4-test-infrastructure` | `chore/1-convert-template` |

@@ -1,13 +1,15 @@
 # Contributing
 
-Thanks for contributing to `bpm-plus-diagnostics`. Keep the quality gate green
+Thanks for contributing to `bpm-plus-diagnostics`. The library is a findings
+layer for bpmn.io editors. It covers BPMN and DMN.
+[docs/concepts.md](docs/concepts.md) explains the idea. Keep the quality gate green
 and follow the commit convention.
 
 ## Development setup
 
 ```bash
 npm ci             # Node 24+. Installs the committed lock file and the demo workspace.
-npm run verify     # lint, package conventions, style and text checks, tests
+npm run verify     # lint, package conventions, package contents, release gate, style and text checks, type tests, tests
 npm run demo       # optional: demo playground at http://localhost:5173
 ```
 
@@ -141,7 +143,7 @@ Never hand-edit the version in `package.json` or the manifest. Release Please
 owns it. Never publish by hand.
 
 [docs/release-checklist.md](docs/release-checklist.md) lists what the
-maintainers decide and do for the first candidate and for `0.1.0`.
+maintainers decide and do for a release candidate and for `0.1.0`.
 `npm run release:check` reports the blockers that a script can see. Both publish
 jobs run it. The step `release:gate` of `npm run verify` runs it too, once the
 switch in `tools/release-gate.json` is on.

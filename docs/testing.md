@@ -1,7 +1,8 @@
 # Testing
 
-This page describes the test setup of `bpm-plus-diagnostics`. Every later issue
-builds on it.
+This page describes the test setup of `bpm-plus-diagnostics`. It covers the
+runners, the test helpers, the peer version matrix, the integration matrix, the
+coverage and the CI jobs.
 
 ## Runners
 
