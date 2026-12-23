@@ -242,6 +242,9 @@ a version.
    with the change.
 4. Run `npm run verify` and `npm run test:browser`.
 
+Dependabot does not update these packages. `.github/dependabot.yml` leaves them
+out, and `test/dependabot.test.mjs` compares its list with the matrix.
+
 ### Lock file
 
 `package-lock.json` is committed (maintainer decision of 2026-12-22). It holds
@@ -486,11 +489,13 @@ system fonts of the machine that wrote it.
 
 ## Continuous integration
 
-`.github/workflows/validate.yml` has three jobs. Each one installs with
-`npm ci` from the committed lock file.
+`.github/workflows/validate.yml` has three jobs that test and one that joins
+their results. Each test job installs with `npm ci` from the committed lock file.
 
 - **`verify`** runs `npm run verify` on Node 24. This includes the type tests
-  and the unit tests. It also builds the demo and runs its static checks.
+  and the unit tests. It also builds the demo and runs its static checks. The
+  last step runs `npm audit --audit-level=high`. See
+  [CONTRIBUTING.md](../CONTRIBUTING.md#npm-audit).
 - **`demo`** opens every scenario of the built demo in headless Chromium. It
   writes the screenshots of the demo and uploads them as an artifact. The same
   check runs against a served demo with `--url`, for example against the
@@ -502,3 +507,12 @@ system fonts of the machine that wrote it.
   - The `lowest` set runs `npm run test:unit` and `npm run test:browser`.
   - The `latest` set runs `npm run coverage` in their place. The tests are the
     same. They run once. The job uploads the report as the artifact `coverage`.
+- **`validate`** passes only when every job above passed. It also runs after a
+  failed or cancelled job. GitHub counts a skipped job as passed, so this job
+  has no other condition. The ruleset of `main` requires the checks of the test
+  jobs by name. Keep the names.
+
+A push to a branch cancels an older run of that branch. A push to `main` or `dev`
+cancels none, so every commit there keeps its result.
+`test/workflows.test.mjs` guards the job names, the rights of the workflows, the
+step with `npm audit` and the job `validate`.

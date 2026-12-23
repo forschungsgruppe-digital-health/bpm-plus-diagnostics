@@ -1,0 +1,64 @@
+name: template-status
+
+# This repository was created from bpmn-extension-template and has moved far
+# from it. Once a week this workflow asks whether the template has new changes
+# (tools/template-status.mjs) and keeps one issue about them
+# (tools/template-issue.mjs). It changes no file. See "Later changes of the
+# template" in CONTRIBUTING.md.
+#
+# GitHub turns off the schedule in a public repository without activity for 60
+# days. Close the issue if the changes are not of interest. It stays closed until
+# the template changes again.
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-status
+  cancel-in-progress: false
+
+jobs:
+  template-status:
+    # A fork does not need the issue.
+    if: ${{ github.repository == 'forschungsgruppe-digital-health/bpm-plus-diagnostics' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The job installs nothing. It runs scripts of this repository only.
+    permissions:
+      contents: read
+      issues: write   # open, update and close the one issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history shows which commit of the template was recorded when.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      # Changes of the template arrive on dev first. So dev is the branch to
+      # compare. The step keeps main if dev is missing or older than this check.
+      - name: Switch to dev
+        run: |
+          if git cat-file -e origin/dev:tools/template-status.mjs 2> /dev/null &&
+             git merge-base HEAD origin/dev > /dev/null; then
+            git checkout --quiet --detach refs/remotes/origin/dev
+          fi
+
+      - name: Compare with the template
+        run: |
+          node tools/template-status.mjs --json > "$RUNNER_TEMP/status.json"
+          jq -r .report "$RUNNER_TEMP/status.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update the issue
+        run: node tools/template-issue.mjs "$RUNNER_TEMP/status.json"
+        env:
+          GH_TOKEN: ${{ github.token }}

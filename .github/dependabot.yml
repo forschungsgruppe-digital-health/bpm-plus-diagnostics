@@ -1,0 +1,65 @@
+# Version updates by Dependabot: one weekly round for the npm packages and one
+# for the GitHub Actions. The pull requests target `dev`, like every other one.
+# See "Dependency updates" in CONTRIBUTING.md.
+version: 2
+updates:
+  # One lock file covers the root package and the demo workspace.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    # A new version inside a range changes the lock file only. A range changes
+    # when the new version lies outside of it.
+    versioning-strategy: increase-if-necessary
+    # `build` starts no release. The package has no runtime dependencies, so an
+    # update changes nothing for a consumer.
+    commit-message:
+      prefix: build
+      prefix-development: build
+      include: scope
+    groups:
+      # Vitest and its providers need the same version. Playwright is a
+      # dependency of the root and of the demo.
+      test-tools:
+        patterns:
+          - vitest
+          - "@vitest/*"
+          - playwright
+      eslint:
+        patterns:
+          - eslint
+          - "@eslint/js"
+          - globals
+    ignore:
+      # The packages of test/matrix.json. The lock file holds exactly the set
+      # `latest`. A maintainer updates both together, see "Updating the matrix"
+      # in docs/testing.md. A test compares this list with the matrix.
+      - dependency-name: "@bpmn-io/properties-panel"
+      - dependency-name: "@camunda/linting"
+      - dependency-name: bpmn-js
+      - dependency-name: bpmn-js-bpmnlint
+      - dependency-name: bpmn-js-properties-panel
+      - dependency-name: bpmnlint
+      - dependency-name: diagram-js
+      - dependency-name: dmn-js
+      - dependency-name: dmn-js-properties-panel
+      - dependency-name: dmnlint
+      # The stylesheets repeat the token values of this version. An update needs
+      # a change in `src`, see docs/theming.md.
+      - dependency-name: "@bpmn-io/theme"
+
+  # Every action is pinned to a full commit SHA with its release in a comment.
+  # Dependabot updates both.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns:
+          - "*"

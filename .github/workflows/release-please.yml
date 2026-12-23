@@ -4,18 +4,21 @@ on:
   push:
     branches: [main]
 
+# Read-only by default. Each job names the wider scopes that it needs.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push the release branch, create the tag and the release
+      pull-requests: write   # open and label the release PR
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -36,10 +39,13 @@ jobs:
       contents: read
       packages: write   # required to publish to GitHub Packages
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No step pushes with git. The token stays off the disk.
+          persist-credentials: false
 
       # The registry matches publishConfig.registry in package.json.
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           registry-url: 'https://npm.pkg.github.com'
@@ -83,12 +89,14 @@ jobs:
       contents: read
       id-token: write   # required for the sign-in and the provenance statement
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # npm signs in to the registry that the scope points to. The scope
       # registry of the user configuration wins over --registry. So this step
       # points the scope to npmjs.com. A release build uses no package cache.
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
@@ -108,12 +116,13 @@ jobs:
       # makes the scoped package public. The tag comes from the same script as in
       # the other job.
       #
-      # setup-node exports a placeholder as NODE_AUTH_TOKEN. The step replaces it
-      # by an empty string, so that only the OIDC sign-in can give npm a token.
-      # npm goes on after a refused sign-in as long as it has any token. With the
-      # placeholder it would first sign the provenance statement into the public
-      # transparency log and then fail at the registry. Without a token it stops
-      # before that with the error ENEEDAUTH.
+      # The npm configuration of setup-node names the variable NODE_AUTH_TOKEN. npm
+      # takes the text of an unset variable as a token. The step sets an empty
+      # string, so that only the OIDC sign-in can give npm a token. npm goes on
+      # after a refused sign-in as long as it has any token. It would first sign
+      # the provenance statement into the public transparency log and then fail at
+      # the registry. Without a token it stops before that with the error
+      # ENEEDAUTH.
       #
       # npm names the reason of a refused sign-in only at the log level verbose.
       # `shell: bash` turns on pipefail. The step then fails when npm fails.

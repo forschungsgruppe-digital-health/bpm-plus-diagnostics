@@ -1,0 +1,4 @@
+# Shell scripts run in the Linux dev container. The container mounts the checkout
+# of the host. With CRLF line endings `sh` stops at the first line. So they keep
+# LF in every checkout, also on Windows.
+*.sh text eol=lf
