@@ -1,8 +1,9 @@
 # Concepts
 
 This page explains what `bpm-plus-diagnostics` is and how its parts fit
-together. It describes the target design. The implementation arrives issue by
-issue. The binding decisions are recorded as ADRs under [`adr/`](adr/).
+together. Every subpath export is implemented. Each building block has its own
+guide. The [README](../README.md#documentation) lists the guides. The binding
+decisions are recorded as ADRs under [`adr/`](adr/).
 
 ## 1. The problem
 
