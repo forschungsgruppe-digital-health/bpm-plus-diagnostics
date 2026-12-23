@@ -230,13 +230,15 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ├── AGENTS.md                  # canonical agent context
 ├── CLAUDE.md                  # imports AGENTS.md
 ├── CONTRIBUTING.md            # dev workflow, Conventional Commits, releases
+├── SECURITY.md                # supported versions, how to report a vulnerability
 ├── CHANGELOG.md               # changes per version, written by Release Please
 ├── LICENSE                    # MIT
 ├── package.json               # exports, peers, scripts
 ├── package-lock.json          # committed lock file, CI installs it with `npm ci`
 ├── eslint.config.js           # ESLint flat config
-├── release-please-config.json # SemVer release automation (Release Please v4)
+├── release-please-config.json # SemVer release automation (Release Please)
 ├── .release-please-manifest.json
+├── .template.json             # commit of the template that was last compared, see CONTRIBUTING.md
 ├── src/                       # library source, one directory per subpath export and the internal ones
 │   ├── core/                  # "."
 │   ├── properties-panel/      # "./properties-panel"
@@ -253,7 +255,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ├── types/                     # TypeScript declarations, one file per export
 ├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
 ├── examples/                  # copyable examples: hosts, render hooks, the migration, a producer, the German translation. Not published
-├── tools/                     # conventions, package contents, style, contrast and translation checks, peer matrix, type tests, release check, staging summary
+├── tools/                     # conventions, package contents, style, contrast and translation checks, peer matrix, type tests, release check, staging summary, comparison with the template
 ├── docs/
 │   ├── concepts.md            # what a finding is and how the parts fit
 │   ├── *.md                   # one guide per building block, see the export table
@@ -268,12 +270,15 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 │   └── mockups/               # editor mockup with the display spots 1 to 9
 ├── demo/                      # demo playground (private, not published), with its Dockerfile
 ├── compose.yaml               # serves the demo in a local container, see docs/demo.md
-├── skills/                    # agent skills
+├── skills/                    # agent skills, linked from .claude/skills/ and .agents/skills/
 ├── .devcontainer/             # reproducible dev environment / Codespaces
-└── .github/workflows/
-    ├── validate.yml           # runs `npm run verify` on every push and PR
-    ├── pages.yml              # deploys demo/ to GitHub Pages on a push to main and on demand
-    └── release-please.yml     # release PR and publish on merge
+└── .github/
+    ├── dependabot.yml         # weekly version updates of the packages and the actions
+    └── workflows/
+        ├── validate.yml       # runs `npm run verify` on every push and PR
+        ├── pages.yml          # deploys demo/ to GitHub Pages on a push to main and on demand
+        ├── release-please.yml # release PR and publish on merge
+        └── template-status.yml # weekly comparison with the template
 ```
 
 ---
@@ -321,7 +326,9 @@ decision.
   job runs the unit and the browser tests against the peer sets `lowest` and
   `latest`. The run against `latest` also checks the coverage thresholds. A
   third job checks the states of the demo. The jobs upload their screenshots
-  and the coverage report as artifacts. The repository holds none.
+  and the coverage report as artifacts. The repository holds none. The gate also
+  runs `npm audit --audit-level=high`. The check `validate` joins the results of
+  all jobs.
 - **`release-please.yml`** runs on every push to `main`. It maintains a release
   PR from the Conventional Commits. After a maintainer merges that PR, it tags
   the release and publishes to GitHub Packages. It also stages the version on
@@ -329,8 +336,12 @@ decision.
   maintainer approves the staged version with 2FA. No npm token is stored.
 - **`pages.yml`** deploys the `demo/` playground to GitHub Pages. It runs on
   every push to `main` and on demand.
+- **`template-status.yml`** compares the repository with the template it was
+  created from. It runs once a week and keeps one issue about new changes.
 
-Every workflow installs with `npm ci` from the committed `package-lock.json`.
+Every workflow that needs packages installs them with `npm ci` from the
+committed `package-lock.json`. Every action is pinned to a commit. See
+[Dependency updates](CONTRIBUTING.md#dependency-updates).
 
 ## Versioning
 
@@ -357,6 +368,14 @@ The `skills/` directory contains portable `SKILL.md` capabilities.
 - **bpmn-naming-publishing** checks packaging and naming before a release.
 - **architecture-review** is a multi-axis code and architecture review. It is
   vendored from [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) (MIT).
+
+Claude Code finds the skills in `.claude/skills/`, Codex finds them in
+`.agents/skills/`. Both folders hold links to `skills/`.
+
+## Security
+
+[`SECURITY.md`](SECURITY.md) says which versions get a fix and how to report a
+vulnerability in private.
 
 ## License
 

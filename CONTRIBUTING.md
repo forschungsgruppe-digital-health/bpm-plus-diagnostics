@@ -28,6 +28,7 @@ npm run demo       # optional: demo playground at http://localhost:5173
 | `npm run coverage` | The unit and the browser tests in one run with the coverage of `src`. Fails under a threshold. See [docs/testing.md](docs/testing.md#coverage). |
 | `npm run matrix:install -- <lowest\|latest>` | Installs a peer set of `test/matrix.json`. `npm ci` restores the default. |
 | `npm run demo` | Optional demo playground. Not a pass/fail gate. |
+| `npm run template:status` | Lists the later changes of the template. See [Later changes of the template](#later-changes-of-the-template). |
 
 See [docs/testing.md](docs/testing.md) for where a test belongs, the test helpers and the peer version matrix.
 
@@ -59,9 +60,95 @@ See [docs/testing.md](docs/testing.md) for where a test belongs, the test helper
 - Target `dev`. A PR may be stacked on the branch of the issue it depends on.
 - `npm run verify` must pass locally before you open the PR.
 - CI (`.github/workflows/validate.yml`) runs the same gate on Node 24 for every
-  push and every PR.
+  push and every PR. It also runs the demo checks, the browser tests and
+  `npm audit`. The check `validate` passes only when every job passed. See
+  [docs/testing.md](docs/testing.md#continuous-integration).
 - Link the issue with `Closes #<nr>` and tick the acceptance checklist.
 - Record architectural decisions as an ADR under `docs/adr/`.
+- Never describe a vulnerability that is not public yet in an issue, a PR or a
+  commit. [SECURITY.md](SECURITY.md) names the private way.
+
+## Dependency updates
+
+### Dependabot
+
+`.github/dependabot.yml` makes Dependabot open pull requests against `dev` once
+a week. One entry covers the npm packages of the root and of the demo. The other
+one covers the GitHub Actions.
+
+- The commits have the types `build` and `ci`. They start no release.
+- Dependabot leaves out the packages of `test/matrix.json`. The lock file holds
+  exactly the set `latest`, so a maintainer updates both together. See
+  [Updating the matrix](docs/testing.md#updating-the-matrix). It also leaves out
+  `@bpmn-io/theme`, because the stylesheets repeat its values.
+  `test/dependabot.test.mjs` compares the list with the matrix.
+- Dependabot opens a pull request for a published advisory against `main`. This
+  file does not apply to it. Change its base to `dev` before you merge it. For a
+  package of the matrix, update the matrix instead.
+
+### npm audit
+
+The job `verify` runs `npm audit --audit-level=high` after the gate. It fails on
+an advisory with the level high or critical for any package of the lock file. It
+is no step of `npm run verify`, because the result depends on the day of the run.
+A new advisory can fail a PR that changes no dependency.
+
+1. Run `npm ci` and `npm audit`. The output names the package and the fixed
+   version.
+2. Run `npm update <package>` if the fixed version is inside the range. Raise the
+   range otherwise. Commit the lock file with the change.
+3. Open an issue if no fixed version exists. Do not lower the level without it.
+
+### Pinned actions
+
+Every action is pinned to the full commit SHA of a release. A comment names the
+release:
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+```
+
+A tag such as `v7` can move to other code. A commit cannot.
+`test/action-pins.test.mjs` fails on an action without a full SHA, on a missing
+comment and on two versions of one action. Dependabot updates the SHA and the
+comment together. This command shows the commit of a release:
+
+```bash
+gh api repos/actions/checkout/git/ref/tags/v7.0.1 --jq '.object.type + " " + .object.sha'
+# The type "tag" means an annotated tag. This command shows its commit:
+gh api repos/actions/checkout/git/tags/<sha> --jq .object.sha
+```
+
+Update every use of an action together. Read the release notes before a new
+major version. Give a job only the permissions that its steps need.
+
+## Later changes of the template
+
+This repository was created from
+[bpmn-extension-template](https://github.com/forschungsgruppe-digital-health/bpmn-extension-template).
+It is a copy, so later changes of the template do not arrive by themselves.
+`.template.json` names the commit of the template up to which every change was
+looked at.
+
+- `npm run template:status` lists what changed since that commit and what is
+  missing here. It changes nothing. The workflow `template-status` runs it once a
+  week and keeps one issue about the result.
+- `npm run template:update` merges the changes on a new branch and commits
+  nothing. Check every file before you commit.
+- This repository has moved far from the template. Taking over single changes by
+  hand is often less work. Then run `npm run template:update -- --record`. It
+  writes the newest commit of the template to `.template.json`.
+
+Some rules differ here on purpose:
+
+- Pull requests need a merge commit because of the footer `Release-As:`. The
+  template uses squash merges. `npm run template:status -- --settings` reports
+  merge commits. Keep them.
+- The tests of the template for its workflows and tools are in `test/`, not in
+  `tools/test/`.
+- The commands and their files in `tools/lib/` are unchanged copies. Change them
+  in the template. Their messages name the page `docs/using-the-template.md`. It
+  is in the template.
 
 ## Commit messages — Conventional Commits
 

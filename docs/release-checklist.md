@@ -401,7 +401,8 @@ The first row of the table is a dry run of Release Please 17.13.1 against the
 branch of issue #86. The other rows come from a run of its code against a
 repository in memory. Both gave the same result with the version 17.3.0. The
 action `googleapis/release-please-action@v4` contained that version on
-2026-12-22.
+2026-12-22. The workflow now pins version 5.0.4 of the action. That version
+contains Release Please 17.13.1.
 
 - [x] After `dev` reached `main`, check the footer. Step 2 of the
   [release steps](#release-steps) has the command.

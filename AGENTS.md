@@ -17,10 +17,12 @@ Node 24, ES modules, no build step. The library has no XML namespace of its own.
 - `test/` — `*.test.mjs` run by `node --test`. `unit/` runs in Vitest with jsdom. `browser/` runs in Vitest Browser Mode. `browser/matrix/` holds the integration matrix a–e. `helpers/` and `fixtures/` are shared. `matrix.json` defines the peer versions. See `docs/testing.md`.
 - `tools/` — deterministic checkers. Their exit code is the source of truth for pass/fail.
 - `examples/` — copyable examples. `integration/` holds the hosts of the integration guide. `host/` holds the render hooks of the host renderers guide. `migration/` holds the before and after example of the migration guide. `producers/` holds a producer. `i18n/` holds the German translation. Not published.
-- `skills/` — agent skills.
+- `skills/` — agent skills. `.claude/skills/` and `.agents/skills/` hold links to them, see *Skills*.
 - `docs/` — `concepts.md` explains the idea. Each building block has its own guide. `integration-guide.md` is for hosts, `migration-guide.md` is for extension authors. `open-questions.md` is the decision list. `release-checklist.md` holds the release steps. ADRs are under `docs/adr/`, the architecture documentation is under `docs/arc42/`, the editor mockup is under `docs/mockups/`.
 - `demo/` — private (non-published) demo playground. An npm workspace. NOT a pass/fail gate. `docs/demo.md` is its guide. `compose.yaml` and `demo/Dockerfile` serve it in a local container.
-- `.devcontainer/` + `.github/workflows/` — dev environment, CI, release and the Pages deploy for `demo/`.
+- `.devcontainer/` + `.github/workflows/` — dev environment, CI, release, the Pages deploy for `demo/` and the weekly comparison with the template.
+- `.github/dependabot.yml` — weekly version updates against `dev`. It leaves out the packages of `test/matrix.json`.
+- `.template.json` — the commit of `bpmn-extension-template` up to which every change was looked at. `npm run template:update -- --record` writes it. See `CONTRIBUTING.md`.
 
 ## Layout
 
@@ -42,6 +44,13 @@ Keep the `.d.ts` file of a subpath in step with its exports. A new subpath needs
 directory, a `.d.ts` file and an entry in the `exports` map of `package.json`. Ask
 first, because it is public API.
 
+## Skills
+Follow the matching procedure for these tasks:
+- Preparing a release, editing `package.json` or changing the publish workflow: `skills/bpmn-naming-publishing/SKILL.md`.
+- Reviewing non-trivial changes under `src/` or `tools/`, or any change before merge: `skills/architecture-review/SKILL.md`.
+
+Edit a skill under `skills/` only. A new skill needs the links `.claude/skills/<name>` and `.agents/skills/<name>` to `../../skills/<name>`. Its directory has the name of the frontmatter. `test/skill-links.test.mjs` checks both.
+
 ## Always do
 - Run `npm run verify` before proposing a commit or PR. `npm run validate` is an alias.
 - Keep every subpath importable on its own. Only `diagram-js` may be assumed to be installed. Never import an optional peer statically from an entry that must work without it.
@@ -51,8 +60,12 @@ first, because it is public API.
 - Treat `tools/` and test output as the decision. Do not declare conformance from your own reading.
 - Verify upstream API facts in the `node_modules` source before relying on them.
 - Take every code sample of `docs/integration-guide.md` and `docs/migration-guide.md`, and the render hook sample of `docs/host-renderers.md`, from a region of a file under `examples/`. A JSON file is shown as a whole. A test under `test/unit/docs-samples` or `test/browser/docs-samples` runs that file. `test/docs-samples.test.mjs` compares the guide with the file.
+- Pin every action in `.github/workflows/` to the full commit SHA of a release, with the release in a comment. Look the SHA up, never guess it. See *Pinned actions* in `CONTRIBUTING.md`.
+- Keep `permissions: contents: read` at the top of every workflow. Give a wider scope to the one job that needs it. Set `persist-credentials: false` on every checkout.
+- Keep the job names of `validate.yml`. The ruleset of `main` requires them as checks. Only the job that joins their results is called `validate`.
 
 ## Ask first
+- Running `npm run template:update`. It changes many files at once. Report `npm run template:status` first.
 - Adding a runtime dependency. The package has none. Use `peerDependencies` (optional unless it is `diagram-js`) or `devDependencies`.
 - Changing the package name, a subpath export, a service name or an event name. These are public API.
 - Widening a peer range beyond what the tests cover.
@@ -64,6 +77,7 @@ first, because it is public API.
 - Never publish manually or outside the release workflow without an explicit request. Never create a tag, a release or the Release Please PR by hand.
 - Never widen `files` in `package.json` beyond `src` and `types`. Tests, the demo, the examples, the docs and `.cache/` are not published.
 - Never commit `.cache/`. It holds local research drafts.
+- Never describe a vulnerability that is not public yet in an issue, a PR or a commit. See `SECURITY.md`.
 
 ## Documentation style
 English. Short, standalone sentences. No semicolons between clauses.
@@ -89,5 +103,6 @@ A maintainer approves it there with 2FA. Feature branches are named
 - Browser tests: `npm run test:browser` (needs `npx playwright install chromium`)
 - Coverage: `npm run coverage` (unit and browser tests in one run, thresholds in `vitest.config.js`, needs Chromium, not part of `verify`). See `docs/testing.md`.
 - Peer set: `npm run matrix:install -- lowest`, restore with `npm ci`
+- Template: `npm run template:status` lists its later changes and changes nothing. It needs the network. See `CONTRIBUTING.md`.
 - Demo: `npm run demo`, `npm run demo:build`. Checks: `npm --prefix demo test`, `npm --prefix demo run check`. See `docs/demo.md`.
 - Demo in Docker: `docker compose up --build` in the repository root serves <http://localhost:8080/>. `docker compose down` removes the container. See `docs/demo.md`.
