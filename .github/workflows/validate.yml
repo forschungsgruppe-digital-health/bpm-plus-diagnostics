@@ -1,16 +1,24 @@
 name: validate
 
 # PRs are stacked, so the gate runs for every branch and every base.
+# Another workflow of this repository can call the gate. Its jobs are then part
+# of the run of that workflow. They get no secret, only the read rights of the
+# token.
 on:
   push:
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 # A push to a PR branch triggers both events. Keep one run per ref and event.
+# A push to main or dev gets a group of its own, the id of the run. Every commit
+# there keeps its result, and no run waits for another one. In a call the github
+# context is that of the caller. `github.workflow` keeps such a run apart from
+# the run of this file for the same commit.
 concurrency:
-  group: validate-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -27,6 +35,7 @@ jobs:
           node-version: '24'
 
       - name: Install dependencies (lock file)
+        id: install
         run: npm ci --no-audit --no-fund
 
       - name: Verify (lint, conventions, node tests, unit tests)
@@ -38,6 +47,15 @@ jobs:
 
       - name: Demo data and scenarios (static checks)
         run: npm --prefix demo test
+
+      # Known vulnerabilities in the tree of the lock file, the development
+      # dependencies and the demo included. An advisory with the level high or
+      # critical fails the step. It is no step of `npm run verify`, because the
+      # result depends on the day of the run. It also runs after a failed step,
+      # so one run reports both.
+      - name: Audit dependencies
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm audit --audit-level=high
 
   # The demo reproduces the states 1 to 9 of the editor sketch. This job opens
   # every scenario of the built demo in headless Chromium and checks the state.
@@ -139,3 +157,26 @@ jobs:
           name: screenshots-displays
           path: docs/screenshots
           if-no-files-found: warn
+
+  # The result of the whole workflow in one check. It passes only if every job
+  # above passed. `always()` lets it run after a failed or cancelled job. A
+  # skipped job counts as a passed check, so this job must never be skipped.
+  # No other workflow may have a job with this name.
+  validate:
+    needs: [ verify, demo, browser ]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    # The job reads the results only. It checks out nothing and calls no API.
+    permissions: {}
+    steps:
+      - name: Require every job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in ${RESULTS:-none}; do
+            if [ "$result" != 'success' ]; then
+              echo "::error title=The gate did not pass::Results of verify, demo and browser: $RESULTS"
+              exit 1
+            fi
+          done
+          echo 'Every job passed.'
