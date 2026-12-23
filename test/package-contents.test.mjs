@@ -77,6 +77,7 @@ describe('package contents', () => {
     '.github',
     '.devcontainer',
     '.claude',
+    '.agents',
     'node_modules'
   ]) {
 

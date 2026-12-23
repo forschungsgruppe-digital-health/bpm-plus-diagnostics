@@ -8,7 +8,7 @@
 // These tests read files only. They list the tracked files through git.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -41,6 +41,10 @@ const TRACKED = trackedFiles();
 
 // A file that git tracks and that still exists in the working tree.
 const present = (file) => existsSync(resolve(ROOT, file));
+
+// Git also tracks the links to the skill folders. The files behind them are
+// tracked under their own path.
+const isFile = (file) => statSync(resolve(ROOT, file)).isFile();
 
 const BINARY = /\.(png|jpe?g|gif|webp|bmp|ico|pdf|woff2?|ttf|otf|eot|zip|gz)$/i;
 
@@ -159,7 +163,7 @@ describe('maintainer decisions of 2026-12-22', () => {
         return t.skip('not a git checkout');
       }
 
-      for (const file of TRACKED.filter((name) => !BINARY.test(name) && present(name))) {
+      for (const file of TRACKED.filter((name) => !BINARY.test(name) && present(name) && isFile(name))) {
         const text = read(file);
 
         for (const host of FONT_HOSTS) {
