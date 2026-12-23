@@ -3,11 +3,12 @@
 // Print the dist-tag for the version in package.json.
 //
 // A stable version gets `latest`. A release candidate gets `rc`, the identifier
-// of its prerelease part. Both publish jobs of the release workflow pass the
-// tag to npm. npm refuses to publish a prerelease version without a tag.
+// of its prerelease part. The job `pack` of the release workflow runs this script
+// and hands the tag to both publish jobs. They pass it to npm. npm refuses to
+// publish a prerelease version without a tag.
 //
 // A version that the release check refuses gets no tag. The script then prints
-// the reason and fails, and the job stops before it publishes.
+// the reason and fails, and the job stops before it packs.
 //
 // Usage:
 //   node tools/dist-tag.mjs
