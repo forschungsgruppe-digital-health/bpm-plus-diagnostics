@@ -58,23 +58,27 @@ only. Nothing is deployed for it. See
 Release Please owns the version, the changelog and the tag. See
 [ADR-0001](../adr/0001-versioning-and-release-please.md).
 
-1. A push to `main` starts `release-please.yml`.
+1. A push to `main` starts `release-please.yml`. The job `verify` calls
+   `validate.yml` and runs the whole gate. Every other job waits for it.
 2. Release Please opens or updates the release PR.
-3. A maintainer merges the release PR. Release Please tags the commit and
-   creates the GitHub Release. It marks a release candidate and every version
-   below 1.0.0 as a pre-release.
-4. Two jobs of the same workflow start side by side. They do not depend on each
-   other. Each one installs the lock file with `npm ci` and runs
-   `npm run verify` and `npm run release:check`.
-   - `publish-github-packages` then runs `npm publish`. GitHub Packages has the
+3. A maintainer merges the release PR. The workflow runs again. After the gate
+   Release Please tags the commit and creates the GitHub Release. It marks a
+   release candidate and every version below 1.0.0 as a pre-release.
+4. The job `pack` runs `npm run release:check` and `npm run pack:check`. It packs
+   one tarball and hands it on with its hash and its tag. The job can read the
+   repository only.
+5. Two jobs start side by side. They do not depend on each other. Each one
+   compares the tarball with the hash and passes it to npm. No code of the
+   repository runs there.
+   - `publish-github-packages` runs `npm publish`. GitHub Packages has the
      version at once.
-   - `stage-npmjs` then runs `npm stage publish`. It uses the GitHub environment
+   - `stage-npmjs` runs `npm stage publish`. It uses the GitHub environment
      `npm`. The provenance statement goes to a public transparency log in this
-     step. The job summary shows the stage id.
-5. A maintainer reviews the staged version on npmjs.com and approves it with
+     step. The job `stage-summary` then shows the stage id in the job summary.
+6. A maintainer reviews the staged version on npmjs.com and approves it with
    2FA. npmjs.com has the version only after that.
 
-`tools/dist-tag.mjs` gives both jobs the tag. A stable version gets `latest`. A
+`tools/dist-tag.mjs` gives the job `pack` the tag for both registries. A stable version gets `latest`. A
 release candidate such as `0.1.0-rc.2` gets `rc`.
 
 Nothing is published before step 3.

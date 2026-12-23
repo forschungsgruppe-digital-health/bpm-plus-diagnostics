@@ -70,20 +70,21 @@ steps stay here, because the next release repeats them without the setup.
    - [x] `npm ci`
    - [x] `npm run verify`
    - [x] `npm run test:browser` with both peer sets, see [testing.md](testing.md)
-   - [x] `npm run release:check`. Both publish jobs run it again and fail on a
-     blocker.
+   - [x] `npm run release:check`. The release workflow runs it again. A blocker
+     stops the release.
    - [x] `npm run pack:check` passes. `npm pack --dry-run` lists nothing
      unexpected. `CHANGELOG.md` is listed only if question 21-5 was decided
      that way.
 5. Do the numbered steps 1 and 2 of the
    [setup of npmjs.com](#one-time-setup-of-npmjscom) now.
-6. Merge the release PR. This is the point of no return. Release Please tags
-   the commit with `v0.1.0-rc.2` and creates the GitHub Release. It marks the
-   release as a pre-release. The jobs `publish-github-packages` and
-   `stage-npmjs` of the same workflow then run side by side. Each one runs
-   `npm ci`, `npm run verify` and `npm run release:check`. The first one
-   publishes to GitHub Packages. The second one stages the version on npmjs.com.
-   Both use the tag `rc`.
+6. Merge the release PR. This is the point of no return. The release workflow
+   first runs the whole gate of `validate.yml` for the merged commit. The job
+   `release-please` then tags the commit with `v0.1.0-rc.2` and creates the
+   GitHub Release. It marks the release as a pre-release. The job `pack` runs
+   `npm run release:check` and `npm run pack:check` and packs one tarball. The
+   jobs `publish-github-packages` and `stage-npmjs` then run side by side with
+   this tarball. The first one publishes to GitHub Packages. The second one stages
+   the version on npmjs.com. Both use the tag `rc`.
 7. Review and approve the staged version. See
    [Steps on npmjs.com for each release](#steps-on-npmjscom-for-each-release).
    This ends the 2 days of the trusted publisher.
@@ -177,8 +178,8 @@ decided this on 2026-12-22.
   may already have it.
 - `npm run release:check` fails for a version that is not valid SemVer and for a
   prerelease with another form than `rc.N`. It also fails for build metadata
-  such as `0.1.0+build.1`, because npm drops it. Both publish jobs run it before
-  they publish.
+  such as `0.1.0+build.1`, because npm drops it. The release workflow runs it
+  before it creates the tag and again before it packs.
 - `tools/dist-tag.mjs` gives the tag for both registries. A stable version gets
   `latest`. A candidate gets `rc`. npm refuses a candidate without a tag.
 
@@ -258,7 +259,8 @@ the token itself.
 | The repository holds no screenshots and loads no font. | `test/maintainer-decisions.test.mjs` fails on a tracked file under `docs/screenshots` and on the name of a font host. |
 | The release steps pass for a candidate and for a stable version. | On 2026-12-22 the files of the release PR were written into a copy of the repository, for `0.1.0-rc.2`, `0.1.0` and `0.2.0-rc.1`. `npm ci`, `npm run verify`, `npm run release:check` and the dry runs of both publish commands passed. The dry runs named the tags `rc`, `latest` and `rc`. |
 | A wrong version stops the release. | With `0.1.0-beta.1` in the same kind of copy `npm run verify`, `npm run release:check` and both publish commands failed. No publish command reached npm. |
-| The release workflow works for a candidate. | The run of 2026-12-22 released `0.1.0-rc.2`. The jobs `release-please`, `publish-github-packages` and `stage-npmjs` passed. npmjs.com serves the version with the tag `rc` and a provenance statement. GitHub marks the release as a pre-release. |
+| The release workflow works for a candidate. | The run of 2026-12-22 released `0.1.0-rc.2`. The jobs `release-please`, `publish-github-packages` and `stage-npmjs` passed. npmjs.com serves the version with the tag `rc` and a provenance statement. GitHub marks the release as a pre-release. Each publish job installed the packages and ran the checks itself in that run. |
+| The jobs with the gate and the job `pack` fit together. | `test/release-jobs.test.mjs` runs the scripts of the jobs with a stand-in for npm. It checks the order of the jobs, the tarball with its hash and the rights of each job. No release has used this order yet. The next one is the first real run. |
 
 ### The tarball
 
@@ -296,9 +298,9 @@ Universität Dresden, Forschungsgruppe Digital Health. The sister package
 `bpmn-extension-medical-terminology` has the same line. The file ships in the
 package. See question 1-1 in [open-questions.md](open-questions.md).
 
-Both publish jobs run `npm run release:check` before they publish. A
-placeholder in `LICENSE` would fail both jobs. The tag and the GitHub Release
-exist at that point.
+The step `release:gate` of `npm run verify` checks this before Release Please
+creates the tag. A placeholder in `LICENSE` would stop the release there. The job
+`pack` runs `npm run release:check` again before it packs.
 
 - [x] Name the year and the copyright holder.
 - [x] Set `verify` to `true` in `tools/release-gate.json` in the same commit.
@@ -427,6 +429,10 @@ left to do.
 The package is published to GitHub Packages and to npmjs.com. See the questions
 1-3, 47-2 and 47-3 in [open-questions.md](open-questions.md).
 
+- Both registries get the same tarball. The job `pack` builds it once. It has no
+  right to publish. The two publish jobs check out no file of the repository,
+  install nothing and run no script of it. They compare the tarball with the hash
+  of the job `pack` and pass it to npm.
 - GitHub Packages is the first registry. `publishConfig.registry` names it.
   The job `publish-github-packages` uses `GITHUB_TOKEN`. The version is
   available there at once.
@@ -443,7 +449,8 @@ The package is published to GitHub Packages and to npmjs.com. See the questions
   `--tag`, `--access public`, `--provenance` and `--json`. It has the permission
   `id-token: write` for the sign-in and for the provenance statement.
 - The job summary shows the version, the tag, the stage id and the two commands
-  to approve or to reject. The job never approves by itself.
+  to approve or to reject. The job `stage-summary` writes it. The workflow never
+  approves by itself.
 - The repository is public. A provenance statement needs that.
 - The provenance statement goes to a public transparency log when the version is
   staged. That is before the approval. The log names the package, the version
@@ -466,10 +473,22 @@ Know these limits.
 
 - The two publish jobs do not depend on each other. One can fail while the
   other one succeeds. GitHub then offers "Re-run failed jobs" for the workflow
-  run. Only the failed job runs again. GitHub allows this for 30 days after the
-  first run.
+  run. Only the failed job and the jobs that need it run again. GitHub allows
+  this for 30 days after the first run. The tarball is kept for the same time.
 - Do not choose "Re-run all jobs". Release Please creates no second release for
-  the same release PR. Both publish jobs are then skipped.
+  the same release PR. The job `pack` and both publish jobs are then skipped.
+- A failed gate stops the release before the tag. "Re-run failed jobs" repeats it
+  and then goes on with the release. When the repository needs a fix, bring it to
+  `main`. The next run then creates the tag for the merge of the release PR and
+  packs the newer commit. The job `pack` shows a warning, because the tag and the
+  package differ.
+- After a failed gate, run only the workflow run of the merged release PR again,
+  or a later one. An older run would create the tag of the new version, but its
+  commit has the old one. The job `pack` then fails, and the new version reaches
+  no registry.
+- Run a workflow run again only while no other run of `release-please.yml` waits
+  or is in progress. The runs share one queue. A second run can replace a waiting
+  one.
 - A second run uses the same commit. It helps against a failure from outside,
   for example a registry that does not answer or a wrong field of the trusted
   publisher. A mistake in the repository needs the next version. That is the next
@@ -537,8 +556,8 @@ The npm docs leave more points open.
 Then do the [release steps](#release-steps) 1 to 4 of the candidate. These points
 must be true after them.
 
-- [ ] The blockers above are closed. With a blocker both publish jobs fail, and
-  the 2 days pass.
+- [ ] The blockers above are closed. A blocker stops the release, and the 2 days
+  pass.
 - [ ] `main` holds the job `stage-npmjs`. The release runs the workflow file of
   `main`.
 - [ ] The release PR names `0.1.0-rc.2`. It is checked and still open.
@@ -586,8 +605,9 @@ again. Then choose "Re-run failed jobs" on GitHub.
 GitHub Packages has the version at once. npmjs.com has it after the approval.
 
 You need publish access to the package and 2FA on npmjs.com. Merge the release PR
-and wait for the job `stage-npmjs`. The summary of the workflow run shows the
-version, the tag, the stage id and the two commands to approve or to reject.
+and wait for the job `stage-summary`. The summary of the workflow run shows the
+version, the tag, the stage id and the two commands to approve or to reject. When
+that job fails after `stage-npmjs` passed, the version is staged all the same.
 
 Review the version before you decide.
 
@@ -655,7 +675,8 @@ question 1-2 in [open-questions.md](open-questions.md) and [demo.md](demo.md).
   cannot open the release PR.
 - [ ] Know that a pull request opened with `GITHUB_TOKEN` starts no other
   workflow. The release PR gets no `validate` run on its own. Close and reopen
-  it to start one. Both publish jobs run `npm run verify` in any case.
+  it to start one. The release workflow runs the same gate before it creates the
+  tag in any case.
 
 ### Peer ranges
 
@@ -682,7 +703,7 @@ question 21-4 in [open-questions.md](open-questions.md).
 | Place | When it checks |
 |---|---|
 | The manual script `npm run release:check` | Always. |
-| The jobs `publish-github-packages` and `stage-npmjs`, before they publish | Always. |
+| The job `pack` of the release workflow, before it packs | Always. |
 | The step `release:gate` of `npm run verify` | Only when `verify` is `true` in `tools/release-gate.json`. The switch is on since `LICENSE` names the copyright holder. |
 
 `BPD_RELEASE_CHECK=1 npm run release:gate` runs the check for one time without

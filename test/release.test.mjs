@@ -1039,7 +1039,7 @@ describe('release preparation', () => {
     });
 
     it('names the three places of the release check', () => {
-      for (const text of [ 'The manual script `npm run release:check`', 'The jobs `publish-github-packages` and `stage-npmjs`', 'The step `release:gate` of `npm run verify`' ]) {
+      for (const text of [ 'The manual script `npm run release:check`', 'The job `pack` of the release workflow', 'The step `release:gate` of `npm run verify`' ]) {
         assert.ok(checklist.includes(text), text);
       }
     });

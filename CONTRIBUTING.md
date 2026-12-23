@@ -211,13 +211,15 @@ squash merge can lose it. The
 2. Release Please opens (and keeps updating) a **release PR** that bumps the
    version in `package.json` and `.release-please-manifest.json` and writes the
    `CHANGELOG.md`.
-3. When a maintainer merges that release PR, Release Please tags the commit, for
+3. When a maintainer merges that release PR, the workflow runs the whole gate of
+   `validate.yml` for the merged commit. Release Please then tags the commit, for
    example `v0.1.0-rc.2`, and creates a GitHub Release. It marks a candidate and
-   every version below 1.0.0 as a pre-release.
-4. Two jobs of the same workflow then run `npm run verify` and
-   `npm run release:check` (gated on `release_created`). The job
-   `publish-github-packages` publishes to GitHub Packages. The job `stage-npmjs`
-   stages the version on npmjs.com when the repository variable
+   every version below 1.0.0 as a pre-release. After a failed gate there is no
+   tag and no release.
+4. The job `pack` of the same workflow runs `npm run release:check` and
+   `npm run pack:check` and packs one tarball (gated on `release_created`). The
+   job `publish-github-packages` publishes it to GitHub Packages. The job
+   `stage-npmjs` stages it on npmjs.com when the repository variable
    `NPM_STAGED_PUBLISH` is `true`. It signs in with OIDC. No npm token is stored.
 5. A maintainer reviews the staged version on npmjs.com and approves it with
    2FA. npmjs.com has the version only after that.
@@ -226,11 +228,16 @@ squash merge can lose it. The
 > pushed by `GITHUB_TOKEN` does not start a second workflow, so a tag-triggered
 > publish would never fire.
 
+The two publish jobs can write to a registry. So they check out no file of the
+repository, install nothing and run no script of it. They pass the tarball of
+the job `pack` to npm. A step that needs code of the repository belongs to a job
+without these rights. `test/release-jobs.test.mjs` fails otherwise.
+
 Never hand-edit the version in `package.json` or the manifest. Release Please
 owns it. Never publish by hand.
 
 [docs/release-checklist.md](docs/release-checklist.md) lists what the
 maintainers decide and do for a release candidate and for `0.1.0`.
-`npm run release:check` reports the blockers that a script can see. Both publish
-jobs run it. The step `release:gate` of `npm run verify` runs it too, once the
+`npm run release:check` reports the blockers that a script can see. The job
+`pack` runs it. The step `release:gate` of `npm run verify` runs it too, once the
 switch in `tools/release-gate.json` is on.
