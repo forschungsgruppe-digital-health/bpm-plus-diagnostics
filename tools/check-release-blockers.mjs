@@ -2,20 +2,20 @@
 //
 // List what still blocks a release.
 //
-// The check reads the licence, the form of the version and the files that hold
-// the version. See docs/release-checklist.md.
+// The check reads the licence, the form of the version, the changelog entry
+// before a release candidate and the files that hold the version. A version of this package is `X.Y.Z` or the release candidate
+// `X.Y.Z-rc.N`. See docs/releasing.md.
 // The check only reads files. It never tags, never publishes and never talks
 // to a registry.
 //
-// The check runs in three places (question 21-4 in docs/open-questions.md):
+// The check runs in two places (question 21-4 in docs/open-questions.md):
 //
 //   npm run release:check   The manual script. It always checks.
-//   the job `pack`          This job of the release workflow runs the manual
-//                           script before it packs the tarball for both
-//                           registries.
-//   npm run release:gate    A step of `npm run verify`. It checks only when the
-//                           switch in tools/release-gate.json is on. The switch
-//                           is on since LICENSE names the copyright holder.
+//   npm run release:gate    A step of `npm run verify`, so the gate of the
+//                           release workflow runs it before the tag. It checks
+//                           only when the switch in tools/release-gate.json is
+//                           on. The switch is on since LICENSE names the
+//                           copyright holder.
 //
 // Usage:
 //   node tools/check-release-blockers.mjs          check
@@ -90,6 +90,48 @@ export function checkVersionFormat(version) {
   // than the tag and the changelog name.
   if (build !== undefined) {
     return [ `The version ${version} has the build metadata ${build}. npm drops it. Use X.Y.Z or X.Y.Z-rc.N.` ];
+  }
+
+  return [];
+}
+
+// A version heading of CHANGELOG.md as Release Please writes it:
+// `## [0.1.0-rc.2](…) (2026-12-22)` or `## 0.1.0 (2026-12-22)`.
+const CHANGELOG_HEADING = /^## \[?v?(\d+\.\d+\.\d+[^\]\s(]*)/gm;
+
+/**
+ * Blockers in the number of a release candidate. `X.Y.Z-rc.N` with N above 1
+ * follows `X.Y.Z-rc.(N-1)` in the changelog. Without the footer `Release-As`
+ * Release Please keeps the suffix and counts the other numbers, for example
+ * `0.1.1-rc.2` after `0.1.0-rc.2`. That version has a valid form, so only the
+ * changelog shows the mistake. See docs/releasing.md#release-candidates.
+ *
+ * @param {string} version
+ * @param {string | null} changelog content of CHANGELOG.md, or null if there is none
+ *
+ * @return {string[]}
+ */
+export function checkCandidateOrder(version, changelog) {
+  const candidate = /^(\d+\.\d+\.\d+)-rc\.(\d+)$/.exec(version ?? '');
+
+  if (!candidate || Number(candidate[2]) < 2 || changelog === null) {
+    return [];
+  }
+
+  // The entry of the version itself is there on the release pull request and
+  // after the release.
+  const [ before ] = [ ...changelog.matchAll(CHANGELOG_HEADING) ]
+    .map((heading) => heading[1])
+    .filter((entry) => entry !== version);
+
+  const expected = `${candidate[1]}-rc.${Number(candidate[2]) - 1}`;
+
+  if (before !== undefined && before !== expected) {
+    return [
+      `The version ${version} follows ${before} in CHANGELOG.md, not ${expected}. ` +
+      'Release Please counted it without the footer Release-As. Do not merge this release. ' +
+      'See docs/releasing.md#release-candidates.'
+    ];
   }
 
   return [];
@@ -174,17 +216,18 @@ function main(argv) {
   const blockers = [
     ...checkLicense(read('LICENSE')),
     ...checkVersionFormat(pkg.version),
+    ...checkCandidateOrder(pkg.version, existsSync(resolve(ROOT, 'CHANGELOG.md')) ? read('CHANGELOG.md') : null),
     ...checkVersion(pkg, readJson('.release-please-manifest.json')),
     ...checkLockVersion(pkg, existsSync(resolve(ROOT, 'package-lock.json')) ? readJson('package-lock.json') : null)
   ];
 
   if (blockers.length) {
-    console.error('Release blockers, see docs/release-checklist.md:');
+    console.error('Release blockers, see docs/releasing.md:');
     blockers.forEach((blocker) => console.error(`  - ${blocker}`));
     process.exit(1);
   }
 
-  console.log('No release blocker found. Go through docs/release-checklist.md for the manual steps.');
+  console.log('No release blocker found. docs/releasing.md has the steps of a release.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

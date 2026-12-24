@@ -1,4 +1,4 @@
 {
-  "description": "Switch of the release check inside `npm run verify` (question 21-4, maintainer decision of 2026-12-22). `false`: the step `release:gate` of verify skips the check. `true`: the step fails on every release blocker. It is on since LICENSE names the copyright holder. test/release.test.mjs fails if LICENSE names a holder and the switch is off. `npm run release:check` and the job `pack` of the release workflow ignore this switch. They always check. The environment variable BPD_RELEASE_CHECK=1 or =0 overrides the switch for one run.",
+  "description": "Switch of the release check inside `npm run verify` (question 21-4, maintainer decision of 2026-12-22). `false`: the step `release:gate` of verify skips the check. `true`: the step fails on every release blocker. It is on since LICENSE names the copyright holder. test/release.test.mjs fails if LICENSE names a holder and the switch is off. `npm run release:check` ignores this switch. It always checks. The environment variable BPD_RELEASE_CHECK=1 or =0 overrides the switch for one run.",
   "verify": true
 }

@@ -1,27 +1,29 @@
 name: validate
 
-# PRs are stacked, so the gate runs for every branch and every base.
-# Another workflow of this repository can call the gate. Its jobs are then part
-# of the run of that workflow. They get no secret, only the read rights of the
-# token.
 on:
   push:
+    branches: [main, dev]
   pull_request:
+  # release-please.yml calls it as the job `verify`. Its checks are then named
+  # `verify / verify` and so on. The jobs get no secret, only the read rights of
+  # the token.
   workflow_call:
 
 permissions:
   contents: read
 
-# A push to a PR branch triggers both events. Keep one run per ref and event.
-# A push to main or dev gets a group of its own, the id of the run. Every commit
-# there keeps its result, and no run waits for another one. In a call the github
-# context is that of the caller. `github.workflow` keeps such a run apart from
-# the run of this file for the same commit.
+# A newer push to a pull request cancels the older run. Every other run gets a
+# group of its own, so each commit on main and dev keeps its result.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') && github.run_id || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The gate jobs are this repository's own. The ruleset of main names four of
+# them as checks, so keep their names. docs/continuous-integration.md says what
+# every job has to keep for a release.
 jobs:
+  # Never name a gate job `validate`. Only the job at the end reports that
+  # check.
   verify:
     runs-on: ubuntu-latest
     steps:
@@ -32,14 +34,16 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
 
       - name: Install dependencies (lock file)
         id: install
         run: npm ci --no-audit --no-fund
 
-      - name: Verify (lint, conventions, node tests, unit tests)
-        run: npm run verify
+      # One script in package.json, so that the same checks run locally.
+      # `npm run verify` is the same script.
+      - name: Full gate (npm run validate)
+        run: npm run validate
 
       # Smoke test: the demo bundles every subpath of the library.
       - name: Build demo
@@ -48,12 +52,24 @@ jobs:
       - name: Demo data and scenarios (static checks)
         run: npm --prefix demo test
 
+      # Only when a variable turns publishing on
+      # (docs/publishing.md#2-run-the-publish-check). In a release run this
+      # comes before the tag. Like the audit below, it runs even if the gate
+      # failed, so that one run reports everything.
+      - name: Publish check (npm run publish:check)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && (vars.NPM_PUBLISH != '' || vars.GITHUB_PACKAGES_PUBLISH != '') }}
+        env:
+          NPM_PUBLISH: ${{ vars.NPM_PUBLISH }}
+          GITHUB_PACKAGES_PUBLISH: ${{ vars.GITHUB_PACKAGES_PUBLISH }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: npm run publish:check
+
       # Known vulnerabilities in the tree of the lock file, the development
       # dependencies and the demo included. An advisory with the level high or
-      # critical fails the step. It is no step of `npm run verify`, because the
-      # result depends on the day of the run. It also runs after a failed step,
-      # so one run reports both.
-      - name: Audit dependencies
+      # critical fails the step. It is no step of `npm run validate`, because
+      # the result depends on the day of the run
+      # (docs/continuous-integration.md#npm-audit).
+      - name: Audit dependencies (npm audit)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm audit --audit-level=high
 
@@ -75,8 +91,8 @@ jobs:
       - name: Install dependencies (lock file)
         run: npm ci --no-audit --no-fund
 
-      - name: Verify (lint, conventions, node tests, unit tests)
-        run: npm run verify
+      - name: Full gate (npm run validate)
+        run: npm run validate
 
       - name: Build demo
         run: npm run demo:build
@@ -96,7 +112,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
 
       - name: Install dependencies (lock file)
         run: npm ci --no-audit --no-fund
@@ -141,7 +157,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
 
       - name: Install dependencies (lock file)
         run: npm ci --no-audit --no-fund
@@ -182,10 +198,11 @@ jobs:
           path: docs/screenshots
           if-no-files-found: warn
 
-  # The result of the whole workflow in one check. It passes only if every job
-  # above passed. `always()` lets it run after a failed or cancelled job. A
-  # skipped job counts as a passed check, so this job must never be skipped.
-  # No other workflow may have a job with this name.
+  # The result of the whole workflow in one check, the one a ruleset should
+  # require. It passes only if every job above passed. `always()` lets it run
+  # after a failed or cancelled job. A skipped job counts as a passed check, so
+  # this job must never be skipped. No other workflow may have a job with this
+  # name.
   validate:
     needs: [ verify, node-22, demo, browser ]
     if: ${{ always() }}
