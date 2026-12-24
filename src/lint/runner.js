@@ -7,8 +7,10 @@
  * - The latest run wins. The result of an older run is dropped.
  * - A linter that fails yields one finding. The caller of `lint` gets the
  *   error as well.
- * - The linter is created with the first run and kept. A failed creation is
- *   tried again with the next run.
+ * - Every run asks for a linter of its own. A linter keeps its rules, and a rule
+ *   may keep a state. The rule `no-duplicate-sequence-flows` of bpmnlint
+ *   remembers every flow. With a kept linter the second run would report each
+ *   flow as a duplicate.
  *
  * Internal. `src/lint` belongs to the lint sources. No subpath export names
  * it. This file knows no editor and no findings store. It imports no bpmn.io
@@ -21,7 +23,7 @@
  *
  * @typedef {Object} LintRunnerOptions
  * @property {() => Object | null | undefined | false} getRoot   the model to lint. Nothing if no model is loaded.
- * @property {() => LinterLike | Promise<LinterLike>} createLinter
+ * @property {() => LinterLike | Promise<LinterLike>} createLinter   called once per run
  * @property {(results: Record<string, Object[]>, root: Object) => Finding[]} toFindings
  * @property {(error: unknown) => Finding} toFailure   the finding for a linter that failed
  * @property {(findings: Finding[]) => void} publish   replaces the findings of the source
@@ -78,7 +80,6 @@ export function createLintRunner({ getRoot, createLinter, toFindings, toFailure,
   // Every run gets a number. A result of an older run is dropped.
   let run = 0;
   let timer = null;
-  let linter = null;
   let stopped = false;
 
   const cancel = () => {
@@ -110,7 +111,7 @@ export function createLintRunner({ getRoot, createLinter, toFindings, toFailure,
     let results;
 
     try {
-      linter = linter || await createLinter();
+      const linter = await createLinter();
 
       results = await linter.lint(root);
     } catch (error) {

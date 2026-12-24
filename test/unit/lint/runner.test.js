@@ -77,7 +77,7 @@ describe('lint runner', () => {
     await expect(seen).resolves.toEqual([ 'synthetic', [ [ 'failed: synthetic' ] ] ]);
   });
 
-  it('keeps a linter and creates it again after a failed creation', async () => {
+  it('creates a linter for every run, also after a failed creation', async () => {
     createLinter.mockRejectedValueOnce(new Error('no linter'));
 
     await expect(runner.lint()).rejects.toThrow('no linter');
@@ -94,7 +94,7 @@ describe('lint runner', () => {
       await done;
     }
 
-    expect(createLinter).toHaveBeenCalledTimes(2);
+    expect(createLinter).toHaveBeenCalledTimes(3);
   });
 
   it('drops the result and the failure of an older run', async () => {
