@@ -18,7 +18,7 @@ coverage and the CI jobs.
 | `npm run contrast` | `tools/contrast.mjs` | the colour pairs of the stylesheets | Node |
 | `npm run i18n` | `tools/check-i18n.mjs` | `examples/i18n/de.js` | Node |
 | `npm run pack:check` | `tools/check-package-contents.mjs` | the file list of `npm pack --dry-run` | Node |
-| `npm run release:gate` | `tools/check-release-blockers.mjs --gate` | `LICENSE`, the version files, the lock file. Only when the switch in `tools/release-gate.json` is on | Node |
+| `npm run release:gate` | `tools/check-release-blockers.mjs --gate` | `LICENSE`, the version files, the lock file, the candidate before a candidate in `CHANGELOG.md`. Only when the switch in `tools/release-gate.json` is on | Node |
 | `npm run verify` | | lint, conventions, versions, package contents, release gate, styles, contrast, i18n, `npm run test:types`, `npm test` | |
 
 `npm run verify` is the quality gate. It does not start a browser.
@@ -519,7 +519,8 @@ and the rules for all of them.
     same. They run once. The job uploads the report as the artifact `coverage`.
 - **`validate`** passes only when every job above passed. It also runs after a
   failed or cancelled job. GitHub counts a skipped job as passed, so this job
-  has no other condition. It is the check that the ruleset of `main` requires.
+  has no other condition. It is the one check that the ruleset of `main` should require. See
+  [Settings on GitHub](continuous-integration.md#settings-on-github).
 
 The workflow runs for every pull request and for every push to `main` or `dev`.
 A new push to a pull request cancels the older run of that pull request. A push

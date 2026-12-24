@@ -153,7 +153,9 @@ Some rules differ here on purpose:
 - The release workflow, `pr-title.yml`, `template-status.yml`, the commands
   `template:*`, `release:*`, `versions` and `publish:check` and their files in
   `tools/lib/` are unchanged copies. Change them in the template. Their messages
-  name the page `docs/using-the-template.md`. It is in the template.
+  and comments name things of the template: the page
+  `docs/using-the-template.md`, `npm run test:tools` (here `npm run test:node`)
+  and `npm run version:reset` (not part of this repository).
 
 [Continuous integration](docs/continuous-integration.md#what-a-copy-may-change)
 has the whole list.

@@ -26,7 +26,9 @@ the version, the changelog and the tag.
 
 - A stable version has the form `X.Y.Z`. A release candidate has the form
   `X.Y.Z-rc.N`, with `N` from 1. `npm run release:check` refuses every other
-  form. It is a step of `npm run validate`.
+  form. `npm run validate` runs the same check as the step `release:gate`,
+  while the switch in `tools/release-gate.json` is on. The publish check runs
+  it before the package is packed.
 - A published or staged version is never replaced. A change gets the next
   number. This also holds for a version that was rejected on npmjs.com.
 - A candidate comes before its stable version. A range such as `^0.1.0` does not
@@ -53,6 +55,11 @@ it so that a host has to adapt. It is also a breaking change to raise the lower
 end of a peer range.
 
 ## Bringing `dev` into `main`
+
+Before the first release, finish the open rows in
+[State of this repository](publishing.md#state-of-this-repository). The steps
+below need squash merges into `main`. `npm run template:status -- --settings`
+must no longer report the merge methods or the required check.
 
 1. **Check that `dev` contains `main`.** This switches to `dev`, and does
    nothing more if `main` has nothing new:
@@ -141,6 +148,8 @@ npm run -s release:changes -- --release-as 0.1.0-rc.3 > ../changes.md
 The block then ends with the entry `chore: release 0.1.0-rc.3` and its footer
 `Release-As: 0.1.0-rc.3`, which Release Please follows instead of counting the
 changes. Merge the release pull request only if its title names that version.
+The release check fails on a candidate that does not follow the one before it
+in `CHANGELOG.md`, so the checks of a miscounted release pull request fail.
 Its changelog then has the line `release 0.1.0-rc.3` under *Miscellaneous*.
 Leave it.
 
