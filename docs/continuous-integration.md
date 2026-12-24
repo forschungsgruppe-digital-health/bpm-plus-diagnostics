@@ -21,7 +21,8 @@ publish:
 2. `release-please` creates the tag and the GitHub Release. `release-pr` updates
    the next release pull request.
 3. `pack` runs the publish check and packs the package once. It cannot write
-   anything.
+   anything. It fails if the tag of the release does not fit the version it
+   packs.
 4. `attest` signs the tarball.
 5. `publish-npm` and `publish-github-packages` check that they have the tarball
    of `pack`, and upload it. They check out only `.nvmrc`, install nothing and
@@ -44,6 +45,10 @@ pushes starts no second workflow.
   `if: always()`, because GitHub counts a skipped job as passed. Keep the names
   `verify`, `demo (states 1 to 9)`, `browser (lowest peers)` and
   `browser (latest peers)` as long as the ruleset of `main` requires them.
+- **Reserved names:** never start the name of a variable, a secret or an
+  environment variable of your own with `GITHUB_`. GitHub reserves the prefix
+  and refuses such a variable or secret. `test/reserved-names.test.mjs` fails
+  on one.
 - **File names:** never rename `release-please.yml`. The trusted publisher on
   npmjs.com names this file and the environment `npm`.
 
@@ -98,7 +103,7 @@ of the repository sets them. No script does.
 |---|---|
 | Merge methods | Squash merging only. Default commit message: *Pull request title and commit details*. |
 | Ruleset of `main` | A pull request is required. The only allowed merge method is squash. The required check is `validate`. It replaces the four job names that were required before. |
-| Variables | `NPM_PUBLISH` is `stage`. `GITHUB_PACKAGES_PUBLISH` is `true`. |
+| Variables | `NPM_PUBLISH` is `stage`. `GH_PACKAGES_PUBLISH` is `true`. |
 | Environments | `npm` and `github-packages`, each for the branch `main` only. `github-packages` has a required reviewer. |
 | Dependabot | Alerts and security updates are on. |
 

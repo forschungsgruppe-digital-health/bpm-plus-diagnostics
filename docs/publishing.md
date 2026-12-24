@@ -11,11 +11,12 @@ Variables*) decide where a release goes:
 |----------|-------|-----------|
 | `NPM_PUBLISH` | `stage` | waits on npmjs.com until a person approves it with 2FA. This repository uses this value. |
 | | `true` | goes to npmjs.com at once |
-| `GITHUB_PACKAGES_PUBLISH` | `true` | goes to GitHub Packages |
+| `GH_PACKAGES_PUBLISH` | `true` | goes to GitHub Packages |
 
-Unset or `false` means off. Any other value fails the checks. With both
-variables unset a release exists on GitHub only, and the job `publish-disabled`
-says so.
+Unset or `false` means off. Any other value fails the checks. The second name
+starts with `GH_`, because GitHub refuses a variable or secret whose name starts
+with `GITHUB_`. With both variables unset a release exists on GitHub only, and
+the job `publish-disabled` says so.
 
 Both registries get the same tarball. The job `pack` packs it once and cannot
 write anything. The two publish jobs check it against the hash of `pack` and run
@@ -35,7 +36,7 @@ variables, the environments and the rules of `main`. It changes nothing.
 | Environment `npm` | Exists, for the branch `main` only. |
 | Package on GitHub Packages | Exists, linked to this repository. It is private. |
 | Environment `github-packages` | **Missing.** Create it before the variables are set. See [step 4](#4-set-up-github-packages). |
-| `NPM_PUBLISH`, `GITHUB_PACKAGES_PUBLISH` | **Not set.** Until then a release reaches no registry. |
+| `NPM_PUBLISH`, `GH_PACKAGES_PUBLISH` | **Not set.** Until then a release reaches no registry. |
 | `NPM_STAGED_PUBLISH` | The switch of the earlier workflow. Nothing reads it. Delete it. |
 | Merge settings and ruleset of `main` | **To change:** squash merges only, with the title of the pull request, and the one required check `validate`. See [Continuous integration](continuous-integration.md#settings-on-github). |
 
@@ -128,7 +129,7 @@ staged. That is before the approval. The entry stays there after a rejection.
    without a secret. Add *Required reviewers*. This job does not wait for the
    approval on npmjs.com. Without a reviewer the version is on GitHub Packages
    before anybody has looked at it.
-2. Set `GITHUB_PACKAGES_PUBLISH` to `true`.
+2. Set `GH_PACKAGES_PUBLISH` to `true`.
 3. Open the package on GitHub, then its *Package settings*:
    - It must be linked to this repository. If it is not, add the repository under
      *Manage Actions access* with the role *Write*.

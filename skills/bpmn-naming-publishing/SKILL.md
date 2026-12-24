@@ -48,7 +48,7 @@ description: Check npm packaging and naming conventions of this library before a
 
 - Publishing runs inside `.github/workflows/release-please.yml` when the release
   pull request is merged. It is off until `NPM_PUBLISH` is `stage` or `true`, or
-  `GITHUB_PACKAGES_PUBLISH` is `true`. Never set a variable, a secret or an
+  `GH_PACKAGES_PUBLISH` is `true`. Never set a variable, a secret or an
   environment without an explicit request.
 - With `stage`, GitHub Packages does not wait for the approval on npmjs.com. A
   public package on GitHub Packages can never become private again.

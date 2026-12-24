@@ -63,6 +63,7 @@ Edit a skill under `skills/` only. A new skill needs the links `.claude/skills/<
 - Pin every action in `.github/workflows/` to the full commit SHA of a release, with the release in a comment. Look the SHA up, never guess it. See *Pinned actions* in `docs/continuous-integration.md`.
 - Keep `permissions: contents: read` at the top of every workflow. Give a wider scope to the one job that needs it. Set `persist-credentials: false` on every checkout.
 - Keep the job names of `validate.yml` as long as the ruleset of `main` requires them as checks. Only `validate.yml` may have a job called `validate`. It needs every other job, keeps `if: always()` and fails unless all of them succeeded.
+- Never start the name of a repository variable, a secret or an environment variable you define with `GITHUB_`. GitHub reserves the prefix and refuses such a variable or secret. `test/reserved-names.test.mjs` fails on one.
 - Keep `release-please.yml`, `pr-title.yml` and the tools they run as the template has them. Never rename `release-please.yml` or the environment `npm`. The trusted publisher on npmjs.com names both.
 - Keep the jobs `publish-npm` and `publish-github-packages` of `release-please.yml` free of repository code. They check out only `.nvmrc`, install nothing, run no script and publish only the tarball of the job `pack`. `test/release-workflow.test.mjs` guards this.
 - Give every PR a title of the form `<type>[(scope)][!]: <description>` whose type fits the change. A PR is squash-merged, so its title is the commit that Release Please reads. Fix a failing `pr-title` check by editing the title.
@@ -78,7 +79,7 @@ Edit a skill under `skills/` only. A new skill needs the links `.claude/skills/<
 ## Never do
 - Never monkey-patch or add global side effects. Importing a subpath has no side effects besides CSS imports.
 - Never hand-edit the version in `package.json`, `package-lock.json` or `.release-please-manifest.json`, and never edit `CHANGELOG.md`. Release Please owns them. If `npm run versions` fails, report which file differs.
-- Never set the variables `NPM_PUBLISH` or `GITHUB_PACKAGES_PUBLISH`, add `NPM_TOKEN`, or create or change the environments `npm` and `github-packages` without an explicit request.
+- Never set the variables `NPM_PUBLISH` or `GH_PACKAGES_PUBLISH`, add `NPM_TOKEN`, or create or change the environments `npm` and `github-packages` without an explicit request.
 - Never use `git merge -s ours` by hand. `npm run release:sync` runs it after a check.
 - Never publish manually or outside the release workflow without an explicit request. Never create a tag, a release or the Release Please PR by hand.
 - Never widen `files` in `package.json` beyond `src` and `types`. Tests, the demo, the examples, the docs and `.cache/` are not published.
@@ -105,7 +106,7 @@ candidates, name the version: `npm run release:changes -- --release-as
 commit on `dev`. Release Please then opens the release PR. Its merge runs the
 whole gate, creates the tag and hands the packed tarball to the publish jobs.
 The variable `NPM_PUBLISH` (`stage`) stages the version on npmjs.com, where a
-maintainer approves it with 2FA. `GITHUB_PACKAGES_PUBLISH` (`true`) publishes it
+maintainer approves it with 2FA. `GH_PACKAGES_PUBLISH` (`true`) publishes it
 to GitHub Packages. Feature branches are named `<type>/<issue-nr>-<slug>`. See
 `docs/releasing.md`, `docs/publishing.md` and `CONTRIBUTING.md`.
 

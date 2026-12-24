@@ -246,7 +246,7 @@ describe('release', () => {
     it('turns the registries on with the two variables of the template and reads no other one', () => {
       const variables = new Set([ ...code.matchAll(/\bvars\.([A-Z_]+)/g) ].map((match) => match[1]));
 
-      assert.deepEqual([ ...variables ].sort(), [ 'GITHUB_PACKAGES_PUBLISH', 'NPM_PUBLISH' ]);
+      assert.deepEqual([ ...variables ].sort(), [ 'GH_PACKAGES_PUBLISH', 'NPM_PUBLISH' ]);
 
       // The switch of the earlier workflow is gone from every file.
       for (const file of [
@@ -459,7 +459,7 @@ describe('release', () => {
 
       // The publish check runs the conventions in publish mode. That mode
       // checks the licence and the form of the version.
-      assert.match(jobs.get('pack'), /run: node tools\/check-publish\.mjs --pack "\$RUNNER_TEMP\/packages"\n/);
+      assert.match(jobs.get('pack'), /run: node tools\/check-publish\.mjs --pack "\$RUNNER_TEMP\/packages" --release-tag "\$RELEASE_TAG"\n/);
       assert.match(read('tools/check-publish.mjs'), /'check-package-conventions\.mjs'\), '--publish'/);
       assert.deepEqual(checkPublish(pkg, read('LICENSE')), []);
       assert.match(checkPublish({ ...pkg, version: '0.1.0-beta.1' }, read('LICENSE')).join('\n'), /Use rc\.N, with N from 1\./);
@@ -615,7 +615,7 @@ describe('release', () => {
 
     it('names the variables with the values of this repository, and the two environments', () => {
       assert.ok(publishing.includes('| `NPM_PUBLISH` | `stage` |'));
-      assert.ok(publishing.includes('| `GITHUB_PACKAGES_PUBLISH` | `true` |'));
+      assert.ok(publishing.includes('| `GH_PACKAGES_PUBLISH` | `true` |'));
       assert.match(flat(publishing), /Create the environment `github-packages`, for the branch `main` only and without a secret\. Add \*Required reviewers\*\./);
       assert.match(flat(publishing), /\*\*The environment `npm`\*\* \(\*Settings → Environments\*\) allows only the branch `main` to deploy\./);
       assert.ok(publishing.includes(`npm run publish:check -- --npm stage --github-packages true --repository ${REPOSITORY} --private false`));
@@ -755,7 +755,7 @@ describe('release', () => {
     it('says how a host installs from each registry', () => {
       assert.ok(readme.includes(`npm install --save-exact ${pkg.name}@rc`));
       assert.ok(readme.includes('@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com'));
-      assert.ok(readme.includes('//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}'));
+      assert.ok(readme.includes('//npm.pkg.github.com/:_authToken=${GH_PACKAGES_TOKEN}'));
       assert.match(readme.replace(/\s+/g, ' '), /scope `read:packages`/);
     });
   });
