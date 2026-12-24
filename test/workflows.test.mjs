@@ -87,10 +87,10 @@ describe('workflows', () => {
     it('runs only once a publish variable is set, with the values of the variables', () => {
       const [ [ , step ] ] = steps;
 
-      assert.match(step, /^ {8}if: \$\{\{ !cancelled\(\) && steps\.install\.outcome == 'success' && \(vars\.NPM_PUBLISH != '' \|\| vars\.GITHUB_PACKAGES_PUBLISH != ''\) \}\}$/m);
+      assert.match(step, /^ {8}if: \$\{\{ !cancelled\(\) && steps\.install\.outcome == 'success' && \(vars\.NPM_PUBLISH != '' \|\| vars\.GH_PACKAGES_PUBLISH != ''\) \}\}$/m);
       assert.deepEqual(blockOf(step, 'env', 8), {
         NPM_PUBLISH: '${{ vars.NPM_PUBLISH }}',
-        GITHUB_PACKAGES_PUBLISH: '${{ vars.GITHUB_PACKAGES_PUBLISH }}',
+        GH_PACKAGES_PUBLISH: '${{ vars.GH_PACKAGES_PUBLISH }}',
         REPO_PRIVATE: '${{ github.event.repository.private }}'
       });
     });

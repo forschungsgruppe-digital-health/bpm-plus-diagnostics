@@ -69,7 +69,7 @@ put the token into the environment variable. Never commit the token itself.
 
 ```ini
 @forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
+//npm.pkg.github.com/:_authToken=${GH_PACKAGES_TOKEN}
 ```
 
 ---
