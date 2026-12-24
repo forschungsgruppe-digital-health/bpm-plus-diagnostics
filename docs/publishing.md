@@ -35,10 +35,9 @@ variables, the environments and the rules of `main`. It changes nothing.
 | Trusted publisher on npmjs.com | Exists, with the values of [step 3](#3-set-up-npmjscom). No npm token is stored anywhere. |
 | Environment `npm` | Exists, for the branch `main` only. |
 | Package on GitHub Packages | Exists, linked to this repository. It is private. |
-| Environment `github-packages` | **Missing.** Create it before the variables are set. See [step 4](#4-set-up-github-packages). |
-| `NPM_PUBLISH`, `GH_PACKAGES_PUBLISH` | **Not set.** Until then a release reaches no registry. |
-| `NPM_STAGED_PUBLISH` | The switch of the earlier workflow. Nothing reads it. Delete it. |
-| Merge settings and ruleset of `main` | **To change:** squash merges only, with the title of the pull request, and the one required check `validate`. See [Continuous integration](continuous-integration.md#settings-on-github). |
+| Environment `github-packages` | Exists, for the branch `main` only, with a required reviewer. |
+| `NPM_PUBLISH`, `GH_PACKAGES_PUBLISH` | Set to `stage` and `true`. |
+| Merge settings and ruleset of `main` | Squash merges only, with the title of the pull request, and the one required check `validate`. |
 
 ## 1. Choose the names
 

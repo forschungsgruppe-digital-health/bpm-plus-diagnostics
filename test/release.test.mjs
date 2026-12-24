@@ -255,6 +255,7 @@ describe('release', () => {
         'CONTRIBUTING.md',
         'AGENTS.md',
         'docs/releasing.md',
+        'docs/publishing.md',
         'docs/continuous-integration.md',
         'docs/arc42/07_deployment_view.md',
         'skills/bpmn-naming-publishing/SKILL.md'
@@ -262,8 +263,6 @@ describe('release', () => {
         assert.doesNotMatch(read(file), /NPM_STAGED_PUBLISH|stage-npmjs|stage-summary/, file);
       }
 
-      // The page about publishing names it once, to have it deleted.
-      assert.match(read('docs/publishing.md'), /\| `NPM_STAGED_PUBLISH` \| The switch of the earlier workflow\. Nothing reads it\. Delete it\. \|/);
     });
 
     it('stores no npm token in the repository', () => {
