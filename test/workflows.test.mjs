@@ -77,6 +77,7 @@ describe('workflows', () => {
     it('stands next to the checks that the ruleset of main names', () => {
       assert.deepEqual([ ...jobs ].flatMap(([ id, job ]) => checksOf(id, job)), [
         'verify',
+        'verify (Node 22)',
         'demo (states 1 to 9)',
         'browser (lowest peers)',
         'browser (latest peers)',

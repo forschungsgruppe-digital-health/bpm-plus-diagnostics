@@ -17,7 +17,7 @@ Run `npm run conventions`. Its exit code is the decision. Then confirm:
 - `diagram-js` is the only required peer. Every other peer is optional through
   `peerDependenciesMeta`.
 - There are no runtime `dependencies`.
-- `license` is set, `type` is `module` and `engines.node` is `>=24`.
+- `license` is set, `type` is `module` and `engines.node` is `>=22`.
 - `publishConfig.registry` is `https://npm.pkg.github.com`.
 - Every subpath in `exports` points to an existing file. `npm test` proves this.
 - The tarball holds only `src/`, `types/`, the README and the licence. Run

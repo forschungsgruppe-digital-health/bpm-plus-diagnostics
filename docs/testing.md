@@ -489,7 +489,7 @@ system fonts of the machine that wrote it.
 
 ## Continuous integration
 
-`.github/workflows/validate.yml` has three jobs that test and one that joins
+`.github/workflows/validate.yml` has four jobs that test and one that joins
 their results. Each test job installs with `npm ci` from the committed lock file.
 `release-please.yml` calls the same file before it creates a tag. The whole gate
 then runs as a part of the release.
@@ -498,6 +498,8 @@ then runs as a part of the release.
   and the unit tests. It also builds the demo and runs its static checks. The
   last step runs `npm audit --audit-level=high`. See
   [CONTRIBUTING.md](../CONTRIBUTING.md#npm-audit).
+- **`verify (Node 22)`** runs `npm run verify` on Node 22. That is the oldest
+  version that `engines` of `package.json` allows. Its job id is `node-22`.
 - **`demo`** opens every scenario of the built demo in headless Chromium. It
   writes the screenshots of the demo and uploads them as an artifact. The same
   check runs against a served demo with `--url`, for example against the

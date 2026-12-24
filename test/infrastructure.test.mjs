@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { ROOT, pkg, readJson } from './helpers.mjs';
+import { jobsOf } from './workflow-helpers.mjs';
 
 const read = (file) => readFileSync(resolve(ROOT, file), 'utf8');
 
@@ -93,8 +94,16 @@ describe('test infrastructure', () => {
 
     it('runs verify with the unit tests on Node 24', () => {
       assert.match(workflow, /node-version: '24'/);
-      assert.doesNotMatch(workflow, /node-version: '(?!24)/);
+      assert.doesNotMatch(workflow, /node-version: '(?!22'|24')/);
       assert.match(workflow, /npm run verify/);
+    });
+
+    it('runs verify on the oldest Node that package.json allows', () => {
+      const oldest = /^>=(\d+)$/.exec(pkg.engines.node)[1];
+      const job = jobsOf(workflow).get(`node-${oldest}`) || '';
+
+      assert.match(job, new RegExp(`node-version: '${oldest}'`));
+      assert.match(job, /run: npm run verify/);
     });
 
     it('runs the browser tests for the sets lowest and latest', () => {

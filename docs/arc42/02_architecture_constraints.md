@@ -8,7 +8,8 @@
 | No runtime dependencies | All bpmn.io packages are peer dependencies. A new runtime dependency needs the maintainer's approval. |
 | Only `diagram-js` is a required peer | Every other peer is optional through `peerDependenciesMeta` (K4). |
 | Every subpath export is importable on its own | An import must not fail when an optional peer is missing (K9). Importing has no side effects, except CSS imports. |
-| Node 24 for development and tooling | The CI runs on Node 24. |
+| Node 22 or newer in a host | `engines` of `package.json` allows it. The CI runs `npm run verify` on Node 22 too. The source uses no Node API. |
+| Node 24 for development and tooling | Every other job of the CI runs on Node 24. |
 | No global side effects and no monkey-patching | The only exception is the interception of panel events in the mode `owner` (K7, ADR-0003). |
 | CSS classes carry the prefix `bpd-` | No global selectors. Colours use `--bio-*` tokens with fallbacks (K8). One stylesheet names classes of the properties panel ([ADR-0009](../adr/0009-stylesheet-for-the-properties-panel.md)). |
 | All user-facing texts go through `translate` | English is the default language. |

@@ -97,7 +97,7 @@ The numbers match the editor mockup.
 ## Package
 
 - ES modules without a build step.
-- Node 24 or newer for development and tooling.
+- Node 22 or newer in a host. Node 24 or newer for development and tooling.
 - `diagram-js` is the only required peer. All other peers are optional.
 - No runtime dependencies.
 - Published to GitHub Packages and to npmjs.com through the release workflow.
@@ -321,11 +321,11 @@ decision.
 
 ## Continuous integration
 
-- **`validate.yml`** runs `npm run verify` on Node 24 for every push and every
-  pull request. PRs are stacked, so there is no branch filter. A second
+- **`validate.yml`** runs `npm run verify` on Node 24 and on Node 22 for every
+  push and every pull request. PRs are stacked, so there is no branch filter. Another
   job runs the unit and the browser tests against the peer sets `lowest` and
   `latest`. The run against `latest` also checks the coverage thresholds. A
-  third job checks the states of the demo. The jobs upload their screenshots
+  further job checks the states of the demo. The jobs upload their screenshots
   and the coverage report as artifacts. The repository holds none. The gate also
   runs `npm audit --audit-level=high`. The check `validate` joins the results of
   all jobs.
