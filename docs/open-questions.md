@@ -2759,7 +2759,7 @@ These points were open in the reports and are closed on `integration/m3`.
 | Point | Raised in | Outcome |
 |---|---|---|
 | Peer ranges versus the one-year baseline | #1, #2, #3 | Issue #4 moved `peerDependencies` to the `lowest` set of `test/matrix.json`. A test guards it. |
-| Node requirement of bpmnlint 12 | #1 | Recorded as deviations D1 and D2 in [upstream-verification.md](upstream-verification.md). Node 24 stays. |
+| Node requirement of bpmnlint 12 | #1 | Recorded as deviations D1 and D2 in [upstream-verification.md](upstream-verification.md). Node 24 stays for the development. `engines` allows Node 22.12 since 2026-12-24, because no source file needs Node 24 and a host on Node 22 with `engine-strict` could not install the package. `devEngines` lists Node 22 and Node 24 for the work on this repository. |
 | Capability detection for panels without `setDiagnostics` | #2, #7 | The channel `auto` sends `setErrors` first and `setDiagnostics` second. ADR-0003 describes it. |
 | Guard for the docs structure | #2 | `test/docs.test.mjs` guards the arc42 sections, the ADR structure and the ADR links of the guides. |
 | Where the baseline reasoning lives | #4 | [testing.md](testing.md) keeps the matrix mechanics. [upstream-verification.md](upstream-verification.md) holds the table of ranges and the `ids` note. |

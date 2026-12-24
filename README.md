@@ -10,7 +10,7 @@
 
 [![validate](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A524-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.12-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
 `@forschungsgruppe-digital-health/bpm-plus-diagnostics` collects findings
 (errors, warnings and hints) in editors that are built with bpmn-js or dmn-js.
@@ -97,7 +97,7 @@ The numbers match the editor mockup.
 ## Package
 
 - ES modules without a build step.
-- Node 24 or newer for development and tooling.
+- Node 22.12 or newer in a host. Node 24 or Node 22 for development and tooling.
 - `diagram-js` is the only required peer. All other peers are optional.
 - No runtime dependencies.
 - Published to GitHub Packages and to npmjs.com through the release workflow.
@@ -286,7 +286,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ## Development
 
 ```bash
-npm ci             # Node 24+. Installs the committed lock file. `npm install` works too.
+npm ci             # Node 24, or Node 22. Installs the committed lock file. `npm install` works too.
 npm run verify     # lint, package conventions, package contents, style and text checks, type tests, tests
 ```
 
@@ -321,11 +321,11 @@ decision.
 
 ## Continuous integration
 
-- **`validate.yml`** runs `npm run verify` on Node 24 for every push and every
-  pull request. PRs are stacked, so there is no branch filter. A second
+- **`validate.yml`** runs `npm run verify` on Node 24 and on Node 22 for every
+  push and every pull request. PRs are stacked, so there is no branch filter. Another
   job runs the unit and the browser tests against the peer sets `lowest` and
   `latest`. The run against `latest` also checks the coverage thresholds. A
-  third job checks the states of the demo. The jobs upload their screenshots
+  further job checks the states of the demo. The jobs upload their screenshots
   and the coverage report as artifacts. The repository holds none. The gate also
   runs `npm audit --audit-level=high`. The check `validate` joins the results of
   all jobs.

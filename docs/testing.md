@@ -489,7 +489,7 @@ system fonts of the machine that wrote it.
 
 ## Continuous integration
 
-`.github/workflows/validate.yml` has three jobs that test and one that joins
+`.github/workflows/validate.yml` has four jobs that test and one that joins
 their results. Each test job installs with `npm ci` from the committed lock file.
 `release-please.yml` calls the same file before it creates a tag. The whole gate
 then runs as a part of the release.
@@ -498,6 +498,8 @@ then runs as a part of the release.
   and the unit tests. It also builds the demo and runs its static checks. The
   last step runs `npm audit --audit-level=high`. See
   [CONTRIBUTING.md](../CONTRIBUTING.md#npm-audit).
+- **`verify (Node 22)`** runs `npm run verify` on Node 22 and builds the demo.
+  Its job id is `node-22`. See [Node versions](#node-versions).
 - **`demo`** opens every scenario of the built demo in headless Chromium. It
   writes the screenshots of the demo and uploads them as an artifact. The same
   check runs against a served demo with `--url`, for example against the
@@ -518,3 +520,19 @@ A push to a branch cancels an older run of that branch. A push to `main` or `dev
 cancels none, so every commit there keeps its result.
 `test/workflows.test.mjs` guards the job names, the rights of the workflows, the
 step with `npm audit` and the job `validate`.
+
+### Node versions
+
+`package.json` names the Node versions in two fields.
+
+- `engines.node` is `>=22.12`. It is published and is the open floor for a host.
+  The source uses no Node API. Every subpath loads on Node 22.12.0.
+- `devEngines` is `^22.22.2 || ^24.15.0`. It binds only in this repository. `npm ci`
+  and `npm install` stop there on any other Node. These are the versions that jsdom
+  31 declares. On Node 22.12.0 the unit tests do not start, and
+  `test/layering.test.mjs` needs `registerHooks` of Node 22.15.
+
+The CI runs `npm run verify` on both majors of `devEngines`. Every other job runs
+on Node 24. `test/infrastructure.test.mjs` compares `devEngines` with the Node
+versions of `validate.yml`. dmnlint 2.0.0 declares Node 24, so npm prints an engine
+warning for it on Node 22. The checks pass there.

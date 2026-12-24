@@ -57,6 +57,30 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm audit --audit-level=high
 
+  # The other Node major of `devEngines` in package.json. `engines` allows a host
+  # on Node 22. The other jobs run on Node 24, the version for the development of
+  # this repository.
+  node-22:
+    name: verify (Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify (lint, conventions, node tests, unit tests)
+        run: npm run verify
+
+      - name: Build demo
+        run: npm run demo:build
+
   # The demo reproduces the states 1 to 9 of the editor sketch. This job opens
   # every scenario of the built demo in headless Chromium and checks the state.
   # It writes one screenshot per state to the git-ignored folder
@@ -163,7 +187,7 @@ jobs:
   # skipped job counts as a passed check, so this job must never be skipped.
   # No other workflow may have a job with this name.
   validate:
-    needs: [ verify, demo, browser ]
+    needs: [ verify, node-22, demo, browser ]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     # The job reads the results only. It checks out nothing and calls no API.
@@ -175,7 +199,7 @@ jobs:
         run: |
           for result in ${RESULTS:-none}; do
             if [ "$result" != 'success' ]; then
-              echo "::error title=The gate did not pass::Results of verify, demo and browser: $RESULTS"
+              echo "::error title=The gate did not pass::Results of verify, node-22, demo and browser: $RESULTS"
               exit 1
             fi
           done
