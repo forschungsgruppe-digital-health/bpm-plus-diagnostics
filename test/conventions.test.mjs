@@ -91,10 +91,10 @@ describe('package conventions', () => {
     assert.match(checkConventions(missing).join('\n'), /"diagram-js" must be declared/);
   });
 
-  it('rejects a Node engine below 24', () => {
+  it('rejects a Node engine below 22', () => {
     assert.match(
-      checkConventions(withPkg({ engines: { node: '>=22' } })).join('\n'),
-      /"engines.node" should be ">=24"/
+      checkConventions(withPkg({ engines: { node: '>=20' } })).join('\n'),
+      /"engines.node" should be ">=22"/
     );
     assert.match(checkConventions(withPkg({ engines: undefined })).join('\n'), /"engines.node"/);
   });

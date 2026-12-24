@@ -8,7 +8,7 @@ and follow the commit convention.
 ## Development setup
 
 ```bash
-npm ci             # Node 24+. Installs the committed lock file and the demo workspace.
+npm ci             # Node 24, or Node 22. Installs the committed lock file and the demo workspace.
 npm run verify     # lint, package conventions, package contents, release gate, style and text checks, type tests, tests
 npm run demo       # optional: demo playground at http://localhost:5173
 ```
@@ -59,8 +59,8 @@ See [docs/testing.md](docs/testing.md) for where a test belongs, the test helper
 - Name the branch `<type>/<issue-nr>-<slug>`, for example `feat/6-diagnostics-service`.
 - Target `dev`. A PR may be stacked on the branch of the issue it depends on.
 - `npm run verify` must pass locally before you open the PR.
-- CI (`.github/workflows/validate.yml`) runs the same gate on Node 24 for every
-  push and every PR. It also runs the demo checks, the browser tests and
+- CI (`.github/workflows/validate.yml`) runs the same gate on Node 24 and on
+  Node 22 for every push and every PR. It also runs the demo checks, the browser tests and
   `npm audit`. The check `validate` passes only when every job passed. See
   [docs/testing.md](docs/testing.md#continuous-integration).
 - Link the issue with `Closes #<nr>` and tick the acceptance checklist.

@@ -10,7 +10,7 @@ at it too.
 scope. It collects findings from several sources and shows them in the canvas,
 the properties panel, a findings list and through host channels.
 
-Node 24, ES modules, no build step. The library has no XML namespace of its own.
+Node 24 for development, Node 22 works too. Node 22.12 or newer for hosts. ES modules, no build step. The library has no XML namespace of its own.
 
 - `src/` — library source. One directory per subpath export. `src/lint/` and `src/shared/` are internal. No export names them.
 - `types/` — TypeScript declarations. One file per subpath export.

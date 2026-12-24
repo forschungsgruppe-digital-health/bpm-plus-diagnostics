@@ -703,7 +703,8 @@ yet. Issue #17 built the source and lowered the floor to the baseline.
   adopts its results by feature detection. Version 0.2.0 runs with the
   `latest` set only. See section 4.8.1.
 - dmnlint 1.0.0 and 2.0.0 declare Node `>= 24`. dmnlint 0.2.0 declares
-  Node `>= 8`. The repository requires Node 24.
+  Node `>= 8`. The development of this repository uses Node 24. Its checks
+  pass on Node 22 too, with the engine warning of npm for dmnlint 2.0.0.
 
 ### Why `bpmn-js-properties-panel` gets an upper bound
 
