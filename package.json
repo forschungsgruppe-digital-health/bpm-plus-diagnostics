@@ -30,7 +30,14 @@
     "registry": "https://npm.pkg.github.com"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=22.12"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^22.22.2 || ^24.15.0",
+      "onFail": "error"
+    }
   },
   "workspaces": [
     "demo"
@@ -110,8 +117,8 @@
     "validate": "npm run verify",
     "template:status": "node tools/template-status.mjs",
     "template:update": "node tools/template-update.mjs",
-    "demo": "npm --prefix demo run dev",
-    "demo:build": "npm --prefix demo run build"
+    "demo": "npm --prefix demo run dev --",
+    "demo:build": "npm --prefix demo run build --"
   },
   "peerDependencies": {
     "@bpmn-io/properties-panel": ">=3.35.1",

@@ -43,9 +43,9 @@ describe('repository', () => {
     assert.ok(existsSync(resolve(ROOT, 'skills/architecture-review/SKILL.md')));
   });
 
-  it('has package metadata for GitHub Packages and Node 24', () => {
+  it('has package metadata for GitHub Packages and Node 22.12', () => {
     assert.equal(pkg.name, '@forschungsgruppe-digital-health/bpm-plus-diagnostics');
-    assert.equal(pkg.engines.node, '>=24');
+    assert.equal(pkg.engines.node, '>=22.12');
     assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.dependencies, undefined);
@@ -80,7 +80,7 @@ describe('repository', () => {
       // Plain boolean asserts keep the failure output short.
       assert.ok(/bpm-plus-diagnostics/.test(text), 'does not mention the library');
 
-      const leftover = /myext|MyExtension|bpmn-js-my-extension|moddle descriptor|xsd|Node 22|extension\//i.exec(text);
+      const leftover = /myext|MyExtension|bpmn-js-my-extension|moddle descriptor|xsd|extension\//i.exec(text);
 
       assert.equal(leftover && leftover[0], null, 'mentions a template artefact');
     });

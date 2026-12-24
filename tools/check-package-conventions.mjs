@@ -22,7 +22,8 @@ export const ALLOWED_NAMES = Object.freeze([
 // The only peer a consumer must install. Every other peer is optional.
 export const REQUIRED_PEERS = Object.freeze([ 'diagram-js' ]);
 
-export const MIN_NODE_MAJOR = 24;
+// The oldest Node major that a host may use. The CI runs `verify` on it.
+export const MIN_NODE_MAJOR = 22;
 
 export const GITHUB_PACKAGES_REGISTRY = 'https://npm.pkg.github.com';
 
