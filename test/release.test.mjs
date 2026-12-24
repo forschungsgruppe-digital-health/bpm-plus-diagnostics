@@ -22,6 +22,7 @@ import { checkPublish } from '../tools/check-package-conventions.mjs';
 import {
   GATE_FILE,
   LICENSE_PLACEHOLDER,
+  checkCandidateOrder,
   checkLicense,
   checkLockVersion,
   checkVersion,
@@ -372,6 +373,44 @@ describe('release', () => {
       for (const version of [ '0.1.0+build.1', '0.1.0-rc.2+build.1' ]) {
         assert.match(checkVersionFormat(version).join('\n'), /build metadata build\.1/, version);
       }
+    });
+
+    it('rejects a candidate that Release Please counted without Release-As', () => {
+      const changelog = (...versions) => '# Changelog\n\n' + versions.map((version, index) => index % 2
+        ? `## ${version} (2026-12-01)\n\n* a change\n`
+        : `## [${version}](https://example.org/compare/a...b) (2026-12-22)\n\n### Bug Fixes\n\n* a fix\n`).join('\n');
+
+      // The changelog of this repository, before and on the release pull request.
+      assert.deepEqual(checkCandidateOrder(pkg.version, read('CHANGELOG.md')), []);
+      assert.deepEqual(checkCandidateOrder('0.1.0-rc.2', changelog('0.1.0-rc.2')), []);
+      assert.deepEqual(checkCandidateOrder('0.1.0-rc.3', changelog('0.1.0-rc.2')), []);
+      assert.deepEqual(checkCandidateOrder('0.1.0-rc.3', changelog('0.1.0-rc.3', '0.1.0-rc.2')), []);
+      assert.deepEqual(checkCandidateOrder('1.0.0-rc.10', changelog('1.0.0-rc.10', '1.0.0-rc.9', '0.2.0')), []);
+
+      // A first candidate and a stable version follow anything.
+      assert.deepEqual(checkCandidateOrder('0.2.0-rc.1', changelog('0.2.0-rc.1', '0.1.0')), []);
+      assert.deepEqual(checkCandidateOrder('0.1.0', changelog('0.1.0', '0.1.0-rc.3')), []);
+      assert.deepEqual(checkCandidateOrder('0.1.0-rc.3', null), []);
+
+      for (const version of [ '0.1.1-rc.2', '0.2.0-rc.2', '0.1.0-rc.4' ]) {
+        for (const text of [ changelog('0.1.0-rc.2'), changelog(version, '0.1.0-rc.2') ]) {
+          assert.match(checkCandidateOrder(version, text).join('\n'), /follows 0\.1\.0-rc\.2 in CHANGELOG\.md, not /, version);
+        }
+      }
+
+      assert.match(
+        checkPublish({ ...pkg, version: '0.1.1-rc.2' }, read('LICENSE'), read('CHANGELOG.md')).join('\n'),
+        /not 0\.1\.1-rc\.1/
+      );
+
+      withRelease('0.1.1-rc.2', (folder) => {
+        writeFileSync(join(folder, 'CHANGELOG.md'), changelog('0.1.1-rc.2', '0.1.0-rc.2'));
+
+        const check = run(folder, 'check-release-blockers.mjs');
+
+        assert.equal(check.status, 1, check.stdout);
+        assert.match(check.stderr, /Release Please counted it without the footer Release-As/);
+      });
     });
 
     it('decides the exit code of the release check', () => {

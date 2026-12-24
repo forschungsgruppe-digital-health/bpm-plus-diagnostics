@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { checkLicense, checkVersionFormat } from './check-release-blockers.mjs';
+import { checkCandidateOrder, checkLicense, checkVersionFormat } from './check-release-blockers.mjs';
 import { templateLeftovers } from './lib/template-leftovers.mjs';
 
 // bpmn.io naming: bpmn-js-* for modules, bpmnlint-plugin-* for lint plugins.
@@ -134,9 +134,10 @@ export function checkConventions(pkg) {
  *
  * @param {Record<string, any>} pkg
  * @param {string | null} license text of LICENSE, or null if there is none
+ * @param {string | null} [changelog] text of CHANGELOG.md, or null if there is none
  * @return {string[]} violations, empty if nothing of the template is left
  */
-export function checkPublish(pkg, license) {
+export function checkPublish(pkg, license, changelog = null) {
   const errors = templateLeftovers({ pkg, plugins: [] }).map(([ file, message ]) => `${file}: ${message}`);
 
   if (license === null) {
@@ -146,8 +147,9 @@ export function checkPublish(pkg, license) {
   }
 
   // The job `pack` of the release runs this mode. So a version in another form
-  // than X.Y.Z or X.Y.Z-rc.N stops there, before anything is packed.
-  errors.push(...checkVersionFormat(pkg.version));
+  // than X.Y.Z or X.Y.Z-rc.N stops there, before anything is packed. So does a
+  // candidate that Release Please counted by itself.
+  errors.push(...checkVersionFormat(pkg.version), ...checkCandidateOrder(pkg.version, changelog));
 
   return errors;
 }
@@ -175,14 +177,16 @@ function main(argv) {
   const errors = checkConventions(pkg);
 
   if (publish) {
-    let license = null;
-    try {
-      license = readFileSync('LICENSE', 'utf8');
-    } catch {
-      // Reported by checkPublish().
-    }
+    const text = (name) => {
+      try {
+        return readFileSync(name, 'utf8');
+      } catch {
+        return null;
+      }
+    };
 
-    errors.push(...checkPublish(pkg, license));
+    // A missing LICENSE is reported by checkPublish().
+    errors.push(...checkPublish(pkg, text('LICENSE'), text('CHANGELOG.md')));
   }
 
   if (errors.length) {

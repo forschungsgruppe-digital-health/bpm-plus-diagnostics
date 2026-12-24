@@ -2,8 +2,8 @@
 //
 // List what still blocks a release.
 //
-// The check reads the licence, the form of the version and the files that hold
-// the version. A version of this package is `X.Y.Z` or the release candidate
+// The check reads the licence, the form of the version, the changelog entry
+// before a release candidate and the files that hold the version. A version of this package is `X.Y.Z` or the release candidate
 // `X.Y.Z-rc.N`. See docs/releasing.md.
 // The check only reads files. It never tags, never publishes and never talks
 // to a registry.
@@ -95,6 +95,48 @@ export function checkVersionFormat(version) {
   return [];
 }
 
+// A version heading of CHANGELOG.md as Release Please writes it:
+// `## [0.1.0-rc.2](…) (2026-12-22)` or `## 0.1.0 (2026-12-22)`.
+const CHANGELOG_HEADING = /^## \[?v?(\d+\.\d+\.\d+[^\]\s(]*)/gm;
+
+/**
+ * Blockers in the number of a release candidate. `X.Y.Z-rc.N` with N above 1
+ * follows `X.Y.Z-rc.(N-1)` in the changelog. Without the footer `Release-As`
+ * Release Please keeps the suffix and counts the other numbers, for example
+ * `0.1.1-rc.2` after `0.1.0-rc.2`. That version has a valid form, so only the
+ * changelog shows the mistake. See docs/releasing.md#release-candidates.
+ *
+ * @param {string} version
+ * @param {string | null} changelog content of CHANGELOG.md, or null if there is none
+ *
+ * @return {string[]}
+ */
+export function checkCandidateOrder(version, changelog) {
+  const candidate = /^(\d+\.\d+\.\d+)-rc\.(\d+)$/.exec(version ?? '');
+
+  if (!candidate || Number(candidate[2]) < 2 || changelog === null) {
+    return [];
+  }
+
+  // The entry of the version itself is there on the release pull request and
+  // after the release.
+  const [ before ] = [ ...changelog.matchAll(CHANGELOG_HEADING) ]
+    .map((heading) => heading[1])
+    .filter((entry) => entry !== version);
+
+  const expected = `${candidate[1]}-rc.${Number(candidate[2]) - 1}`;
+
+  if (before !== undefined && before !== expected) {
+    return [
+      `The version ${version} follows ${before} in CHANGELOG.md, not ${expected}. ` +
+      'Release Please counted it without the footer Release-As. Do not merge this release. ' +
+      'See docs/releasing.md#release-candidates.'
+    ];
+  }
+
+  return [];
+}
+
 /**
  * Blockers in the version files. Release Please owns both. They must agree.
  *
@@ -174,6 +216,7 @@ function main(argv) {
   const blockers = [
     ...checkLicense(read('LICENSE')),
     ...checkVersionFormat(pkg.version),
+    ...checkCandidateOrder(pkg.version, existsSync(resolve(ROOT, 'CHANGELOG.md')) ? read('CHANGELOG.md') : null),
     ...checkVersion(pkg, readJson('.release-please-manifest.json')),
     ...checkLockVersion(pkg, existsSync(resolve(ROOT, 'package-lock.json')) ? readJson('package-lock.json') : null)
   ];
