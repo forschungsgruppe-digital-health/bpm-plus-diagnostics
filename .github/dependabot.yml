@@ -1,6 +1,6 @@
 # Version updates by Dependabot: one weekly round for the npm packages and one
 # for the GitHub Actions. The pull requests target `dev`, like every other one.
-# See "Dependency updates" in CONTRIBUTING.md.
+# See "Updates" in docs/continuous-integration.md.
 version: 2
 updates:
   # One lock file covers the root package and the demo workspace.

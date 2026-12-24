@@ -124,11 +124,11 @@ describe('package contents', () => {
     assert.ok(pack.unpackedSize < MAX_UNPACKED_BYTES, `${pack.unpackedSize} bytes unpacked`);
   });
 
-  it('the release checklist names the files of the tarball', () => {
+  it('the deployment view names the files of the tarball', () => {
     const files = pack.files.filter((file) => !OPTIONAL_TOP_LEVEL.includes(file));
     const count = (pattern) => files.filter((file) => pattern.test(file)).length;
 
-    const checklist = readFileSync(resolve(ROOT, 'docs/release-checklist.md'), 'utf8').replace(/\s+/g, ' ');
+    const checklist = readFileSync(resolve(ROOT, 'docs/arc42/07_deployment_view.md'), 'utf8').replace(/\s+/g, ' ');
     const [ , total, size ] = /`npm pack --dry-run` listed (\d+) files with about (\d+) kB unpacked/.exec(checklist) || [];
 
     assert.equal(Number(total), files.length);

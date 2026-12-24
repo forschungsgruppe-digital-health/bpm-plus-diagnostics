@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
-import { ALLOWED_NAMES, checkConventions } from '../tools/check-package-conventions.mjs';
+import { ALLOWED_NAMES, PUBLISH_CONFIG, checkConventions } from '../tools/check-package-conventions.mjs';
 import { ROOT, pkg } from './helpers.mjs';
 
 const TOOL = resolve(ROOT, 'tools/check-package-conventions.mjs');
@@ -99,11 +99,30 @@ describe('package conventions', () => {
     assert.match(checkConventions(withPkg({ engines: undefined })).join('\n'), /"engines.node"/);
   });
 
-  it('rejects a registry other than GitHub Packages', () => {
-    assert.match(
-      checkConventions(withPkg({ publishConfig: { registry: 'https://registry.npmjs.org' } })).join('\n'),
-      /"publishConfig.registry"/
-    );
+  it('rejects a registry, a tag or a restricted access in publishConfig', () => {
+
+    // One tarball goes to both registries. The publish jobs name them.
+    for (const [ key, value ] of [
+      [ 'registry', 'https://npm.pkg.github.com' ],
+      [ 'registry', 'https://registry.npmjs.org' ],
+      [ 'tag', 'rc' ],
+      [ 'access', 'restricted' ]
+    ]) {
+      assert.match(
+        checkConventions(withPkg({ publishConfig: { [key]: value } })).join('\n'),
+        new RegExp(`"publishConfig" must not set "${key}"`),
+        key
+      );
+    }
+
+    assert.deepEqual(checkConventions(withPkg({ publishConfig: PUBLISH_CONFIG })), []);
+    assert.deepEqual(PUBLISH_CONFIG, { access: 'public' });
+    assert.equal(pkg.publishConfig, undefined);
+  });
+
+  it('rejects a package without the URL of its repository', () => {
+    assert.match(checkConventions(withPkg({ repository: undefined })).join('\n'), /missing "repository\.url"/);
+    assert.match(checkConventions(withPkg({ repository: { type: 'git' } })).join('\n'), /missing "repository\.url"/);
   });
 
   it('rejects a missing license and a non-module type', () => {
@@ -127,6 +146,18 @@ describe('package conventions', () => {
 
       assert.equal(result.status, 1);
       assert.match(result.stderr, /name "arbitrary-name"/);
+    });
+
+    it('checks in publish mode what the release needs, and exits with 2 for an unknown option', () => {
+      const publish = spawnSync(process.execPath, [ TOOL, '--publish' ], { cwd: ROOT, encoding: 'utf8' });
+
+      assert.equal(publish.status, 0, publish.stderr);
+      assert.match(publish.stdout, /publish mode: nothing of the template is left/);
+
+      const unknown = spawnSync(process.execPath, [ TOOL, '--bogus' ], { cwd: ROOT, encoding: 'utf8' });
+
+      assert.equal(unknown.status, 2);
+      assert.match(unknown.stderr, /usage: /);
     });
 
     it('exits with 1 for a missing file', () => {

@@ -27,8 +27,8 @@ synthetic. The [demo guide](docs/demo.md) explains it.
 > **Status: early development.** Every subpath export is implemented. No stable
 > version is published yet. A release candidate has the tag `rc`. It is public
 > on npmjs.com. [Install](#install) has the command. The
-> [release checklist](docs/release-checklist.md) lists what is left before
-> `0.1.0`.
+> [release guide](docs/releasing.md#before-you-release-010) lists what is left
+> before `0.1.0`.
 
 CMMN is out of scope. cmmn-js has been dormant since 2020 and there is no
 cmmnlint.
@@ -58,9 +58,19 @@ npm install --save-exact @forschungsgruppe-digital-health/bpm-plus-diagnostics@r
   Packages. npm then does not ask npmjs.com. Add
   `--@forschungsgruppe-digital-health:registry=https://registry.npmjs.org` to the
   command.
-- GitHub Packages always needs a token. While the package is private there, the
-  account also needs read access. See
-  [install a candidate](docs/release-checklist.md#install-a-candidate).
+- `--save-exact` writes the exact version into `package.json`. A range such as
+  `^0.1.0` does not match a candidate.
+
+GitHub Packages holds the same versions. It always needs a token, also for a
+public package. Use a personal access token (classic) with the scope
+`read:packages`. While the package is private there, the account of the token
+also needs read access to it. Add these lines to the `.npmrc` of the host and
+put the token into the environment variable. Never commit the token itself.
+
+```ini
+@forschungsgruppe-digital-health:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
+```
 
 ---
 
@@ -217,9 +227,11 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | [Upstream verification](docs/upstream-verification.md) | The checked facts about the bpmn.io packages and the FGDH extensions |
 | [Collision scan](docs/collision-scan.md) | The scan for name collisions (K1) |
 | [Open questions](docs/open-questions.md) | The decisions that are left to the maintainers |
-| [Release checklist](docs/release-checklist.md) | The steps to the release candidate and to `0.1.0`. The rules for versions. How to install a candidate. The package contents |
+| [Releasing](docs/releasing.md) | The steps of a release, the rules for versions and for release candidates, and what to do when a run fails |
+| [Publishing](docs/publishing.md) | The two registries, their setup and the approval of a staged version |
+| [Continuous integration](docs/continuous-integration.md) | The workflows, their rules, the settings on GitHub and the updates of dependencies and actions |
 | [Changelog](CHANGELOG.md) | The changes per version. Release Please writes it |
-| [Contributing](CONTRIBUTING.md) | The workflow, Conventional Commits and releases |
+| [Contributing](CONTRIBUTING.md) | The setup, the rules for code and the title of a pull request |
 
 ---
 
@@ -255,12 +267,12 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ├── types/                     # TypeScript declarations, one file per export
 ├── test/                      # node tests, unit/ (jsdom), browser/ (Chromium), helpers/, fixtures/
 ├── examples/                  # copyable examples: hosts, render hooks, the migration, a producer, the German translation. Not published
-├── tools/                     # conventions, package contents, style, contrast and translation checks, peer matrix, type tests, release check, staging summary, comparison with the template
+├── tools/                     # conventions, package contents, style, contrast and translation checks, peer matrix, type tests, release check, versions, publish check, release helpers, comparison with the template
 ├── docs/
 │   ├── concepts.md            # what a finding is and how the parts fit
 │   ├── *.md                   # one guide per building block, see the export table
 │   ├── open-questions.md      # decisions that are left to the maintainers
-│   ├── release-checklist.md   # steps to the candidate and to 0.1.0
+│   ├── releasing.md, publishing.md, continuous-integration.md
 │   ├── solid-review.md        # the SOLID review of src/ and its outcome
 │   ├── theming.md, i18n.md    # tokens, contrast numbers, translation keys
 │   ├── upstream-verification.md, collision-scan.md, testing.md
@@ -275,9 +287,10 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 └── .github/
     ├── dependabot.yml         # weekly version updates of the packages and the actions
     └── workflows/
-        ├── validate.yml       # runs `npm run verify` on every push and PR
+        ├── validate.yml       # runs `npm run validate` on every PR and on a push to main or dev
+        ├── pr-title.yml       # checks the form of a PR title
         ├── pages.yml          # deploys demo/ to GitHub Pages on a push to main and on demand
-        ├── release-please.yml # release PR and publish on merge
+        ├── release-please.yml # release PR, tag and publish on merge
         └── template-status.yml # weekly comparison with the template
 ```
 
@@ -302,8 +315,11 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run coverage` | The unit and the browser tests in one run cover at least 80 percent of `src`, and 75 percent of its branches. Needs Chromium. Not part of `verify`. See [docs/testing.md](docs/testing.md#coverage). |
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | Lint, package conventions, package contents, release gate, styles, contrast, translations, type tests and `npm test`. This is the quality gate. |
-| `npm run validate` | Alias of `verify`. |
-| `npm run release:check` | No known release blocker is left, for example an unnamed copyright holder in `LICENSE` or a version that is not valid SemVer. The release workflow runs it before it packs. See the [release checklist](docs/release-checklist.md). |
+| `npm run validate` | Runs `verify`. CI and the release workflow call it. |
+| `npm run versions` | Every file that carries the release version agrees with `.release-please-manifest.json`. Part of `verify`. |
+| `npm run publish:check` | Nothing in the repository would stop a release to the registries. CI runs it once publishing is on. See [Publishing](docs/publishing.md#2-run-the-publish-check). |
+| `npm run release:changes`, `npm run release:sync` | Helpers for a release. See [Releasing](docs/releasing.md#bringing-dev-into-main). |
+| `npm run release:check` | No known release blocker is left, for example an unnamed copyright holder in `LICENSE` or a version that is not valid SemVer. See [Releasing](docs/releasing.md#versions). |
 | `npm run release:gate` | The same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. The switch is on. |
 | `npm run demo` | Starts the demo playground. Not a gate. |
 | `docker compose up --build` | Builds the demo and serves it on <http://localhost:8080/> in a local container. Not a gate. See the [demo guide](docs/demo.md#run-it-in-docker). |
@@ -321,20 +337,22 @@ decision.
 
 ## Continuous integration
 
-- **`validate.yml`** runs `npm run verify` on Node 24 and on Node 22 for every
-  push and every pull request. PRs are stacked, so there is no branch filter. Another
-  job runs the unit and the browser tests against the peer sets `lowest` and
-  `latest`. The run against `latest` also checks the coverage thresholds. A
-  further job checks the states of the demo. The jobs upload their screenshots
-  and the coverage report as artifacts. The repository holds none. The gate also
-  runs `npm audit --audit-level=high`. The check `validate` joins the results of
-  all jobs.
-- **`release-please.yml`** runs on every push to `main`. It maintains a release
-  PR from the Conventional Commits. After a maintainer merges that PR, it runs
-  the gate of `validate.yml`, tags the release and packs one tarball. It publishes
-  the tarball to GitHub Packages. It also stages it on npmjs.com when the
-  repository variable `NPM_STAGED_PUBLISH` is `true`. A maintainer approves the
-  staged version with 2FA. No npm token is stored.
+- **`validate.yml`** runs `npm run validate` on Node 24 and on Node 22 for every
+  pull request and for every push to `main` or `dev`. Another job runs the unit
+  and the browser tests against the peer sets `lowest` and `latest`. The run
+  against `latest` also checks the coverage thresholds. A further job checks the
+  states of the demo. The jobs upload their screenshots and the coverage report
+  as artifacts. The repository holds none. The gate also runs
+  `npm audit --audit-level=high`. The check `validate` joins the results of all
+  jobs.
+- **`pr-title.yml`** checks that the title of a pull request is a Conventional
+  Commit.
+- **`release-please.yml`** runs on every push to `main`. It runs the gate of
+  `validate.yml` and maintains the release PR. After a maintainer merges that
+  PR, it tags the release and packs one tarball. It stages the tarball on
+  npmjs.com, where a maintainer approves it with 2FA, and publishes it to GitHub
+  Packages. Two repository variables turn the registries on. No npm token is
+  stored.
 - **`pages.yml`** deploys the `demo/` playground to GitHub Pages. It runs on
   every push to `main` and on demand.
 - **`template-status.yml`** compares the repository with the template it was
@@ -342,23 +360,24 @@ decision.
 
 Every workflow that needs packages installs them with `npm ci` from the
 committed `package-lock.json`. Every action is pinned to a commit. See
-[Dependency updates](CONTRIBUTING.md#dependency-updates).
+[Continuous integration](docs/continuous-integration.md).
 
 ## Versioning
 
 Versioning follows [SemVer](https://semver.org/) and is automated by
 [Release Please](https://github.com/googleapis/release-please). Nobody edits a
-version by hand. After a stable version the commit types drive the next version.
-After a candidate the commit footer `Release-As:` sets it. See
-[the next version number](docs/release-checklist.md#3-the-next-version-number).
+version by hand. A pull request is squash-merged, and its title drives the next
+version. A release candidate names its version in the pull request from `dev`
+into `main`. See [Releasing](docs/releasing.md).
 
-| Commit | Release effect |
+| Title | Release effect |
 |--------|----------------|
-| `fix:` | PATCH |
-| `feat:` | MINOR (PATCH while pre-1.0) |
-| `feat!:` / `BREAKING CHANGE:` | MAJOR (MINOR while pre-1.0) |
+| `fix:`, `perf:` | PATCH |
+| `feat:` | MINOR |
+| `feat!:` or another type with `!` | MAJOR (MINOR while pre-1.0) |
+| `docs:`, `chore:`, `test:`, `ci:` and the like | none |
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) and
+See [`CONTRIBUTING.md`](CONTRIBUTING.md#pull-requests) and
 [ADR-0001](docs/adr/0001-versioning-and-release-please.md).
 
 ## Agent skills

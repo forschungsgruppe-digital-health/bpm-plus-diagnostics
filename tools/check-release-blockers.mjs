@@ -3,19 +3,19 @@
 // List what still blocks a release.
 //
 // The check reads the licence, the form of the version and the files that hold
-// the version. See docs/release-checklist.md.
+// the version. A version of this package is `X.Y.Z` or the release candidate
+// `X.Y.Z-rc.N`. See docs/releasing.md.
 // The check only reads files. It never tags, never publishes and never talks
 // to a registry.
 //
-// The check runs in three places (question 21-4 in docs/open-questions.md):
+// The check runs in two places (question 21-4 in docs/open-questions.md):
 //
 //   npm run release:check   The manual script. It always checks.
-//   the job `pack`          This job of the release workflow runs the manual
-//                           script before it packs the tarball for both
-//                           registries.
-//   npm run release:gate    A step of `npm run verify`. It checks only when the
-//                           switch in tools/release-gate.json is on. The switch
-//                           is on since LICENSE names the copyright holder.
+//   npm run release:gate    A step of `npm run verify`, so the gate of the
+//                           release workflow runs it before the tag. It checks
+//                           only when the switch in tools/release-gate.json is
+//                           on. The switch is on since LICENSE names the
+//                           copyright holder.
 //
 // Usage:
 //   node tools/check-release-blockers.mjs          check
@@ -179,12 +179,12 @@ function main(argv) {
   ];
 
   if (blockers.length) {
-    console.error('Release blockers, see docs/release-checklist.md:');
+    console.error('Release blockers, see docs/releasing.md:');
     blockers.forEach((blocker) => console.error(`  - ${blocker}`));
     process.exit(1);
   }
 
-  console.log('No release blocker found. Go through docs/release-checklist.md for the manual steps.');
+  console.log('No release blocker found. docs/releasing.md has the steps of a release.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

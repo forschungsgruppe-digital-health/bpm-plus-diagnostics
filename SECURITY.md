@@ -11,7 +11,7 @@ A release candidate counts as a release until the next version replaces it.
 | Every older version | No |
 
 A fix ships with the next version. The normal release workflow publishes it. See
-[CONTRIBUTING.md](CONTRIBUTING.md#how-a-release-happens). Upgrade to the newest
+[docs/releasing.md](docs/releasing.md). Upgrade to the newest
 version to receive it. This policy will be revised with version `1.0.0`.
 
 ## Scope

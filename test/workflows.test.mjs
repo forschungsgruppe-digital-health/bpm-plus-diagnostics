@@ -1,8 +1,10 @@
-// Guards for the rights of the workflows, for the audit of the lock file and for
-// the check `validate`.
+// Guards for the rights of the workflows, for the audit of the lock file, for
+// the publish check and for the check `validate`.
 //
-// The ruleset of `main` names the checks of validate.yml. The job `validate`
-// joins their results. GitHub counts a skipped job as passed. So the join has to
+// The ruleset of `main` names checks of validate.yml. The job `validate`
+// joins their results. test/validate-workflow.test.mjs guards what the release
+// workflow of the template relies on. This file guards the jobs of this
+// repository. GitHub counts a skipped job as passed. So the join has to
 // run in every case and has to fail for every result except `success`.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -69,6 +71,39 @@ describe('workflows', () => {
     });
   });
 
+  describe('the publish check', () => {
+    const workflow = readWorkflow('validate.yml');
+    const steps = [ ...jobsOf(workflow) ].flatMap(([ id, job ]) => stepsOf(job).map((step) => [ id, step ]))
+      .filter(([ , step ]) => scriptOf(step) === 'npm run publish:check');
+
+    it('is one step of the job verify, after the gate', () => {
+      assert.deepEqual(steps.map(([ id ]) => id), [ 'verify' ]);
+
+      const scripts = stepsOf(jobsOf(workflow).get('verify')).map(scriptOf);
+
+      assert.ok(scripts.indexOf('npm run validate') < scripts.indexOf('npm run publish:check'));
+    });
+
+    it('runs only once a publish variable is set, with the values of the variables', () => {
+      const [ [ , step ] ] = steps;
+
+      assert.match(step, /^ {8}if: \$\{\{ !cancelled\(\) && steps\.install\.outcome == 'success' && \(vars\.NPM_PUBLISH != '' \|\| vars\.GITHUB_PACKAGES_PUBLISH != ''\) \}\}$/m);
+      assert.deepEqual(blockOf(step, 'env', 8), {
+        NPM_PUBLISH: '${{ vars.NPM_PUBLISH }}',
+        GITHUB_PACKAGES_PUBLISH: '${{ vars.GITHUB_PACKAGES_PUBLISH }}',
+        REPO_PRIVATE: '${{ github.event.repository.private }}'
+      });
+    });
+  });
+
+  describe('the triggers of validate.yml', () => {
+    const workflow = withoutComments(readWorkflow('validate.yml'));
+
+    it('runs for every pull request, for a push to main or dev and as a part of the release', () => {
+      assert.match(workflow, /^on:\n {2}push:\n {4}branches: \[main, dev\]\n {2}pull_request:\n {2}workflow_call:\n/m);
+    });
+  });
+
   describe('the check validate', () => {
     const workflow = readWorkflow('validate.yml');
     const jobs = jobsOf(workflow);
@@ -121,10 +156,13 @@ describe('workflows', () => {
     it('can be part of another workflow without a shared concurrency group', () => {
       assert.match(workflow, /^ {2}workflow_call:$/m);
 
-      const { group } = blockOf(workflow, 'concurrency', 0);
+      // A pull request cancels its older run. Every other run has a group of
+      // its own, so a push to main or dev and a release cancel nothing.
+      const concurrency = blockOf(workflow, 'concurrency', 0);
 
-      assert.match(group, /^\$\{\{ github\.workflow \}\}-/);
-      assert.match(group, /github\.ref == 'refs\/heads\/main'.* && github\.run_id \|\| github\.ref/);
+      assert.match(concurrency.group, /github\.event\.pull_request\.number/);
+      assert.match(concurrency.group, /github\.run_id/);
+      assert.match(concurrency['cancel-in-progress'], /pull_request/);
     });
   });
 });

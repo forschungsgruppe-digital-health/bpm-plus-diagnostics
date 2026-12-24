@@ -1,14 +1,12 @@
 name: template-status
 
-# This repository was created from bpmn-extension-template and has moved far
-# from it. Once a week this workflow asks whether the template has new changes
-# (tools/template-status.mjs) and keeps one issue about them
-# (tools/template-issue.mjs). It changes no file. See "Later changes of the
-# template" in CONTRIBUTING.md.
+# In a repository made from the template: compares it with the template once a
+# week and keeps one issue about later changes
+# (docs/using-the-template.md#getting-later-template-changes). It changes no
+# files; a workflow may not change .github/workflows/.
 #
-# GitHub turns off the schedule in a public repository without activity for 60
-# days. Close the issue if the changes are not of interest. It stays closed until
-# the template changes again.
+# You do not want it? Delete this file, or turn the workflow off under Actions.
+# In a public repository without activity, GitHub turns it off after 60 days.
 
 on:
   schedule:
@@ -24,29 +22,29 @@ concurrency:
 
 jobs:
   template-status:
-    # A fork does not need the issue.
-    if: ${{ github.repository == 'forschungsgruppe-digital-health/bpm-plus-diagnostics' }}
+    # The template itself has nothing to compare with.
+    if: github.repository != 'forschungsgruppe-digital-health/bpmn-extension-template'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # The job installs nothing. It runs scripts of this repository only.
     permissions:
-      contents: read
-      issues: write   # open, update and close the one issue
+      contents: read   # check out the repository
+      issues: write    # open, update and close the issue
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The history shows which commit of the template was recorded when.
+          # The first commit shows from which commit of the template the copy
+          # was made.
           fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           package-manager-cache: false
 
-      # Changes of the template arrive on dev first. So dev is the branch to
-      # compare. The step keeps main if dev is missing or older than this check.
-      - name: Switch to dev
+      # Compare dev, where updates arrive first, unless it is older than this
+      # check or shares no history with main.
+      - name: Switch to dev, if there is one
         run: |
           if git cat-file -e origin/dev:tools/template-status.mjs 2> /dev/null &&
              git merge-base HEAD origin/dev > /dev/null; then

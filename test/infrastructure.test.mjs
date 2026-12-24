@@ -24,7 +24,7 @@ describe('test infrastructure', () => {
   it('keeps lint, conventions, the style and text checks and the unit tests in verify, without a browser', () => {
     assert.equal(
       pkg.scripts.verify,
-      'npm run lint && npm run conventions && npm run pack:check && npm run release:gate && ' +
+      'npm run lint && npm run conventions && npm run versions && npm run pack:check && npm run release:gate && ' +
       'npm run styles && npm run contrast && npm run i18n && ' +
       'npm run test:types && npm run test'
     );
@@ -92,10 +92,12 @@ describe('test infrastructure', () => {
   describe('CI', () => {
     const workflow = read('.github/workflows/validate.yml');
 
-    it('runs verify with the unit tests on Node 24', () => {
-      assert.match(workflow, /node-version: '24'/);
-      assert.doesNotMatch(workflow, /node-version: '(?!22'|24')/);
-      assert.match(workflow, /npm run verify/);
+    it('runs the gate with the unit tests on the Node of .nvmrc, which is 24', () => {
+      assert.equal(read('.nvmrc').trim(), '24');
+      assert.match(jobsOf(workflow).get('verify'), /node-version-file: \.nvmrc/);
+      assert.doesNotMatch(workflow, /node-version: '(?!22')/);
+      assert.equal(pkg.scripts.validate, 'npm run verify');
+      assert.match(jobsOf(workflow).get('verify'), /run: npm run validate\n/);
     });
 
     // `devEngines` binds only in this repository. npm stops there on a Node
@@ -110,13 +112,18 @@ describe('test infrastructure', () => {
       const majors = ranges.map(([ , major ]) => major);
       const tested = [ ...workflow.matchAll(/node-version: '(\d+)'/g) ].map(([ , major ]) => major);
 
+      // The other jobs read the major from .nvmrc.
+      if (workflow.includes('node-version-file: .nvmrc')) {
+        tested.push(read('.nvmrc').trim());
+      }
+
       assert.deepEqual([ ...new Set(tested) ].sort(), [ ...majors ].sort());
 
       for (const major of majors.filter((major) => major !== '24')) {
         const job = jobsOf(workflow).get(`node-${major}`) || '';
 
         assert.match(job, new RegExp(`node-version: '${major}'`));
-        assert.match(job, /run: npm run verify/);
+        assert.match(job, /run: npm run validate\n/);
       }
     });
 

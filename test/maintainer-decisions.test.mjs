@@ -256,7 +256,16 @@ describe('maintainer decisions of 2026-12-22', () => {
 
     it('is what every workflow installs', () => {
       for (const file of readdirSync(resolve(ROOT, WORKFLOWS))) {
-        const text = read(`${WORKFLOWS}/${file}`);
+
+        // The release workflow installs no package of the repository. Its npm
+        // job only updates npm itself, without install scripts.
+        const text = read(`${WORKFLOWS}/${file}`)
+          .replace(/^\s*#.*$/gm, '')
+          .replace(/npm install --global "npm@\^\$need" --ignore-scripts/g, '');
+
+        if (file === 'release-please.yml') {
+          assert.doesNotMatch(text, /npm (ci|install|i)\b/, file);
+        }
 
         if (/npm (ci|install|i)\b/.test(text)) {
           assert.match(text, /run: npm ci --no-audit --no-fund/, file);
@@ -297,8 +306,7 @@ describe('maintainer decisions of 2026-12-22', () => {
         'README.md',
         'demo/README.md',
         'docs/demo.md',
-        'docs/arc42/07_deployment_view.md',
-        'docs/release-checklist.md'
+        'docs/arc42/07_deployment_view.md'
       ]) {
         assert.doesNotMatch(
           read(file).replace(/\s+/g, ' '),
