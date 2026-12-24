@@ -190,8 +190,8 @@ loads the core and the lint code and nothing else.
 | Option | Meaning |
 |---|---|
 | `mode` | `auto`, `adopt` or `standalone`. The default is `auto`. See [Modes](#modes). |
-| `linter` | A ready linter, for example `new Linter({ config, resolver })`. |
-| `Linter` | The `Linter` class of dmnlint. It is used with `config` and `resolver`. |
+| `linter` | A ready linter. The source uses it for every run and cannot reset its rules. See [One linter per run](bpmnlint-source.md#one-linter-per-run). |
+| `Linter` | The `Linter` class of dmnlint. Every run creates one with `config` and `resolver`. |
 | `config`, `resolver` | A dmnlint configuration and its resolver, for example a packed config. |
 | `debounce` | The delay between a change and the lint run in milliseconds. The default is 300. |
 | `store` | The shared store. Without it the findings go to the service of the active view. |

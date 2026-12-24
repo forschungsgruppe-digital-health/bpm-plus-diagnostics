@@ -61,10 +61,14 @@ export type LinterConstructor = new (options: { config: any; resolver: any }) =>
 /** How the standalone mode gets its linter. */
 export interface LinterOptions {
 
-  /** A ready linter, for example `new Linter({ config, resolver })`. */
+  /**
+   * A ready linter. The source uses it for every run. A bpmnlint `Linter` keeps
+   * its rules, and some rules keep a state. Pass `Linter` with `config` and
+   * `resolver` instead, so that every run gets a new linter.
+   */
   linter?: LinterLike;
 
-  /** The `Linter` class of bpmnlint. It is used with `config` and `resolver`. */
+  /** The `Linter` class of bpmnlint. Every run creates one with `config` and `resolver`. */
   Linter?: LinterConstructor;
 
   /** A bpmnlint configuration. */

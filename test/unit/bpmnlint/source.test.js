@@ -3,12 +3,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Linter } from 'bpmnlint';
+import noDuplicateSequenceFlows from 'bpmnlint/rules/no-duplicate-sequence-flows';
 
 import { createDiagnosticsStore } from '../../../src/core/index.js';
 
-import { BpmnlintSource, createLinter } from '../../../src/bpmnlint/index.js';
+import BpmnlintSourceModule, { BpmnlintSource, createLinter } from '../../../src/bpmnlint/index.js';
 
 import { describeBpmnlintSource } from '../../helpers/bpmnlint-suite.js';
+import { bootstrapBpmnModeler, simpleBpmn } from '../../helpers/index.js';
 
 import { lintConfig, lintResolver } from '../../fixtures/bpmnlint.js';
 
@@ -222,6 +224,36 @@ describe('bpmnlint source, configuration', () => {
     });
 
     await expect(source.lint()).resolves.toEqual([]);
+  });
+});
+
+describe('bpmnlint source, a rule that keeps a state', () => {
+
+  // The real rule remembers every sequence flow that it saw. A `Linter` keeps
+  // its rules. With one linter for all runs the second run reports each flow as
+  // a duplicate of itself.
+  it('reports no sequence flow of a valid diagram, however often it lints', async () => {
+    const { modeler, get } = await bootstrapBpmnModeler({
+      modules: [ BpmnlintSourceModule ],
+      config: {
+        bpmPlusDiagnostics: {
+          bpmnlint: {
+            mode: 'standalone',
+            Linter,
+            config: { rules: { 'no-duplicate-sequence-flows': 'error' } },
+            resolver: { resolveRule: () => noDuplicateSequenceFlows }
+          }
+        }
+      }
+    });
+
+    await modeler.importXML(simpleBpmn);
+
+    const source = get('bpmPlusDiagnosticsBpmnlintSource');
+
+    for (let run = 1; run <= 3; run++) {
+      await expect(source.lint(), `run ${run}`).resolves.toEqual([]);
+    }
   });
 });
 

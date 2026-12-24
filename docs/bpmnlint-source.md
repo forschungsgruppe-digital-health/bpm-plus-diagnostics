@@ -65,8 +65,8 @@ All options live under `config.bpmPlusDiagnostics.bpmnlint`.
 | Option | Default | Meaning |
 |---|---|---|
 | `mode` | `'auto'` | `'adopt'`, `'standalone'` or `'auto'` |
-| `linter` | | A ready linter. Any object with a `lint(definitions)` method that returns a promise of the lint results. |
-| `Linter` | | The `Linter` class of bpmnlint. The source creates the linter from it with `config` and `resolver`. |
+| `linter` | | A ready linter. Any object with a `lint(definitions)` method that returns a promise of the lint results. The source uses it for every run, see [One linter per run](#one-linter-per-run). |
+| `Linter` | | The `Linter` class of bpmnlint. The source creates a linter from it with `config` and `resolver` for every run. |
 | `config` | | A bpmnlint configuration |
 | `resolver` | | Resolves the rules and the configurations |
 | `debounce` | `300` | The delay between a change and the lint run in milliseconds |
@@ -112,6 +112,27 @@ The third way only works where the runtime resolves the bare name `bpmnlint`.
 That is Node and a browser page with an import map. The import is hidden from
 bundlers on purpose. A bundler would otherwise fail in every host that does not
 install bpmnlint. A bundled application therefore passes `Linter` or `linter`.
+
+### One linter per run
+
+A bpmnlint `Linter` keeps the rules that it created. A rule may keep a state.
+`no-duplicate-sequence-flows` of `bpmnlint:recommended` remembers every flow
+that it saw. A second run with the same linter reports each flow as a duplicate
+of itself.
+
+The source therefore creates a new linter for every run. bpmn-js-bpmnlint does
+the same. This holds for the second and the third way above.
+
+The source cannot do this for a ready `linter`, because the host created it. A
+host that needs its own object creates the linter inside `lint`.
+
+```js
+const linter = {
+  lint: (definitions) => new Linter({ config, resolver }).lint(definitions)
+};
+```
+
+### Without bpmnlint
 
 If bpmnlint cannot be loaded, the lint run fails. Nothing else fails. The
 failure shows up as a finding, see [Failures](#failures).
