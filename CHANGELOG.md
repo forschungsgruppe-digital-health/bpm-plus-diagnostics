@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.0-rc.3](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/compare/v0.1.0-rc.2...v0.1.0-rc.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* allow hosts on Node 22.12 and later ([3943caa](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/3943caa2983507691cc7055ed51ccc9136cf31d6))
+* **lint:** create a new linter for every run ([3943caa](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/3943caa2983507691cc7055ed51ccc9136cf31d6))
+
+
+### Miscellaneous
+
+* release 0.1.0-rc.3 ([3943caa](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/3943caa2983507691cc7055ed51ccc9136cf31d6))
+
 ## [0.1.0-rc.2](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/compare/v0.1.0...v0.1.0-rc.2) (2026-12-22)
 
 
