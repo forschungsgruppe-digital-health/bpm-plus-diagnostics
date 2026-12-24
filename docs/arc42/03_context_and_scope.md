@@ -65,7 +65,7 @@ flowchart LR
 | `@camunda/linting` | fires `propertiesPanel.setDiagnostics` on `selection.changed` | in | A foreign sender. Reference only, never a dependency. |
 | bpmn-extension-medical-terminology | `propertiesPanel.setErrors`, `medicalTerminology.error` | in | First consumer. |
 | bpmn-extension-fhir-mapping | bpmnlint rules | in | Second consumer. It has no error display yet. |
-| bpmn-extension-synthea-module | to be examined | in | Named by the maintainer as a consumer. |
+| bpmn-extension-synthea-module | none yet | in | Future consumer. Its repository still holds the unmodified extension template. |
 | Host application | `bpmPlusDiagnostics.notify`, `bpmPlusDiagnostics.changed`, config key `bpmPlusDiagnostics` | both | Owns banner, toast and every other application channel. |
 
 ## 3.3 Out of scope

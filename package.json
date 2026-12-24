@@ -1,18 +1,40 @@
 {
   "name": "@forschungsgruppe-digital-health/bpm-plus-diagnostics",
   "version": "0.1.0-rc.2",
-  "description": "Findings (diagnostics) layer for bpmn.io editors. Covers BPMN and DMN, not CMMN.",
+  "description": "Extension for bpmn.io to collect errors, warnings and hints from linters, the diagram import and other extensions. Shows them on the canvas, in the properties panel and in a findings list. BPMN and DMN, no CMMN. Experimental.",
+  "keywords": [
+    "bpmn",
+    "bpmn-io",
+    "bpmn-js",
+    "bpmn-js-extension",
+    "bpmnlint",
+    "diagnostics",
+    "diagram-js",
+    "dmn",
+    "dmn-js",
+    "dmnlint",
+    "linting",
+    "properties-panel"
+  ],
   "type": "module",
   "license": "MIT",
+  "author": {
+    "name": "Technische Universität Dresden, Forschungsgruppe Digital Health",
+    "url": "https://github.com/forschungsgruppe-digital-health"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics.git"
   },
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
-  },
   "engines": {
-    "node": ">=24"
+    "node": ">=22.12"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^22.22.2 || ^24.15.0",
+      "onFail": "error"
+    }
   },
   "workspaces": [
     "demo"
@@ -74,6 +96,7 @@
   "scripts": {
     "lint": "eslint .",
     "conventions": "node tools/check-package-conventions.mjs",
+    "versions": "node tools/check-versions.mjs",
     "test": "npm run test:node && npm run test:unit",
     "test:node": "node --test \"test/**/*.test.mjs\"",
     "test:unit": "vitest run --project unit",
@@ -88,10 +111,15 @@
     "pack:check": "node tools/check-package-contents.mjs",
     "release:check": "node tools/check-release-blockers.mjs",
     "release:gate": "node tools/check-release-blockers.mjs --gate",
-    "verify": "npm run lint && npm run conventions && npm run pack:check && npm run release:gate && npm run styles && npm run contrast && npm run i18n && npm run test:types && npm run test",
+    "release:changes": "node tools/release-changes.mjs",
+    "release:sync": "node tools/release-sync.mjs",
+    "publish:check": "node tools/check-publish.mjs",
+    "verify": "npm run lint && npm run conventions && npm run versions && npm run pack:check && npm run release:gate && npm run styles && npm run contrast && npm run i18n && npm run test:types && npm run test",
     "validate": "npm run verify",
-    "demo": "npm --prefix demo run dev",
-    "demo:build": "npm --prefix demo run build"
+    "template:status": "node tools/template-status.mjs",
+    "template:update": "node tools/template-update.mjs",
+    "demo": "npm --prefix demo run dev --",
+    "demo:build": "npm --prefix demo run build --"
   },
   "peerDependencies": {
     "@bpmn-io/properties-panel": ">=3.35.1",

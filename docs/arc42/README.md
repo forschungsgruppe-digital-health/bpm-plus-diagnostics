@@ -3,8 +3,9 @@
 This folder documents the architecture of `bpm-plus-diagnostics`. It follows
 the [arc42](https://arc42.org) template with its twelve sections.
 
-The documentation is a skeleton. Sections 1 to 5, 7 and 9 carry first content. The
-other sections name what they will hold and which issue fills them.
+The documentation is not complete. Sections 1 to 5, 7 and 9 have content. Sections
+6, 8, 10, 11 and 12 are a skeleton. They hold what is written so far and name what is
+left. An issue number there names the origin of a topic. Those issues are closed.
 
 | No. | Section | State |
 |---|---|---|
@@ -24,8 +25,8 @@ other sections name what they will hold and which issue fills them.
 ## Rules for this folder
 
 - One file per section. The file name starts with the two-digit section number.
-- The text describes the target design unless it says otherwise. The
-  implementation arrives issue by issue.
+- The text describes the design of the library. Every subpath export is
+  implemented.
 - A binding decision belongs in an ADR under [`../adr/`](../adr/). The arc42
   sections link to the ADR and do not repeat it.
 - Facts about upstream packages are verified in the package source. The report

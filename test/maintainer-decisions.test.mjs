@@ -8,7 +8,7 @@
 // These tests read files only. They list the tracked files through git.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -41,6 +41,10 @@ const TRACKED = trackedFiles();
 
 // A file that git tracks and that still exists in the working tree.
 const present = (file) => existsSync(resolve(ROOT, file));
+
+// Git also tracks the links to the skill folders. The files behind them are
+// tracked under their own path.
+const isFile = (file) => statSync(resolve(ROOT, file)).isFile();
 
 const BINARY = /\.(png|jpe?g|gif|webp|bmp|ico|pdf|woff2?|ttf|otf|eot|zip|gz)$/i;
 
@@ -115,7 +119,7 @@ describe('maintainer decisions of 2026-12-22', () => {
 
     it('uploads the screenshots as artifacts in CI', () => {
       const workflow = read(`${WORKFLOWS}/validate.yml`);
-      const uploads = [ ...workflow.matchAll(/uses: actions\/upload-artifact@v\d+\n\s+with:\n\s+name: (\S+)\n\s+path: (\S+)/g) ]
+      const uploads = [ ...workflow.matchAll(/uses: actions\/upload-artifact@[0-9a-f]{40} # v[\d.]+\n\s+with:\n\s+name: (\S+)\n\s+path: (\S+)/g) ]
         .map(([ , name, path ]) => ({ name, path }))
         .filter(({ name }) => name.startsWith('screenshots-'));
 
@@ -159,7 +163,7 @@ describe('maintainer decisions of 2026-12-22', () => {
         return t.skip('not a git checkout');
       }
 
-      for (const file of TRACKED.filter((name) => !BINARY.test(name) && present(name))) {
+      for (const file of TRACKED.filter((name) => !BINARY.test(name) && present(name) && isFile(name))) {
         const text = read(file);
 
         for (const host of FONT_HOSTS) {
@@ -252,7 +256,16 @@ describe('maintainer decisions of 2026-12-22', () => {
 
     it('is what every workflow installs', () => {
       for (const file of readdirSync(resolve(ROOT, WORKFLOWS))) {
-        const text = read(`${WORKFLOWS}/${file}`);
+
+        // The release workflow installs no package of the repository. Its npm
+        // job only updates npm itself, without install scripts.
+        const text = read(`${WORKFLOWS}/${file}`)
+          .replace(/^\s*#.*$/gm, '')
+          .replace(/npm install --global "npm@\^\$need" --ignore-scripts/g, '');
+
+        if (file === 'release-please.yml') {
+          assert.doesNotMatch(text, /npm (ci|install|i)\b/, file);
+        }
 
         if (/npm (ci|install|i)\b/.test(text)) {
           assert.match(text, /run: npm ci --no-audit --no-fund/, file);
@@ -293,8 +306,7 @@ describe('maintainer decisions of 2026-12-22', () => {
         'README.md',
         'demo/README.md',
         'docs/demo.md',
-        'docs/arc42/07_deployment_view.md',
-        'docs/release-checklist.md'
+        'docs/arc42/07_deployment_view.md'
       ]) {
         assert.doesNotMatch(
           read(file).replace(/\s+/g, ' '),

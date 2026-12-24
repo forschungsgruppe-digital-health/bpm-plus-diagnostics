@@ -99,8 +99,9 @@ two registries. We will let a host change the presentation through a hook.
   repository and is not part of this ADR.
 - Two registries mean two publish steps. One can fail while the other
   succeeds. The release workflow must be able to repeat the second step alone.
-- The step for npmjs.com belongs to issue #47. Until it lands,
-  `publishConfig.registry` and the publish job name GitHub Packages alone.
+- The step for npmjs.com came with issue #47. `package.json` names no registry.
+  The publish jobs of the release workflow name them. See
+  [publishing.md](../publishing.md).
 - The package on npmjs.com is public. Everything in the tarball is public. The
   scope `@forschungsgruppe-digital-health` must belong to the research group
   there. The name check against both registries runs before the first release.

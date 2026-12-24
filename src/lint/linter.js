@@ -15,7 +15,7 @@
  * @typedef {new (options: { config: Object, resolver: Object }) => LinterLike} LinterConstructor
  *
  * @typedef {Object} LinterOptions
- * @property {LinterLike} [linter]   a ready linter, for example `new Linter({ config, resolver })`
+ * @property {LinterLike} [linter]   a ready linter. The source uses it for every run and cannot reset its rules.
  * @property {LinterConstructor} [Linter]   the `Linter` class of the peer
  * @property {Object} [config]   a lint configuration, for example `{ extends: 'bpmnlint:recommended' }`
  * @property {Object} [resolver]   resolves the rules and configurations, for example a packed config
@@ -64,7 +64,8 @@ export function assertLinterOptions(options, peer) {
  * Create the linter that the options describe.
  *
  * The order is `linter`, then `Linter` with `config` and `resolver`, then the
- * optional peer with `config` and `resolver`.
+ * optional peer with `config` and `resolver`. A ready `linter` is returned as it
+ * is. In the other two cases every call creates a new linter.
  *
  * @param {LinterOptions} options
  * @param {string} peer   the package that brings the linter, `bpmnlint` or `dmnlint`

@@ -63,7 +63,7 @@ and the documentation. Nothing was merged, tagged or published for it.
 | GitHub Pages | Enabled. `pages.yml` deploys the demo on a push to `main` and on demand. | 1-2 | issue #47 |
 | Screenshots | No screenshots in the repository. The guides link the hosted demo. Tests write to a git-ignored folder. CI uploads artifacts. | 11-8, 16-8, 17-9 | issue #47 |
 | Fonts | No extra fonts. The mockup and the demo use the default font stack of bpmn-js. No request to a font host. | 1-4 | issue #47 |
-| Release check | All three options. The manual script stays. Both publish jobs run it. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
+| Release check | All three options. The manual script stays. The release workflow runs it before it publishes. `npm run verify` runs it behind a switch. | 21-4 | issue #47 |
 | Copyright holder | 2026 Technische Universität Dresden, Forschungsgruppe Digital Health. This is the line of `bpmn-extension-medical-terminology`. | 1-1 | a later commit of 2026-12-22 |
 | Registry | GitHub Packages and npmjs.com. | 1-3 | issue #47 |
 | Way to npmjs.com | Trusted publishing and staged publishing. A job of its own signs in with OIDC and only stages the version. A maintainer approves it with 2FA. No npm token is stored. | 47-2, 47-3 | issue #80. The maintainer sets up npmjs.com. |
@@ -260,7 +260,7 @@ issue #1. The file ships in the package.
 - Default taken: option 3.
 - Status: decided on 2026-12-22: option 1. The maintainer first kept the holder
   open and named it later on the same day. The switch of the release gate is on
-  since then. See [release-checklist.md](release-checklist.md).
+  since then. See [releasing.md](releasing.md#versions).
 
 ### 1-2 GitHub Pages workflow
 
@@ -411,7 +411,7 @@ from 2020 and predates `@bpmn-io/lint-core`. 1.0.0 has another report contract.
   effect. The registry decision makes it due for npmjs.com. The organisation of
   the scope exists there and already holds another package. Nobody outside of it
   can take a name in the scope. See
-  [release-checklist.md](release-checklist.md).
+  [publishing.md](publishing.md).
 
 ### 3-3 Guard tests for the research documents
 
@@ -1601,8 +1601,18 @@ verbatim copy under `test/browser/support/`.
 
 ## Issue #21: release preparation
 
-[release-checklist.md](release-checklist.md) lists every step before the first
-release. The questions below are the ones that the preparation raised.
+The questions below are the ones that the preparation raised. Their entries
+record the decisions of 2026-12-22.
+
+On 2026-12-24 the owner decided that this repository uses the release process of
+`bpmn-extension-template`. Pull requests are squash-merged, and the title of a
+pull request is the commit that Release Please reads. Below `1.0.0` a feature
+raises the minor version. `dev` reaches `main` through one pull request with a
+commit override. The workflow of the template publishes to npmjs.com in staged
+mode and to GitHub Packages. The first release through it is a candidate again.
+Where an entry below names merge commits, a commit footer or a job of the
+earlier workflow, [releasing.md](releasing.md) and
+[publishing.md](publishing.md) replace it.
 
 ### 21-1 The first version number
 
@@ -1622,7 +1632,7 @@ release. With the current history it proposes `0.1.1` as the first release.
   `chore/47-maintainer-decisions` carries the footer `Release-As: 0.1.0`. Issue
   #86 put the candidate `0.1.0-rc.2` in front of it. A new footer
   `Release-As: 0.1.0` then makes the stable version. See
-  [release-checklist.md](release-checklist.md).
+  [releasing.md](releasing.md#release-candidates).
 
 ### 21-2 Unrelated histories of `main` and `dev`
 
@@ -1670,7 +1680,8 @@ publish job.
 - Status: decided on 2026-12-22: all three options. The script stays. Both
   publish jobs run it before they publish. The step `release:gate` of `npm run
   verify` runs it once the switch in `tools/release-gate.json` is on. Issue #47
-  did this.
+  did this. The job `pack` later took over the check for both publish jobs. The
+  gate now runs before the tag exists, so a blocker leaves no tag behind.
 
 ### 21-5 `CHANGELOG.md` in the tarball
 
@@ -1969,7 +1980,7 @@ documentation. These questions came up in it.
 - Status: decided on 2026-12-22: option 2, together with staged publishing. The
   secret `NPM_TOKEN` is replaced. The job `stage-npmjs` signs in with OIDC and
   only stages the version. The job summary shows the stage id. A maintainer
-  approves the version with 2FA. Issue #80 did this. [release-checklist.md](release-checklist.md#one-time-setup-of-npmjscom)
+  approves the version with 2FA. Issue #80 did this. [publishing.md](publishing.md#3-set-up-npmjscom)
   describes the setup.
 
 ### 47-4 Folder of the screenshots that tests write
@@ -2075,7 +2086,6 @@ Question 21-2 decided the goal and left the way open.
   maintainer.
 - Status: decided on 2026-12-22: option 1. The maintainer approved the forced
   push. `dev` and 31 branches were pushed.
-  [release-checklist.md](release-checklist.md) describes the result.
 
 ## Issue #48: Docker demo and option controls
 
@@ -2758,7 +2768,7 @@ These points were open in the reports and are closed on `integration/m3`.
 | Point | Raised in | Outcome |
 |---|---|---|
 | Peer ranges versus the one-year baseline | #1, #2, #3 | Issue #4 moved `peerDependencies` to the `lowest` set of `test/matrix.json`. A test guards it. |
-| Node requirement of bpmnlint 12 | #1 | Recorded as deviations D1 and D2 in [upstream-verification.md](upstream-verification.md). Node 24 stays. |
+| Node requirement of bpmnlint 12 | #1 | Recorded as deviations D1 and D2 in [upstream-verification.md](upstream-verification.md). Node 24 stays for the development. `engines` allows Node 22.12 since 2026-12-24, because no source file needs Node 24 and a host on Node 22 with `engine-strict` could not install the package. `devEngines` lists Node 22 and Node 24 for the work on this repository. |
 | Capability detection for panels without `setDiagnostics` | #2, #7 | The channel `auto` sends `setErrors` first and `setDiagnostics` second. ADR-0003 describes it. |
 | Guard for the docs structure | #2 | `test/docs.test.mjs` guards the arc42 sections, the ADR structure and the ADR links of the guides. |
 | Where the baseline reasoning lives | #4 | [testing.md](testing.md) keeps the matrix mechanics. [upstream-verification.md](upstream-verification.md) holds the table of ranges and the `ids` note. |

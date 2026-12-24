@@ -43,15 +43,17 @@ describe('repository', () => {
     assert.ok(existsSync(resolve(ROOT, 'skills/architecture-review/SKILL.md')));
   });
 
-  it('has package metadata for GitHub Packages and Node 24', () => {
+  it('has package metadata for both registries and Node 22.12', () => {
     assert.equal(pkg.name, '@forschungsgruppe-digital-health/bpm-plus-diagnostics');
-    assert.equal(pkg.engines.node, '>=24');
-    assert.equal(pkg.publishConfig.registry, 'https://npm.pkg.github.com');
+    assert.equal(pkg.engines.node, '>=22.12');
+
+    // The publish jobs name the registry. One tarball goes to both.
+    assert.equal(pkg.publishConfig, undefined);
     assert.equal(pkg.type, 'module');
     assert.equal(pkg.dependencies, undefined);
   });
 
-  it('exposes verify as the quality gate and validate as its alias', () => {
+  it('exposes verify as the quality gate and validate as the script that CI calls', () => {
     assert.match(pkg.scripts.verify, /npm run lint/);
     assert.match(pkg.scripts.verify, /npm run conventions/);
     assert.match(pkg.scripts.verify, /npm run test/);
@@ -80,7 +82,7 @@ describe('repository', () => {
       // Plain boolean asserts keep the failure output short.
       assert.ok(/bpm-plus-diagnostics/.test(text), 'does not mention the library');
 
-      const leftover = /myext|MyExtension|bpmn-js-my-extension|moddle descriptor|xsd|Node 22|extension\//i.exec(text);
+      const leftover = /myext|MyExtension|bpmn-js-my-extension|moddle descriptor|xsd|extension\//i.exec(text);
 
       assert.equal(leftover && leftover[0], null, 'mentions a template artefact');
     });
@@ -99,12 +101,13 @@ describe('repository', () => {
     assert.match(mockup, /<html/i);
   });
 
-  it('runs CI on Node 24 with the verify gate', () => {
+  it('runs CI on Node 24 with the gate, for every pull request and for a push to main or dev', () => {
     const workflow = read('.github/workflows/validate.yml');
 
-    assert.match(workflow, /node-version: '24'/);
-    assert.match(workflow, /npm run verify/);
-    assert.doesNotMatch(workflow, /branches:/);
+    assert.equal(read('.nvmrc').trim(), '24');
+    assert.match(workflow, /node-version-file: \.nvmrc/);
+    assert.match(workflow, /run: npm run validate\n/);
+    assert.match(workflow, /^ {2}push:\n {4}branches: \[main, dev\]\n {2}pull_request:\n/m);
   });
 
   it('ignores the local research cache', () => {

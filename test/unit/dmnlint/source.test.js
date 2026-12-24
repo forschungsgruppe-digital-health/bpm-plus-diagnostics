@@ -305,7 +305,7 @@ describe('bindDmnlint', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it('creates the linter once, and again if the creation failed', async () => {
+  it('creates a linter for every run, also after a failed creation', async () => {
     const store = createDiagnosticsStore();
 
     const { modeler } = await bootstrapDmnModeler({ modules, config: sharedConfig(store), xml: simpleDmn });
@@ -333,8 +333,44 @@ describe('bindDmnlint', () => {
     await expect(binding.lint()).resolves.toEqual([]);
     await expect(binding.lint()).resolves.toEqual([]);
 
-    expect(created).toBe(2);
+    expect(created).toBe(3);
     expect(store.getBySource(DMNLINT_SOURCE)).toEqual([]);
+  });
+
+  it('gives a rule that keeps a state a fresh start with every run', async () => {
+    const store = createDiagnosticsStore();
+
+    const { modeler } = await bootstrapDmnModeler({ modules, config: sharedConfig(store), xml: simpleDmn });
+
+    // Reports a decision that it saw before. A `Linter` keeps its rules.
+    const rememberingRule = () => {
+      const seen = new Set();
+
+      return {
+        check(node, reporter) {
+          if (node.$type !== 'dmn:Decision') {
+            return;
+          }
+
+          if (seen.has(node.id)) {
+            reporter.report(node.id, 'Synthetic rule: seen before');
+          }
+
+          seen.add(node.id);
+        }
+      };
+    };
+
+    const binding = bindDmnlint(modeler, {
+      Linter,
+      config: { rules: { 'bpd-remembering': 'error' } },
+      resolver: { resolveRule: () => rememberingRule },
+      store
+    });
+
+    for (let run = 1; run <= 3; run++) {
+      await expect(binding.lint(), `run ${run}`).resolves.toEqual([]);
+    }
   });
 
   it('passes the messages through translate', async () => {

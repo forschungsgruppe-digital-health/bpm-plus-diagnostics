@@ -2,11 +2,20 @@
 //
 // Enforce packaging and publishing conventions on a package.json.
 //
-// Usage: node tools/check-package-conventions.mjs [path/to/package.json]
+// With --publish it also fails on what is left of bpmn-extension-template, the
+// template of this repository: its names, addresses and texts in package.json,
+// LICENSE, README.md and SECURITY.md (tools/lib/template-leftovers.mjs). It
+// then reads these files from the current directory. `npm run publish:check`
+// runs the check in this mode.
+//
+// Usage: node tools/check-package-conventions.mjs [--publish] [path/to/package.json]
 // The exit code is the decision. 0 means conformant, 1 means violations.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+import { checkCandidateOrder, checkLicense, checkVersionFormat } from './check-release-blockers.mjs';
+import { templateLeftovers } from './lib/template-leftovers.mjs';
 
 // bpmn.io naming: bpmn-js-* for modules, bpmnlint-plugin-* for lint plugins.
 // Scoped names like @org/bpmn-js-foo are allowed.
@@ -22,9 +31,12 @@ export const ALLOWED_NAMES = Object.freeze([
 // The only peer a consumer must install. Every other peer is optional.
 export const REQUIRED_PEERS = Object.freeze([ 'diagram-js' ]);
 
-export const MIN_NODE_MAJOR = 24;
+// The oldest Node major that a host may use. The CI runs `verify` on it.
+export const MIN_NODE_MAJOR = 22;
 
-export const GITHUB_PACKAGES_REGISTRY = 'https://npm.pkg.github.com';
+// The only entry of `publishConfig` that agrees with the publish jobs. The
+// repository variables choose the registries. The version chooses the dist-tag.
+export const PUBLISH_CONFIG = Object.freeze({ access: 'public' });
 
 /**
  * Check a parsed package.json.
@@ -92,9 +104,21 @@ export function checkConventions(pkg) {
       errors.push(`"engines.node" should be ">=${MIN_NODE_MAJOR}" or higher (found: "${node}")`);
     }
 
-    const registry = pkg.publishConfig && pkg.publishConfig.registry;
-    if (registry !== GITHUB_PACKAGES_REGISTRY) {
-      errors.push(`"publishConfig.registry" should be "${GITHUB_PACKAGES_REGISTRY}"`);
+    // A registry here would send the package past the registry of a publish
+    // job. A tag would also apply to a stable version.
+    const overrides = Object.entries(pkg.publishConfig || {})
+      .filter(([ key, value ]) => PUBLISH_CONFIG[key] !== value)
+      .map(([ key ]) => key);
+    if (overrides.length) {
+      errors.push(
+        `"publishConfig" must not set ${overrides.map((key) => `"${key}"`).join(', ')}. ` +
+        'The publish jobs set the registry, the tag and the access'
+      );
+    }
+
+    const url = pkg.repository && pkg.repository.url;
+    if (typeof url !== 'string' || !url.trim()) {
+      errors.push('missing "repository.url". npm provenance rejects a package without it');
     }
   } else if (name.includes('bpmn-js-') && !peers['bpmn-js']) {
 
@@ -105,8 +129,42 @@ export function checkConventions(pkg) {
   return errors;
 }
 
+/**
+ * What still describes the template, read from the current directory.
+ *
+ * @param {Record<string, any>} pkg
+ * @param {string | null} license text of LICENSE, or null if there is none
+ * @param {string | null} [changelog] text of CHANGELOG.md, or null if there is none
+ * @return {string[]} violations, empty if nothing of the template is left
+ */
+export function checkPublish(pkg, license, changelog = null) {
+  const errors = templateLeftovers({ pkg, plugins: [] }).map(([ file, message ]) => `${file}: ${message}`);
+
+  if (license === null) {
+    errors.push('LICENSE is missing. npm packs the licence of the package directory');
+  } else {
+    errors.push(...checkLicense(license));
+  }
+
+  // The job `pack` of the release runs this mode. So a version in another form
+  // than X.Y.Z or X.Y.Z-rc.N stops there, before anything is packed. So does a
+  // candidate that Release Please counted by itself.
+  errors.push(...checkVersionFormat(pkg.version), ...checkCandidateOrder(pkg.version, changelog));
+
+  return errors;
+}
+
 function main(argv) {
-  const file = resolve(argv[2] || 'package.json');
+  const args = argv.slice(2);
+  const publish = args.includes('--publish');
+  const [ path, ...rest ] = args.filter((arg) => arg !== '--publish');
+
+  if (rest.length || (path || '').startsWith('--')) {
+    console.error('usage: node tools/check-package-conventions.mjs [--publish] [path/to/package.json]');
+    return 2;
+  }
+
+  const file = resolve(path || 'package.json');
 
   let pkg;
   try {
@@ -118,6 +176,19 @@ function main(argv) {
 
   const errors = checkConventions(pkg);
 
+  if (publish) {
+    const text = (name) => {
+      try {
+        return readFileSync(name, 'utf8');
+      } catch {
+        return null;
+      }
+    };
+
+    // A missing LICENSE is reported by checkPublish().
+    errors.push(...checkPublish(pkg, text('LICENSE'), text('CHANGELOG.md')));
+  }
+
   if (errors.length) {
     console.error('package.json convention violations:');
     errors.forEach((e) => console.error(' - ' + e));
@@ -125,6 +196,9 @@ function main(argv) {
   }
 
   console.log('package.json conventions OK');
+  if (publish) {
+    console.log('publish mode: nothing of the template is left');
+  }
   return 0;
 }
 

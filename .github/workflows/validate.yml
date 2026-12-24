@@ -1,33 +1,49 @@
 name: validate
 
-# PRs are stacked, so the gate runs for every branch and every base.
 on:
   push:
+    branches: [main, dev]
   pull_request:
+  # release-please.yml calls it as the job `verify`. Its checks are then named
+  # `verify / verify` and so on. The jobs get no secret, only the read rights of
+  # the token.
+  workflow_call:
 
 permissions:
   contents: read
 
-# A push to a PR branch triggers both events. Keep one run per ref and event.
+# A newer push to a pull request cancels the older run. Every other run gets a
+# group of its own, so each commit on main and dev keeps its result.
 concurrency:
-  group: validate-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The gate jobs are this repository's own. The ruleset of main names four of
+# them as checks, so keep their names. docs/continuous-integration.md says what
+# every job has to keep for a release.
 jobs:
+  # Never name a gate job `validate`. Only the job at the end reports that
+  # check.
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '24'
+          # No step pushes with git. The token stays off the disk.
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
 
       - name: Install dependencies (lock file)
+        id: install
         run: npm ci --no-audit --no-fund
 
-      - name: Verify (lint, conventions, node tests, unit tests)
-        run: npm run verify
+      # One script in package.json, so that the same checks run locally.
+      # `npm run verify` is the same script.
+      - name: Full gate (npm run validate)
+        run: npm run validate
 
       # Smoke test: the demo bundles every subpath of the library.
       - name: Build demo
@@ -35,6 +51,51 @@ jobs:
 
       - name: Demo data and scenarios (static checks)
         run: npm --prefix demo test
+
+      # Only when a variable turns publishing on
+      # (docs/publishing.md#2-run-the-publish-check). In a release run this
+      # comes before the tag. Like the audit below, it runs even if the gate
+      # failed, so that one run reports everything.
+      - name: Publish check (npm run publish:check)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && (vars.NPM_PUBLISH != '' || vars.GH_PACKAGES_PUBLISH != '') }}
+        env:
+          NPM_PUBLISH: ${{ vars.NPM_PUBLISH }}
+          GH_PACKAGES_PUBLISH: ${{ vars.GH_PACKAGES_PUBLISH }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+        run: npm run publish:check
+
+      # Known vulnerabilities in the tree of the lock file, the development
+      # dependencies and the demo included. An advisory with the level high or
+      # critical fails the step. It is no step of `npm run validate`, because
+      # the result depends on the day of the run
+      # (docs/continuous-integration.md#npm-audit).
+      - name: Audit dependencies (npm audit)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm audit --audit-level=high
+
+  # The other Node major of `devEngines` in package.json. `engines` allows a host
+  # on Node 22. The other jobs run on Node 24, the version for the development of
+  # this repository.
+  node-22:
+    name: verify (Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install dependencies (lock file)
+        run: npm ci --no-audit --no-fund
+
+      - name: Full gate (npm run validate)
+        run: npm run validate
+
+      - name: Build demo
+        run: npm run demo:build
 
   # The demo reproduces the states 1 to 9 of the editor sketch. This job opens
   # every scenario of the built demo in headless Chromium and checks the state.
@@ -45,11 +106,13 @@ jobs:
     name: demo (states 1 to 9)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '24'
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
 
       - name: Install dependencies (lock file)
         run: npm ci --no-audit --no-fund
@@ -62,7 +125,7 @@ jobs:
 
       - name: Upload the demo screenshots
         if: ${{ always() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots-demo
           path: docs/screenshots/demo
@@ -88,11 +151,13 @@ jobs:
     env:
       BPD_PEER_SET: ${{ matrix.peers }}
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '24'
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
 
       - name: Install dependencies (lock file)
         run: npm ci --no-audit --no-fund
@@ -119,7 +184,7 @@ jobs:
 
       - name: Upload the coverage report
         if: ${{ always() && matrix.peers == 'latest' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
           path: coverage
@@ -127,8 +192,32 @@ jobs:
 
       - name: Upload the display screenshots
         if: ${{ always() && matrix.peers == 'latest' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots-displays
           path: docs/screenshots
           if-no-files-found: warn
+
+  # The result of the whole workflow in one check, the one a ruleset should
+  # require. It passes only if every job above passed. `always()` lets it run
+  # after a failed or cancelled job. A skipped job counts as a passed check, so
+  # this job must never be skipped. No other workflow may have a job with this
+  # name.
+  validate:
+    needs: [ verify, node-22, demo, browser ]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    # The job reads the results only. It checks out nothing and calls no API.
+    permissions: {}
+    steps:
+      - name: Require every job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in ${RESULTS:-none}; do
+            if [ "$result" != 'success' ]; then
+              echo "::error title=The gate did not pass::Results of verify, node-22, demo and browser: $RESULTS"
+              exit 1
+            fi
+          done
+          echo 'Every job passed.'

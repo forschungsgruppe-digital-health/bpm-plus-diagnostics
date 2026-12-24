@@ -5,9 +5,10 @@
   // Install all workspace dependencies, including the demo workspace.
   "postCreateCommand": "npm install --no-audit --no-fund",
 
-  // Bring the demo up automatically (idempotent: skip if already running).
-  // --host exposes it on 0.0.0.0 so the forwarded port works in Codespaces.
-  "postAttachCommand": "pgrep -f 'vite' >/dev/null 2>&1 || (nohup npm --prefix demo run dev -- --host --port 5173 >/tmp/vite-demo.log 2>&1 &)",
+  // Bring the demo up automatically. The script does nothing if the demo already
+  // answers. The server listens on the loopback address of the container. The
+  // forwarded port leads there, also in Codespaces. Log: /tmp/vite-demo.log
+  "postAttachCommand": "sh .devcontainer/start-demo.sh",
 
   "forwardPorts": [5173],
   "portsAttributes": {

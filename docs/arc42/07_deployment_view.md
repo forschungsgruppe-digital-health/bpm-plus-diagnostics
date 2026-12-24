@@ -14,23 +14,33 @@ ships ES modules without a build step.
 | `types/` | The TypeScript declarations. One file per subpath export. |
 | `package.json`, `README.md`, `LICENSE` | npm adds them on its own. |
 
-Release Please writes `CHANGELOG.md` with the first release. npm 11 does not
-pack it, because `files` does not name it. See question 21-5 in
+With the pull request #96 on 2026-12-22 `npm pack --dry-run` listed 98 files with
+about 470 kB unpacked.
+
+| Part | Files |
+|---|---|
+| `package.json`, `README.md`, `LICENSE` | 3 |
+| `src/` | 81 JavaScript files and 4 stylesheets |
+| `types/` | 10 declaration files |
+
+Release Please writes `CHANGELOG.md`. npm 11 does not pack it, because `files`
+does not name it. The policy tolerates the file, so that the gate does not
+depend on the npm version. See question 21-5 in
 [open-questions.md](../open-questions.md).
 
-Tests, the demo, the examples, the documentation and the tools are not
-published. `tools/check-package-contents.mjs` holds this policy as an
+Tests, the demo, the examples, the documentation, the tools and `.cache/` are
+not published. `tools/check-package-contents.mjs` holds this policy as an
 allow-list. `npm run pack:check` runs `npm pack --dry-run` against it. The
-check is a step of `npm run verify`.
+check is a step of `npm run verify`. The README of the package links pages under
+`docs/`. Those links work in the repository only.
 
-The package goes to two registries. GitHub Packages is the first.
-`publishConfig.registry` and the job `publish-github-packages` name it.
-npmjs.com is the second. The job `stage-npmjs` stages the version there with
-public access and a provenance statement. A maintainer approves it with 2FA. The
-job runs only when the repository variable `NPM_STAGED_PUBLISH` is `true`. It
-signs in through trusted publishing with a short-lived OIDC token. No npm token
-is stored. The package has no runtime dependencies. `diagram-js` is the only
-required peer.
+The package goes to two registries, npmjs.com and GitHub Packages. Both get the
+same tarball. `package.json` names no registry. The publish jobs do. On npmjs.com
+the version is staged with public access and a provenance statement, and a
+maintainer approves it with 2FA. The job signs in through trusted publishing
+with a short-lived OIDC token. No npm token is stored. Two repository variables
+turn the registries on. See [publishing.md](../publishing.md). The package has
+no runtime dependencies. `diagram-js` is the only required peer.
 
 ## Peer matrix
 
@@ -58,25 +68,25 @@ only. Nothing is deployed for it. See
 Release Please owns the version, the changelog and the tag. See
 [ADR-0001](../adr/0001-versioning-and-release-please.md).
 
-1. A push to `main` starts `release-please.yml`.
-2. Release Please opens or updates the release PR.
-3. A maintainer merges the release PR. Release Please tags the commit and
-   creates the GitHub Release. It marks a release candidate and every version
-   below 1.0.0 as a pre-release.
-4. Two jobs of the same workflow start side by side. They do not depend on each
-   other. Each one installs the lock file with `npm ci` and runs
-   `npm run verify` and `npm run release:check`.
-   - `publish-github-packages` then runs `npm publish`. GitHub Packages has the
-     version at once.
-   - `stage-npmjs` then runs `npm stage publish`. It uses the GitHub environment
-     `npm`. The provenance statement goes to a public transparency log in this
-     step. The job summary shows the stage id.
-5. A maintainer reviews the staged version on npmjs.com and approves it with
+1. A maintainer brings `dev` into `main` with one squash-merged pull request.
+   Its description lists every change.
+2. The push to `main` starts `release-please.yml`. The job `verify` calls
+   `validate.yml` and runs the whole gate. Every other job waits for it.
+3. Release Please opens or updates the release PR.
+4. A maintainer merges the release PR. The workflow runs again. After the gate
+   Release Please tags the commit and creates the GitHub Release. It marks a
+   release candidate and every version below 1.0.0 as a pre-release.
+5. The job `pack` runs the publish check and packs one tarball. It hands the
+   tarball on with its hash, its tag and a plan. The job can read the repository
+   only. The job `attest` signs the tarball.
+6. Two jobs start side by side. Each one compares the tarball with the hash and
+   passes it to npm. No code of the repository runs there.
+   - `publish-npm` runs `npm stage publish` in the GitHub environment `npm`.
+   - `publish-github-packages` runs `npm publish` in the GitHub environment
+     `github-packages`.
+7. A maintainer reviews the staged version on npmjs.com and approves it with
    2FA. npmjs.com has the version only after that.
 
-`tools/dist-tag.mjs` gives both jobs the tag. A stable version gets `latest`. A
-release candidate such as `0.1.0-rc.2` gets `rc`.
-
-Nothing is published before step 3.
-[release-checklist.md](../release-checklist.md) lists what the maintainers
-decide and do for the first candidate and for `0.1.0`.
+A stable version gets the tag `latest` on both registries. A release candidate
+such as `0.1.0-rc.3` gets `rc`. Nothing is published before step 4.
+[releasing.md](../releasing.md) has the steps for a maintainer.

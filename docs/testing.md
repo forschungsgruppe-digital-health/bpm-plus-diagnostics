@@ -1,7 +1,8 @@
 # Testing
 
-This page describes the test setup of `bpm-plus-diagnostics`. Every later issue
-builds on it.
+This page describes the test setup of `bpm-plus-diagnostics`. It covers the
+runners, the test helpers, the peer version matrix, the integration matrix, the
+coverage and the CI jobs.
 
 ## Runners
 
@@ -17,8 +18,8 @@ builds on it.
 | `npm run contrast` | `tools/contrast.mjs` | the colour pairs of the stylesheets | Node |
 | `npm run i18n` | `tools/check-i18n.mjs` | `examples/i18n/de.js` | Node |
 | `npm run pack:check` | `tools/check-package-contents.mjs` | the file list of `npm pack --dry-run` | Node |
-| `npm run release:gate` | `tools/check-release-blockers.mjs --gate` | `LICENSE`, the version files, the lock file. Only when the switch in `tools/release-gate.json` is on | Node |
-| `npm run verify` | | lint, conventions, package contents, release gate, styles, contrast, i18n, `npm run test:types`, `npm test` | |
+| `npm run release:gate` | `tools/check-release-blockers.mjs --gate` | `LICENSE`, the version files, the lock file, the candidate before a candidate in `CHANGELOG.md`. Only when the switch in `tools/release-gate.json` is on | Node |
+| `npm run verify` | | lint, conventions, versions, package contents, release gate, styles, contrast, i18n, `npm run test:types`, `npm test` | |
 
 `npm run verify` is the quality gate. It does not start a browser.
 `npm run coverage` is therefore no step of it. CI runs it. See
@@ -28,12 +29,15 @@ builds on it.
 `npm run pack:check` is a step of the gate. It runs `npm pack --dry-run` and
 compares the file list with an allow-list. Nothing is written or published.
 `test/types-coverage.test.mjs` compares the runtime exports of every subpath
-with its declaration file. [release-checklist.md](release-checklist.md)
-describes both.
+with its declaration file.
+[The deployment view](arc42/07_deployment_view.md#package) lists the content of
+the tarball.
 `npm run release:gate` is a step of the gate. It runs the release check while
 the switch `verify` in `tools/release-gate.json` is on. The switch is on since
-`LICENSE` names the copyright holder.
-[release-checklist.md](release-checklist.md) describes it.
+`LICENSE` names the copyright holder. `BPD_RELEASE_CHECK=1 npm run release:gate`
+runs the check for one time without a change of the switch.
+`npm run release:check` always checks. It checks the copyright holder in
+`LICENSE`, the form of the version and that the version files agree.
 `npm run test:types` is a step of the gate. It compiles `test/types` and every
 subfolder with a `tsconfig.json`. `test/types` compiles without the DOM
 library. The display modules name DOM types. Their consumers live in
@@ -240,6 +244,9 @@ a version.
 3. Run `npm install`. It updates `package-lock.json`. Commit the lock file
    with the change.
 4. Run `npm run verify` and `npm run test:browser`.
+
+Dependabot does not update these packages. `.github/dependabot.yml` leaves them
+out, and `test/dependabot.test.mjs` compares its list with the matrix.
 
 ### Lock file
 
@@ -485,11 +492,20 @@ system fonts of the machine that wrote it.
 
 ## Continuous integration
 
-`.github/workflows/validate.yml` has three jobs. Each one installs with
-`npm ci` from the committed lock file.
+`.github/workflows/validate.yml` has four jobs that test and one that joins
+their results. Each test job installs with `npm ci` from the committed lock file.
+`release-please.yml` calls the same file before it creates a tag. The whole gate
+then runs as a part of the release.
+[continuous-integration.md](continuous-integration.md) has the other workflows
+and the rules for all of them.
 
-- **`verify`** runs `npm run verify` on Node 24. This includes the type tests
-  and the unit tests. It also builds the demo and runs its static checks.
+- **`verify`** runs `npm run validate` on Node 24. This includes the type tests
+  and the unit tests. It also builds the demo and runs its static checks. Once a
+  publish variable is set, a step runs `npm run publish:check`. The last step
+  runs `npm audit --audit-level=high`. See
+  [npm audit](continuous-integration.md#npm-audit).
+- **`verify (Node 22)`** runs `npm run validate` on Node 22 and builds the demo.
+  Its job id is `node-22`. See [Node versions](#node-versions).
 - **`demo`** opens every scenario of the built demo in headless Chromium. It
   writes the screenshots of the demo and uploads them as an artifact. The same
   check runs against a served demo with `--url`, for example against the
@@ -501,3 +517,32 @@ system fonts of the machine that wrote it.
   - The `lowest` set runs `npm run test:unit` and `npm run test:browser`.
   - The `latest` set runs `npm run coverage` in their place. The tests are the
     same. They run once. The job uploads the report as the artifact `coverage`.
+- **`validate`** passes only when every job above passed. It also runs after a
+  failed or cancelled job. GitHub counts a skipped job as passed, so this job
+  has no other condition. It is the one check that the ruleset of `main` should require. See
+  [Settings on GitHub](continuous-integration.md#settings-on-github).
+
+The workflow runs for every pull request and for every push to `main` or `dev`.
+A new push to a pull request cancels the older run of that pull request. A push
+to `main` or `dev` cancels none, so every commit there keeps its result.
+`test/workflows.test.mjs` and `test/validate-workflow.test.mjs` guard the job
+names, the rights of the workflows, the steps with the publish check and
+`npm audit` and the job `validate`.
+
+### Node versions
+
+`package.json` names the Node versions in two fields.
+
+- `engines.node` is `>=22.12`. It is published and is the open floor for a host.
+  The source uses no Node API. Every subpath loads on Node 22.12.0.
+- `devEngines` is `^22.22.2 || ^24.15.0`. It binds only in this repository. `npm ci`
+  and `npm install` stop there on any other Node. These are the versions that jsdom
+  31 declares. On Node 22.12.0 the unit tests do not start, and
+  `test/layering.test.mjs` needs `registerHooks` of Node 22.15.
+
+The CI runs `npm run validate` on both majors of `devEngines`. Every other job
+runs on the Node of `.nvmrc`, which is 24. `test/node-versions.test.mjs` compares
+`devEngines` with the Node versions of `validate.yml`. dmnlint 2.0.0 declares
+Node 24, so npm prints an engine warning for it on Node 22. The checks pass
+there. The template sets `engine-strict` in `.npmrc`. This repository does not,
+because `npm ci` would then fail on Node 22.

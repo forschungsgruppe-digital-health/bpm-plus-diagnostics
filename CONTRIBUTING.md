@@ -1,23 +1,33 @@
 # Contributing
 
-Thanks for contributing to `bpm-plus-diagnostics`. Keep the quality gate green
-and follow the commit convention.
+Thanks for contributing to `bpm-plus-diagnostics`. The library is a findings
+layer for bpmn.io editors. It covers BPMN and DMN.
+[docs/concepts.md](docs/concepts.md) explains the idea. Keep the quality gate green
+and give every pull request a title that follows the convention below.
+
+- Making a release: [Releasing](docs/releasing.md)
+- The registries and what a maintainer approves there:
+  [Publishing](docs/publishing.md)
+- The workflows and their rules:
+  [Continuous integration](docs/continuous-integration.md)
 
 ## Development setup
 
 ```bash
-npm ci             # Node 24+. Installs the committed lock file and the demo workspace.
-npm run verify     # lint, package conventions, style and text checks, tests
+npm ci             # Node 24, or Node 22. Installs the committed lock file and the demo workspace.
+npm run verify     # lint, package conventions, package contents, release gate, style and text checks, type tests, tests
 npm run demo       # optional: demo playground at http://localhost:5173
 ```
 
-`npm run verify` is the single quality gate. `npm run validate` is an alias.
+`npm run verify` is the single quality gate. `npm run validate` runs it. CI and
+the release workflow call `npm run validate`.
 
 | Command | Purpose |
 |---------|---------|
 | `npm run lint` | ESLint over the sources, tools and tests |
 | `npm run conventions` | `package.json` follows the packaging rules |
 | `npm run pack:check` | `npm pack --dry-run` lists only intended files |
+| `npm run versions` | Every file that carries the release version agrees with `.release-please-manifest.json` |
 | `npm run styles` | The stylesheets use `bpd-` classes and `--bio-*` tokens with the fallbacks of `@bpmn-io/theme`. The stylesheet for the properties panel uses a fixed list of panel selectors. See [docs/theming.md](docs/theming.md). |
 | `npm run contrast` | Every colour pair meets WCAG 2.2 AA with the default values |
 | `npm run i18n` | The German example covers every text. See [docs/i18n.md](docs/i18n.md). |
@@ -26,6 +36,7 @@ npm run demo       # optional: demo playground at http://localhost:5173
 | `npm run coverage` | The unit and the browser tests in one run with the coverage of `src`. Fails under a threshold. See [docs/testing.md](docs/testing.md#coverage). |
 | `npm run matrix:install -- <lowest\|latest>` | Installs a peer set of `test/matrix.json`. `npm ci` restores the default. |
 | `npm run demo` | Optional demo playground. Not a pass/fail gate. |
+| `npm run template:status` | Lists the later changes of the template. See [Later changes of the template](#later-changes-of-the-template). |
 
 See [docs/testing.md](docs/testing.md) for where a test belongs, the test helpers and the peer version matrix.
 
@@ -42,8 +53,7 @@ See [docs/testing.md](docs/testing.md) for where a test belongs, the test helper
   the default. A new text goes into the `texts.js` of its module and into
   `examples/i18n/de.js`. The lint rule `bpd/translated-text` checks it.
 - Documentation uses short, standalone sentences. It is written in English.
-- `package-lock.json` is committed. A change of a dependency needs
-  `npm install` and a commit of the lock file. CI installs with `npm ci`.
+- `package-lock.json` is committed. See [Lockfile](#lockfile).
 - No screenshots and no other binary images in the repository. Link the
   [hosted demo](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/)
   instead. See [docs/testing.md](docs/testing.md#screenshots).
@@ -54,94 +64,118 @@ See [docs/testing.md](docs/testing.md) for where a test belongs, the test helper
 
 - Work is organised through GitHub issues. One issue maps to one branch and one PR.
 - Name the branch `<type>/<issue-nr>-<slug>`, for example `feat/6-diagnostics-service`.
-- Target `dev`. A PR may be stacked on the branch of the issue it depends on.
-- `npm run verify` must pass locally before you open the PR.
-- CI (`.github/workflows/validate.yml`) runs the same gate on Node 24 for every
-  push and every PR.
+- Branch from `dev` and target `dev`. Only a release reaches `main`. See
+  [Releasing](docs/releasing.md).
+- `npm run validate` must pass locally before you open the PR.
+- CI (`.github/workflows/validate.yml`) runs the same gate on Node 24 and on
+  Node 22 for every PR. It also runs the demo checks, the browser tests and
+  `npm audit`. The check `validate` passes only when every job passed. See
+  [docs/testing.md](docs/testing.md#continuous-integration).
 - Link the issue with `Closes #<nr>` and tick the acceptance checklist.
 - Record architectural decisions as an ADR under `docs/adr/`.
+- Never describe a vulnerability that is not public yet in an issue, a PR or a
+  commit. [SECURITY.md](SECURITY.md) names the private way.
 
-## Commit messages — Conventional Commits
+### The title is the commit
 
-Releases and version bumps are automated by
-[Release Please](https://github.com/googleapis/release-please), which reads
-[Conventional Commits](https://www.conventionalcommits.org/). Your commit
-**type** determines the next [SemVer](https://semver.org/) version.
+A pull request is squash-merged. It becomes one commit with the title of the
+pull request. [Release Please](https://github.com/googleapis/release-please)
+reads that title as a [Conventional Commit](https://www.conventionalcommits.org/).
+So the title decides which version is released. Give it the form
+`<type>[(scope)][!]: <description>`, for example
+`fix(canvas): keep the marker on a label move`.
 
+| Type | Below `1.0.0` | From `1.0.0` on |
+|------|---------------|-----------------|
+| `fix`, `perf` | patch | patch |
+| `feat` | minor | minor |
+| any type with `!`, for a breaking change | minor | major |
+| `docs`, `chore`, `refactor`, `test`, `ci`, `build`, `style`, `revert` | no release | no release |
+
+`bump-minor-pre-major` and `bump-patch-for-minor-pre-major` in
+`release-please-config.json` set the column for versions below `1.0.0`.
+[Releasing](docs/releasing.md#what-a-breaking-change-is) says what a breaking
+change is.
+
+- The check `pr-title` tests the form. It does not test whether the type is
+  right. If it fails, edit the title. The check runs again.
+- It rejects the title `Revert "…"` that GitHub suggests. Write `revert: …`.
+- Write the commits on your branch as you like, with one exception. A paragraph
+  that starts with `BREAKING CHANGE:` makes the whole pull request breaking.
+- If you merge, keep the title that GitHub fills in. Never merge while
+  `pr-title` has failed or has not run.
+
+## Dependencies
+
+Change them with `npm install <package>@<range>` or `npm update <package>`, on
+the Node version in `.nvmrc`. Commit `package.json` and `package-lock.json`
+together. Add `--save-dev` for a new tool and `-w demo` for the demo. npm 10,
+which comes with Node 22, rewrites the lock file. Use `npx npm@11 install` there.
+
+The package has no runtime dependency. Ask a maintainer before you propose one.
+[Continuous integration](docs/continuous-integration.md#updates) covers
+Dependabot, a failed `npm audit` and the pinned actions.
+
+### Lockfile
+
+Never edit `package-lock.json` by hand. CI installs it with `npm ci`. In a merge
+conflict, take the one of the target branch, let npm add your changes, and commit
+the result:
+
+```bash
+git checkout origin/dev -- package-lock.json
+npm install
 ```
-<type>[optional scope][!]: <description>
 
-[optional body]
+## Later changes of the template
 
-[optional footer(s)]
-```
+This repository was created from
+[bpmn-extension-template](https://github.com/forschungsgruppe-digital-health/bpmn-extension-template).
+It is a copy, so later changes of the template do not arrive by themselves.
+`.template.json` names the commit of the template up to which every change was
+looked at.
 
-| Commit | Example | Release effect |
-|--------|---------|----------------|
-| `fix:` | `fix(canvas): keep marker on label move` | PATCH (`0.1.0` → `0.1.1`) |
-| `feat:` | `feat(host): add toast renderer` | MINOR from 1.0 on. PATCH while pre-1.0. |
-| `feat!:` or `BREAKING CHANGE:` footer | `feat!: rename service` | MAJOR from 1.0 on. MINOR while pre-1.0 (`0.1.0` → `0.2.0`). |
-| `docs:` `perf:` | `docs: clarify panel ownership` | PATCH, because the changelog shows them |
-| `chore:` `refactor:` `test:` `ci:` `build:` `style:` | `test: cover the import source` | no release |
+- `npm run template:status` lists what changed since that commit and what is
+  missing here. It changes nothing. The workflow `template-status` runs it once a
+  week and keeps one issue about the result.
+- `npm run template:update` merges the changes on a new branch and commits
+  nothing. Check every file before you commit.
+- This repository has moved far from the template. Taking over single changes by
+  hand is often less work. Then run `npm run template:update -- --record`. It
+  writes the newest commit of the template to `.template.json`.
 
-While the package is below `1.0.0`, breaking changes bump the **minor** and
-features bump the **patch**. This is configured through `bump-minor-pre-major`
-and `bump-patch-for-minor-pre-major` in `release-please-config.json`.
+Some rules differ here on purpose:
 
-## Versions — SemVer and release candidates
+- `validate.yml` has this repository's gate jobs. `npm run verify` is the chain
+  of checks, and `npm run validate` runs it.
+- The tests of the template for its workflows and tools are in `test/`, not in
+  `tools/test/`.
+- The release workflow, `pr-title.yml`, `template-status.yml`, the commands
+  `template:*`, `release:*`, `versions` and `publish:check` and their files in
+  `tools/lib/` are unchanged copies. Change them in the template. Their messages
+  and comments name things of the template: the page
+  `docs/using-the-template.md`, `npm run test:tools` (here `npm run test:node`)
+  and `npm run version:reset` (not part of this repository).
 
-Every version follows [SemVer 2.0.0](https://semver.org/).
+[Continuous integration](docs/continuous-integration.md#what-a-copy-may-change)
+has the whole list.
 
-- A stable version has the form `X.Y.Z`. A release candidate has the form
-  `X.Y.Z-rc.N`, with `N` from 1. `npm run release:check` refuses every other
-  form.
-- A published or staged version is never replaced. A change gets the next number.
-- A breaking change changes one of these parts so that a host has to adapt: an
-  export, a service name, an event name, an option or a type. Raising the lower
-  end of a peer range is a breaking change too.
-- A candidate gets the tag `rc` on both registries. A stable version gets
-  `latest`.
+## Releases
 
-A commit footer `Release-As:` sets a version. It is the only way to a candidate
-and from a candidate to the stable version:
+Release Please owns the version, the changelog and the tag. Never edit the
+version in `package.json` or `.release-please-manifest.json` by hand. Never edit
+`CHANGELOG.md`. Never publish by hand.
 
-```
-chore: set the next release version to 0.1.0-rc.2
+1. A maintainer brings `dev` into `main` with one squash-merged pull request.
+   Its description lists every change in a commit override.
+   `npm run release:changes` writes it.
+2. `npm run release:sync` brings the squash commit back to `dev`.
+3. Release Please opens the release pull request. Its merge makes the tag and
+   the GitHub Release. The package then goes to the registries.
 
-Release-As: 0.1.0-rc.2
-```
-
-The newest footer since the last release wins. It must be in the last paragraph
-of the message. The pull requests on its way to `main` need a merge commit. A
-squash merge can lose it. The
-[release checklist](docs/release-checklist.md#versions) has the details.
-
-## How a release happens
-
-1. Maintainers merge `dev` into `main`.
-2. Release Please opens (and keeps updating) a **release PR** that bumps the
-   version in `package.json` and `.release-please-manifest.json` and writes the
-   `CHANGELOG.md`.
-3. When a maintainer merges that release PR, Release Please tags the commit, for
-   example `v0.1.0-rc.2`, and creates a GitHub Release. It marks a candidate and
-   every version below 1.0.0 as a pre-release.
-4. Two jobs of the same workflow then run `npm run verify` and
-   `npm run release:check` (gated on `release_created`). The job
-   `publish-github-packages` publishes to GitHub Packages. The job `stage-npmjs`
-   stages the version on npmjs.com when the repository variable
-   `NPM_STAGED_PUBLISH` is `true`. It signs in with OIDC. No npm token is stored.
-5. A maintainer reviews the staged version on npmjs.com and approves it with
-   2FA. npmjs.com has the version only after that.
-
-> Publishing runs inside `release-please.yml`, not on a tag trigger. A tag
-> pushed by `GITHUB_TOKEN` does not start a second workflow, so a tag-triggered
-> publish would never fire.
-
-Never hand-edit the version in `package.json` or the manifest. Release Please
-owns it. Never publish by hand.
-
-[docs/release-checklist.md](docs/release-checklist.md) lists what the
-maintainers decide and do for the first candidate and for `0.1.0`.
-`npm run release:check` reports the blockers that a script can see. Both publish
-jobs run it. The step `release:gate` of `npm run verify` runs it too, once the
-switch in `tools/release-gate.json` is on.
+[Releasing](docs/releasing.md) has every step, the rules for versions and for
+release candidates, and what to do when a run fails.
+[Publishing](docs/publishing.md) has the registries.
+`npm run release:check` reports the release blockers that a script can see. The
+step `release:gate` of `npm run verify` runs it while the switch in
+`tools/release-gate.json` is on.
