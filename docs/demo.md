@@ -227,6 +227,8 @@ control sets the start state of the findings list.
   [order of the rows](findings-list.md#order-of-the-rows).
 - The canvas gets the room of the banner. At 1280 by 720 pixels it is 390 pixels high
   next to the expanded list. The whole diagram fits.
+- The palette lies over the left edge of the canvas. In a narrow window the BPMN diagram is
+  smaller and starts beside the palette. The code is `demo/src/fit.js`.
 - Every other scenario names all six displays and starts with an expanded list. The
   banner, the counter and the toast would be off without that. So the numbered
   scenarios and "All states" show the nine states of the sketch.
@@ -398,8 +400,8 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 
 | Command | What it does |
 |---|---|
-| `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. The control "Precedence" offers every strategy of the library. Every display switch of the library has a control. The configuration file and the toast are those of the integration guide. The recommended set equals the defaults of the library, and every other scenario names all six displays. The demo imports every stylesheet of the library. The foreign plugin imports nothing from the library. The Docker files build in two stages, run without root rights and publish the port 8080. |
-| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens 13 scenarios in both tabs in headless Chromium. It checks each state in the DOM, the box and the one icon at every message of the panel, and runs the action of the numbers 1, 3, 6 and 9 and of the recommended set. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
+| `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. The control "Precedence" offers every strategy of the library. Every display switch of the library has a control. The configuration file and the toast are those of the integration guide. The recommended set equals the defaults of the library, and every other scenario names all six displays. The demo imports every stylesheet of the library. The foreign plugin imports nothing from the library. The page brings its icon along. The BPMN diagram starts beside the palette. The Docker files build in two stages, run without root rights and publish the port 8080. |
+| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens 13 scenarios in both tabs in headless Chromium. It checks each state in the DOM, the box and the one icon at every message of the panel, and runs the action of the numbers 1, 3, 6 and 9 and of the recommended set. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. At 1024 by 768 pixels the BPMN diagram is free of the palette. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
 | `npm --prefix demo run check -- --url http://localhost:8080/` | The same checks against a demo that is served already, for example the Docker container. It builds and serves nothing. The variable `DEMO_URL` does the same. |
 | `npm --prefix demo run screenshots` | The same as `check`. It also writes one screenshot per state to `docs/screenshots/demo/`. The folder is git-ignored. |
 

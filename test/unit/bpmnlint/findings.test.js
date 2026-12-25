@@ -113,6 +113,20 @@ describe('reportsFromLintingIssues', () => {
     ]);
   });
 
+  it('leaves out what the plugin files under the root of an empty canvas', () => {
+    const child = { isChildIssue: true, rule: 'rule-a', message: 'A1' };
+
+    const issues = {
+      __implicitroot_2: [
+        { ...child, id: '__implicitroot_2', actualElementId: 'Task_1', category: 'warn' },
+        { ...child, id: '__implicitroot_2', actualElementId: undefined, category: 'rule-error' }
+      ],
+      Task_2: [ { id: 'Task_2', rule: 'rule-a', message: 'A1', category: 'warn' } ]
+    };
+
+    expect(reportsFromLintingIssues(issues).map(({ elementId }) => elementId)).toEqual([ 'Task_2' ]);
+  });
+
   it('does not change the issues of the plugin', () => {
     const issue = Object.freeze({
       id: 'Participant_1',
@@ -237,6 +251,12 @@ describe('findingsFromReports', () => {
     ]);
 
     expect(findings.map((finding) => finding.key)).toEqual([ 'rule-a:Task_1:A1', 'rule-c::C1' ]);
+  });
+
+  it('leaves out reports at the root of an empty canvas', () => {
+    const report = { rule: 'rule-a', id: 'Task_1', message: 'A1', category: 'error' };
+
+    expect(findingsFromReports([ { elementId: '__implicitroot_2', report } ])).toEqual([]);
   });
 });
 

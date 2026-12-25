@@ -180,6 +180,12 @@ Then the rules of bpmn-js-bpmnlint apply.
 The key and `report.id` always name the element that the rule reported. Both
 modes yield the same findings for the same diagram and the same rules.
 
+A file can hold a process and no diagram. Its import fails and the canvas stays
+empty. bpmn-js-bpmnlint still lints such a file. It files every report under the
+root that diagram-js makes up for an empty canvas. The source leaves these reports
+out, because no element can show them. The [import source](import-source.md)
+reports the failed import.
+
 ### The lint report
 
 `report` is not part of the finding contract. [ADR-0005](adr/0005-lint-report-on-findings.md)

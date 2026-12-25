@@ -1,7 +1,9 @@
-// A row of the findings list next to the palette (issue #93).
+// A row of the findings list next to the palette (issue #93) and to the import
+// toast.
 //
 // The palette covers the left edge of the canvas. With two columns it is wider
-// than the distance to the edge that diagram-js keeps. These tests need layout.
+// than the distance to the edge that diagram-js keeps. The import toast covers
+// the lower right corner. These tests need layout.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -11,10 +13,12 @@ import 'dmn-js/dist/assets/dmn-js-shared.css';
 import 'dmn-js/dist/assets/dmn-js-drd.css';
 import '../../src/canvas/canvas.css';
 import '../../src/findings-list/findings-list.css';
+import '../../src/host/host.css';
 
 import CanvasModule from '../../src/canvas/index.js';
 import { SERVICES } from '../../src/core/index.js';
 import FindingsListModule from '../../src/findings-list/index.js';
+import { createImportToast } from '../../src/host/index.js';
 
 import {
   bootstrapBpmnModeler,
@@ -274,5 +278,195 @@ describe('the DRD of dmn-js', () => {
     if (name === 'one column') {
       expect(distances('Decision_Table').left).toBeCloseTo(DEFAULT_DISTANCE, 0);
     }
+  });
+});
+
+describe('the import toast', () => {
+
+  // The canvas of a window that is about 660 pixels high.
+  const FLAT = { width: 880, height: 290 };
+
+  // Show the toast the way a host does. Its element is no child of the canvas.
+  function showToast(host) {
+    const container = host.canvas.getContainer().closest('.bpd-test-container');
+
+    container.style.position = 'relative';
+
+    const toast = createImportToast({ container });
+
+    toast.show({
+      message: 'Import finished with 1 warning',
+      detail: 'synthetic warning\nline: 5\ncolumn: 6\nnested error: synthetic',
+      warningCount: 1
+    });
+
+    // Higher than a shape with its markers.
+    expect(boxOf(toast.element).height).toBeGreaterThan(100);
+
+    return toast;
+  }
+
+  const shapeOf = (host, elementId) => host.graphics(elementId).querySelector('.djs-visual > rect');
+
+  // Scroll until the shape lies behind the toast.
+  function moveBehind(host, toast, elementId) {
+    const cover = boxOf(toast.element);
+    const shape = boxOf(shapeOf(host, elementId));
+
+    host.canvas.scroll({
+      dx: cover.left + 20 - shape.left,
+      dy: cover.top + cover.height / 2 - shape.top - shape.height / 2
+    });
+  }
+
+  function overlaps(a, b) {
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  }
+
+  function expectFree(host, toast, elementId) {
+    expect(overlaps(boxOf(shapeOf(host, elementId)), boxOf(toast.element))).toBe(false);
+    expect(reachable(host.marker(elementId))).toBe(1);
+  }
+
+  it.each(CORNERS)('does not cover the element nor its marker at %s after a click on a row', async (corner) => {
+    const host = await bootstrap({ size: FLAT, corner });
+    const toast = showToast(host);
+
+    moveBehind(host, toast, 'Task_1');
+
+    expect(reachable(host.marker('Task_1'))).toBeLessThan(1);
+
+    host.activate('Task_1');
+
+    expectFree(host, toast, 'Task_1');
+
+    // The element does not get behind the palette instead.
+    expect(boxOf(host.palette()).right).toBeLessThan(boxOf(host.marker('Task_1')).left);
+  });
+
+  it.each([ 0.5, 2 ])('does not cover the element at the zoom %s', async (zoom) => {
+    const host = await bootstrap({ size: LOW });
+    const toast = showToast(host);
+
+    host.canvas.zoom(zoom);
+
+    moveBehind(host, toast, 'Task_1');
+    host.activate('Task_1');
+
+    expectFree(host, toast, 'Task_1');
+  });
+
+  it('leaves the context pad of the element free', async () => {
+    const host = await bootstrap({ size: FLAT });
+    const toast = showToast(host);
+
+    moveBehind(host, toast, 'Task_1');
+    host.activate('Task_1');
+
+    const pad = document.querySelector('.djs-context-pad');
+
+    // The editor puts it at the element in the next frame.
+    await expect.poll(() => boxOf(pad).left).toBeGreaterThan(boxOf(shapeOf(host, 'Task_1')).right);
+
+    expect(overlaps(boxOf(pad), boxOf(toast.element))).toBe(false);
+  });
+
+  it('brings out an element that comes back from below', async () => {
+    const host = await bootstrap({ size: FLAT });
+    const toast = showToast(host);
+
+    moveBehind(host, toast, 'Task_1');
+    host.canvas.scroll({ dx: 0, dy: 400 });
+
+    host.activate('Task_1');
+
+    expectFree(host, toast, 'Task_1');
+  });
+
+  it('moves the element above the toast, if the canvas is high enough', async () => {
+    const host = await bootstrap({ size: LOW });
+    const toast = showToast(host);
+
+    moveBehind(host, toast, 'Task_1');
+
+    const { left } = host.distances('Task_1');
+
+    host.activate('Task_1');
+
+    expectFree(host, toast, 'Task_1');
+
+    // It does not move to the side.
+    expect(host.distances('Task_1').left).toBeCloseTo(left, 0);
+  });
+
+  it('uses the upper left corner, if the canvas is too small for both', async () => {
+    const host = await bootstrap({ size: { width: 460, height: 350 } });
+
+    moveBehind(host, showToast(host), 'Task_1');
+    host.activate('Task_1');
+
+    expect(host.distances('Task_1').top).toBeCloseTo(DEFAULT_DISTANCE, 0);
+    expect(boxOf(host.palette()).right).toBeLessThan(boxOf(shapeOf(host, 'Task_1')).left);
+  });
+
+  it('moves the canvas once and not again on the next click', async () => {
+    const host = await bootstrap({ size: FLAT });
+
+    moveBehind(host, showToast(host), 'Task_1');
+    host.activate('Task_1');
+
+    const view = host.canvas.viewbox();
+
+    host.activate('Task_1');
+
+    expect(host.canvas.viewbox()).toMatchObject({ x: view.x, y: view.y });
+  });
+
+  it('does not move an element that it leaves free', async () => {
+    const host = await bootstrap({ size: LOW });
+    const toast = showToast(host);
+
+    // Above the toast, with the usual distance to the edges.
+    const { left, top } = host.distances('Task_1');
+
+    host.canvas.scroll({ dx: 600 - left, dy: 150 - top });
+
+    const before = host.canvas.viewbox();
+
+    host.activate('Task_1');
+
+    expect(host.canvas.viewbox()).toMatchObject({ x: before.x, y: before.y });
+    expectFree(host, toast, 'Task_1');
+  });
+
+  it('takes no room once it is closed', async () => {
+    const host = await bootstrap({ size: FLAT });
+    const toast = showToast(host);
+
+    toast.close();
+
+    host.hide('Task_1', 'right');
+    host.activate('Task_1');
+
+    expect(host.distances('Task_1').right).toBeCloseTo(DEFAULT_DISTANCE, 0);
+  });
+
+  it('keeps an element of the DRD of dmn-js free', async () => {
+    const editor = await bootstrapDmnModeler({
+      modules: [ CanvasModule, FindingsListModule ],
+      xml: simpleDmn,
+      config: { container: createContainer(FLAT) }
+    });
+
+    const host = setup(editor, [ 'Decision_Table' ]);
+    const toast = showToast(host);
+
+    moveBehind(host, toast, 'Decision_Table');
+
+    expect(reachable(host.marker('Decision_Table'))).toBeLessThan(1);
+
+    host.activate('Decision_Table');
+
+    expectFree(host, toast, 'Decision_Table');
   });
 });

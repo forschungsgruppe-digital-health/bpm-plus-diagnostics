@@ -37,6 +37,13 @@ const source = SOURCES.BPMNLINT;
 export const LINT_FAILED_KEY = lintFailedKey(source);
 
 /**
+ * The start of the ID that diagram-js gives the root of an empty canvas. A file without
+ * a diagram leaves such a canvas. Its elements are then nowhere to be shown, and the
+ * user knows no element with this ID.
+ */
+const IMPLICIT_ROOT = '__implicitroot';
+
+/**
  * Flatten the `issues` of the event `linting.completed` of bpmn-js-bpmnlint.
  *
  * The plugin groups the reports by the element that shows them. For a report
@@ -44,7 +51,8 @@ export const LINT_FAILED_KEY = lintFailedKey(source);
  * the root element. It keeps the reported element as `actualElementId`.
  *
  * This function undoes that. It returns every report with the `id` that the
- * rule reported, next to the element that shows it.
+ * rule reported, next to the element that shows it. Reports under the root of an
+ * empty canvas are left out.
  *
  * @param {Record<string, Object[]> | null | undefined} issues
  *
@@ -54,6 +62,10 @@ export function reportsFromLintingIssues(issues) {
   const entries = [];
 
   for (const shownAt of Object.keys(issues || {})) {
+    if (isImplicitRoot(shownAt)) {
+      continue;
+    }
+
     for (const issue of asList(issues[shownAt])) {
       const { isChildIssue, actualElementId, ...report } = issue;
 
@@ -94,7 +106,8 @@ export function findingFromReport(report, options) {
 }
 
 /**
- * Convert lint reports to findings. Reports with an unknown category are left out.
+ * Convert lint reports to findings. Reports with an unknown category and reports at
+ * the root of an empty canvas are left out.
  *
  * @param {Iterable<{ report: LintReport, elementId?: string | null }>} entries
  * @param {{ translate?: Translate }} [options]
@@ -102,7 +115,9 @@ export function findingFromReport(report, options) {
  * @return {LintFinding[]}
  */
 export function findingsFromReports(entries, options) {
-  return convertReports(entries, { ...options, source });
+  const shown = [ ...entries ].filter(({ elementId }) => !isImplicitRoot(elementId));
+
+  return convertReports(shown, { ...options, source });
 }
 
 /**
@@ -115,6 +130,10 @@ export function findingsFromReports(entries, options) {
  */
 export function lintFailedFinding(error, options) {
   return failedFinding(error, { ...options, source });
+}
+
+function isImplicitRoot(elementId) {
+  return typeof elementId === 'string' && elementId.startsWith(IMPLICIT_ROOT);
 }
 
 function asList(value) {

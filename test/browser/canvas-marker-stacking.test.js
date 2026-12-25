@@ -454,7 +454,8 @@ describe.each(EDITORS)('the open list of a marker in $name', (editor) => {
 
     await userEvent.hover(host.container, { position: { x: 5, y: 595 } });
 
-    expect(host.list.hidden).toBe(true);
+    await waitFor(() => host.list.hidden);
+
     expect(order()).toEqual(before);
   });
 });

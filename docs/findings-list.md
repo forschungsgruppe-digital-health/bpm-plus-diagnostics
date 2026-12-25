@@ -217,6 +217,10 @@ Details:
   the default of diagram-js. A palette with two columns at the left edge is wider than
   that. The element then keeps 30 pixels to the palette. So the palette covers neither the
   element nor its marker.
+- An open [import toast](host-renderers.md#import-toast-sketch-number-9) can lie over the
+  place where the element would be. The element then moves above the toast. In a canvas that
+  is too low for that, it moves to the left of the toast. An element that the toast leaves
+  free does not move.
 - The entry is resolved through the panel adapter
   (`bpmPlusDiagnosticsPanelAdapter.resolveEntryIds`), if the editor has it. The
   fallback entry of the adapter applies then. Without the adapter the same

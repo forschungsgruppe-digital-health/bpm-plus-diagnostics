@@ -756,6 +756,30 @@ const INTERACTIONS = {
     await assertVisible(page, '#demo-canvas .bpd-marker');
   },
 
+  // In a narrow window the diagram needs the whole width of the canvas, and the palette
+  // covers a part of it. Only the BPMN tab fits its diagram.
+  async 'the first element is free in a window of 1024 pixels'(page, tab, base) {
+    if (tab !== 'bpmn') {
+      return;
+    }
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+
+    try {
+      await page.goto(`${base}?tab=${tab}&scenario=clean`);
+      await ready(page, tab, 'clean');
+
+      const palette = await page.locator('#demo-canvas .djs-palette').boundingBox();
+      const start = await page.locator('#demo-canvas [data-element-id="StartEvent_Demo"]').boundingBox();
+
+      assert(start.x > palette.x + palette.width,
+        `the start event begins at ${start.x}, the palette ends at ${palette.x + palette.width}`);
+      await checkDiagramRoom(page);
+    } finally {
+      await page.setViewportSize(VIEWPORT);
+    }
+  },
+
   // WCAG 2.2, 3.2.2 On Input: a change of the scenario or of the tab leaves
   // the focus at the control.
   async 'the shell controls keep the focus'(page, tab, base) {
