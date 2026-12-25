@@ -26,6 +26,9 @@ const SOURCE_SERVICE = 'bpmPlusDiagnosticsBpmnlintSource';
 
 const UNCHECKED_KEY = `bpd-unchecked:Task_1:${UNCHECKED_MESSAGE}`;
 
+// The same process without its diagram. bpmn-js reads it and shows an empty canvas.
+const noDiagramBpmn = simpleBpmn.replace(/<bpmndi:BPMNDiagram[^]*<\/bpmndi:BPMNDiagram>/, '');
+
 async function waitFor(check, timeout = 3000) {
   const start = Date.now();
 
@@ -123,6 +126,17 @@ export function describeBpmnlintSource() {
 
       expect(diagnostics.getByElement('Task_1')).toHaveLength(1);
       expect(source.getFindings()).toEqual(findings);
+    });
+
+    it('names no element for a file without a diagram', async () => {
+      const { modeler, diagnostics, source } = await bootstrapSource({ bpmnlint: standalone });
+
+      await expect(modeler.importXML(noDiagramBpmn)).rejects.toThrow(/no diagram to display/);
+
+      expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
+
+      // Also if the host lints on its own. Only the rule that throws is left.
+      expect(keysOf(await source.lint())).toEqual([ `bpd-broken::${BROKEN_MESSAGE}` ]);
     });
 
     it('turns a rule-error into a finding with the severity error', async () => {
@@ -488,6 +502,22 @@ export function describeBpmnlintSource() {
         `bpd-process:Process_Synthetic:${PROCESS_MESSAGE}`,
         UNCHECKED_KEY
       ]);
+    });
+
+    it('reports nothing for a file without a diagram', async () => {
+      const { modeler, diagnostics, completed } = await bootstrapAdopt();
+
+      await expect(modeler.importXML(noDiagramBpmn)).rejects.toThrow(/no diagram to display/);
+      await waitFor(() => completed.length);
+
+      // The plugin files every report under the root that diagram-js makes up.
+      expect(Object.keys(completed.at(-1))).toEqual([ expect.stringMatching(/^__implicitroot/) ]);
+      expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
+
+      await modeler.importXML(simpleBpmn);
+      await waitFor(() => completed.length > 1);
+
+      expect(diagnostics.getBySource('bpmnlint')).toHaveLength(4);
     });
 
     it('turns a rule-error into a finding with the severity error', async () => {
