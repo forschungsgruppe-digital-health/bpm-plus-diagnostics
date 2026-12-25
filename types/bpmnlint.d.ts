@@ -113,6 +113,7 @@ export function reportsFromLintResults(results: LintResults | null | undefined):
  * Flatten the `issues` of the event `linting.completed` of bpmn-js-bpmnlint.
  * Every report gets back the `id` that the rule reported. `elementId` is the
  * element that shows the report. It is `null` for a report without an element.
+ * Reports under the root of an empty canvas are left out.
  */
 export function reportsFromLintingIssues(
   issues: Record<string, object[]> | null | undefined
@@ -129,7 +130,10 @@ export interface FindingFromReportOptions {
 /** Convert one lint report to a finding. Returns `null` for an unknown category. */
 export function findingFromReport(report: LintReport, options?: FindingFromReportOptions): LintFinding | null;
 
-/** Convert lint reports to findings. Reports with an unknown category are left out. */
+/**
+ * Convert lint reports to findings. Reports with an unknown category and reports at the
+ * root of an empty canvas are left out.
+ */
 export function findingsFromReports(
   entries: Iterable<{ report: LintReport; elementId?: string | null }>,
   options?: { translate?: Translate }
