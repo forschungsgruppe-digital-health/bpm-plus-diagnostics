@@ -429,7 +429,7 @@ describe('the list of a marker on a corner', () => {
 
     await userEvent.hover(container, { position: { x: 5, y: 5 } });
 
-    expect(isVisible(list)).toBe(false);
+    await waitFor(() => !isVisible(list));
   });
 });
 

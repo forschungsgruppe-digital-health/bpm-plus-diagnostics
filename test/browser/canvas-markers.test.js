@@ -412,7 +412,37 @@ describe('marker hover list', () => {
 
     await userEvent.hover(container, { position: { x: 5, y: 5 } });
 
-    expect(isVisible(list)).toBe(false);
+    await waitFor(() => !isVisible(list));
+  });
+
+  it('stays open while the pointer takes the straight way to a message', async () => {
+    const { diagnostics, buttonOf, listOf, container, get } = await bootstrap();
+
+    get('canvas').scroll({ dx: 0, dy: 200 });
+
+    diagnostics.set('sample-a', [ finding('a1', 'Task_1', 'error', { message: 'Synthetic finding with a long text that makes the list wide.' }) ]);
+
+    await userEvent.hover(buttonOf('Task_1'));
+
+    const list = listOf('Task_1');
+    const canvas = container.getBoundingClientRect();
+    const button = buttonOf('Task_1').getBoundingClientRect();
+
+    // The list is wider than the marker. The way to the middle of its text leaves
+    // the marker at the side and crosses the canvas.
+    const between = { x: button.right + 6 - canvas.left, y: button.top + 4 - canvas.top };
+
+    await userEvent.hover(container, { position: between, force: true });
+
+    expect(list.parentElement.matches(':hover')).toBe(false);
+    expect(isVisible(list)).toBe(true);
+
+    await userEvent.hover(list.querySelector('.bpd-marker__message'));
+
+    // Longer than the list waits for the pointer.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(isVisible(list)).toBe(true);
   });
 
   it('lies above the markers of other elements', async () => {

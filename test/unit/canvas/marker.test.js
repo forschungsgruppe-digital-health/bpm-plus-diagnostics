@@ -34,10 +34,15 @@ const info = {
 /** @type {Array<{ destroy: () => void }>} */
 const markers = [];
 
+// How long a list waits for the pointer, in milliseconds.
+const CLOSE_DELAY = 250;
+
 afterEach(() => {
   while (markers.length) {
     markers.pop().destroy();
   }
+
+  vi.useRealTimers();
 });
 
 function mount(findings, options = {}) {
@@ -165,7 +170,9 @@ describe('marker list', () => {
     expect(marker.list.hidden).toBe(true);
   });
 
-  it('opens on hover and closes when the pointer leaves', () => {
+  it('opens on hover and closes when the pointer has left', () => {
+    vi.useFakeTimers();
+
     const marker = mount([ error ]);
 
     fire(marker.root, 'mouseenter');
@@ -175,9 +182,89 @@ describe('marker list', () => {
     expect(marker.root.classList.contains('bpd-marker--open')).toBe(true);
 
     fire(marker.root, 'mouseleave');
+    vi.advanceTimersByTime(CLOSE_DELAY);
 
     expect(marker.isOpen()).toBe(false);
     expect(marker.list.hidden).toBe(true);
+  });
+
+  it('waits for a pointer on its way to the list', () => {
+    vi.useFakeTimers();
+
+    const marker = mount([ error ]);
+
+    fire(marker.root, 'mouseenter');
+    fire(marker.root, 'mouseleave');
+    vi.advanceTimersByTime(CLOSE_DELAY - 1);
+
+    expect(marker.isOpen()).toBe(true);
+
+    // The list is a child of the root, so the root sees the pointer again.
+    fire(marker.root, 'mouseenter');
+    vi.advanceTimersByTime(10 * CLOSE_DELAY);
+
+    expect(marker.isOpen()).toBe(true);
+  });
+
+  it('does not wait after Escape, and opens on the next hover', () => {
+    const marker = mount([ error ]);
+
+    fire(marker.root, 'mouseenter');
+    fire(marker.root, 'mouseleave');
+    fire(document.body, 'keydown', { key: 'Escape' });
+
+    expect(marker.isOpen()).toBe(false);
+
+    fire(marker.root, 'mouseenter');
+
+    expect(marker.isOpen()).toBe(true);
+  });
+
+  it('does not wait after close(), and opens on the next hover', () => {
+    const marker = mount([ error ]);
+
+    fire(marker.root, 'mouseenter');
+    fire(marker.root, 'mouseleave');
+    marker.close();
+
+    expect(marker.isOpen()).toBe(false);
+
+    fire(marker.root, 'mouseenter');
+
+    expect(marker.isOpen()).toBe(true);
+  });
+
+  it.each([ 'hover', 'focus' ])('does not wait once another marker opens on %s', (way) => {
+    const marker = mount([ error ]);
+    const other = mount([ warning ]);
+
+    fire(marker.root, 'mouseenter');
+    fire(marker.root, 'mouseleave');
+
+    if (way === 'hover') {
+      fire(other.root, 'mouseenter');
+    } else {
+      other.button.focus();
+    }
+
+    expect(marker.isOpen()).toBe(false);
+    expect(other.isOpen()).toBe(true);
+  });
+
+  it('leaves no timer behind', () => {
+    vi.useFakeTimers();
+
+    const marker = mount([ error ]);
+
+    fire(marker.root, 'mouseenter');
+    fire(marker.root, 'mouseleave');
+
+    expect(vi.getTimerCount()).toBe(1);
+
+    marker.destroy();
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(marker.isOpen()).toBe(false);
   });
 
   it('opens on focus and closes on blur', () => {
@@ -193,11 +280,14 @@ describe('marker list', () => {
   });
 
   it('stays open while either the pointer or the focus is on it', () => {
+    vi.useFakeTimers();
+
     const marker = mount([ error ]);
 
     marker.button.focus();
     fire(marker.root, 'mouseenter');
     fire(marker.root, 'mouseleave');
+    vi.advanceTimersByTime(10 * CLOSE_DELAY);
 
     expect(marker.isOpen()).toBe(true);
   });
