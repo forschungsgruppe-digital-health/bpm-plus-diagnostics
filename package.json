@@ -1,6 +1,6 @@
 {
   "name": "@forschungsgruppe-digital-health/bpm-plus-diagnostics",
-  "version": "0.1.0-rc.3",
+  "version": "0.1.0-rc.4",
   "description": "Extension for bpmn.io to collect errors, warnings and hints from linters, the diagram import and other extensions. Shows them on the canvas, in the properties panel and in a findings list. BPMN and DMN, no CMMN. Experimental.",
   "keywords": [
     "bpmn",
