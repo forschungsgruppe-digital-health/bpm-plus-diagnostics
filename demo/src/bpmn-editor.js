@@ -12,6 +12,7 @@ import ImportModule from '../../src/import/index.js';
 import PanelAdapterModule from '../../src/properties-panel/index.js';
 
 import { CODING, bpmnDemoModdle } from './data.js';
+import { besidePalette } from './fit.js';
 import { createForeignSenderModule } from './foreign-sender.js';
 import { bannerHook, toastHook } from './host-rendering.js';
 import { createImportToastWithList } from './import-toast.js';
@@ -146,7 +147,21 @@ export function mountBpmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: 
     async importXML(xml) {
       await modeler.importXML(xml);
 
-      get('canvas').zoom('fit-viewport', 'auto');
+      const canvas = get('canvas');
+
+      canvas.zoom('fit-viewport', 'auto');
+
+      const container = canvas.getContainer();
+      const palette = container.querySelector('.djs-palette');
+
+      const view = besidePalette(
+        canvas.viewbox(),
+        palette.getBoundingClientRect().right - container.getBoundingClientRect().left
+      );
+
+      if (view) {
+        canvas.viewbox(view);
+      }
     },
 
     setServerReachable(value) {
