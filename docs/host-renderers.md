@@ -174,7 +174,9 @@ bindDmnImport(dmnModeler, { store, onSummary: toast.show });
 - **Role.** `role="status"`. With `showFailed` a failed import has `role="alert"`.
 - **Placement.** The lower right corner of the container. The offset keeps the
   bpmn.io logo free. Pass the canvas container, so the toast never covers the
-  properties panel.
+  properties panel. A click on a row of the
+  [findings list](findings-list.md#navigation) brings the element out from behind the
+  toast.
 
 A host action that leads to the [findings list](findings-list.md). `list` is the
 result of `mount`.

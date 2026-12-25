@@ -47,11 +47,11 @@ export const SHOW_ENTRY_EVENT = 'propertiesPanel.showEntry';
 const DEFAULT_DISTANCE = 100;
 
 /**
- * The room between the palette and an element. A marker on a left corner and the
- * label below an event reach over the edge of their element. A palette with one
- * column ends at 68 pixels, so it keeps the default distance.
+ * The room between an element and what lies over the canvas, the palette or the import
+ * toast. A marker on a corner and the label below an event reach over the edge of their
+ * element. A palette with one column ends at 68 pixels, so it keeps the default distance.
  */
-const PALETTE_ROOM = 30;
+const COVER_ROOM = 30;
 
 export default class BpmPlusDiagnosticsFindingsList {
 
@@ -358,17 +358,21 @@ function targetOf(element) {
 // The palette lies over the left edge of the canvas. With two columns it is wider
 // than the default distance and would cover the element or its marker.
 function scrollToElement(canvas, element) {
-  const left = paletteEnd(canvas) + PALETTE_ROOM;
+  const left = Math.max(paletteEnd(canvas) + COVER_ROOM, DEFAULT_DISTANCE);
 
+  // diagram-js keeps the default distance to every edge that has no other one.
   if (left > DEFAULT_DISTANCE) {
-    canvas.scrollToElement(element, {
-      top: DEFAULT_DISTANCE,
-      right: DEFAULT_DISTANCE,
-      bottom: DEFAULT_DISTANCE,
-      left
-    });
+    canvas.scrollToElement(element, { left });
   } else {
     canvas.scrollToElement(element);
+  }
+
+  // The toast covers a part of the canvas only. So the element gives way only if the
+  // toast covers its new place.
+  const room = roomForToast(canvas, element);
+
+  if (room) {
+    canvas.scrollToElement(element, { left, ...room });
   }
 }
 
@@ -394,4 +398,54 @@ function paletteEnd(canvas) {
   const end = right - bounds.left;
 
   return width > height || end > bounds.width / 2 ? 0 : end;
+}
+
+/**
+ * The distance to an edge of the canvas that brings an element out from behind an import
+ * toast. The element moves above the toast, if the canvas is high enough for that. Else it
+ * moves to the left of the toast. Without the room for that, diagram-js puts it into the
+ * upper left corner.
+ *
+ * The host picks the container of the toast. It is rarely a child of the canvas. So the
+ * place on the screen decides whether a toast covers the element.
+ *
+ * @param {Object} canvas
+ * @param {Object} element
+ *
+ * @return {{ bottom: number } | { right: number } | null} `null` if no toast covers the element
+ */
+function roomForToast(canvas, element) {
+  const container = typeof canvas.getContainer === 'function' ? canvas.getContainer() : null;
+
+  if (!container || !element.parent) {
+    return null;
+  }
+
+  const bounds = container.getBoundingClientRect();
+
+  for (const node of container.getRootNode().querySelectorAll('.bpd-toast')) {
+    const toast = node.getBoundingClientRect();
+    const { x, y, width, height } = canvas.getAbsoluteBBox(element);
+
+    const left = bounds.left + x - COVER_ROOM;
+    const top = bounds.top + y - COVER_ROOM;
+
+    // The live region of a closed toast stays in the page. It has no height.
+    if (
+      toast.height === 0 ||
+      left > toast.right || left + width + 2 * COVER_ROOM < toast.left ||
+      top > toast.bottom || top + height + 2 * COVER_ROOM < toast.top
+    ) {
+      continue;
+    }
+
+    const bottom = bounds.bottom - toast.top + COVER_ROOM;
+
+    // The context pad is at the right side of the element. It fits into the default distance.
+    return bounds.height - DEFAULT_DISTANCE - bottom > height
+      ? { bottom }
+      : { right: bounds.right - toast.left + DEFAULT_DISTANCE };
+  }
+
+  return null;
 }
