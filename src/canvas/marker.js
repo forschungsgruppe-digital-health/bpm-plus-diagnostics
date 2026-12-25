@@ -20,7 +20,8 @@
  * Escape closes it. Near an edge of the canvas it opens to the other side. The
  * button references the list through `aria-describedby`, so assistive technology
  * reads the findings after the label. The pointer can move onto the list
- * (WCAG 1.4.13).
+ * (WCAG 1.4.13). The list waits a moment for it, because the straight way from
+ * the marker to a message crosses the canvas.
  *
  * Messages are set as text. No finding can inject markup.
  *
@@ -58,8 +59,14 @@ const OPEN_CLASS = 'bpd-marker--open';
 const LIST_END_CLASS = 'bpd-marker__list--end';
 const LIST_BELOW_CLASS = 'bpd-marker__list--below';
 
+// How long a list stays open after the pointer has left, in milliseconds.
+const CLOSE_DELAY = 250;
+
 // Unique within the document, also across several editors on one page.
 let listIds = 0;
+
+// Closes the list that waits for the pointer. Another list that opens calls it.
+let closeWaiting = null;
 
 function createElement(document, name, className, text) {
   const node = document.createElement(name);
@@ -143,13 +150,43 @@ export function createMarker({ document, translate: hostTranslate, getBoundary, 
   let dismissed = false;
   let open = false;
 
+  // Runs while the list waits for the pointer to come back.
+  let timer = null;
+
+  function stopWaiting() {
+    clearTimeout(timer);
+
+    timer = null;
+
+    if (closeWaiting === leave) {
+      closeWaiting = null;
+    }
+  }
+
+  function leave() {
+    stopWaiting();
+
+    hovered = false;
+    sync();
+  }
+
+  function dismiss() {
+    dismissed = true;
+
+    // The pointer of a list that waits has left already.
+    if (timer === null) {
+      sync();
+    } else {
+      leave();
+    }
+  }
+
   function onDocumentKeydown(event) {
     if (event.key !== 'Escape' || !open) {
       return;
     }
 
-    dismissed = true;
-    sync();
+    dismiss();
 
     // With the focus in the marker the key press is used up. The editor must
     // not treat it as a second command. With the focus elsewhere the list
@@ -222,6 +259,8 @@ export function createMarker({ document, translate: hostTranslate, getBoundary, 
     // The listener only exists while a list is open. Capture phase, so the
     // key reaches it before the keyboard handling of the editor.
     if (open) {
+      closeWaiting?.();
+
       document.addEventListener('keydown', onDocumentKeydown, true);
 
       place();
@@ -231,13 +270,21 @@ export function createMarker({ document, translate: hostTranslate, getBoundary, 
   }
 
   root.addEventListener('mouseenter', () => {
+    stopWaiting();
+
     hovered = true;
     sync();
   });
 
   root.addEventListener('mouseleave', () => {
-    hovered = false;
-    sync();
+    if (!open || focused) {
+      leave();
+
+      return;
+    }
+
+    timer = setTimeout(leave, CLOSE_DELAY);
+    closeWaiting = leave;
   });
 
   root.addEventListener('focusin', () => {
@@ -297,15 +344,13 @@ export function createMarker({ document, translate: hostTranslate, getBoundary, 
 
     close() {
       if (open) {
-        dismissed = true;
-        sync();
+        dismiss();
       }
     },
 
     destroy() {
-      hovered = false;
       focused = false;
-      sync();
+      leave();
 
       root.remove();
     }

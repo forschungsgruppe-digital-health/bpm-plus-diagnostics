@@ -296,7 +296,10 @@ overlays of the type `linting`. They never remove the markers of this library.
 - With the focus on the marker, Escape does not reach the editor. With the focus
   elsewhere, Escape closes a hovered list and goes on to the page.
 - The pointer can move from the marker onto the list. The list has no gap to the
-  marker (WCAG 1.4.13).
+  marker (WCAG 1.4.13). The list is wider than the marker, so the straight way to a
+  message crosses the canvas. The list stays open for 250 milliseconds after the
+  pointer has left. Escape closes it at once, and so does the list of another marker
+  that opens.
 - Severity is never shown by colour alone (WCAG 1.4.1). Each icon has its own
   glyph, and the warning has its own shape. Every list item also names its severity as text for assistive
   technology.
