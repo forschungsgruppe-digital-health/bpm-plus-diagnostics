@@ -53,6 +53,7 @@ import {
   findRendering,
   hostRule
 } from '../src/options.js';
+import { besidePalette } from '../src/fit.js';
 import { DEFAULT_SCENARIO, SCENARIOS, findScenario } from '../src/scenarios.js';
 import { MIRROR_RULE, REQUEST_SOURCE, UNREACHABLE_KEY, checkCodings, checkServer } from '../src/terminology.js';
 
@@ -330,6 +331,56 @@ test('the shell has a labelled control for each option', async () => {
 
   for (const [ id, label ] of [ [ 'demo-precedence', 'Precedence' ], [ 'demo-render', 'Host rendering' ] ]) {
     assert.match(html, new RegExp(`<label[^>]*>\\s*<span>${label}</span>\\s*<select id="${id}"></select>\\s*</label>`));
+  }
+});
+
+// Without an icon the browser asks the host for /favicon.ico and reports a 404.
+test('the page brings its icon along', async () => {
+  const html = await readFile(path.join(demoDir, 'index.html'), 'utf8');
+
+  assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,[^"<>]+" \/>/);
+});
+
+// The view of the diagram -------------------------------------------------------
+
+// What `canvas.viewbox()` returns after `canvas.zoom('fit-viewport', 'auto')` for the
+// BPMN diagram of the demo, which is 596 pixels wide.
+function fitted(width, height = 390) {
+  const inner = { x: 62, y: 160, width: 596, height: 80 };
+  const scale = Math.min(1, width / inner.width);
+
+  return {
+    x: inner.x + inner.width / 2 - width / scale / 2,
+    y: inner.y + inner.height / 2 - height / scale / 2,
+    width: width / scale,
+    height: height / scale,
+    scale,
+    inner,
+    outer: { width, height }
+  };
+}
+
+test('a diagram that is free of the palette keeps its view', () => {
+  assert.equal(besidePalette(fitted(880), 114), null);
+  assert.equal(besidePalette(fitted(1500), 68), null);
+});
+
+test('a diagram behind the palette moves into the room beside it', () => {
+  for (const width of [ 623, 560, 760 ]) {
+    const { inner, ...before } = fitted(width);
+    const view = besidePalette({ inner, ...before }, 114);
+    const scale = width / view.width;
+
+    const left = (inner.x - view.x) * scale;
+    const right = width - left - inner.width * scale;
+
+    assert.ok(left > 114, `the diagram starts at ${left} of ${width} pixels`);
+    assert.ok(right > 0, `the diagram ends ${-right} pixels behind the edge`);
+    assert.ok(scale <= 1, 'the diagram is not enlarged');
+
+    // The height follows the scale and the middle stays.
+    assert.ok(Math.abs(view.height * scale - before.outer.height) < 1e-6);
+    assert.ok(Math.abs(view.y + view.height / 2 - (inner.y + inner.height / 2)) < 1e-6);
   }
 });
 
