@@ -243,6 +243,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 ├── CLAUDE.md                  # imports AGENTS.md
 ├── CONTRIBUTING.md            # dev workflow, Conventional Commits, releases
 ├── SECURITY.md                # supported versions, how to report a vulnerability
+├── CITATION.cff               # how to cite this library
 ├── CHANGELOG.md               # changes per version, written by Release Please
 ├── LICENSE                    # MIT
 ├── package.json               # exports, peers, scripts
@@ -421,6 +422,11 @@ Veröffentlichung liegt bei den Autor:innen.
 - Project: <https://mihubx.de/mihub/>
 - Funding record: [Förderkatalog des Bundes, FKZ 01ZZ2506A](https://foerderportal.bund.de/foekat/jsp/SucheAction.do?actionMode=view&fkz=01ZZ2506A)
 - Funder: BMFTR ([ROR 04pz7b180](https://ror.org/04pz7b180))
+
+## Citation
+
+If you use this software, please cite it with the metadata in
+[CITATION.cff](CITATION.cff). GitHub shows it under *Cite this repository*.
 
 ## License
 
