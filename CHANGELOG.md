@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.0-rc.4](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/compare/v0.1.0-rc.3...v0.1.0-rc.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bpmnlint:** leave out the lint results of a file without a diagram ([#117](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/issues/117)) ([e531232](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/e531232ac1f3e9f98fe40e21a7e7dfc41c5aa6b6))
+* **canvas:** keep the list of a marker open on the way to its text ([#116](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/issues/116)) ([e531232](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/e531232ac1f3e9f98fe40e21a7e7dfc41c5aa6b6))
+* **findings-list:** bring an element out from behind the import toast ([#115](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/issues/115)) ([e531232](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/e531232ac1f3e9f98fe40e21a7e7dfc41c5aa6b6))
+
+
+### Miscellaneous
+
+* release 0.1.0-rc.4 ([e531232](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/e531232ac1f3e9f98fe40e21a7e7dfc41c5aa6b6))
+
 ## [0.1.0-rc.3](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/compare/v0.1.0-rc.2...v0.1.0-rc.3) (2026-12-24)
 
 
