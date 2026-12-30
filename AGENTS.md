@@ -78,7 +78,7 @@ Edit a skill under `skills/` only. A new skill needs the links `.claude/skills/<
 
 ## Never do
 - Never monkey-patch or add global side effects. Importing a subpath has no side effects besides CSS imports.
-- Never hand-edit the version in `package.json`, `package-lock.json` or `.release-please-manifest.json`, and never edit `CHANGELOG.md`. Release Please owns them. If `npm run versions` fails, report which file differs.
+- Never hand-edit the version in `package.json`, `package-lock.json` or `.release-please-manifest.json`, and never edit `CHANGELOG.md`. Release Please owns them. The only exceptions are the repairs in *When a release run fails* in `docs/releasing.md`, if you are asked for one. If `npm run versions` fails, report the file or the version it names.
 - Never set the variables `NPM_PUBLISH` or `GH_PACKAGES_PUBLISH`, add `NPM_TOKEN`, or create or change the environments `npm` and `github-packages` without an explicit request.
 - Never use `git merge -s ours` by hand. `npm run release:sync` runs it after a check.
 - Never publish manually or outside the release workflow without an explicit request. Never create a tag, a release or the Release Please PR by hand.
@@ -116,7 +116,7 @@ to GitHub Packages. Feature branches are named `<type>/<issue-nr>-<slug>`. See
 - Conventions: `npm run conventions`
 - Package contents: `npm run pack:check` (`npm pack --dry-run` against the allow-list `src/`, `types/`, README, licence)
 - Release blockers: `npm run release:check` always checks. `npm run release:gate` is the same check as a step of `verify`. It only checks when the switch in `tools/release-gate.json` is on. See `docs/releasing.md`.
-- Versions (read-only): `npm run versions`. Every file that carries the release version agrees with `.release-please-manifest.json`.
+- Versions (read-only): `npm run versions`. Every file that carries the release version agrees with `.release-please-manifest.json`. After a release candidate it fails on a version that nobody asked for. See *Release candidates* in `docs/releasing.md`.
 - Publish check (not part of `validate`, CI runs it once a publish variable is set): `npm run publish:check -- --npm stage --github-packages true --repository forschungsgruppe-digital-health/bpm-plus-diagnostics --private false`. See `docs/publishing.md`.
 - Release helpers (both read `origin`): `npm run release:changes` prints the commit override for the PR from `dev` into `main`. `npm run release:sync` brings `main` back into `dev`. See `docs/releasing.md`.
 - Stylesheets: `npm run styles` (prefix, tokens, fallbacks), `npm run contrast` (WCAG 2.2 AA)

@@ -26,6 +26,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { build, preview } from 'vite';
 
+import { ELEMENTS } from '../src/data.js';
+
 const demoDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.resolve(demoDir, '..', 'docs', 'screenshots', 'demo');
 
@@ -763,18 +765,49 @@ const INTERACTIONS = {
       return;
     }
 
-    await page.setViewportSize({ width: 1024, height: 768 });
+    // In the higher window, the palette changes its columns while the page loads.
+    try {
+      for (const height of [ 768, 900 ]) {
+        await page.setViewportSize({ width: 1024, height });
+        await page.goto(`${base}?tab=${tab}&scenario=clean`);
+        await ready(page, tab, 'clean');
+
+        const palette = await page.locator('#demo-canvas .djs-palette').boundingBox();
+        const start = await page.locator('#demo-canvas [data-element-id="StartEvent_Demo"]').boundingBox();
+
+        assert(start.x > palette.x + palette.width,
+          `${height} pixels high: the start event begins at ${start.x}, the palette ends at ${palette.x + palette.width}`);
+        await checkDiagramRoom(page);
+      }
+    } finally {
+      await page.setViewportSize(VIEWPORT);
+    }
+  },
+
+  // The canvas remembers its size. The shell tells it when the size changes.
+  async 'a finding leads to its element after the window got narrower'(page, tab, base) {
+    await page.goto(`${base}?tab=${tab}&scenario=2`);
+    await ready(page, tab, '2');
+
+    const canvas = page.locator('#demo-canvas');
+    const element = canvas.locator(`[data-element-id="${ELEMENTS[tab].second}"]`);
+
+    // How far the element reaches over the right edge of the canvas, in pixels.
+    const hidden = async () => {
+      const [ frame, box ] = [ await canvas.boundingBox(), await element.boundingBox() ];
+
+      return Math.round(box.x + box.width - frame.x - frame.width);
+    };
 
     try {
-      await page.goto(`${base}?tab=${tab}&scenario=clean`);
-      await ready(page, tab, 'clean');
+      await page.setViewportSize({ ...VIEWPORT, width: 960 });
 
-      const palette = await page.locator('#demo-canvas .djs-palette').boundingBox();
-      const start = await page.locator('#demo-canvas [data-element-id="StartEvent_Demo"]').boundingBox();
+      assert(await hidden() > 0, 'the narrow window hides nothing of the element, so this check proves nothing');
 
-      assert(start.x > palette.x + palette.width,
-        `the start event begins at ${start.x}, the palette ends at ${palette.x + palette.width}`);
-      await checkDiagramRoom(page);
+      await page.locator('#demo-findings [data-finding-key]', { hasText: 'Code system version' })
+        .locator('button').first().click();
+
+      await poll(async () => await hidden() <= 0, async () => `the canvas hides ${await hidden()} pixels of the element`);
     } finally {
       await page.setViewportSize(VIEWPORT);
     }

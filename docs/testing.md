@@ -18,6 +18,7 @@ coverage and the CI jobs.
 | `npm run contrast` | `tools/contrast.mjs` | the colour pairs of the stylesheets | Node |
 | `npm run i18n` | `tools/check-i18n.mjs` | `examples/i18n/de.js` | Node |
 | `npm run pack:check` | `tools/check-package-contents.mjs` | the file list of `npm pack --dry-run` | Node |
+| `npm run versions` | `tools/check-versions.mjs` | the files that carry the release version, the last two entries of `CHANGELOG.md` | Node |
 | `npm run release:gate` | `tools/check-release-blockers.mjs --gate` | `LICENSE`, the version files, the lock file, the candidate before a candidate in `CHANGELOG.md`. Only when the switch in `tools/release-gate.json` is on | Node |
 | `npm run verify` | | lint, conventions, versions, package contents, release gate, styles, contrast, i18n, `npm run test:types`, `npm test` | |
 

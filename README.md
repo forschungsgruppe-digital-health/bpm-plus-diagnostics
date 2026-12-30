@@ -317,7 +317,7 @@ npm run verify     # lint, package conventions, package contents, style and text
 | `npm run matrix:install -- lowest` | Installs one peer set of `test/matrix.json` without changing `package.json`. |
 | `npm run verify` | Lint, package conventions, package contents, release gate, styles, contrast, translations, type tests and `npm test`. This is the quality gate. |
 | `npm run validate` | Runs `verify`. CI and the release workflow call it. |
-| `npm run versions` | Every file that carries the release version agrees with `.release-please-manifest.json`. Part of `verify`. |
+| `npm run versions` | Every file that carries the release version agrees with `.release-please-manifest.json`. After a release candidate, somebody asked for the version. Part of `verify`. |
 | `npm run publish:check` | Nothing in the repository would stop a release to the registries. CI runs it once publishing is on. See [Publishing](docs/publishing.md#2-run-the-publish-check). |
 | `npm run release:changes`, `npm run release:sync` | Helpers for a release. See [Releasing](docs/releasing.md#bringing-dev-into-main). |
 | `npm run release:check` | No known release blocker is left, for example an unnamed copyright holder in `LICENSE` or a version that is not valid SemVer. See [Releasing](docs/releasing.md#versions). |

@@ -27,7 +27,7 @@ the release workflow call `npm run validate`.
 | `npm run lint` | ESLint over the sources, tools and tests |
 | `npm run conventions` | `package.json` follows the packaging rules |
 | `npm run pack:check` | `npm pack --dry-run` lists only intended files |
-| `npm run versions` | Every file that carries the release version agrees with `.release-please-manifest.json` |
+| `npm run versions` | Every file that carries the release version agrees with `.release-please-manifest.json`. After a release candidate, somebody asked for the version. |
 | `npm run styles` | The stylesheets use `bpd-` classes and `--bio-*` tokens with the fallbacks of `@bpmn-io/theme`. The stylesheet for the properties panel uses a fixed list of panel selectors. See [docs/theming.md](docs/theming.md). |
 | `npm run contrast` | Every colour pair meets WCAG 2.2 AA with the default values |
 | `npm run i18n` | The German example covers every text. See [docs/i18n.md](docs/i18n.md). |
@@ -164,7 +164,9 @@ has the whole list.
 
 Release Please owns the version, the changelog and the tag. Never edit the
 version in `package.json` or `.release-please-manifest.json` by hand. Never edit
-`CHANGELOG.md`. Never publish by hand.
+`CHANGELOG.md`. Only
+[When a release run fails](docs/releasing.md#when-a-release-run-fails) names
+repairs by hand. Never publish by hand.
 
 1. A maintainer brings `dev` into `main` with one squash-merged pull request.
    Its description lists every change in a commit override.
