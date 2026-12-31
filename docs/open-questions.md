@@ -5,8 +5,10 @@ names the place that describes the result. That place is the source of truth.
 
 The page was the list of questions that the first issues raised. Every question
 had a default, and the code follows it. A default that nobody questioned is
-described in the guide of its building block. The questions that still need an
-answer before `0.1.0` are an issue of the repository, not an entry here.
+described in the guide of its building block. A question that still needs an
+answer before `0.1.0` is not an entry here. It belongs in the issues of the
+repository. The roadmap is
+[issue 22](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/issues/22).
 
 The maintainers also accepted the ADRs on 2026-12-22. See
 [arc42 section 9](arc42/09_architecture_decisions.md).
