@@ -16,8 +16,9 @@ coordinator the subpath `./dmn`.
 - The findings list opens the view of a finding (sketch number 8).
 - The properties panel of the DRD shows the findings (sketch numbers 4 to 7).
 
-Decision tables and expressions get the list and the panel only. Nothing is
-highlighted in a table cell. That is not part of v0.1.
+Decision tables and expressions get the findings list only. These views have no
+overlays and no properties panel. Nothing is highlighted in a table cell. That
+is not part of v0.1.
 
 [ADR-0007](adr/0007-dmn-coordinator-on-manager-level.md) records the decisions.
 
@@ -57,6 +58,8 @@ import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas/canvas.css'
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list/findings-list.css';
 import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel/properties-panel.css';
 
+import dmnlintConfig from './.dmnlintrc';
+
 const store = createDiagnosticsStore();
 
 // Step 1: the options of dmn-js.
@@ -75,13 +78,17 @@ const dmnModeler = new DmnModeler(withDmnDiagnostics({
 // Step 2: the manager.
 const diagnostics = createDmnDiagnostics(dmnModeler, {
   store,
-  dmnlint: { Linter, config, resolver }
+  dmnlint: { Linter, config: dmnlintConfig.config, resolver: dmnlintConfig.resolver }
 });
 
 diagnostics.mountFindingsList(document.querySelector('#findings'));
 
 await dmnModeler.importXML(xml);
 ```
+
+`./.dmnlintrc` is a packed configuration.
+[Create the lint configuration](#create-the-lint-configuration) shows the file
+and the bundler setup.
 
 The two steps exist because dmn-js reads the view options when it creates an
 editor. Modules cannot be added to an editor later. The library does not write
@@ -192,7 +199,7 @@ loads the core and the lint code and nothing else.
 | `mode` | `auto`, `adopt` or `standalone`. The default is `auto`. See [Modes](#modes). |
 | `linter` | A ready linter. The source uses it for every run and cannot reset its rules. See [One linter per run](bpmnlint-source.md#one-linter-per-run). |
 | `Linter` | The `Linter` class of dmnlint. Every run creates one with `config` and `resolver`. |
-| `config`, `resolver` | A dmnlint configuration and its resolver, for example a packed config. |
+| `config`, `resolver` | A dmnlint configuration and its resolver. A packed configuration holds both. See [Create the lint configuration](#create-the-lint-configuration). |
 | `debounce` | The delay between a change and the lint run in milliseconds. The default is 300. |
 | `store` | The shared store. Without it the findings go to the service of the active view. |
 | `translate` | Translates the messages of the rules. |
@@ -223,6 +230,42 @@ findings that the plugin reported last.
 The name `bpmPlusDiagnosticsDmnlintSource` stays reserved in
 [ADR-0004](adr/0004-name-scope-and-naming-conventions.md). No view registers a
 service with that name. The source is no service of a view.
+
+### Create the lint configuration
+
+The file `.dmnlintrc` names the rules. It is JSON.
+
+```json
+{ "extends": "dmnlint:recommended" }
+```
+
+A bundler plugin packs the file into a module that exports
+`{ config, resolver }`.
+
+| Bundler | Plugin |
+|---|---|
+| Vite, Rollup | `rollup-plugin-dmnlint` |
+| webpack | `dmnlint-loader` |
+
+This is the `vite.config.js`:
+
+```js
+import dmnlint from 'rollup-plugin-dmnlint';
+
+export default { plugins: [ dmnlint() ] };
+```
+
+`rollup-plugin-dmnlint` 0.1.1 still names dmnlint 0.2 as its peer. Next to
+dmnlint 2.0.0 npm refuses to install it. The plugin works with dmnlint 2.0.0 if
+the `package.json` of the host has this override. `dmnlint-loader` 0.2.0 needs
+none.
+
+```json
+{ "overrides": { "rollup-plugin-dmnlint": { "dmnlint": "$dmnlint" } } }
+```
+
+The [bpmnlint source](bpmnlint-source.md#create-the-lint-configuration)
+describes the same step for bpmnlint.
 
 ### Modes
 
@@ -502,23 +545,3 @@ The coordinator adds no control of its own.
   opens an entry after the user activated a row. A browser test activates the
   rows by keyboard.
 - No colour is new. The contrast checks of the stylesheets stay valid.
-
-## Tests
-
-| File | Proves |
-|---|---|
-| `test/unit/dmnlint/model.test.js` | the index of the model, the shown element |
-| `test/unit/dmnlint/source.test.js` | lint after import and change, debounce, failure, translate, unbind, destroy |
-| `test/unit/dmn/coordinator.test.js` | the dmn-js options, the sources, navigation, the list, destroy |
-| `test/unit/dmn/navigation.test.js` | the navigation target, the comparison of two views |
-| `test/unit/dmnlint/adopt.test.js` | the modes, the adoption next to a test double of dmn-js-dmnlint, stale results, the same findings as the own linter |
-| `test/browser/dmn-lint-plugin.test.js` | the adoption in the real DRD with the real panel: findings, no second marker (K3), the plugin switched off, a view switch. Against the test double, and against the real plugin if it is installed. |
-| `test/unit/properties-panel/adapter.test.js` | two adapters on a shared store |
-| `test/unit/core/service.test.js` | no write through a destroyed service |
-| `test/browser/dmn.test.js` | DRD markers, findings after a view switch, dmnlint findings, list navigation across views, the panel without `getEntryId` and without `setDiagnostics` |
-| `test/dmnlint-optional-peer.test.mjs` | `./dmn` and `./dmnlint` load without dmnlint. No source file reads a private field of dmn-js. |
-| `test/exports.test.mjs` | the exact names that `./dmn` and `./dmnlint` export |
-| `test/layering.test.mjs` | `./dmnlint` reaches no display, no import source and no coordinator |
-| `test/types/dmn/dmn.ts`, `test/types/dmnlint/dmnlint.ts` | the declarations of `./dmn` and of `./dmnlint` |
-
-The browser tests run on both peer sets. See [testing.md](testing.md).

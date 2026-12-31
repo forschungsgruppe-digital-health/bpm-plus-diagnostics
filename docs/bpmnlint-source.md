@@ -55,8 +55,36 @@ const modeler = new BpmnModeler({
 ```
 
 `./.bpmnlintrc` is a packed configuration, as bpmn-js-bpmnlint uses it. It
-exports `{ config, resolver }`. A bundler plugin such as `bpmnlint-loader` or
-`rollup-plugin-bpmnlint` creates it.
+exports `{ config, resolver }`. A bundler plugin creates it.
+
+### Create the lint configuration
+
+The file `.bpmnlintrc` names the rules. It is JSON.
+
+```json
+{ "extends": "bpmnlint:recommended" }
+```
+
+A browser cannot import this file as it is. A bundler plugin packs it. The
+packed module holds the configuration and the code of its rules.
+
+| Bundler | Plugin |
+|---|---|
+| Vite, Rollup | `rollup-plugin-bpmnlint` |
+| webpack | `bpmnlint-loader` |
+
+Install the plugin as a development dependency next to `bpmnlint`. This is
+the `vite.config.js`:
+
+```js
+import bpmnlint from 'rollup-plugin-bpmnlint';
+
+export default { plugins: [ bpmnlint() ] };
+```
+
+Without the plugin the import of `./.bpmnlintrc` stops with a syntax error.
+[DMN](dmn.md#create-the-lint-configuration) describes the same step for
+dmnlint.
 
 ## Options
 

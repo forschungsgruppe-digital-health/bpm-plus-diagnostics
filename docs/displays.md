@@ -94,46 +94,31 @@ It is off without one.
 
 The markers, the counter and the panel adapter read their switch themselves. The
 host creates the banner, the toast and the findings list. It asks
-`readDisplays` first.
+`readDisplays` first. These are the lines about the switches. `file` is the
+parsed configuration file.
 
 ```js
-import BpmnModeler from 'bpmn-js/lib/Modeler';
-
-import { readDisplays } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
-import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
-import FindingsListModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/findings-list';
-import { createBanner, createImportToast }
-  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
-import ImportModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/import';
-
-const file = await fetch('./diagnostics.json').then((response) => response.json());
-
 const displays = readDisplays(file);
 
-const modeler = new BpmnModeler({
-  container: '#canvas',
-  additionalModules: [ CanvasModule, FindingsListModule, ImportModule ],
-  bpmPlusDiagnostics: file
-});
+const modeler = new BpmnModeler({ container, additionalModules, bpmPlusDiagnostics: file });
 
-if (displays.banner) {
-  createBanner({
-    container: document.querySelector('#banner'),
-    diagnostics: modeler.get('bpmPlusDiagnostics')
-  });
-}
+const banner = displays.banner
+  ? createBanner({ container: bannerSlot, diagnostics: modeler.get('bpmPlusDiagnostics') })
+  : null;
 
-if (displays.toast) {
-  createImportToast({
-    container: document.querySelector('#canvas'),
-    eventBus: modeler.get('eventBus')
-  });
-}
+const toast = displays.toast
+  ? createImportToast({ container, eventBus: modeler.get('eventBus') })
+  : null;
 
-if (displays.findingsList) {
-  modeler.get('bpmPlusDiagnosticsFindingsList').mount(document.querySelector('#findings'));
-}
+const list = displays.findingsList
+  ? modeler.get('bpmPlusDiagnosticsFindingsList').mount(findings)
+  : null;
 ```
+
+The [complete BPMN host](integration-guide.md#a-complete-bpmn-host) of the
+integration guide has the imports, the modules and the stylesheets.
+[From an empty page to the first finding](integration-guide.md#from-an-empty-page-to-the-first-finding)
+has the page and its layout.
 
 All modules stay in the list. A module whose display is off stays inert. The
 counter comes with `CanvasModule`. It stays inert until the file says
@@ -148,39 +133,29 @@ dmn-js creates one editor per view. Each editor gets the options of its own
 view. The option `common` reaches every view.
 
 ```js
-import DmnModeler from 'dmn-js/lib/Modeler';
-
-import { createDiagnosticsStore, readDisplays }
-  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
-import CanvasModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/canvas';
-import { createDmnDiagnostics, withDmnDiagnostics }
-  from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/dmn';
-import { createImportToast } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics/host';
-
 const displays = readDisplays(file);
-const store = createDiagnosticsStore();
 
 const dmnModeler = new DmnModeler(withDmnDiagnostics({
-  container: '#canvas',
+  container,
   common: { bpmPlusDiagnostics: file }
 }, {
   store,
   modules: { drd: [ CanvasModule ] }
 }));
 
-const toast = displays.toast
-  ? createImportToast({ container: document.querySelector('#canvas') })
-  : null;
+const toast = displays.toast ? createImportToast({ container }) : null;
 
 const diagnostics = createDmnDiagnostics(dmnModeler, {
   store,
   import: { onSummary: toast ? toast.show : undefined }
 });
 
-if (displays.findingsList) {
-  diagnostics.mountFindingsList(document.querySelector('#findings'));
-}
+const list = displays.findingsList ? diagnostics.mountFindingsList(findings) : null;
 ```
+
+These are the lines about the switches. The
+[DMN host](integration-guide.md#dmn-wiring) of the integration guide has the
+imports, the store and the stylesheets.
 
 - `withDmnDiagnostics` copies the switches of `common` into every view. It
   checks `common` and all four views. So a wrong name fails before
@@ -247,20 +222,3 @@ and in the counts. The mode `consumer` behaves the same with the switch on.
 
 The findings list still opens the panel entry of a finding. The adapter keeps
 resolving the entry.
-
-## Tests
-
-- `test/unit/core/displays.test.js` checks `readDisplays` with the six defaults
-  and that each module reports a wrong name by itself.
-- `test/unit/canvas/displays.test.js` checks the markers and the counter, with and
-  without a switch.
-- `test/unit/properties-panel/adapter-displays.test.js` checks the panel adapter
-  in both modes.
-- `test/unit/dmn/displays.test.js` checks `withDmnDiagnostics` and the views of
-  dmn-js.
-- `test/browser/displays.test.js` runs the defaults and every switch in a BPMN host
-  and in a DMN host with the real properties panels. It also checks that the list
-  shows an application finding with its action and the import warnings while the
-  banner and the toast are off.
-- `test/docs-samples.test.mjs` compares the recommended file with the defaults.
-- `test/core-service.test.mjs` keeps the check in one file.
