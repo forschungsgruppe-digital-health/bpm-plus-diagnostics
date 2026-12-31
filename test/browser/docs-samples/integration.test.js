@@ -581,6 +581,37 @@ describe('docs samples: integration guide (browser)', () => {
       await waitFor(() => panelMessage(app, 'name') === 'Synthetic error at the name.');
     });
 
+    // The standard BPMN provider maps no path to the entry "Name". The host
+    // sets `fallbackEntryId` for the path `[ 'name' ]` and for no other path.
+    it('shows a lint report about the name at the entry "Name", and no other lint report there', async () => {
+      const { app, modeler, diagnostics } = await bootstrap();
+
+      const lintFinding = (key, path) => ({
+        key,
+        severity: 'error',
+        scope: { type: 'element', elementId: 'Task_1' },
+        message: `Synthetic lint report ${key}.`,
+        report: { path }
+      });
+
+      diagnostics.set('sample-lint', [
+        lintFinding('sample:name', [ 'name' ]),
+        lintFinding('sample:nested', [ 'eventDefinitions', 0, 'name' ])
+      ]);
+
+      await select(app, modeler, 'Task_1', 'Synthetic task');
+      await waitFor(() => panelMessage(app, 'name') === 'Synthetic lint report sample:name.');
+
+      expect(app.panel.querySelectorAll('.bio-properties-panel-error')).toHaveLength(1);
+      expect(app.panel.textContent).not.toContain('Synthetic lint report sample:nested.');
+      expect(app.panel.querySelectorAll('[data-group-id="group-general"] .bio-properties-panel-dot--error'))
+        .toHaveLength(1);
+      expect(app.panel.querySelectorAll('.bio-properties-panel-dot--error')).toHaveLength(1);
+
+      // Both reports keep their row in the list.
+      expect(app.findings.querySelectorAll('tbody tr')).toHaveLength(2);
+    });
+
     it('shows an application finding in the banner that the host turned on (sketch number 1)', async () => {
       const { app, banner, diagnostics } = await bootstrap(simpleBpmn, withDisplays({ banner: true }));
 

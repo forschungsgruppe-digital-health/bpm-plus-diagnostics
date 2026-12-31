@@ -2,7 +2,8 @@
 // for the render hook sample of the host renderers guide (issue #46).
 //
 // Acceptance criterion: every code sample is covered by a test or taken from
-// one. The guides therefore show regions of files under `examples/`. This
+// one. The guides therefore show regions of files under `examples/`, and the
+// page, the stylesheet and the configuration of a host as whole files. This
 // test proves that a shown block equals its file. The Vitest suites under
 // `test/unit/docs-samples` and `test/browser/docs-samples` run the files.
 import assert from 'node:assert/strict';
@@ -101,7 +102,11 @@ function codeBlocks(text) {
 const MARKER = /^<!-- sample: (\S+)#(\S+) -->$/;
 
 // A JSON file has no comments and so no regions. The guide shows all of it.
-const JSON_MARKER = /^<!-- sample: (\S+\.json) -->$/;
+// The same holds for the page and the stylesheet of a host.
+const FILE_MARKER = /^<!-- sample: (\S+\.(json|html|css)) -->$/;
+
+// The files of a page: the guide shows them as a whole, as it shows a JSON file.
+const isPageFile = (file) => /\.(html|css)$/.test(file);
 
 /** The specifiers of the static imports of a module. */
 const importsOf = (source) => [ ...source.matchAll(/^(?:import|export)\s[^'"]*?['"]([^'"]+)['"];?$/gm) ]
@@ -128,8 +133,9 @@ describe('docs samples', () => {
       const text = read(guide);
       const blocks = codeBlocks(text);
       const files = listFiles(directory).filter((file) => file !== HOOK_STAND_IN);
-      const samples = files.filter((file) => !file.endsWith('.json'));
+      const samples = files.filter((file) => file.endsWith('.js'));
       const configurations = files.filter((file) => file.endsWith('.json'));
+      const pageFiles = files.filter(isPageFile);
 
       /** @type {Map<string, Set<string>>} */
       const shown = new Map();
@@ -138,9 +144,24 @@ describe('docs samples', () => {
         assert.ok(blocks.filter(({ language }) => language === 'js').length >= 5);
       });
 
-      it('shows only JavaScript taken from a sample file, and JSON', () => {
-        for (const { language } of blocks) {
-          assert.ok([ 'js', 'json' ].includes(language), `unexpected code block language "${language}"`);
+      it('holds only JavaScript, JSON, HTML, CSS and sample files of these kinds', () => {
+        assert.deepEqual(files.filter((file) => !/\.(js|json|html|css)$/.test(file)), []);
+      });
+
+      it('shows only JavaScript, HTML and CSS taken from a sample file, JSON and install commands', () => {
+        for (const { language, code, marker } of blocks) {
+          assert.ok([ 'js', 'json', 'html', 'css', 'sh' ].includes(language), `unexpected code block language "${language}"`);
+
+          if (language === 'html' || language === 'css') {
+            assert.match(marker, FILE_MARKER, `a ${language} block has no sample marker in front of it`);
+          }
+
+          // A shell block holds nothing but install commands.
+          if (language === 'sh') {
+            for (const line of code.split('\n')) {
+              assert.ok(line.startsWith('npm install '), `unexpected command "${line}"`);
+            }
+          }
         }
       });
 
@@ -183,20 +204,48 @@ describe('docs samples', () => {
         }
       });
 
-      it('shows every JSON file as a whole, and marks no other JSON block', () => {
-        const marked = blocks.filter(({ marker }) => JSON_MARKER.test(marker));
+      it('shows every JSON, HTML and CSS file as a whole, and marks no other block of these kinds', () => {
+        const marked = blocks.filter(({ marker }) => FILE_MARKER.test(marker));
 
-        assert.deepEqual(marked.map(({ marker }) => marker.match(JSON_MARKER)[1]).sort(), configurations);
+        assert.deepEqual(
+          marked.map(({ marker }) => marker.match(FILE_MARKER)[1]).sort(),
+          [ ...configurations, ...pageFiles ].sort()
+        );
 
         for (const { language, code, marker } of marked) {
-          const [ , file ] = marker.match(JSON_MARKER);
+          const [ , file, extension ] = marker.match(FILE_MARKER);
 
-          assert.equal(language, 'json');
+          assert.equal(language, extension);
           assert.equal(`${code}\n`, read(file), `${guide} differs from ${file}. Copy the file into the guide.`);
         }
 
-        assert.equal(text.split('\n').filter((line) => JSON_MARKER.test(line)).length, marked.length);
+        assert.equal(text.split('\n').filter((line) => FILE_MARKER.test(line)).length, marked.length);
       });
+
+      for (const file of pageFiles) {
+
+        it(`${file} is listed with a test in the guide, and a sample or a page loads it`, () => {
+          const row = text.split('\n').find((line) => line.startsWith('|') && line.includes(`](../${file})`));
+
+          assert.ok(row, `${guide} has no table row for ${file}`);
+
+          const [ test ] = row.match(/test\/(?:unit|browser)\/docs-samples\/[^`]+\.test\.js/) || [];
+
+          assert.ok(test, `the row of ${file} names no test`);
+          assert.ok(existsSync(resolve(ROOT, test)), `${test} does not exist`);
+
+          // A stylesheet is imported by a sample. A page loads a sample as its script.
+          const loaded = file.endsWith('.css')
+            ? samples.some((sample) => importsFile(sample, file))
+            : samples.some((sample) => (
+              [ ...read(file).matchAll(/<script type="module" src="([^"]+)"><\/script>/g) ]
+                .some(([ , src ]) => resolve(ROOT, dirname(file), src) === resolve(ROOT, sample))
+              && read(test).includes(relative(dirname(resolve(ROOT, test)), resolve(ROOT, sample)))
+            ));
+
+          assert.ok(loaded, `no sample belongs to ${file}`);
+        });
+      }
 
       for (const file of configurations) {
 
