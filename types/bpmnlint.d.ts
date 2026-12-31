@@ -88,6 +88,8 @@ export interface BpmnlintSourceConfig extends LinterOptions {
    * `adopt` takes over the results of bpmn-js-bpmnlint. `standalone` runs the
    * linter of the host. `auto` adopts if bpmn-js-bpmnlint is present, runs the
    * linter of the host if one is configured and stays idle otherwise.
+   * Options that describe half a linter, for example `config` without
+   * `resolver`, throw a `TypeError`.
    * The default is `auto`.
    */
   mode?: BpmnlintSourceMode | 'auto';

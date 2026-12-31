@@ -88,7 +88,8 @@ The mode `auto` decides once, when the diagram is created.
    never linted twice.
 2. Otherwise it runs the configured linter.
 3. Otherwise the source stays idle. It reports nothing and registers no
-   listener.
+   listener. Options that describe half a linter, for example `config` without
+   `resolver`, throw a `TypeError`.
 
 `@camunda/linting` registers a service `linting` too. That service has no
 `lint` method and fires no `linting.completed`. The mode `auto` does not adopt
@@ -231,7 +232,9 @@ The source reads the issues of the event. It does not change them.
 
 - After `import.done`, at once.
 - After `commandStack.changed`, debounced. A burst of changes leads to one run.
-- On `diagram.clear` and after a failed import the findings are removed.
+- On `diagram.clear` the findings are removed. A failed import removes them
+  only if no diagram is shown. A file that cannot be parsed leaves the shown
+  diagram on the canvas, so its findings stay.
 - `lint()` lints at once and drops a pending run. It returns a promise of the
   findings.
 

@@ -307,6 +307,28 @@ export function describeBpmnlintSource() {
       expect(diagnostics.getBySource('sample-source')).toHaveLength(1);
     });
 
+    it('keeps the findings of the shown diagram when a file cannot be parsed', async () => {
+      const { modeler, diagnostics, get } = await bootstrapSource({ bpmnlint: standalone });
+
+      await modeler.importXML(simpleBpmn);
+      await waitFor(() => diagnostics.getBySource('bpmnlint').length);
+
+      const before = keysOf(diagnostics.getBySource('bpmnlint'));
+
+      // bpmn-js parses before it clears the canvas. The diagram stays.
+      await expect(modeler.importXML('<bpmn:definitions')).rejects.toThrow();
+
+      expect(get('elementRegistry').get('Task_1')).toBeTruthy();
+      expect(keysOf(diagnostics.getBySource('bpmnlint'))).toEqual(before);
+      expect(before).toContain(UNCHECKED_KEY);
+
+      // A file without a diagram clears the canvas. Its findings go.
+      await expect(modeler.importXML(noDiagramBpmn)).rejects.toThrow(/no diagram to display/);
+
+      expect(get('elementRegistry').get('Task_1')).toBeFalsy();
+      expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
+    });
+
     it('reports a linter that fails as a finding', async () => {
       const { modeler, diagnostics, source } = await bootstrapSource({
         bpmnlint: {

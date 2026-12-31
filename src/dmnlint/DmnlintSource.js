@@ -28,7 +28,7 @@ import {
   hasLintPlugin,
   reportsFromDmnLintingIssues
 } from './adopt.js';
-import { assertLinterOptions, createLinter } from './linter.js';
+import { assertLinterOptions, createLinter, namesLinter } from './linter.js';
 import { indexDmnElements, shownElementId } from './model.js';
 import { DMNLINT_SOURCE } from './names.js';
 import { CHANGE_EVENTS, DESTROY_EVENTS, assertDmnModeler, watchViewers } from './watch.js';
@@ -313,12 +313,6 @@ export function bindDmnlint(dmnModeler, options) {
     getMode: () => mode,
     unbind
   };
-}
-
-function namesLinter(options) {
-  return [ 'linter', 'Linter', 'config', 'resolver' ].some(
-    (name) => options[name] !== undefined && options[name] !== null
-  );
 }
 
 function resolveMode(mode) {

@@ -21,7 +21,7 @@ import {
   reportsFromLintingIssues
 } from './findings.js';
 
-import { assertLinterOptions, createLinter, hasLinterOptions } from './linter.js';
+import { assertLinterOptions, createLinter, namesLinter } from './linter.js';
 
 /**
  * @typedef {import('../lint/runner.js').LintRunner} LintRunner
@@ -90,6 +90,7 @@ export default class BpmnlintSource {
    *
    * @return {BpmnlintSourceMode | null} `null` if the source is idle. That is
    *   the case in the mode `auto` without bpmn-js-bpmnlint and without a linter.
+   *   Options that describe half a linter throw when the diagram is created.
    */
   getMode() {
     return this._mode;
@@ -175,11 +176,18 @@ export default class BpmnlintSource {
       debounce
     });
 
+    // bpmn-js parses a file before it clears the canvas. A file that cannot be
+    // parsed leaves the shown diagram and fires no `diagram.clear`. The
+    // findings of that diagram stay.
+    let shown = false;
+
     eventBus.on('import.done', (event) => {
-      if (event && event.error) {
-        runner.reset();
-      } else {
+      if (!event || !event.error) {
+        shown = true;
+
         runner.lintInBackground();
+      } else if (!shown) {
+        runner.reset();
       }
     });
 
@@ -188,6 +196,8 @@ export default class BpmnlintSource {
     });
 
     eventBus.on('diagram.clear', () => {
+      shown = false;
+
       runner.reset();
     });
 
@@ -275,7 +285,8 @@ function resolveMode(options, injector) {
     return 'adopt';
   }
 
-  if (hasLinterOptions(options)) {
+  // A part of a linter is a mistake of the host and not a missing linter.
+  if (namesLinter(options)) {
     assertLinterOptions(options);
 
     return 'standalone';
