@@ -174,6 +174,9 @@ export function mountDmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: l
 
     importXML: (xml) => modeler.importXML(xml),
 
+    // Only the DRD has a canvas.
+    resized: () => drd()?.get('canvas').resized(),
+
     setServerReachable(value) {
       reachable = value;
       updateServer();

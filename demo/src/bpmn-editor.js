@@ -149,6 +149,8 @@ export function mountBpmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: 
 
       const canvas = get('canvas');
 
+      // The palette takes its final number of columns now, before it is measured.
+      canvas.resized();
       canvas.zoom('fit-viewport', 'auto');
 
       const container = canvas.getContainer();
@@ -163,6 +165,8 @@ export function mountBpmnEditor({ banner: bannerSlot, canvas: canvasSlot, list: 
         canvas.viewbox(view);
       }
     },
+
+    resized: () => get('canvas').resized(),
 
     setServerReachable(value) {
       reachable = value;
