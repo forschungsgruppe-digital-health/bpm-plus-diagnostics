@@ -38,10 +38,10 @@ function finding(key, scope, extra = {}) {
   return { key, severity: 'error', scope, message: `Synthetic finding ${key}`, ...extra };
 }
 
-async function bootstrap({ xml = simpleDmn, options = {} } = {}) {
+async function bootstrap({ xml = simpleDmn, options = {}, modules } = {}) {
   const store = createDiagnosticsStore();
 
-  const editor = await bootstrapDmnModeler({ config: withDmnDiagnostics({}, { store }) });
+  const editor = await bootstrapDmnModeler({ modules, config: withDmnDiagnostics({}, { store }) });
 
   const diagnostics = createDmnDiagnostics(editor.modeler, { store, ...options });
 
@@ -194,6 +194,30 @@ describe('createDmnDiagnostics', () => {
     await waitFor(() => store.getBySource('dmnlint').length === 4);
 
     expect(diagnostics.dmnlint.getFindings()).toHaveLength(4);
+  });
+
+  it('passes the option translate on to the import source and the dmnlint source', async () => {
+    const { Linter } = await import('dmnlint');
+
+    const { modeler, store } = await bootstrap({
+      options: {
+        translate: (text) => `<${text}>`,
+        dmnlint: { Linter, config: dmnlintConfig, resolver: dmnlintResolver }
+      }
+    });
+
+    await waitFor(() => store.getBySource('dmnlint').length === 4);
+
+    for (const { message } of store.getBySource('dmnlint')) {
+      expect(message).toMatch(/^</);
+    }
+
+    await expect(modeler.importXML('<definitions')).rejects.toThrow();
+
+    const failed = store.getBySource(IMPORT_SOURCE);
+
+    expect(failed).toHaveLength(1);
+    expect(failed[0].message).toMatch(/^<Import failed/);
   });
 
   it('describes elements from the model in every view', async () => {
@@ -356,6 +380,115 @@ describe('createDmnDiagnostics', () => {
     }
 
     expect(() => diagnostics.mountFindingsList(null)).toThrow(/"container" must be a DOM element/);
+  });
+
+  it('uses the translate service of the active view for the texts of the list', async () => {
+    const { diagnostics } = await bootstrap({
+      modules: { drd: [ { translate: [ 'value', (text) => `<${text}>` ] } ] }
+    });
+
+    const host = document.createElement('div');
+
+    document.body.append(host);
+
+    try {
+      diagnostics.mountFindingsList(host);
+
+      expect(host.querySelector('.bpd-list__title').textContent).toBe('<Findings>');
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('names and opens a decision that the user adds', async () => {
+    const { get, store, diagnostics } = await bootstrap();
+
+    const host = document.createElement('div');
+
+    document.body.append(host);
+
+    try {
+      diagnostics.mountFindingsList(host);
+
+      // The list builds its index of the model before the edit.
+      store.set('synthetic', [ finding('old', { type: 'element', elementId: 'Decision_Table' }) ]);
+
+      const added = get('modeling').createShape(
+        { type: 'dmn:Decision' }, { x: 700, y: 120 }, get('canvas').getRootElement()
+      );
+
+      get('modeling').updateProperties(added, { name: 'Added decision' });
+
+      store.set('synthetic', [ finding('new', { type: 'element', elementId: added.id }) ]);
+
+      const row = host.querySelector('[data-finding-key="new"]');
+
+      expect(row.children[1].textContent).toBe('Added decision');
+      expect(row.querySelector('button')).not.toBeNull();
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('passes filter, describeSource and formatTime on to the list', async () => {
+    const { store, diagnostics } = await bootstrap();
+
+    const host = document.createElement('div');
+
+    document.body.append(host);
+
+    try {
+      store.set('synthetic', [
+        finding('error', { type: 'element', elementId: 'InputData_1' }, { checkedAt: Date.UTC(2026, 0, 1) }),
+        finding('info', { type: 'element', elementId: 'Decision_Table' }, { severity: 'info' })
+      ]);
+
+      diagnostics.mountFindingsList(host, {
+        filter: { severities: [ 'error' ] },
+        describeSource: () => 'Named source',
+        formatTime: () => 'a while ago'
+      });
+
+      const rows = [ ...host.querySelectorAll('tbody tr') ];
+
+      expect(rows.map((row) => row.getAttribute('data-finding-key'))).toEqual([ 'error' ]);
+      expect(rows[0].children[2].textContent).toContain('Named source');
+      expect(rows[0].children[2].textContent).toContain('a while ago');
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('marks the rows of the selected element', async () => {
+    const { get, store, diagnostics } = await bootstrap();
+
+    const host = document.createElement('div');
+
+    document.body.append(host);
+
+    try {
+      store.set('synthetic', [
+        finding('a', { type: 'element', elementId: 'InputData_1' }),
+        finding('b', { type: 'element', elementId: 'Decision_Table' })
+      ]);
+
+      diagnostics.mountFindingsList(host);
+
+      const current = () => [ ...host.querySelectorAll('[aria-current="true"]') ]
+        .map((row) => row.getAttribute('data-finding-key'));
+
+      expect(current()).toEqual([]);
+
+      get('selection').select(get('elementRegistry').get('InputData_1'));
+
+      expect(current()).toEqual([ 'a' ]);
+
+      get('selection').select(null);
+
+      expect(host.querySelector('[aria-current]')).toBeNull();
+    } finally {
+      host.remove();
+    }
   });
 
   it('puts an application finding before the others of its severity in every view, also with a filter (issue #76)', async () => {
