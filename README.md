@@ -232,7 +232,7 @@ CI runs the tests against the `lowest` and the `latest` set of
 | [SOLID review](docs/solid-review.md) | The inspection of `src/` against the SOLID principles |
 | [Editor mockup](docs/mockups/editor-mockup.html) | The target editor with the display spots 1 to 9 |
 | [Testing](docs/testing.md) | The test projects, the peer matrix and the integration matrix a to e |
-| [Upstream verification](docs/upstream-verification.md) | The checked facts about the bpmn.io packages and the three sibling extensions |
+| [Upstream verification](docs/upstream-verification.md) | The checked facts about the bpmn.io packages and the error hook of two sibling extensions |
 | [Collision scan](docs/collision-scan.md) | The scan for name collisions (K1) |
 | [Open questions](docs/open-questions.md) | The decisions of the maintainers, as a table |
 | [Releasing](docs/releasing.md) | The steps of a release, the rules for versions and what to do when a run fails |
