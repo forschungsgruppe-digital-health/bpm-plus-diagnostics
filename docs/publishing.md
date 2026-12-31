@@ -26,12 +26,12 @@ has the order of the jobs.
 
 ## State of this repository
 
-Checked on 2026-12-24. `npm run template:status -- --settings` reads the
-variables, the environments and the rules of `main`. It changes nothing.
+`npm run template:status -- --settings` reads the variables, the environments
+and the rules of `main`. It changes nothing.
 
 | Item | State |
 |---|---|
-| Package on npmjs.com | Exists. `0.1.0-rc.2` has the tag `rc`. The tag `latest` names the empty placeholder `0.0.0-stage` until `0.1.0` is approved. |
+| Package on npmjs.com | Exists. The tag `rc` names the last candidate. The tag `latest` names the empty placeholder `0.0.0-stage` until `0.1.0` is approved. |
 | Trusted publisher on npmjs.com | Exists, with the values of [step 3](#3-set-up-npmjscom). No npm token is stored anywhere. |
 | Environment `npm` | Exists, for the branch `main` only. |
 | Package on GitHub Packages | Exists, linked to this repository. It is private. |
@@ -148,8 +148,8 @@ The [README](../README.md#install) says how a host installs from there.
 - **Approve in this order:** read the staged version on npmjs.com, approve the
   deployment to `github-packages`, check the package there, approve the version
   on npmjs.com last. An approval on npmjs.com is final.
-- **Prereleases** get a tag of their own. `0.1.0-rc.3` is installed with
-  `npm install <package>@rc`, never by a plain `npm install`. How to release one
+- **Prereleases** get a tag of their own. A candidate `0.1.0-rc.<N>` is installed
+  with `npm install <package>@rc`, never by a plain `npm install`. How to release one
   is under [Release candidates](releasing.md#release-candidates).
 - **To check where a package comes from:**
   `gh attestation verify <file>.tgz --repo forschungsgruppe-digital-health/bpm-plus-diagnostics`.

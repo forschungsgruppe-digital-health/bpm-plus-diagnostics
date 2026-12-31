@@ -42,9 +42,8 @@ pushes starts no second workflow.
   `release-pr`, `NPM_TOKEN` only to `publish-npm`, and none to `validate.yml`.
   This repository has neither secret.
 - **Names:** only `validate.yml` may have a job called `validate`. Keep its
-  `if: always()`, because GitHub counts a skipped job as passed. Keep the names
-  `verify`, `demo (states 1 to 9)`, `browser (lowest peers)` and
-  `browser (latest peers)` as long as the ruleset of `main` requires them.
+  `if: always()`, because GitHub counts a skipped job as passed. The ruleset of
+  `main` requires this check only.
 - **Reserved names:** never start the name of a variable, a secret or an
   environment variable of your own with `GITHUB_`. GitHub reserves the prefix
   and refuses such a variable or secret. `test/reserved-names.test.mjs` fails
@@ -65,7 +64,7 @@ It shares the release process of the template, not every file.
   it.
 - **The package path, the tag and the candidates** in
   `release-please-config.json`: the package is at the root, a tag reads
-  `v0.1.0-rc.3`, and `"prerelease": true` marks a candidate on GitHub. No
+  `v0.1.0-rc.<N>`, and `"prerelease": true` marks a candidate on GitHub. No
   `extra-files` entry is needed, because only `package.json` and the lock file
   carry the version. `npm run versions` checks that.
 - `pages.yml` and `dependabot.yml`.
