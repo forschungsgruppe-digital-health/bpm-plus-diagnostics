@@ -112,9 +112,10 @@ a change, for example the tokens with fallbacks.
   documented API. If a later version renames them, the box and the icon go away and the
   panel looks as without the file. The browser tests on both peer sets then fail.
 - A host with an own stylesheet for the same pseudo-element or the same box
-  meets a specificity of three classes. There is no option for the box. The guide shows the
-  rules that take it away. Question 85-1 of [open-questions.md](../open-questions.md) records
-  it.
+  meets a specificity of three classes. There is no option for the box. A switch would need
+  an adapter that marks the panel for the stylesheet, and a stylesheet of its own would be one
+  more subpath export. The guide shows the rules that take the box away, and a browser test
+  runs them.
 - A dark theme has to keep the contrast of `--bio-text`, `--bio-primary-hover` and the marker
   tokens on the surfaces of the severities.
 - An icon has no accessible name. The panel gives a message no name for its severity
