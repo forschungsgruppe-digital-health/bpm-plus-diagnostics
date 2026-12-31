@@ -381,6 +381,33 @@ describe('docs samples', () => {
       assert.match(source, /markers: \{ corner: 'bottom-left' \}/);
     });
 
+    it('the install command names every package of the sample that npm does not bring by itself', () => {
+      const install = codeBlocks(text).find(({ language, code }) => language === 'bash' && code.startsWith('npm install'));
+
+      assert.ok(install, `${guide} has no install command`);
+
+      const installed = install.code.split(/[\s\\]+/).slice(2).map((spec) => spec.replace(/(?!^)@[^/]*$/, ''));
+
+      // The medical terminology and the FHIR mapping extension name these as
+      // required peers, so npm installs them. Every peer of this library that
+      // the sample uses is optional, and npm installs no optional peer.
+      const required = [ 'bpmn-js', 'bpmn-js-properties-panel', '@bpmn-io/properties-panel' ];
+
+      const packages = new Set(allImportsOf(source)
+        .filter((specifier) => !specifier.startsWith('.'))
+        .map((specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')));
+
+      assert.ok(packages.has('bpmn-js-bpmnlint'));
+      assert.equal(pkg.peerDependenciesMeta['bpmn-js-bpmnlint'].optional, true);
+
+      for (const name of packages) {
+        assert.ok(
+          installed.includes(name) || required.includes(name),
+          `${sample} imports ${name}, which the install command of ${guide} does not bring`
+        );
+      }
+    });
+
     it('adds none of the three extensions to package.json', () => {
       assert.doesNotMatch(JSON.stringify(pkg), /bpmn-extension-(medical-terminology|fhir-mapping|synthea-module)/);
     });

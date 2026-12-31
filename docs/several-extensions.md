@@ -22,8 +22,12 @@ npm install \
   @forschungsgruppe-digital-health/bpm-plus-diagnostics@rc \
   @forschungsgruppe-digital-health/bpmn-extension-medical-terminology@rc \
   @forschungsgruppe-digital-health/bpmn-extension-fhir-mapping@rc \
-  @forschungsgruppe-digital-health/bpmn-extension-synthea-module@rc
+  @forschungsgruppe-digital-health/bpmn-extension-synthea-module@rc \
+  bpmn-js-bpmnlint
 ```
+
+The last line is for the lint of the sample. `bpmn-js-bpmnlint` is an optional
+peer, so npm does not install it by itself.
 
 ## Lowest versions
 
