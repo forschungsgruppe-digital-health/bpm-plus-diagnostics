@@ -64,8 +64,7 @@ flowchart LR
 | bpmnlint, dmnlint | `Linter#lint` | out | Used when the library lints on its own. |
 | `@camunda/linting` | fires `propertiesPanel.setDiagnostics` on `selection.changed` | in | A foreign sender. Reference only, never a dependency. |
 | bpmn-extension-medical-terminology | `propertiesPanel.setErrors`, `medicalTerminology.error` | in | First consumer. |
-| bpmn-extension-fhir-mapping | bpmnlint rules | in | Second consumer. It has no error display yet. |
-| bpmn-extension-synthea-module | none yet | in | Future consumer. Its repository still holds the unmodified extension template. |
+| bpmn-extension-fhir-mapping, bpmn-extension-synthea-module | the service or the panel events | in | Further consumers. See [Next to other extensions](../integration-guide.md#next-to-other-extensions). |
 | Host application | `bpmPlusDiagnostics.notify`, `bpmPlusDiagnostics.changed`, config key `bpmPlusDiagnostics` | both | Owns banner, toast and every other application channel. |
 
 ## 3.3 Out of scope
