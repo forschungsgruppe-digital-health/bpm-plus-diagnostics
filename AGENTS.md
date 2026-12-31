@@ -18,7 +18,7 @@ Node 24 for development, Node 22 works too. Node 22.12 or newer for hosts. ES mo
 - `tools/` — deterministic checkers. Their exit code is the source of truth for pass/fail.
 - `examples/` — copyable examples. `integration/` holds the hosts of the integration guide. `host/` holds the render hooks of the host renderers guide. `migration/` holds the before and after example of the migration guide. `producers/` holds a producer. `i18n/` holds the German translation. Not published.
 - `skills/` — agent skills. `.claude/skills/` and `.agents/skills/` hold links to them, see *Skills*.
-- `docs/` — `concepts.md` explains the idea. Each building block has its own guide. `integration-guide.md` is for hosts, `migration-guide.md` is for extension authors. `open-questions.md` is the decision list. `releasing.md` holds the release steps, `publishing.md` the registries, `continuous-integration.md` the workflows and their rules. ADRs are under `docs/adr/`, the architecture documentation is under `docs/arc42/`, the editor mockup is under `docs/mockups/`.
+- `docs/` — `concepts.md` explains the idea. Each building block has its own guide. `integration-guide.md` is for hosts, `migration-guide.md` is for extension authors. `open-questions.md` is the table of decisions. `releasing.md` holds the release steps, `publishing.md` the registries, `continuous-integration.md` the workflows and their rules. ADRs are under `docs/adr/`, the architecture documentation is under `docs/arc42/`, the editor mockup is under `docs/mockups/`.
 - `demo/` — private (non-published) demo playground. An npm workspace. NOT a pass/fail gate. `docs/demo.md` is its guide. `compose.yaml` and `demo/Dockerfile` serve it in a local container.
 - `.devcontainer/` + `.github/workflows/` — dev environment, CI, release, the Pages deploy for `demo/` and the weekly comparison with the template.
 - `.github/dependabot.yml` — weekly version updates against `dev`. It leaves out the packages of `test/matrix.json`.
@@ -42,7 +42,8 @@ Node 24 for development, Node 22 works too. Node 22.12 or newer for hosts. ES mo
 The entry of every subpath is `src/<dir>/index.js`. Every subpath is implemented.
 Keep the `.d.ts` file of a subpath in step with its exports. A new subpath needs a
 directory, a `.d.ts` file and an entry in the `exports` map of `package.json`. Ask
-first, because it is public API.
+first, because it is public API. *Where a change goes* in `CONTRIBUTING.md` lists
+the files that a new option, event, source or text touches.
 
 ## Skills
 Follow the matching procedure for these tasks:
@@ -62,7 +63,7 @@ Edit a skill under `skills/` only. A new skill needs the links `.claude/skills/<
 - Take every code sample of `docs/integration-guide.md` and `docs/migration-guide.md`, and the render hook sample of `docs/host-renderers.md`, from a region of a file under `examples/`. A JSON file is shown as a whole. A test under `test/unit/docs-samples` or `test/browser/docs-samples` runs that file. `test/docs-samples.test.mjs` compares the guide with the file.
 - Pin every action in `.github/workflows/` to the full commit SHA of a release, with the release in a comment. Look the SHA up, never guess it. See *Pinned actions* in `docs/continuous-integration.md`.
 - Keep `permissions: contents: read` at the top of every workflow. Give a wider scope to the one job that needs it. Set `persist-credentials: false` on every checkout.
-- Keep the job names of `validate.yml` as long as the ruleset of `main` requires them as checks. Only `validate.yml` may have a job called `validate`. It needs every other job, keeps `if: always()` and fails unless all of them succeeded.
+- Only `validate.yml` may have a job called `validate`. The ruleset of `main` requires this check. It needs every other job, keeps `if: always()` and fails unless all of them succeeded.
 - Never start the name of a repository variable, a secret or an environment variable you define with `GITHUB_`. GitHub reserves the prefix and refuses such a variable or secret. `test/reserved-names.test.mjs` fails on one.
 - Keep `release-please.yml`, `pr-title.yml` and the tools they run as the template has them. Never rename `release-please.yml` or the environment `npm`. The trusted publisher on npmjs.com names both.
 - Keep the jobs `publish-npm` and `publish-github-packages` of `release-please.yml` free of repository code. They check out only `.nvmrc`, install nothing, run no script and publish only the tarball of the job `pack`. `test/release-workflow.test.mjs` guards this.
@@ -102,7 +103,8 @@ them makes the PR breaking.
 A PR from `dev` into `main` lists every change in a commit override in its
 description. `npm run release:changes` writes it. While the package issues
 candidates, name the version: `npm run release:changes -- --release-as
-0.1.0-rc.3`. Right after the merge, `npm run release:sync` records the squash
+0.1.0-rc.<N>`. *Release candidates* in `docs/releasing.md` says how to find
+`<N>`. Right after the merge, `npm run release:sync` records the squash
 commit on `dev`. Release Please then opens the release PR. Its merge runs the
 whole gate, creates the tag and hands the packed tarball to the publish jobs.
 The variable `NPM_PUBLISH` (`stage`) stages the version on npmjs.com, where a
