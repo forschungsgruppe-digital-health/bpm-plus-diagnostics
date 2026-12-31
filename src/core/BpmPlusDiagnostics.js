@@ -119,6 +119,10 @@ export default class BpmPlusDiagnostics {
    * @param {Iterable<Finding>} [findings]
    *
    * @return {boolean} whether the findings changed
+   *
+   * @throws {TypeError} if the source is empty or `findings` is not a list
+   * @throws {import('./contract.js').InvalidFindingError} if a finding breaks the contract
+   * @throws the first error of a listener. The findings are changed then.
    */
   set(source, findings) {
     if (this._detached) {
@@ -134,6 +138,9 @@ export default class BpmPlusDiagnostics {
    * @param {string} source
    *
    * @return {boolean} whether the findings changed
+   *
+   * @throws {TypeError} if the source is empty
+   * @throws the first error of a listener. The findings are changed then.
    */
   clear(source) {
     if (this._detached) {
@@ -147,6 +154,8 @@ export default class BpmPlusDiagnostics {
    * Remove the findings of all sources. The change event fires once.
    *
    * @return {boolean} whether the findings changed
+   *
+   * @throws the first error of a listener. The findings are changed then.
    */
   clearAll() {
     if (this._detached) {

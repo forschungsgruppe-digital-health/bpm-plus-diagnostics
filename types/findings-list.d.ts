@@ -2,9 +2,10 @@
  * Type declarations for the `./findings-list` export.
  * Accessible findings list with filters and navigation (sketch number 8).
  */
-import type { BpmPlusDiagnostics, EventBusLike } from './core.js';
+import type { BpmPlusDiagnostics, EventBusLike, FindingsListCollapseOptions } from './core.js';
 import type { Finding, Severity, SeverityCounts, Translate } from './index.js';
 
+export type { FindingsListCollapseOptions } from './core.js';
 export type { Translate };
 
 /** The filter of a findings list. The two fields combine with AND. */
@@ -32,23 +33,6 @@ export interface FindingsProvider {
   subscribe?(listener: () => void): () => void;
 
   getStore?(): { subscribe(listener: () => void): () => void };
-}
-
-/**
- * How a list collapses to its header. The service reads these options from
- * `config.bpmPlusDiagnostics.findingsList`. The DMN coordinator reads them from
- * its option `findingsList`. An option of the call that mounts a list wins.
- */
-export interface FindingsListCollapseOptions {
-
-  /** The user can collapse the list. The default is `false`. */
-  collapsible?: boolean;
-
-  /**
-   * The state at the start. The default is `false`. It has no effect without
-   * `collapsible`.
-   */
-  collapsed?: boolean;
 }
 
 /** The state that `onToggle` gets. */
@@ -139,7 +123,12 @@ export interface FindingsList {
   destroy(): void;
 }
 
-/** Create a findings list that needs no editor. */
+/**
+ * Create a findings list that needs no editor.
+ *
+ * @throws {TypeError} if `diagnostics` has no `getAll`, or if there is no document
+ * @throws {TypeError} if `collapsible` or `collapsed` is not a boolean
+ */
 export function createFindingsList(options?: FindingsListOptions): FindingsList;
 
 /** Return a complete filter. Unknown severities are dropped. */
