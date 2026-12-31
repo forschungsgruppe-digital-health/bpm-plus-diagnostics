@@ -115,8 +115,8 @@ same. See [the decision about cross-1](#the-decision-about-cross-1).
 
 Four confirmed findings are about the public types. Their fixes change
 declarations. TypeScript code of a host can need an edit.
-[Question 49-4](open-questions.md#49-4-changed-type-declarations) leaves them to
-the maintainer.
+They were corrected before the first release, because a correction after it
+would be a breaking change.
 
 | Type | Change | Finding |
 |---|---|---|
@@ -160,8 +160,9 @@ The maintainer decided for option 2 on 2026-12-22. Issue #57 implemented it.
   and the listeners stay in `src/dmnlint`, because the source uses them.
 - `./dmnlint` has no alias for the moved exports. Nothing was published before.
 
-[Question 17-1](open-questions.md#17-1-subpath-of-the-dmn-coordinator) holds
-the evidence.
+Before the move a host that only called `bindDmnlint` loaded the coordinator
+too. The static imports of `./dmnlint` reached 34 files of `src` in six folders.
+Now they reach 18 files in three folders: `core`, `dmnlint` and `lint`.
 
 ## What follows the principles already
 

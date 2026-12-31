@@ -2,7 +2,8 @@
 //
 // The decisions concern the repository, the release and the documentation:
 // no screenshots and no font host, a committed lock file with `npm ci`, the
-// Pages deploy, the second registry and the record in docs/open-questions.md.
+// Pages deploy, the second registry and the decision table in
+// docs/open-questions.md.
 // test/release.test.mjs guards the release workflow and the release check.
 //
 // These tests read files only. They list the tracked files through git.
@@ -327,23 +328,24 @@ describe('maintainer decisions of 2026-12-22', () => {
   });
 
   describe('record in docs/open-questions.md', () => {
-    const text = read('docs/open-questions.md');
+    const FILE = 'docs/open-questions.md';
+    const text = read(FILE);
 
-    const entries = text.split(/^(?=#{2,3} )/m)
-      .map((part) => ({ id: /^### ((?:I|\d+)-\d+) /.exec(part)?.[1], part }))
-      .filter((entry) => entry.id);
+    // The rows of the decision table: topic, decision and the place that
+    // describes the result.
+    const rows = [ ...text.matchAll(/^\| ([^|]+) \| ([^|]+) \| ([^|]+) \|$/gm) ]
+      .map(([ , topic, decision, place ]) => ({ topic, decision, place }))
+      .filter(({ topic }) => topic !== 'Topic');
 
-    const statusOf = (id) => {
-      const entry = entries.find((candidate) => candidate.id === id);
+    // The anchor that GitHub gives a heading.
+    const slug = (heading) => heading.toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-');
 
-      assert.ok(entry, `question ${id} is missing`);
-
-      // The line and its indented continuation lines.
-      return /^- Status: ([^\n]*(?:\n {2}[^\n]*)*)/m.exec(entry.part)[1].replace(/\s+/g, ' ');
-    };
-
-    it('has the section of the decisions with their date', () => {
+    it('has the table of the decisions with their date', () => {
       assert.match(text, new RegExp(`^## Maintainer decisions of ${DECISION_DATE}$`, 'm'));
+
+      const topics = rows.map((row) => row.topic);
+
+      assert.equal(new Set(topics).size, topics.length, 'a topic is listed twice');
 
       for (const topic of [
         'Language',
@@ -366,111 +368,47 @@ describe('maintainer decisions of 2026-12-22', () => {
         'Box around a panel message',
         'Order of the findings list'
       ]) {
-        assert.match(text, new RegExp(`^\\| ${topic} \\| `, 'm'), topic);
+        assert.ok(topics.includes(topic), topic);
       }
     });
 
-    it('ends every entry with exactly one status line', () => {
-      assert.ok(entries.length > 100);
+    it('names for every decision a place that exists', () => {
+      assert.ok(rows.length >= 19);
 
-      for (const { id, part } of entries) {
-        const lines = part.match(/^- Status: /gm) || [];
+      for (const { topic, place } of rows) {
+        const links = [ ...place.matchAll(/\]\(([^)#\s]+)(?:#([^)]+))?\)/g) ];
 
-        assert.equal(lines.length, 1, `question ${id}`);
-        assert.match(
-          statusOf(id),
-          new RegExp(`^((decided|accepted|assigned) on ${DECISION_DATE}\\b|settled earlier\\b|open\\.)`),
-          `question ${id}`
-        );
-        assert.match(part, /\n- Status: [^\n]*(\n {2}[^\n]*)*\s*$/, `question ${id}: the status is not the last line`);
-      }
-    });
+        assert.ok(links.length > 0, `${topic} has no link`);
 
-    for (const [ id, expected ] of Object.entries({
-      'I-2': /option 1/,
-      'I-4': /option 2/,
-      '1-1': /option 1/,
-      '1-2': /option 2/,
-      '1-3': /both registries/,
-      '1-4': /option 2/,
-      '11-8': /no screenshots/,
-      '16-1': /option 1/,
-      '16-8': /no screenshots/,
-      '17-1': /option 2/,
-      '17-9': /no screenshots/,
-      '18-1': /option 1/,
-      '21-1': /option 2/,
-      '21-2': /option 2/,
-      '21-3': /option 1/,
-      '21-4': /all three options/,
-      '47-2': /option 2/,
-      '47-3': /option 2/,
-      '72-2': /option 2/
-    })) {
+        for (const [ , target, anchor ] of links) {
+          const file = resolve(ROOT, 'docs', target);
 
-      it(`marks question ${id} as decided`, () => {
-        const status = statusOf(id);
+          assert.ok(existsSync(file), `${topic}: ${target} does not exist`);
 
-        assert.match(status, new RegExp(`^decided on ${DECISION_DATE}`));
-        assert.match(status, expected);
-      });
-    }
+          if (anchor) {
+            const anchors = [ ...readFileSync(file, 'utf8').matchAll(/^#{1,6} (.+)$/gm) ].map(([ , heading ]) => slug(heading));
 
-    it('says what issue #45 did with every question that was assigned to it', () => {
-      const assigned = entries.map((entry) => entry.id)
-        .filter((id) => statusOf(id).startsWith(`assigned on ${DECISION_DATE} to issue #45`));
-
-      assert.ok(assigned.length > 0);
-
-      const outcome = text.slice(text.indexOf('### Outcome of the issues'), text.indexOf('### Status values'));
-
-      const named = [ ...outcome.matchAll(/^\| #45 \| ([^|]+) \|/gm) ]
-        .flatMap(([ , questions ]) => questions.match(/\b\d+-\d+\b/g) || []);
-
-      for (const id of assigned) {
-        assert.match(statusOf(id), /\. Issue #45 (confirmed|did not) /, `question ${id} does not name the outcome`);
-        assert.ok(named.includes(id), `question ${id} is missing in the outcome of issue #45`);
-      }
-    });
-
-    it('lists every entry once in the table of the status values', () => {
-      const table = text.slice(text.indexOf('### Status values'), text.indexOf('## Integration (M0 to M3 stack)'));
-      const rows = [ ...table.matchAll(/^\| ([a-z][^|]*) \| (\d+) \| ([^|]+) \|$/gm) ]
-        .map(([ , status, count, ids ]) => ({ status, count: Number(count), ids: ids.split(', ') }));
-
-      for (const row of rows) {
-        assert.equal(row.ids.length, row.count, row.status);
-
-        // "accepted, API shape" names a group. "assigned to issue #45" names an issue.
-        const [ , group ] = /^accepted, (.+)$/.exec(row.status) || [];
-        const [ , issue ] = /^assigned to (issue #\d+)$/.exec(row.status) || [];
-
-        for (const id of row.ids) {
-          const status = statusOf(id);
-
-          assert.ok(status.startsWith(row.status.split(',')[0].split(' to ')[0]), `question ${id} is not ${row.status}`);
-
-          if (group) {
-            assert.ok(status.includes(`(${group})`), `question ${id} does not name the group ${group}`);
-          }
-
-          if (issue) {
-            assert.ok(status.includes(`to ${issue}`), `question ${id} does not name ${issue}`);
+            assert.ok(anchors.includes(anchor), `${topic}: ${target} has no heading for #${anchor}`);
           }
         }
       }
+    });
 
-      assert.deepEqual(rows.flatMap((row) => row.ids).sort(), entries.map((entry) => entry.id).sort());
-      assert.match(table, new RegExp(`^The page has ${entries.length} entries\\.$`, 'm'));
+    it('is a short page without open entries', () => {
+      assert.ok(text.split(/\s+/).filter(Boolean).length <= 1000, 'the page has more than 1000 words');
+      assert.doesNotMatch(text, /^- Status:/m);
+      assert.doesNotMatch(text, /^### (?:I|\d+)-\d+ /m);
+    });
+
+    it('states the switch of the release check as the file holds it', () => {
+      const { verify } = readJson('tools/release-gate.json');
+      const row = rows.find(({ topic }) => topic === 'Release check');
+
+      assert.match(row.decision, verify ? /which is on\./ : /which is off\./);
     });
 
     it('has no semicolon between clauses', () => {
-      const section = text.slice(
-        text.indexOf(`## Maintainer decisions of ${DECISION_DATE}`),
-        text.indexOf('## Integration (M0 to M3 stack)')
-      );
-
-      assert.doesNotMatch(section.replace(/`[^`]*`/g, ''), /;/);
+      assert.doesNotMatch(text.replace(/`[^`]*`/g, ''), /;/);
     });
   });
 });

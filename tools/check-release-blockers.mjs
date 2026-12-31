@@ -8,7 +8,7 @@
 // The check only reads files. It never tags, never publishes and never talks
 // to a registry.
 //
-// The check runs in two places (question 21-4 in docs/open-questions.md):
+// The check runs in two places (decision "Release check" in docs/open-questions.md):
 //
 //   npm run release:check   The manual script. It always checks.
 //   npm run release:gate    A step of `npm run verify`, so the gate of the
