@@ -108,6 +108,9 @@ const FILE_MARKER = /^<!-- sample: (\S+\.(json|html|css)) -->$/;
 // The files of a page: the guide shows them as a whole, as it shows a JSON file.
 const isPageFile = (file) => /\.(html|css)$/.test(file);
 
+// The header line of a sample that names the test which runs it.
+const TEST_LINE = /^\/\/ (test\/(?:unit|browser)\/docs-samples\/\S+\.test\.js) runs it\.$/m;
+
 /** The specifiers of the static imports of a module. */
 const importsOf = (source) => [ ...source.matchAll(/^(?:import|export)\s[^'"]*?['"]([^'"]+)['"];?$/gm) ]
   .map((match) => match[1]);
@@ -224,26 +227,28 @@ describe('docs samples', () => {
 
       for (const file of pageFiles) {
 
-        it(`${file} is listed with a test in the guide, and a sample or a page loads it`, () => {
-          const row = text.split('\n').find((line) => line.startsWith('|') && line.includes(`](../${file})`));
-
-          assert.ok(row, `${guide} has no table row for ${file}`);
-
-          const [ test ] = row.match(/test\/(?:unit|browser)\/docs-samples\/[^`]+\.test\.js/) || [];
-
-          assert.ok(test, `the row of ${file} names no test`);
-          assert.ok(existsSync(resolve(ROOT, test)), `${test} does not exist`);
+        // The guide shows a page and a stylesheet as whole files, so they carry
+        // no line that names a test. The sample that belongs to them names it.
+        it(`${file} belongs to a sample that names its test`, () => {
 
           // A stylesheet is imported by a sample. A page loads a sample as its script.
-          const loaded = file.endsWith('.css')
-            ? samples.some((sample) => importsFile(sample, file))
-            : samples.some((sample) => (
+          const owner = file.endsWith('.css')
+            ? samples.find((sample) => importsFile(sample, file))
+            : samples.find((sample) => (
               [ ...read(file).matchAll(/<script type="module" src="([^"]+)"><\/script>/g) ]
                 .some(([ , src ]) => resolve(ROOT, dirname(file), src) === resolve(ROOT, sample))
-              && read(test).includes(relative(dirname(resolve(ROOT, test)), resolve(ROOT, sample)))
             ));
 
-          assert.ok(loaded, `no sample belongs to ${file}`);
+          assert.ok(owner, `no sample belongs to ${file}`);
+
+          const [ , test ] = read(owner).match(TEST_LINE) || [];
+
+          assert.ok(test, `${owner} does not name its test`);
+          assert.ok(existsSync(resolve(ROOT, test)), `${test} does not exist`);
+
+          const expected = relative(dirname(resolve(ROOT, test)), resolve(ROOT, owner));
+
+          assert.ok(allImportsOf(read(test)).includes(expected), `${test} does not import ${expected}`);
         });
       }
 
