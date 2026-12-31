@@ -1,12 +1,14 @@
 // A foreign sender for the panel adapter tests.
 //
-// `usePropertiesPanelErrors` is a copy of the hook of
-// bpmn-extension-medical-terminology (MIT, same research group), taken from
-// extension/src/properties-panel/usePropertiesPanelError.js. It reads the
-// complete error map of the panel through the deprecated `useErrors()` and
-// fires it back through `propertiesPanel.setErrors`. Issue #18 tests the real
-// extension. This copy lets issue #7 prove the echo handling with the real
-// panel and its real render timing.
+// `usePropertiesPanelErrors` is a copy of the hook that
+// bpmn-extension-medical-terminology (MIT, same research group) shipped up to
+// version 1.0.0-rc.4 as
+// extension/src/properties-panel/usePropertiesPanelError.js. Since
+// 1.0.0-rc.5 that extension reports findings itself and the hook is gone. It
+// reads the complete error map of the panel through the deprecated
+// `useErrors()` and fires it back through `propertiesPanel.setErrors`. This
+// copy proves the echo handling with the real panel and its real render
+// timing.
 import { useErrors } from '@bpmn-io/properties-panel';
 import { h } from '@bpmn-io/properties-panel/preact';
 import { useEffect, useRef, useState } from '@bpmn-io/properties-panel/preact/hooks';

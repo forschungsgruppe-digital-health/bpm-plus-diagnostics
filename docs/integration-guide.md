@@ -4,12 +4,14 @@ This guide is for the author of a host application. A host is the page that
 creates the bpmn-js or dmn-js editor. The guide shows how the host adds the
 library, one subpath export at a time.
 
-An author of an extension reads the [migration guide](migration-guide.md) and
-the [producer API](producer-api.md) instead.
+The author of an extension that reports findings reads the
+[producer API](producer-api.md). If the extension already shows errors in the
+properties panel, the [migration guide](migration-guide.md) shows how to move
+them.
 
 Every code sample on this page is a file under
-[`examples/integration/`](../examples/integration/). The tests run these files.
-See [Tests of the samples](#tests-of-the-samples).
+[`examples/integration/`](../examples/integration/). The tests run these files
+and compare every code block of this page with its file.
 
 ## Install
 
@@ -991,13 +993,25 @@ The names of the library are fixed and collision free (K1).
 | Next to | Behaviour | Proven by |
 |---|---|---|
 | bpmn-js-bpmnlint | Lint results become findings. No second marker (K3). | matrix case b |
-| bpmn-extension-medical-terminology | Its panel errors survive (K2). Its event `medicalTerminology.error` becomes an application finding through the [producer example](producer-api.md). The list shows it. So does the banner, if it is on. | matrix case c |
+| an extension that sends panel errors with `propertiesPanel.setErrors` | Its panel errors survive (K2). | matrix case c, with a test double |
 | `@camunda/linting/modeler` | Its panel messages survive in the mode `owner`. It owns the map in the mode `consumer`. | matrix case d |
 | dmn-js-properties-panel and dmnlint | DRD, decision table and the import through the manager | matrix case e |
-| dmn-js-dmnlint | Lint results become findings. No second marker (K3). | `test/browser/dmn-lint-plugin.test.js`, against a test double. See [testing.md](testing.md#dmn-js-dmnlint). |
+| dmn-js-dmnlint | Lint results become findings. No second marker (K3). | a browser test against a test double. See [testing.md](testing.md#dmn-js-dmnlint). |
 | no panel, no lint plugin | Every module loads and stays quiet (K4). | matrix case a |
 
 [testing.md](testing.md#integration-matrix-a-to-e) describes the matrix.
+
+The three sibling extensions are public on npm under the tag `rc`. Each of
+them reports in its own way.
+
+| Extension | How it reports | Since |
+|---|---|---|
+| bpmn-extension-medical-terminology | It reports findings of the source `medical-terminology` itself: the problems of its form at the element, a failing terminology server for the application. It depends on this library and loads the panel adapter. The host adds no module for its event. | 1.0.0-rc.5 |
+| bpmn-extension-fhir-mapping | It reports problems with FHIR packages as application findings of the source `fhir-mapping`, if the host loads this library. It sends the errors of its entries with `propertiesPanel.setErrors`. They survive as findings of the source `external`. | 0.1.0-rc.1 |
+| bpmn-extension-synthea-module | Its lint rules run in bpmn-js-bpmnlint. The bpmnlint source turns their results into findings. It sends the messages of the selected element with `propertiesPanel.setDiagnostics`. They survive as findings of the source `external`. Versions after 0.3.0-rc.1 leave out the lint messages there while the panel adapter is active. | 0.3.0-rc.1 |
+
+[Several extensions in one editor](several-extensions.md) shows a host with all
+three and names the limits.
 
 ## Checklist for a host
 
@@ -1017,32 +1031,8 @@ The names of the library are fixed and collision free (K1).
 - The host destroys the banner, the toast and the DMN coordinator with the
   editor.
 
-## Tests of the samples
-
-| Sample | Test |
-|---|---|
-| [`index.html`](../examples/integration/index.html) | `test/browser/docs-samples/quickstart.test.js` |
-| [`style.css`](../examples/integration/style.css) | `test/browser/docs-samples/quickstart.test.js` |
-| [`main.js`](../examples/integration/main.js) | `test/browser/docs-samples/quickstart.test.js` |
-| [`bpmn-host.js`](../examples/integration/bpmn-host.js) | `test/browser/docs-samples/integration.test.js` |
-| [`own-channels.js`](../examples/integration/own-channels.js) | `test/unit/docs-samples/integration.test.js` |
-| [`bpmnlint-adopt.js`](../examples/integration/bpmnlint-adopt.js) | `test/browser/docs-samples/integration.test.js` |
-| [`bpmnlint-standalone.js`](../examples/integration/bpmnlint-standalone.js) | `test/browser/docs-samples/integration.test.js` |
-| [`consumer-mode.js`](../examples/integration/consumer-mode.js) | `test/browser/docs-samples/integration.test.js` |
-| [`panel-precedence.js`](../examples/integration/panel-precedence.js) | `test/browser/docs-samples/integration.test.js` |
-| [`dmn-host.js`](../examples/integration/dmn-host.js) | `test/browser/docs-samples/integration.test.js` |
-| [`diagnostics.json`](../examples/integration/diagnostics.json) | `test/browser/docs-samples/integration.test.js`. `test/docs-samples.test.mjs` compares it with the defaults of the library. |
-| [`import-toast.js`](../examples/integration/import-toast.js) | `test/browser/docs-samples/integration.test.js` |
-| [`fetch-config.js`](../examples/integration/fetch-config.js) | `test/browser/docs-samples/integration.test.js` |
-
-`test/docs-samples.test.mjs` compares every code block of this page with its
-file. A block that differs from the tested file fails the quality gate. The
-browser tests run on both peer sets.
-
 ## References
 
-- Specification, section 4 (subpath exports, panel adapter, compatibility
-  modes) and section 6 (K1 to K9, test matrix)
 - Concept note "Presentation and embedding", guidelines L1 to L11 and the
   matrix "who renders what"
 - Sketch numbers 1 to 9 of the [editor mockup](mockups/editor-mockup.html)

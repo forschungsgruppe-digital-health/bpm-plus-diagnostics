@@ -310,7 +310,7 @@ builds it.
 |---|---|---|---|
 | a | `case-a-library-alone.test.js` | nothing | The basic function in every display. The import toast. Navigation to a second plane. Each diagram-js module of a subpath alone in bpmn-js (K9). No panel and no lint plugin (K4). |
 | b | `case-b-bpmn-js-bpmnlint.test.js` | the real bpmn-js-bpmnlint and bpmnlint | The adoption of the lint results. No second marker (K3). The lint error at its panel entry. |
-| c | `case-c-medical-terminology.test.js` | a test double of bpmn-extension-medical-terminology | Foreign `setErrors` messages survive (K2). The error of the extension at two entries is one row (issue #84). The banner from `medicalTerminology.error`. The mirrored hint. |
+| c | `case-c-medical-terminology.test.js` | a test double of bpmn-extension-medical-terminology up to 1.0.0-rc.4 | Foreign `setErrors` messages survive (K2). The error of the extension at two entries is one row (issue #84). The banner from an error event. The mirrored hint. |
 | c, opt-in | `case-c-medical-terminology.real.test.js` | the real bpmn-extension-medical-terminology | The same checks as the double. |
 | d | `case-d-camunda-linting.test.js` | the real `@camunda/linting/modeler` | A foreign sender that tracks the selection survives (K2). The modes `owner` and `consumer`. |
 | e | `case-e-dmn.test.js` | dmn-js with the real dmn-js-properties-panel and dmnlint | The DRD, the decision table and the import through the manager. |
@@ -339,15 +339,24 @@ was broken locally, the matrix ran, and the change was discarded.
 
 ### Case c: test double and real extension
 
-`@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` is a
-private package on GitHub Packages. CI has no token for it. The package is
-therefore no devDependency.
+`@forschungsgruppe-digital-health/bpmn-extension-medical-terminology` is public
+on npm. It is no devDependency all the same. One of its dependencies shares
+its name with another package on the npm registry, and `npm audit` in CI would
+fail on that name. The `SECURITY.md` of the extension explains the collision.
+
+Up to version 1.0.0-rc.4 the extension sent its panel errors with the hook
+`usePropertiesPanelErrors`. Since 1.0.0-rc.5 it reports findings to this
+library itself and the hook is gone. Case c keeps the older behaviour, because
+it stands for every extension that sends `propertiesPanel.setErrors`.
 
 - `support/medical-terminology-double.js` is a **test double**. It is not the
-  extension. It rebuilds the two error paths that reach a host. Its entry runs
-  a verbatim copy of the hook `usePropertiesPanelErrors` with the four entry
-  ids of the extension. A failed search fires `medicalTerminology.error` with
-  the payload `{ element, error, operation, providerId }`.
+  extension. It rebuilds the two error paths of the older versions that reach
+  a host. Its entry runs a verbatim copy of the hook
+  `usePropertiesPanelErrors` with the four entry ids of the extension. A
+  failed search fires `medicalTerminology.error` with the payload
+  `{ element, error, operation, providerId }`.
+- `support/medical-terminology-events.js` turns that event into findings, as a
+  host had to do for the older versions.
 - `support/medical-terminology-suite.js` holds the checks. They run against a
   driver. The double and the real extension each have one.
 - `case-c-medical-terminology.real.test.js` drives the real extension. It runs
@@ -367,8 +376,9 @@ test that names the reason. A path without the extension stops the run.
 
 The real suite uses a synthetic terminology registry whose search rejects. The
 panel module, the entry, the hook and the event are the ones of the extension.
-The suite passed locally against version 1.0.0-rc.2 on both peer sets. CI does
-not run it.
+The suite passed locally against version 1.0.0-rc.2 on both peer sets. It was
+written for the versions with the hook and has not been run against 1.0.0-rc.5
+or later. CI does not run it.
 
 ### dmn-js-dmnlint
 
@@ -406,18 +416,9 @@ npm install
 
 ### bpmn-extension-fhir-mapping
 
-The extension is not part of the automated matrix.
-
-- Its default branch has no error path in the editor. It only has bpmnlint
-  rules that run through a private command line tool.
-- Its package is private and not published. CI cannot install it.
-- Unmerged branches add a copy of the hook `usePropertiesPanelErrors` and an
-  event `fhirMapping.error`. [upstream-verification.md](upstream-verification.md)
-  describes them in section 9.1.1.
-
-No test double exists for it. A double of code that is not merged would prove
-nothing. Case c covers the hook that those branches copy. The matrix gains a
-case once the extension ships an error path.
+bpmn-extension-fhir-mapping is public on npm and is not part of the automated
+matrix. It sends its entry errors with a copy of the hook
+`usePropertiesPanelErrors`, which case c covers with the test double.
 
 ## Coverage
 

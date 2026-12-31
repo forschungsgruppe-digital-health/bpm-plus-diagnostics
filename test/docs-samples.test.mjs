@@ -254,16 +254,11 @@ describe('docs samples', () => {
 
       for (const file of configurations) {
 
-        it(`${file} is listed with a test in the guide, and that test and a sample import it`, () => {
-          const row = text.split('\n').find((line) => line.startsWith('|') && line.includes(`](../${file})`));
+        // A JSON file cannot name its test in a comment, as a sample does.
+        it(`${file} is imported by a test of the samples and by a sample`, () => {
+          const tests = [ 'test/unit/docs-samples', 'test/browser/docs-samples' ].flatMap(listFiles);
 
-          assert.ok(row, `${guide} has no table row for ${file}`);
-
-          const [ test ] = row.match(/test\/(?:unit|browser)\/docs-samples\/[^`]+\.test\.js/) || [];
-
-          assert.ok(test, `the row of ${file} names no test`);
-
-          assert.ok(importsFile(test, file), `${test} does not import ${file}`);
+          assert.ok(tests.some((test) => importsFile(test, file)), `no test of the samples imports ${file}`);
           assert.ok(samples.some((sample) => importsFile(sample, file)), `no sample imports ${file}`);
         });
       }
@@ -281,14 +276,6 @@ describe('docs samples', () => {
             const expected = relative(dirname(resolve(ROOT, test[1])), resolve(ROOT, file));
 
             assert.ok(allImportsOf(read(test[1])).includes(expected), `${test[1]} does not import ${expected}`);
-          });
-
-          it('is listed with its test in the guide', () => {
-            const link = `](../${file})`;
-            const row = text.split('\n').find((line) => line.startsWith('|') && line.includes(link));
-
-            assert.ok(row, `${guide} has no table row for ${file}`);
-            assert.ok(row.includes(`\`${test[1]}\``), `the row of ${file} does not name ${test[1]}`);
           });
 
           it('names the guide that shows it', () => {
@@ -399,6 +386,95 @@ describe('docs samples', () => {
     });
   });
 
+  // The host with the three sibling extensions. They are no dependencies of
+  // this repository, so no test runs the sample. These guards keep the page
+  // and the file in step and check what can be checked without the packages.
+  describe('docs/several-extensions.md', () => {
+    const guide = 'docs/several-extensions.md';
+    const sample = 'examples/several-extensions/host.js';
+
+    const text = read(guide);
+    const source = read(sample);
+    const marked = codeBlocks(text).filter(({ marker }) => MARKER.test(marker));
+
+    it('takes its sample verbatim from the region of the sample file', () => {
+      assert.equal(marked.length, 1);
+
+      const [ { language, code, marker } ] = marked;
+      const [ , file, region ] = marker.match(MARKER);
+
+      assert.equal(language, 'js');
+      assert.equal(file, sample);
+      assert.deepEqual([ ...regions(sample).keys() ], [ region ]);
+      assert.equal(code, regions(sample).get(region), `${guide} differs from ${sample}. Copy the region into the guide.`);
+
+      assert.ok(source.includes(`// ${guide} shows this file.`));
+      assert.ok(text.includes(`](../${sample})`), `${guide} does not link ${sample}`);
+    });
+
+    it('the sample imports this library by its package name and by existing exports only', () => {
+      const own = allImportsOf(source).filter((specifier) => specifier.startsWith(`${pkg.name}`));
+
+      assert.ok(own.length >= 4);
+
+      for (const specifier of allImportsOf(source)) {
+        assert.doesNotMatch(specifier, /(^|\/)src\//, `${sample} imports the sources directly: ${specifier}`);
+      }
+
+      for (const specifier of own) {
+        assert.ok(exported.has(specifier), `${sample} imports ${specifier}, which is no export`);
+      }
+    });
+
+    it('the sample loads the three extensions and moves the marker to the free corner', () => {
+      for (const name of [ 'medical-terminology', 'fhir-mapping', 'synthea-module' ]) {
+        assert.match(source, new RegExp(`from '@forschungsgruppe-digital-health/bpmn-extension-${name}[/']`), name);
+      }
+
+      assert.match(source, /mt: \w+,\n\s+fm: \w+,\n\s+synthea: \w+\n/);
+      assert.match(source, /markers: \{ corner: 'bottom-left' \}/);
+    });
+
+    it('the install command names every package of the sample that npm does not bring by itself', () => {
+      const install = codeBlocks(text).find(({ language, code }) => language === 'bash' && code.startsWith('npm install'));
+
+      assert.ok(install, `${guide} has no install command`);
+
+      const installed = install.code.split(/[\s\\]+/).slice(2).map((spec) => spec.replace(/(?!^)@[^/]*$/, ''));
+
+      // The medical terminology and the FHIR mapping extension name these as
+      // required peers, so npm installs them. Every peer of this library that
+      // the sample uses is optional, and npm installs no optional peer.
+      const required = [ 'bpmn-js', 'bpmn-js-properties-panel', '@bpmn-io/properties-panel' ];
+
+      const packages = new Set(allImportsOf(source)
+        .filter((specifier) => !specifier.startsWith('.'))
+        .map((specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')));
+
+      assert.ok(packages.has('bpmn-js-bpmnlint'));
+      assert.equal(pkg.peerDependenciesMeta['bpmn-js-bpmnlint'].optional, true);
+
+      for (const name of packages) {
+        assert.ok(
+          installed.includes(name) || required.includes(name),
+          `${sample} imports ${name}, which the install command of ${guide} does not bring`
+        );
+      }
+    });
+
+    it('adds none of the three extensions to package.json', () => {
+      assert.doesNotMatch(JSON.stringify(pkg), /bpmn-extension-(medical-terminology|fhir-mapping|synthea-module)/);
+    });
+
+    it('the lowest versions without the Synthea module are those of test/matrix.json', () => {
+      const matrix = JSON.parse(read('test/matrix.json'));
+
+      for (const peer of [ 'bpmn-js', 'diagram-js', 'bpmn-js-properties-panel', '@bpmn-io/properties-panel' ]) {
+        assert.ok(text.includes(`| \`${peer}\` | ${matrix.peers[peer].lowest} |`), `no row for ${peer}`);
+      }
+    });
+  });
+
   describe('acceptance criteria of issue #20', () => {
     const migration = read('docs/migration-guide.md');
 
@@ -457,9 +533,11 @@ describe('docs samples', () => {
         '`path`',
         '`propertiesPanel.entryIds`',
         '`getEntryId`',
-        '### bpmn-extension-medical-terminology',
-        '### bpmn-extension-fhir-mapping',
-        '### bpmn-extension-synthea-module'
+        '## The sibling extensions',
+        '`bpmn-extension-medical-terminology`',
+        '`bpmn-extension-fhir-mapping`',
+        '`bpmn-extension-synthea-module`',
+        '(integration-guide.md#next-to-other-extensions)'
       ]) {
         assert.ok(migration.includes(topic), `the migration guide does not mention ${topic}`);
       }
@@ -493,6 +571,33 @@ describe('docs samples', () => {
           `the baseline table has no row "${peer} | ${lowest} | ${latest}"`
         );
       }
+    });
+
+    // The guides are for users. The tests of a sample are named in the sample
+    // file, and docs/testing.md explains the tests.
+    it('the guides hold no table of test files and say that the samples run as tests', () => {
+      for (const guide of Object.keys(GUIDES)) {
+        const text = read(guide);
+
+        assert.doesNotMatch(text, /^\| .*`test\/[^`]+\.test\.m?js`/m, `${guide} lists a test file in a table`);
+        assert.doesNotMatch(text, /^## Tests of the samples$/m, guide);
+        assert.match(text, /The tests run these files/, guide);
+      }
+    });
+
+    it('the integration guide lists how the three sibling extensions report', () => {
+      const integration = read('docs/integration-guide.md');
+      const start = integration.indexOf('\n## Next to other extensions\n');
+
+      assert.notEqual(start, -1);
+
+      const section = integration.slice(start + 1).split(/\n## /)[0];
+
+      for (const name of [ 'medical-terminology', 'fhir-mapping', 'synthea-module' ]) {
+        assert.match(section, new RegExp(`^\\| bpmn-extension-${name} \\|`, 'm'), name);
+      }
+
+      assert.ok(section.includes('](several-extensions.md)'));
     });
 
     it('the samples are not part of the published package', () => {

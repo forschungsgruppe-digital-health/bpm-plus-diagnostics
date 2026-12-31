@@ -207,6 +207,7 @@ CI runs the tests against the `lowest` and the `latest` set of
 | [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
 | [Translation](docs/i18n.md) | Every translation key and the German example |
 | [Demo](docs/demo.md) | The demo host, its states 1 to 9 with links into the hosted demo, its controls and the Docker command |
+| [Several extensions in one editor](docs/several-extensions.md) | A host with this library and the three sibling extensions. The lowest versions and the known limits |
 
 ### Building blocks
 

@@ -45,7 +45,7 @@ describe('integration matrix', () => {
     assert.match(workflow, /npm run test:browser/);
   });
 
-  it('runs every case against real packages, except the private terminology extension', () => {
+  it('runs every case against real packages, except the terminology extension', () => {
     assert.match(read(`${MATRIX_DIR}/${CASES.b}`), /from 'bpmn-js-bpmnlint'/);
     assert.match(read(`${MATRIX_DIR}/${CASES.d}`), /from '@camunda\/linting\/modeler'/);
     assert.match(read(`${MATRIX_DIR}/${CASES.e}`), /from 'dmn-js-properties-panel'/);
@@ -62,7 +62,7 @@ describe('integration matrix', () => {
     assert.equal(pkg.devDependencies['@camunda/linting'], `^${matrix.companions['@camunda/linting'].latest}`);
   });
 
-  it('labels the test double and keeps the private extension out of package.json', () => {
+  it('labels the test double and keeps the terminology extension out of package.json', () => {
     assert.match(read(`${MATRIX_DIR}/support/medical-terminology-double.js`), /^\/\/ TEST DOUBLE /);
     assert.match(read(`${MATRIX_DIR}/${CASES.c}`), /TEST DOUBLE/);
 
