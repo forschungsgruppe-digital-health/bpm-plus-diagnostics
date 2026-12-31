@@ -864,7 +864,7 @@ them reports in its own way.
 |---|---|---|
 | bpmn-extension-medical-terminology | It reports findings of the source `medical-terminology` itself: the problems of its form at the element, a failing terminology server for the application. It depends on this library and loads the panel adapter. The host adds no module for its event. | 1.0.0-rc.5 |
 | bpmn-extension-fhir-mapping | It reports problems with FHIR packages as application findings of the source `fhir-mapping`, if the host loads this library. It sends the errors of its entries with `propertiesPanel.setErrors`. They survive as findings of the source `external`. | 0.1.0-rc.1 |
-| bpmn-extension-synthea-module | Its lint rules run in bpmn-js-bpmnlint. The bpmnlint source turns their results into findings. It sends the messages of the selected element with `propertiesPanel.setDiagnostics`. They survive as findings of the source `external`. | 0.3.0-rc.1 |
+| bpmn-extension-synthea-module | Its lint rules run in bpmn-js-bpmnlint. The bpmnlint source turns their results into findings. It sends the messages of the selected element with `propertiesPanel.setDiagnostics`. They survive as findings of the source `external`. Versions after 0.3.0-rc.1 leave out the lint messages there while the panel adapter is active. | 0.3.0-rc.1 |
 
 [Several extensions in one editor](several-extensions.md) shows a host with all
 three and names the limits.

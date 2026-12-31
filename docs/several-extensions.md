@@ -152,7 +152,7 @@ export function createHost({ canvas, panel, findings }) {
   shows the copies.
 - **FHIR packages.** With its defaults the FHIR mapping extension downloads
   FHIR packages from a public server on first use. Its
-  [README](https://github.com/forschungsgruppe-digital-health/bpmn-extension-fhir-mapping#fhir-packages-what-is-downloaded-and-how-to-avoid-it)
+  page [Network and privacy](https://forschungsgruppe-digital-health.github.io/bpmn-extension-fhir-mapping/privacy/#avoid-requests-to-a-third-party)
   says how to avoid that. A failed download shows as an application finding of
   the source `fhir-mapping`.
 

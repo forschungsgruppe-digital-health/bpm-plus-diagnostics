@@ -427,7 +427,7 @@ const modeler = new BpmnModeler({
   bpmPlusDiagnostics: {
     propertiesPanel: {
       mirror: [
-        { source: 'medical-terminology', key: /^network:/, entryIds: [ 'terminologyCode' ] }
+        { source: 'example-service', key: /^example-service:network:/, entryIds: [ 'terminologyCode' ] }
       ]
     }
   }
@@ -480,7 +480,7 @@ The rule works in a JSON file:
   "propertiesPanel": {
     "mirror": [
       {
-        "source": "medical-terminology",
+        "source": "example-service",
         "entryIds": [ "terminologyCode" ],
         "message": "Bundled code systems only."
       }
@@ -766,8 +766,9 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
   message at both. The row stays until both are fixed. It leads to the field that is left.
 - The panel focuses an entry only if the component of the entry listens to
   `propertiesPanel.showEntry`. The entries of `@bpmn-io/properties-panel` do. The entry
-  `annotation-search` of `bpmn-extension-medical-terminology` does not. The row then
-  names the right entry and selects the element, but the panel does not move.
+  `annotation-search` of `bpmn-extension-medical-terminology` does so from version
+  1.0.0-rc.5 on. For an entry that does not, the row names the right entry and selects
+  the element, but the panel does not move.
 - The strategy `merge` joins the most severe message of each side. A third
   message at the same entry stays a finding and shows in the canvas and in
   the list only.
