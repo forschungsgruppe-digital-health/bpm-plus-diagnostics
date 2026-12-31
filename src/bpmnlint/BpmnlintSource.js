@@ -191,6 +191,14 @@ export default class BpmnlintSource {
       }
     });
 
+    // `open()` and `importDefinitions()` clear the canvas and render without
+    // `import.done`. The end of a render says that a diagram is shown.
+    eventBus.on('import.render.complete', (event) => {
+      if (!event || !event.error) {
+        shown = true;
+      }
+    });
+
     eventBus.on('commandStack.changed', () => {
       runner.schedule();
     });

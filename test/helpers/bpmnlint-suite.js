@@ -329,6 +329,26 @@ export function describeBpmnlintSource() {
       expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
     });
 
+    it('keeps the findings when a file cannot be parsed after open()', async () => {
+      const { modeler, diagnostics, get, source } = await bootstrapSource({ bpmnlint: standalone });
+
+      await modeler.importXML(simpleBpmn);
+      await waitFor(() => diagnostics.getBySource('bpmnlint').length);
+
+      // open() clears the canvas and renders again. It fires no `import.done`.
+      await modeler.open();
+      await source.lint();
+
+      const before = keysOf(diagnostics.getBySource('bpmnlint'));
+
+      expect(before).toContain(UNCHECKED_KEY);
+
+      await expect(modeler.importXML('<bpmn:definitions')).rejects.toThrow();
+
+      expect(get('elementRegistry').get('Task_1')).toBeTruthy();
+      expect(keysOf(diagnostics.getBySource('bpmnlint'))).toEqual(before);
+    });
+
     it('reports a linter that fails as a finding', async () => {
       const { modeler, diagnostics, source } = await bootstrapSource({
         bpmnlint: {
