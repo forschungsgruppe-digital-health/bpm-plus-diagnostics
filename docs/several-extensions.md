@@ -34,16 +34,17 @@ peer, so npm does not install it by itself.
 Each package names its own lowest peer versions. In a host with all of them
 only the highest one counts.
 
-| Peer | Without the lint | With the lint of the Synthea module |
+| Peer | Without the Synthea module | With the Synthea module |
 |---|---|---|
 | `bpmn-js` | 18.9.1 | 18.30.0 |
 | `diagram-js` | 15.4.0 | 15.27.0 |
-| `bpmn-js-properties-panel` | 5.45.0 | 5.45.0 |
-| `@bpmn-io/properties-panel` | 3.35.1 | 3.35.1 |
-| `bpmn-js-bpmnlint` | not needed | 0.25.0 |
+| `bpmn-js-properties-panel` | 5.45.0 | 5.65.4 |
+| `@bpmn-io/properties-panel` | 3.35.1 | 3.56.0 |
+| `bpmn-js-bpmnlint` | not needed | 0.25.0, only for its lint |
 
-The Synthea module asks for bpmn-js-bpmnlint 0.25 or newer. That version of the
-plugin asks for bpmn-js 18.30 and diagram-js 15.27.
+The Synthea module names these versions from the first release after 0.3.0-rc.1
+on. Version 0.3.0-rc.1 itself asks for less. Its lint still needs bpmn-js 18.30
+and diagram-js 15.27, because bpmn-js-bpmnlint 0.25 asks for them.
 
 ## The host
 
@@ -53,9 +54,9 @@ It needs a bundler, for example Vite. No test of this repository runs it,
 because the three extensions are no dependencies here. It was tried in a new
 Vite project with the versions 0.1.0-rc.4 of this library, 1.0.0-rc.5 of
 medical terminology, 0.1.0-rc.1 of FHIR mapping and 0.3.0-rc.1 of the Synthea
-module, on the lowest versions with the lint and on bpmn-js 18.33.1. The
-properties panel showed the three groups "Medical terminology", "FHIR mapping"
-and "Synthea".
+module. The first run used bpmn-js 18.30.0, diagram-js 15.27.0 and the panel
+packages 5.45.0 and 3.35.1, the second run bpmn-js 18.33.1. The properties panel
+showed the three groups "Medical terminology", "FHIR mapping" and "Synthea".
 
 <!-- sample: examples/several-extensions/host.js#host -->
 ```js
@@ -166,9 +167,9 @@ the integration guide lists how each extension reports its problems.
 - The lint of the Synthea module checks every diagram as a Synthea diagram. A
   diagram without Synthea data gets errors. See
   [issue 129](https://github.com/forschungsgruppe-digital-health/bpmn-extension-synthea-module/issues/129).
-- A lint finding of the Synthea module shows twice while its element is
-  selected, once from the source `bpmnlint` and once from the source
-  `external`. See [issue 143](https://github.com/forschungsgruppe-digital-health/bpmn-extension-synthea-module/issues/143).
+- Up to version 0.3.0-rc.1 of the Synthea module, a lint finding shows twice
+  while its element is selected, once from the source `bpmnlint` and once from
+  the source `external`. See [issue 143](https://github.com/forschungsgruppe-digital-health/bpmn-extension-synthea-module/issues/143).
 - The overlay of bpmn-js-bpmnlint sits on the top left corner of a shape. On
   an element with a lint result it covers the badge `FM`. See
   [Next to a lint plugin](canvas-markers.md#next-to-a-lint-plugin-k3).

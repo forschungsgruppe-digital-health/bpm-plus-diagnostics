@@ -412,7 +412,7 @@ describe('docs samples', () => {
       assert.doesNotMatch(JSON.stringify(pkg), /bpmn-extension-(medical-terminology|fhir-mapping|synthea-module)/);
     });
 
-    it('the lowest versions without the lint are those of test/matrix.json', () => {
+    it('the lowest versions without the Synthea module are those of test/matrix.json', () => {
       const matrix = JSON.parse(read('test/matrix.json'));
 
       for (const peer of [ 'bpmn-js', 'diagram-js', 'bpmn-js-properties-panel', '@bpmn-io/properties-panel' ]) {
