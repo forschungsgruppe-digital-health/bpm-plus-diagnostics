@@ -138,7 +138,12 @@ export interface DmnImportBinding {
   unbind(): void;
 }
 
-/** Bind the import source to a dmn-js instance. dmn-js fires `import.done` on its manager. */
+/**
+ * Bind the import source to a dmn-js instance. dmn-js fires `import.done` on its manager.
+ *
+ * @throws {TypeError} if `dmnModeler` is no dmn-js instance, if `options.store`
+ *   is no findings store, or if `options.onSummary` is not a function
+ */
 export function bindDmnImport(
   dmnModeler: DmnModelerLike,
   options?: DmnImportOptions | null

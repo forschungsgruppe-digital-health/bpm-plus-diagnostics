@@ -55,6 +55,11 @@ call.
 - An empty list removes the source. `clear(source)` does the same.
 - `set` and `clear` return `true` if the findings changed.
 
+`set`, `clear` and `clearAll` pass on the error of a listener. The findings are
+changed then. Do not report them again. On the event bus of this diagram the
+listeners behind the failing one do not run, and `bpmPlusDiagnostics.notify`
+does not fire for this change. Catch errors inside your listener.
+
 ## Reading findings
 
 | Method | Returns |

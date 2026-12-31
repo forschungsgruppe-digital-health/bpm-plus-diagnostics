@@ -45,6 +45,9 @@ import { IMPORT_SOURCE, IMPORT_SUMMARY_EVENT } from './names.js';
  * @param {DmnImportOptions} [options]
  *
  * @return {DmnImportBinding}
+ *
+ * @throws {TypeError} if `dmnModeler` is no dmn-js instance, if `options.store`
+ *   is no findings store, or if `options.onSummary` is not a function
  */
 export function bindDmnImport(dmnModeler, options) {
   if (

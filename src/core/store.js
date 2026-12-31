@@ -87,8 +87,9 @@ export class DiagnosticsStore {
    *
    * @return {boolean} whether the findings changed
    *
-   * @throws {TypeError} if the source is no name or `findings` cannot be iterated
+   * @throws {TypeError} if the source is empty or `findings` is not a list
    * @throws {import('./contract.js').InvalidFindingError} if a finding breaks the contract
+   * @throws the first error of a listener. The findings are changed then.
    */
   set(source, findings) {
     requireSource(source);
@@ -119,6 +120,9 @@ export class DiagnosticsStore {
    * @param {string} source
    *
    * @return {boolean} whether the findings changed
+   *
+   * @throws {TypeError} if the source is empty
+   * @throws the first error of a listener. The findings are changed then.
    */
   clear(source) {
     requireSource(source);
@@ -130,6 +134,8 @@ export class DiagnosticsStore {
    * Remove the findings of all sources. Listeners are called once.
    *
    * @return {boolean} whether the findings changed
+   *
+   * @throws the first error of a listener. The findings are changed then.
    */
   clearAll() {
     return this._replace(new Map([ ...this._bySource.keys() ].map((source) => [ source, EMPTY ])));
@@ -201,6 +207,8 @@ export class DiagnosticsStore {
    * @param {FindingsListener} listener
    *
    * @return {() => void} removes the listener
+   *
+   * @throws {TypeError} if the listener is not a function
    */
   subscribe(listener) {
     if (typeof listener !== 'function') {

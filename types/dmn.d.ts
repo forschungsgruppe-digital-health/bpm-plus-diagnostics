@@ -69,7 +69,9 @@ export interface WithDmnDiagnosticsOptions {
  * core module, the findings list module and the shared store. The options of
  * the host are not changed.
  *
- * @throws {TypeError} for a wrong name or value under `bpmPlusDiagnostics.displays`
+ * @throws {TypeError} if `options.store` is no findings store, if `options.modules`
+ *   is neither a list nor an object with a list per view type, if a view names
+ *   another store, and for a wrong name or value under `bpmPlusDiagnostics.displays`
  *   of `common` or of a view
  */
 export function withDmnDiagnostics(
@@ -176,7 +178,13 @@ export class DmnDiagnostics {
   /** The selected element of the DRD or the decision of another view. */
   getCurrentElementId(): string | null;
 
-  /** Create a findings list for all views and append it to a container. */
+  /**
+   * Create a findings list for all views and append it to a container.
+   *
+   * @throws {Error} if the coordinator was destroyed
+   * @throws {TypeError} if `container` is no DOM element, or if `collapsible` or
+   *   `collapsed` is not a boolean
+   */
   mountFindingsList(container: HTMLElement, options?: DmnMountOptions): FindingsList;
 
   getLists(): FindingsList[];
@@ -187,5 +195,12 @@ export class DmnDiagnostics {
   isDestroyed(): boolean;
 }
 
-/** Connect the findings layer to a dmn-js instance. */
+/**
+ * Connect the findings layer to a dmn-js instance.
+ *
+ * @throws {TypeError} if `dmnModeler` is no dmn-js instance, if `options.store`
+ *   is no findings store, if `findingsList.collapsible` or
+ *   `findingsList.collapsed` is not a boolean, and for a wrong option of the
+ *   import source or the dmnlint source
+ */
 export function createDmnDiagnostics(dmnModeler: DmnManagerLike, options: DmnDiagnosticsOptions): DmnDiagnostics;

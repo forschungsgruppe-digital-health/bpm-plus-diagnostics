@@ -42,6 +42,24 @@ import type { Finding, Scope, Severity } from '@forschungsgruppe-digital-health/
 
 The `.` export re-exports the same types next to the helpers.
 
+`BpmPlusDiagnosticsConfig` is the type of the options under
+`bpmPlusDiagnostics`. It covers `store`, `displays`, `markers`,
+`propertiesPanel`, `bpmnlint` and `findingsList`.
+
+```ts
+import type { BpmPlusDiagnosticsConfig } from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
+
+const config: BpmPlusDiagnosticsConfig = {
+  displays: { banner: false, toast: false, counter: false },
+  propertiesPanel: { mode: 'owner' },
+  findingsList: { collapsible: true, collapsed: false }
+};
+```
+
+Pass the object as the editor option `bpmPlusDiagnostics` and to
+`readDisplays`. An imported JSON file has wider types. A mode or a corner is a
+`string` there. `readDisplays` takes such a file as it is.
+
 ## Validation and normalisation
 
 ```js

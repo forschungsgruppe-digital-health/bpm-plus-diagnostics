@@ -93,6 +93,7 @@ let instances = 0;
  *   destroy: () => void
  * }}
  *
+ * @throws {TypeError} if `diagnostics` has no `getAll`, or if there is no document
  * @throws {TypeError} if `collapsible` or `collapsed` is not a boolean
  */
 export function createFindingsList(options) {

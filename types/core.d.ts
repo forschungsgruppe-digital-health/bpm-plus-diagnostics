@@ -11,6 +11,8 @@ import type {
   Severity,
   SeverityCounts
 } from './index.js';
+import type { BpmnlintSourceConfig } from './bpmnlint.js';
+import type { PanelAdapterConfig } from './properties-panel.js';
 
 export type {
   ApplicationScope,
@@ -186,14 +188,25 @@ export interface DiagnosticsApi {
    * Replace the findings of one source. The findings of all other sources stay
    * as they are. Returns whether the findings changed.
    *
+   * @throws {TypeError} if the source is empty or `findings` is not a list
    * @throws {InvalidFindingError} if a finding breaks the contract
+   * @throws the first error of a listener. The findings are changed then.
    */
   set(source: string, findings?: Iterable<Omit<Finding, 'source'> & { source?: string }> | null): boolean;
 
-  /** Remove the findings of one source. Returns whether the findings changed. */
+  /**
+   * Remove the findings of one source. Returns whether the findings changed.
+   *
+   * @throws {TypeError} if the source is empty
+   * @throws the first error of a listener. The findings are changed then.
+   */
   clear(source: string): boolean;
 
-  /** Remove the findings of all sources. The change is announced once. */
+  /**
+   * Remove the findings of all sources. The change is announced once.
+   *
+   * @throws the first error of a listener. The findings are changed then.
+   */
   clearAll(): boolean;
 
   /** All findings, de-duplicated by key, in a stable order. */
@@ -223,7 +236,11 @@ export class DiagnosticsStore implements DiagnosticsApi {
   getSources(): string[];
   getCounts(): SeverityCounts;
 
-  /** Call a listener after every effective change. Returns a function that removes it. */
+  /**
+   * Call a listener after every effective change. Returns a function that removes it.
+   *
+   * @throws {TypeError} if the listener is not a function
+   */
   subscribe(listener: (change: StoreChange) => void): () => void;
 }
 
@@ -276,7 +293,49 @@ export type Displays = Readonly<Record<DisplayName, boolean>>;
  * @throws {TypeError} for an unknown name and for a value that is not a
  *   boolean. The message lists the known names.
  */
-export function readDisplays(config?: (object & { displays?: DisplaysConfig }) | null): Displays;
+export function readDisplays(config?: { displays?: DisplaysConfig; [option: string]: any } | null): Displays;
+
+/** A corner of a shape. */
+export type MarkerCorner = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+
+/** The options under `config.bpmPlusDiagnostics.markers`. */
+export interface MarkersConfig {
+
+  /**
+   * The sources that get no marker (K3).
+   *
+   * `'auto'` is the default. It skips the lint sources while a lint plugin
+   * shows its own markers. `false` skips nothing. A list of source names is
+   * always skipped.
+   */
+  skipSources?: 'auto' | false | string[];
+
+  /** Whether the markers are shown at the start. The default is `true`. */
+  visible?: boolean;
+
+  /**
+   * The corner of a shape that carries the marker. The default is `'top-right'`.
+   * A connection has no corner. It carries the marker on the middle of its path.
+   */
+  corner?: MarkerCorner;
+}
+
+/**
+ * How a list collapses to its header. The service reads these options from
+ * `config.bpmPlusDiagnostics.findingsList`. The DMN coordinator reads them from
+ * its option `findingsList`. An option of the call that mounts a list wins.
+ */
+export interface FindingsListCollapseOptions {
+
+  /** The user can collapse the list. The default is `false`. */
+  collapsible?: boolean;
+
+  /**
+   * The state at the start. The default is `false`. It has no effect without
+   * `collapsible`.
+   */
+  collapsed?: boolean;
+}
 
 /** The options under `config.bpmPlusDiagnostics`. */
 export interface BpmPlusDiagnosticsConfig {
@@ -286,6 +345,18 @@ export interface BpmPlusDiagnosticsConfig {
 
   /** The displays that may appear. A missing name means its default. See `readDisplays`. */
   displays?: DisplaysConfig;
+
+  /** The canvas markers. The service `bpmPlusDiagnosticsMarkers` of `./canvas` reads them. */
+  markers?: MarkersConfig;
+
+  /** The panel adapter of `./properties-panel`. */
+  propertiesPanel?: PanelAdapterConfig;
+
+  /** The lint source of `./bpmnlint`. */
+  bpmnlint?: BpmnlintSourceConfig;
+
+  /** The start state of the findings list. The service of `./findings-list` reads it. */
+  findingsList?: FindingsListCollapseOptions;
 }
 
 /**
