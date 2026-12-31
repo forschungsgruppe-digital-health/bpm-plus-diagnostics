@@ -33,6 +33,21 @@ export function hasLinterOptions(options) {
 }
 
 /**
+ * Tell whether the options name any part of a linter. A part alone, for example
+ * `config` without `resolver`, is a mistake of the host and not a missing
+ * linter. `assertLinterOptions` reports it.
+ *
+ * @param {LinterOptions | null | undefined} options
+ *
+ * @return {boolean}
+ */
+export function namesLinter(options) {
+  return Boolean(options) && [ 'linter', 'Linter', 'config', 'resolver' ].some(
+    (name) => options[name] !== undefined && options[name] !== null
+  );
+}
+
+/**
  * Check the linter options.
  *
  * @param {LinterOptions | null | undefined} options

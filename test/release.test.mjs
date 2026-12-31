@@ -639,7 +639,8 @@ describe('release', () => {
       const steps = flat(releasing);
 
       assert.match(releasing, /^## Bringing `dev` into `main`$/m);
-      assert.ok(releasing.includes('npm run -s release:changes -- --release-as 0.1.0-rc.3 > ../changes.md'));
+      assert.ok(releasing.includes('npm run -s release:changes -- --release-as 0.1.0-rc.<N> > ../changes.md'));
+      assert.doesNotMatch(releasing, /(--release-as|Release-As:) [\d.]+-rc\.\d/);
       assert.match(steps, /\*\*Squash-merge it\*\*, with the title GitHub fills in\. Keep the branch `dev`\./);
       assert.ok(releasing.includes('npm run release:sync && git push origin dev'));
       assert.match(steps, /Never use `-s ours` by hand\./);
@@ -745,10 +746,13 @@ describe('release', () => {
       }
     });
 
-    it('describes the package contents check and the release check', () => {
-      assert.ok(readme.includes('`npm run pack:check`'));
-      assert.ok(readme.includes('`npm run release:check`'));
-      assert.ok(readme.includes('`npm run publish:check`'));
+    it('leaves the package contents check and the release check to the contributing guide', () => {
+      const contributing = read('CONTRIBUTING.md');
+
+      assert.ok(contributing.includes('`npm run pack:check`'));
+      assert.ok(contributing.includes('`npm run release:check`'));
+      assert.ok(contributing.includes('`npm run publish:check`'));
+      assert.ok(readme.includes('](CONTRIBUTING.md)'));
     });
 
     it('says how a host installs from each registry', () => {

@@ -14,8 +14,7 @@ ships ES modules without a build step.
 | `types/` | The TypeScript declarations. One file per subpath export. |
 | `package.json`, `README.md`, `LICENSE` | npm adds them on its own. |
 
-With the pull request #96 on 2026-12-22 `npm pack --dry-run` listed 98 files with
-about 470 kB unpacked.
+`npm pack --dry-run` listed 98 files with about 470 kB unpacked.
 
 | Part | Files |
 |---|---|
@@ -25,8 +24,7 @@ about 470 kB unpacked.
 
 Release Please writes `CHANGELOG.md`. npm 11 does not pack it, because `files`
 does not name it. The policy tolerates the file, so that the gate does not
-depend on the npm version. See question 21-5 in
-[open-questions.md](../open-questions.md).
+depend on the npm version.
 
 Tests, the demo, the examples, the documentation, the tools and `.cache/` are
 not published. `tools/check-package-contents.mjs` holds this policy as an

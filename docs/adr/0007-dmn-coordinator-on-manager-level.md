@@ -34,8 +34,8 @@ with a properties panel.
 
 We will add a coordinator above the views. It lives in the export `./dmn`.
 
-The maintainer decided the subpath on 2026-12-22 (issue #57,
-[question 17-1](../open-questions.md#17-1-subpath-of-the-dmn-coordinator)). The
+The maintainer decided the subpath on 2026-12-22 (issue #57, see
+[the decisions](../open-questions.md)). The
 first version of this ADR placed the coordinator in `./dmnlint`. `./dmnlint` now
 holds the lint source only. It keeps no alias, because nothing is published.
 

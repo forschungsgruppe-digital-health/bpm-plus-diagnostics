@@ -66,7 +66,7 @@ and a display for dmn-js. No other building block uses it.
 | `./import` | Source. Turns import warnings of bpmn-js and dmn-js into findings. | bpmn-js, dmn-js | #9 |
 | `./properties-panel` | Display adapter. Resolves entries and sends the merged map to the panel. Implements the modes `owner` and `consumer`. Its stylesheet draws a box and one icon per severity at every message in the panel. See [ADR-0009](../adr/0009-stylesheet-for-the-properties-panel.md). | `@bpmn-io/properties-panel`, bpmn-js-properties-panel, dmn-js-properties-panel | #7, #15, #73, #85 |
 | `./canvas` | Display. Markers with a hover list and a counter with a toggle. The counter is off by default. Leaves out the markers of an active lint plugin. | none beyond diagram-js. It detects the lint plugins bpmn-js-bpmnlint and dmn-js-dmnlint by their services. | #11, #12, #72 |
-| `./findings-list` | Display. The accessible list of all findings with filters and navigation. It can collapse to its header. It shows the action of an application finding and puts it first within its severity. | properties panel, for `showEntry` | #13, #62, #64, #76 |
+| `./findings-list` | Display. The accessible list of all findings with filters and navigation. It can collapse to its header. It shows the action of an application finding and puts it first within its severity. | properties panel, for `showEntry`. It uses the panel adapter and the toast of `./host`, if they are there. | #13, #62, #64, #76 |
 | `./host` | Optional default renderers for banner and toast. Never registered automatically. Both switches are off by default. A host adjusts, replaces or suppresses a notice through the render hook. See [ADR-0008](../adr/0008-own-package-and-host-render-hook.md). | none | #14, #46, #72 |
 | `./types` | TypeScript declarations for the contract and the public API. | none | #5 |
 | `src/lint` (internal) | What both lint sources need. The conversion of lint reports to findings, the creation of the linter, the lint runner and the texts. It loads the optional peer on demand. | bpmnlint, dmnlint | #49 |
@@ -76,9 +76,13 @@ and a display for dmn-js. No other building block uses it.
 
 - A source and a display depend on the core. The core depends on nothing but
   diagram-js.
-- Sources and displays do not depend on each other. They meet only through the
-  core service and its events. A source imports no other source. A display
-  imports no other display.
+- Sources and displays do not import each other. They meet through the core
+  service and its events. A source imports no other source. A display imports
+  no other display. Two dependencies exist at runtime only. The findings list
+  asks the injector for the panel adapter and uses its `resolveEntryIds`, so
+  the configured fallback entry applies. It also looks for the class
+  `bpd-toast` of `./host`, so that a toast does not cover the selected element.
+  Both are optional.
 - Code that both lint sources need lives in `src/lint`. Code that several
   displays need lives in `src/shared`. Both folders depend on the core only.
   Of the sources only the lint sources import `src/lint`. No source imports
@@ -98,20 +102,25 @@ and a display for dmn-js. No other building block uses it.
 
 `test/layering.test.mjs` enforces these rules. It reads the imports of every
 file under `src/`. A new edge between two building blocks fails the test. Its
-allow-list for single files is empty. The test also walks the imports of
+allow-list for single files is empty. The test reads imports. It does not see
+the two runtime dependencies. The test also walks the imports of
 `./dmnlint` and compares the walk with the files that Node loads. The
 [SOLID review](../solid-review.md) explains how the rules came about.
 
 ## 5.3 Level 2: the core
 
-| Part | Responsibility |
-|---|---|
-| Contract | The typedefs `Finding`, `Scope` and `Severity` ([ADR-0002](../adr/0002-finding-contract.md)). |
-| Helpers | Validation and normalisation, severity order, mapping of lint categories, de-duplication by `key`, counting. Pure functions without bpmn.io imports. |
-| Service `bpmPlusDiagnostics` | `set(source, findings)`, `clear(source)`, `getAll()`, `getByElement(id)`. Fires `bpmPlusDiagnostics.changed` and `bpmPlusDiagnostics.notify`. |
-| Module | The diagram-js module that registers the service. It works in bpmn-js and in each dmn-js view. |
-| Display switches | `displays.js` knows the six names and their defaults, checks the option `displays` and returns the state. It is the only place of the defaults. The markers, the properties panel and the findings list are on. The banner, the toast and the counter are off. The core service checks it when the editor starts. The markers, the counter and the panel adapter ask it for their own switch. A host asks `readDisplays`. No other file reads the option. See [Display switches](../displays.md). |
-| Internal parts | `safe-translate.js` wraps the `translate` of a host for every building block. `lifecycle.js` names the events of a destroyed editor. No export names them. |
+The folder is `src/core`.
+
+| Part | File | Responsibility |
+|---|---|---|
+| Contract | `contract.js` | The typedefs `Finding`, `Scope` and `Severity` ([ADR-0002](../adr/0002-finding-contract.md)). Validation and normalisation. |
+| Helpers | `severity.js`, `dedupe.js` | Severity order, mapping of lint categories, counting, de-duplication by `key`. Pure functions without bpmn.io imports. |
+| Findings store | `store.js` | Holds the findings of every source. Removes duplicates inside a source, compares old and new findings and calls its listeners in order. It knows no editor. Several services can share one store, see [ADR-0007](../adr/0007-dmn-coordinator-on-manager-level.md). |
+| Service `bpmPlusDiagnostics` | `BpmPlusDiagnostics.js` | The diagram-js service around one store. It fires `bpmPlusDiagnostics.changed` for each change and `bpmPlusDiagnostics.notify` for each new application finding. It closes when the editor is destroyed. See [the guide](../diagnostics-service.md). |
+| Module | `module.js` | The diagram-js module that registers the service. It works in bpmn-js and in each dmn-js view. |
+| Names | `names.js` | The names of the services, events, sources, the overlay type and the editor action ([ADR-0004](../adr/0004-name-scope-and-naming-conventions.md)). |
+| Display switches | `displays.js` | Knows the six names and their defaults, checks the option `displays` and returns the state. It is the only place of the defaults. The markers, the properties panel and the findings list are on. The banner, the toast and the counter are off. The core service checks it when the editor starts. The markers, the counter and the panel adapter ask it for their own switch. A host asks `readDisplays`. `withDmnDiagnostics` checks the option of `common` and of every DMN view. See [Display switches](../displays.md). |
+| Internal parts | `safe-translate.js`, `lifecycle.js` | `safe-translate.js` wraps the `translate` of a host for every building block. `lifecycle.js` names the events of a destroyed editor. No export names them. |
 
 ## 5.4 Level 2: the panel adapter
 
@@ -145,5 +154,3 @@ The folder is `src/dmn`. The parts that the dmnlint source needs too stay in
 | Navigation | `src/dmn/navigation.js` | Finds the view and the element that show a finding. Pure functions. |
 | Model index | `src/dmnlint/model.js` | Finds an element of the DMN model and the element that the DRD draws for it. Pure functions. |
 | Listeners | `src/dmnlint/watch.js` | Binds the same listeners to the editor of every view, now and later. |
-
-The other building blocks get their level 2 with their issues.

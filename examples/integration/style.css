@@ -1,0 +1,31 @@
+body {
+  margin: 0;
+  font-family: sans-serif;
+}
+
+.app {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 300px;
+  height: 100vh;
+}
+
+#banner,
+#findings {
+  grid-column: 1 / -1;
+}
+
+/* The toast needs a positioned container. */
+#canvas {
+  position: relative;
+}
+
+#panel {
+  overflow: auto;
+  border-left: 1px solid #ccc;
+}
+
+#findings {
+  max-height: 40vh;
+  overflow: auto;
+  border-top: 1px solid #ccc;
+}

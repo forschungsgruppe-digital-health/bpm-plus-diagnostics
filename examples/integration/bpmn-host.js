@@ -22,6 +22,15 @@ import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel/p
 import recommended from './diagnostics.json' with { type: 'json' };
 import { createImportToastWithList } from './import-toast.js';
 
+// The standard provider of bpmn-js-properties-panel maps no path to the entry
+// "Name". This function gives a lint report about the name its entry. A plain
+// `'name'` would show every other lint report of the element there, too.
+const nameEntry = ({ report }) => {
+  const path = report && report.path;
+
+  return Array.isArray(path) && path.length === 1 && path[0] === 'name' ? 'name' : null;
+};
+
 export function createBpmnHost({ canvas, panel, bannerSlot, findings, onToggle, config = recommended }) {
   const displays = readDisplays(config);
 
@@ -38,7 +47,10 @@ export function createBpmnHost({ canvas, panel, bannerSlot, findings, onToggle, 
     ],
 
     // The markers, the counter and the panel adapter read their switch here.
-    bpmPlusDiagnostics: config
+    bpmPlusDiagnostics: {
+      ...config,
+      propertiesPanel: { ...config.propertiesPanel, fallbackEntryId: nameEntry }
+    }
   });
 
   const translate = modeler.get('translate');

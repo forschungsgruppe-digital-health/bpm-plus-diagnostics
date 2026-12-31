@@ -103,6 +103,8 @@ export function createImportToast(options) {
   // The live region. It stays in the document and never has a box of its own.
   const element = document.createElement('div');
 
+  // The findings list looks for this class. See `roomForToast` in
+  // `src/findings-list`.
   element.className = 'bpd-toast';
   element.setAttribute('role', 'status');
 

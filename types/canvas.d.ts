@@ -3,35 +3,11 @@
  * Canvas markers with a findings list (sketch number 2) and the counter that
  * toggles them (sketch number 3).
  */
-import type { DisplaysConfig } from './core.js';
+import type { DisplaysConfig, MarkersConfig } from './core.js';
 import type { Finding, Severity, SeverityCounts, Translate } from './index.js';
 
+export type { MarkerCorner, MarkersConfig } from './core.js';
 export type { Translate };
-
-/** A corner of a shape. */
-export type MarkerCorner = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
-
-/** The options under `config.bpmPlusDiagnostics.markers`. */
-export interface MarkersConfig {
-
-  /**
-   * The sources that get no marker (K3).
-   *
-   * `'auto'` is the default. It skips the lint sources while a lint plugin
-   * shows its own markers. `false` skips nothing. A list of source names is
-   * always skipped.
-   */
-  skipSources?: 'auto' | false | string[];
-
-  /** Whether the markers are shown at the start. The default is `true`. */
-  visible?: boolean;
-
-  /**
-   * The corner of a shape that carries the marker. The default is `'top-right'`.
-   * A connection has no corner. It carries the marker on the middle of its path.
-   */
-  corner?: MarkerCorner;
-}
 
 /** The key of the marker options below `config.bpmPlusDiagnostics`. */
 export const MARKERS_CONFIG_KEY: 'markers';
@@ -86,6 +62,8 @@ export class BpmPlusDiagnosticsMarkers {
    * Show or hide the markers. Fires `bpmPlusDiagnostics.markers.toggled` after
    * an effective change. Returns the new state. Changes nothing and returns
    * `false` while `displays.markers` is off.
+   *
+   * @throws {TypeError} if `visible` is not a boolean
    */
   setVisible(visible: boolean): boolean;
 

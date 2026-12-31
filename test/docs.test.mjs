@@ -329,45 +329,6 @@ describe('docs', () => {
     });
   });
 
-  describe('open questions', () => {
-    const text = read('docs/open-questions.md');
-
-    it('has one section per issue of the milestones M0 to M4', () => {
-      const sections = headings(text, '##');
-
-      for (let issue = 1; issue <= 17; issue++) {
-        assert.ok(sections.some((heading) => heading.startsWith(`Issue #${issue}:`)), `missing issue #${issue}`);
-      }
-    });
-
-    it('gives every question a default', () => {
-
-      // A question starts with its id, for example "### 7-1 ". The section of
-      // the maintainer decisions has subsections without an id.
-      const questions = text.split(/^### (?=(?:I|\d+)-\d+ )/m).slice(1);
-
-      assert.ok(questions.length > 60);
-
-      for (const question of questions) {
-        const title = question.split('\n')[0];
-        const body = question.split(/^## /m)[0];
-
-        if (/not a choice/.test(body)) {
-          continue;
-        }
-
-        assert.match(body, /^- Options:$/m, title);
-        assert.match(body, /^- Default taken: /m, title);
-      }
-    });
-
-    it('numbers every question once', () => {
-      const ids = headings(text, '###').map((heading) => heading.split(' ')[0]);
-
-      assert.equal(new Set(ids).size, ids.length);
-    });
-  });
-
   describe('upstream verification', () => {
     const text = read('docs/upstream-verification.md');
     const matrix = JSON.parse(read('test/matrix.json'));

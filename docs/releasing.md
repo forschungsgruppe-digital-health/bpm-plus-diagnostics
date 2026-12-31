@@ -11,12 +11,9 @@ Release Please runs on `main`, and `dev` reaches `main` by squash merge.
 lists what is shared and what is this repository's own. The commands below need
 the GitHub CLI, `gh`.
 
-| Version | State on 2026-12-24 |
-|---|---|
-| `0.1.0-rc.1` | Built by hand for a trial. It was staged on npmjs.com and rejected. Its number is used. |
-| `0.1.0-rc.2` | Released on 2026-12-22 with the earlier workflow. It is public on npmjs.com with the tag `rc`. |
-| `0.1.0-rc.3` | The next version. It is the first one through the workflow of this page, so it is a candidate again. |
-| `0.1.0` | The first stable version. It follows the last candidate. |
+The [releases on GitHub](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/releases)
+and [CHANGELOG.md](../CHANGELOG.md) show the released versions. `0.1.0-rc.1` was
+staged on npmjs.com and rejected, so its number is used.
 
 ## Versions
 
@@ -74,7 +71,7 @@ must no longer report the merge methods or the required check.
    See [Release candidates](#release-candidates).
 
    ```bash
-   npm run -s release:changes -- --release-as 0.1.0-rc.3 > ../changes.md
+   npm run -s release:changes -- --release-as 0.1.0-rc.<N> > ../changes.md
    ```
 
    The file holds a *commit override*. Release Please sees this pull request as
@@ -137,18 +134,19 @@ publish by hand.
 
 ## Release candidates
 
-To choose the version yourself, for a candidate such as `0.1.0-rc.3` or for
-`0.1.0` itself, name it in step 2 of
-[Bringing `dev` into `main`](#bringing-dev-into-main):
+To choose the version yourself, for a candidate or for `0.1.0` itself, name it
+in step 2 of [Bringing `dev` into `main`](#bringing-dev-into-main). `<N>` is one
+more than the number of the last candidate, which is the newest entry of
+[CHANGELOG.md](../CHANGELOG.md):
 
 ```bash
-npm run -s release:changes -- --release-as 0.1.0-rc.3 > ../changes.md
+npm run -s release:changes -- --release-as 0.1.0-rc.<N> > ../changes.md
 ```
 
-The block then ends with the entry `chore: release 0.1.0-rc.3` and its footer
-`Release-As: 0.1.0-rc.3`, which Release Please follows instead of counting the
+The block then ends with the entry `chore: release 0.1.0-rc.<N>` and its footer
+`Release-As: 0.1.0-rc.<N>`, which Release Please follows instead of counting the
 changes. Merge the release pull request only if its title names that version.
-Its changelog then has the line `release 0.1.0-rc.3` under *Miscellaneous*.
+Its changelog then has the line `release 0.1.0-rc.<N>` under *Miscellaneous*.
 Leave it, because `npm run versions` reads it.
 
 Two checks fail on a release pull request with a miscounted version:
@@ -161,9 +159,10 @@ Two checks fail on a release pull request with a miscounted version:
 What to know about candidates:
 
 - **Every release after a candidate needs the option again,** the next candidate
-  (`0.1.0-rc.4`) and the final version (`0.1.0`). By itself Release Please keeps
-  the suffix and counts on: `0.1.1-rc.3` after a fix, `0.2.0-rc.3` after a
-  feature. `npm run release:changes` reminds you of it.
+  and the final version (`0.1.0`). By itself Release Please keeps the suffix and
+  counts on. After `0.1.0-rc.4` that is `0.1.1-rc.4` for a fix and `0.2.0-rc.4`
+  for a feature. `npm run release:changes` reminds you of it and prints the
+  command with the next number.
 - **If the option was missing,** do not merge the release pull request. The
   message of `npm run versions` shows the entry that names a version. Add it to
   the override, as in [step 1 above](#the-release-pull-request). If the merged

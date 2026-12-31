@@ -8,7 +8,8 @@
 import {
   assertLinterOptions as assertOptions,
   createLinter as create,
-  hasLinterOptions
+  hasLinterOptions,
+  namesLinter
 } from '../lint/linter.js';
 
 import { DMNLINT_PEER } from './names.js';
@@ -18,7 +19,7 @@ import { DMNLINT_PEER } from './names.js';
  * @typedef {import('../lint/linter.js').LinterOptions} LinterOptions
  */
 
-export { hasLinterOptions };
+export { hasLinterOptions, namesLinter };
 
 /**
  * Check the linter options.
