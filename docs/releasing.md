@@ -11,12 +11,9 @@ Release Please runs on `main`, and `dev` reaches `main` by squash merge.
 lists what is shared and what is this repository's own. The commands below need
 the GitHub CLI, `gh`.
 
-| Version | State on 2026-12-24 |
-|---|---|
-| `0.1.0-rc.1` | Built by hand for a trial. It was staged on npmjs.com and rejected. Its number is used. |
-| `0.1.0-rc.2` | Released on 2026-12-22 with the earlier workflow. It is public on npmjs.com with the tag `rc`. |
-| `0.1.0-rc.3` | The next version. It is the first one through the workflow of this page, so it is a candidate again. |
-| `0.1.0` | The first stable version. It follows the last candidate. |
+The [releases on GitHub](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/releases)
+and [CHANGELOG.md](../CHANGELOG.md) show the released versions. `0.1.0-rc.1` was
+staged on npmjs.com and rejected, so its number is used.
 
 ## Versions
 
@@ -74,7 +71,7 @@ must no longer report the merge methods or the required check.
    See [Release candidates](#release-candidates).
 
    ```bash
-   npm run -s release:changes -- --release-as 0.1.0-rc.3 > ../changes.md
+   npm run -s release:changes -- --release-as 0.1.0-rc.<N> > ../changes.md
    ```
 
    The file holds a *commit override*. Release Please sees this pull request as
@@ -109,10 +106,10 @@ with every push to `main`. If no change
 [makes a release](../CONTRIBUTING.md#pull-requests), it opens none.
 
 1. **Read its title and its changelog.** The title must name the version you
-   asked for. If a change is missing, in the wrong section or was released
-   before, correct the override in the description of the *merged* pull request.
-   Then re-run only the job `release-pr` of the run that this merge started,
-   while no other `release-please` run is queued or running:
+   asked for. If it names another one, or if a change is missing, in the wrong
+   section or was released before, correct the override in the description of the
+   *merged* pull request. Then re-run only the job `release-pr` of the run that
+   this merge started, while no other `release-please` run is queued or running:
 
    ```bash
    gh run rerun --job "$(gh run view <run id> --json jobs --jq '.jobs[] | select(.name == "release-pr") | .databaseId')"
@@ -137,26 +134,41 @@ publish by hand.
 
 ## Release candidates
 
-To choose the version yourself, for a candidate such as `0.1.0-rc.3` or for
-`0.1.0` itself, name it in step 2 of
-[Bringing `dev` into `main`](#bringing-dev-into-main):
+To choose the version yourself, for a candidate or for `0.1.0` itself, name it
+in step 2 of [Bringing `dev` into `main`](#bringing-dev-into-main). `<N>` is one
+more than the number of the last candidate, which is the newest entry of
+[CHANGELOG.md](../CHANGELOG.md):
 
 ```bash
-npm run -s release:changes -- --release-as 0.1.0-rc.3 > ../changes.md
+npm run -s release:changes -- --release-as 0.1.0-rc.<N> > ../changes.md
 ```
 
-The block then ends with the entry `chore: release 0.1.0-rc.3` and its footer
-`Release-As: 0.1.0-rc.3`, which Release Please follows instead of counting the
+The block then ends with the entry `chore: release 0.1.0-rc.<N>` and its footer
+`Release-As: 0.1.0-rc.<N>`, which Release Please follows instead of counting the
 changes. Merge the release pull request only if its title names that version.
-The release check fails on a candidate that does not follow the one before it
-in `CHANGELOG.md`, so the checks of a miscounted release pull request fail.
-Its changelog then has the line `release 0.1.0-rc.3` under *Miscellaneous*.
-Leave it.
+Its changelog then has the line `release 0.1.0-rc.<N>` under *Miscellaneous*.
+Leave it, because `npm run versions` reads it.
+
+Two checks fail on a release pull request with a miscounted version:
+
+- `npm run versions` fails after a candidate if the numbers `X.Y.Z` change and
+  the changelog entry has no such line.
+- The release check fails on a candidate from `rc.2` on that does not follow the
+  one before it in `CHANGELOG.md`. The line does not change that.
+
+What to know about candidates:
 
 - **Every release after a candidate needs the option again,** the next candidate
-  (`0.1.0-rc.4`) and the final version (`0.1.0`). By itself Release Please keeps
-  the suffix and counts on: `0.1.1-rc.2` after a fix, `0.2.0-rc.2` after a
-  feature.
+  and the final version (`0.1.0`). By itself Release Please keeps the suffix and
+  counts on. After `0.1.0-rc.4` that is `0.1.1-rc.4` for a fix and `0.2.0-rc.4`
+  for a feature. `npm run release:changes` reminds you of it and prints the
+  command with the next number.
+- **If the option was missing,** do not merge the release pull request. The
+  message of `npm run versions` shows the entry that names a version. Add it to
+  the override, as in [step 1 above](#the-release-pull-request). If the merged
+  pull request has no override, use the empty commit of
+  [A release without a change in the package](#a-release-without-a-change-in-the-package)
+  instead.
 - **If `dev` has nothing new,** see
   [A release without a change in the package](#a-release-without-a-change-in-the-package).
 - **On the registries** a candidate gets the tag `rc`, never `latest`. See
@@ -183,9 +195,10 @@ A published version is never replaced, so check this first:
 - [ ] **The status note at the top of the [README](../README.md) is changed** in
       a pull request before the release. It says "No stable version is published
       yet." The README is part of the package, and no script finds the old note.
-- [ ] **The section "Install" of the README needs no tag any more.** After the
-      release a plain `npm install` gives `0.1.0`. The tag `rc` still names the
-      last candidate.
+- [ ] **The section "Install" of the README needs no tag any more.** Take out
+      `@rc` and the sentences about the tag and the empty version `0.0.0-stage`,
+      in a pull request before the release. After the release a plain
+      `npm install` gives `0.1.0`. The tag `rc` still names the last candidate.
 - [ ] **Every documented import path works in a host.** `npm run validate`
       imports each entry of `exports` and compiles the declarations. See
       [testing.md](testing.md).
@@ -212,6 +225,7 @@ Three rules come first:
 | `verify`, by chance (network) | Re-run the failed jobs. |
 | `verify`, a real problem | Fix it in a pull request into `main`, from a branch of `main`. Through `dev`, unreleased changes would come along. If the commit was a merged release pull request, the next green run tags that commit but packs the fixed one, with a warning. |
 | `verify`, versions differ | `npm run versions` names the file. Run `npm install` if it is the lock file. For another file, add an `extra-files` entry to `release-please-config.json` and set the file to the version in `.release-please-manifest.json`. That is the only time you edit a version. |
+| `verify`, nobody asked for the version | A release pull request was merged with a number that Release Please [counted by itself](#release-candidates). Nothing is tagged or published yet. A candidate from `rc.2` on is refused by the release check too: open an issue and change nothing by hand. For a stable version or an `rc.1`, add the line that the message names to `CHANGELOG.md`, in a pull request into `main` from a branch of `main`. |
 | `release-pr` | Nothing is lost. Fix the cause and re-run the failed job, or let the next push to `main` repeat it. |
 | `pack`, with *the release has the tag …, but … has the version …* | A re-run of this older run tagged a newer release. Nothing was packed or published. Do not re-run this run. [Hand the release on again](#a-release-that-was-not-published) in the run of the commit that the tag points at. |
 | `pack`, `attest`, a publish job, anything else | Fix the cause. First approve what was staged. Then re-run the failed jobs, within 30 days. They publish only what is missing. |

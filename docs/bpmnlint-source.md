@@ -55,8 +55,36 @@ const modeler = new BpmnModeler({
 ```
 
 `./.bpmnlintrc` is a packed configuration, as bpmn-js-bpmnlint uses it. It
-exports `{ config, resolver }`. A bundler plugin such as `bpmnlint-loader` or
-`rollup-plugin-bpmnlint` creates it.
+exports `{ config, resolver }`. A bundler plugin creates it.
+
+### Create the lint configuration
+
+The file `.bpmnlintrc` names the rules. It is JSON.
+
+```json
+{ "extends": "bpmnlint:recommended" }
+```
+
+A browser cannot import this file as it is. A bundler plugin packs it. The
+packed module holds the configuration and the code of its rules.
+
+| Bundler | Plugin |
+|---|---|
+| Vite, Rollup | `rollup-plugin-bpmnlint` |
+| webpack | `bpmnlint-loader` |
+
+Install the plugin as a development dependency next to `bpmnlint`. This is
+the `vite.config.js`:
+
+```js
+import bpmnlint from 'rollup-plugin-bpmnlint';
+
+export default { plugins: [ bpmnlint() ] };
+```
+
+Without the plugin the import of `./.bpmnlintrc` stops with a syntax error.
+[DMN](dmn.md#create-the-lint-configuration) describes the same step for
+dmnlint.
 
 ## Options
 
@@ -88,7 +116,8 @@ The mode `auto` decides once, when the diagram is created.
    never linted twice.
 2. Otherwise it runs the configured linter.
 3. Otherwise the source stays idle. It reports nothing and registers no
-   listener.
+   listener. Options that describe half a linter, for example `config` without
+   `resolver`, throw a `TypeError`.
 
 `@camunda/linting` registers a service `linting` too. That service has no
 `lint` method and fires no `linting.completed`. The mode `auto` does not adopt
@@ -231,7 +260,9 @@ The source reads the issues of the event. It does not change them.
 
 - After `import.done`, at once.
 - After `commandStack.changed`, debounced. A burst of changes leads to one run.
-- On `diagram.clear` and after a failed import the findings are removed.
+- On `diagram.clear` the findings are removed. A failed import removes them
+  only if no diagram is shown. A file that cannot be parsed leaves the shown
+  diagram on the canvas, so its findings stay.
 - `lint()` lints at once and drops a pending run. It returns a promise of the
   findings.
 

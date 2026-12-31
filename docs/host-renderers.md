@@ -217,6 +217,10 @@ calls it for an import summary. The hook can do three things.
 - **Replace.** It returns an element of its own.
 - **Suppress.** It returns `false`. Nothing is shown.
 
+The samples of this section are regions of
+[`examples/host/render-hook.js`](../examples/host/render-hook.js). The test
+`test/unit/docs-samples/host-renderers.test.js` runs that file.
+
 <!-- sample: examples/host/render-hook.js#wiring -->
 ```js
 import { HOST_TEXTS, createBanner, createImportToast }
@@ -501,38 +505,3 @@ label of a host action is translated by the host.
 example. [theming.md](theming.md) lists the tokens and the measured contrast.
 It also shows how a theme for `@bpmn-io/theme` reaches the banner and the
 toast.
-
-## Comparison with the sketch
-
-| Sketch | This module |
-|---|---|
-| Number 1 shows a "Retry" button. | No retry by default. A producer has no success signal that a retry could check. A finding with an `action` shows it. |
-| Number 1 has a close cross. | Same. The cross is a button with the name "Close". |
-| Number 9 has a "Show" link. | The action "Show details". A host action can replace it. |
-| Number 9 has no close control. | A close button was added. A toast with an action never hides by itself. |
-| Number 9 floats in the middle of the canvas. | Lower right corner of the canvas, above the bpmn.io logo. |
-
-The sketch is
-[sketch-editor.png](https://github.com/forschungsgruppe-digital-health/bpmn-extension-medical-terminology/blob/a7383fd726d367017ef95c3e56b60fcf7441588c/docs/concepts/validation-ui/sketch-editor.png).
-The mockup is [`docs/mockups/editor-mockup.html`](mockups/editor-mockup.html).
-
-## Tests
-
-| File | Covers |
-|---|---|
-| `test/unit/host/banner.test.js` | Rules of the banner, roles, data sources |
-| `test/unit/host/toast.test.js` | Rules of the toast, roles, replacement, hiding |
-| `test/browser/host-renderers.test.js` | Layout, keyboard, contrast, reduced motion, bpmn-js and dmn-js |
-| `test/unit/host/render-hook.test.js` | The render hook: adjust, replace, suppress, the unchanged default, a hook that fails |
-| `test/browser/host-render-hook.test.js` | The render hook with layout, keyboard and roles, in bpmn-js and dmn-js |
-| `test/unit/docs-samples/host-renderers.test.js` | The sample [`examples/host/render-hook.js`](../examples/host/render-hook.js) of this page |
-| `test/host.test.mjs` | No effect on import, stylesheet conventions, types |
-
-The browser test also writes two screenshots, one with a warning banner and
-one with an error banner and the open details of the toast. This command
-writes them to the git-ignored folder `docs/screenshots/`. CI uploads them as
-an artifact. The repository holds no screenshots. See [testing.md](testing.md#screenshots).
-
-```sh
-VITE_BPD_SCREENSHOTS=1 npm run test:browser -- host-renderers
-```

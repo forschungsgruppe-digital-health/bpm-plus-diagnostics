@@ -111,8 +111,9 @@ word each. See [Display switches](displays.md).
 The library supports BPMN and DMN.
 
 - **BPMN.** bpmn-js with optional properties panel and optional bpmnlint.
-- **DMN.** dmn-js. The DRD gets markers. Decision tables and expressions get the
-  findings list and the panel.
+- **DMN.** dmn-js. The DRD gets markers and the properties panel. Decision tables
+  and expressions have neither. Their findings show in the findings list and at
+  the decision in the DRD.
 - **CMMN** is out of scope. cmmn-js has been dormant since 2020. There is no
   cmmnlint.
 
@@ -147,15 +148,7 @@ modules. It imports each subpath in a project that holds no optional peer.
 
 ## 8. Glossary
 
-| Term | Meaning |
-|---|---|
-| Finding | One message for the user with severity and scope |
-| Source | A producer of findings |
-| Display | A place that renders findings |
-| Scope | What a finding refers to: entry, element, diagram or application |
-| Owner mode | The panel adapter is the only sender of panel diagnostics and merges foreign ones |
-| Consumer mode | Another part of the host owns the panel diagnostics. The adapter sends nothing. |
-| Host | The application that embeds the editor |
+The glossary is [section 12 of the architecture documentation](arc42/12_glossary.md).
 
 ## 9. Further reading
 

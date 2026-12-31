@@ -386,12 +386,3 @@ folder `docs/screenshots/`. CI uploads them as an artifact. The repository holds
 ```sh
 VITE_BPD_SCREENSHOTS=1 npm run test:browser -- theming
 ```
-
-| Test | Covers |
-|---|---|
-| `test/styles.test.mjs` | Each rule of the checker with a failing example. The stylesheets of the library pass. The fallbacks pass `bpmn-io-theme-validate`. |
-| `test/contrast.test.mjs` | Every pair meets its threshold. The tables of this guide match the measured numbers. |
-| `test/browser/theming.test.js` | A theme on `.bio-theme-parent` recolours every display in a marked container. A token on a plain ancestor arrives. No display keeps a default colour under a full theme. The list icon has its outline. The German example renders in an editor. |
-| `test/panel-icons.test.mjs` | The paths of the stylesheet for the panel equal the geometry of the icons. The stylesheet changes only the properties of the box. It loads nothing. |
-| `test/browser/panel-icons.test.js` | The icons in the real panels of bpmn-js and dmn-js: one per message, the contrast of the rendered pixels, a theme, forced colours, and the panel without the stylesheet. |
-| `test/browser/panel-box.test.js` | The box in the same panels: the computed colours and their contrast, the order of the stylesheets, the geometry at every kind of entry, a narrow and a right-to-left panel, a theme and forced colours. |

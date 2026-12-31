@@ -46,7 +46,7 @@ The sketch numbers refer to
 | 4 | Consistency | One severity vocabulary and one look for all sources. Colours come from the `--bio-*` tokens. |
 | 5 | Testability | Every compatibility rule has an automated test. Peer ranges reach only as far as the test matrix. |
 
-Section 10 will refine these goals into scenarios.
+[Section 10](10_quality_requirements.md) refines these goals into scenarios.
 
 ## 1.4 Stakeholders
 
@@ -55,8 +55,7 @@ Section 10 will refine these goals into scenarios.
 | Modellers | See every problem once, close to its cause, in a form they can read and reach. |
 | Host application developers | Add the library module by module. Keep control over banner, toast and other application channels. |
 | Extension authors (producers) | Report findings with one call. Do not care about displays or about other producers. |
-| `bpmn-extension-medical-terminology` | First consumer. Replaces its own handling of `propertiesPanel.setErrors` and maps `medicalTerminology.error` to findings. |
-| `bpmn-extension-fhir-mapping` | Second consumer. Has no error display yet and can start with this library. |
-| `bpmn-extension-synthea-module` | Further consumer named by the maintainer. |
+| `bpmn-extension-medical-terminology` | First consumer. Reports its findings to this library itself since 1.0.0-rc.5. See [Next to other extensions](../integration-guide.md#next-to-other-extensions). |
+| `bpmn-extension-fhir-mapping`, `bpmn-extension-synthea-module` | Further consumers. See [Next to other extensions](../integration-guide.md#next-to-other-extensions). |
 | Maintainers of the research group | Review and accept the ADRs. Own releases and merges. |
 | bpmn.io community | A vendor-neutral library that follows bpmn.io conventions. |

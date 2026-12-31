@@ -82,6 +82,11 @@ import { findNavigationTarget, sameView } from './navigation.js';
  * @param {WithDmnDiagnosticsOptions} options
  *
  * @return {Object} a copy of the options with the additions
+ *
+ * @throws {TypeError} if `options.store` is no findings store, if `options.modules`
+ *   is neither a list nor an object with a list per view type, if a view names
+ *   another store, and for a wrong name or value under `bpmPlusDiagnostics.displays`
+ *   of `common` or of a view
  */
 export function withDmnDiagnostics(config, options) {
   const { store, modules } = options || {};
@@ -142,6 +147,11 @@ export function withDmnDiagnostics(config, options) {
  * @param {DmnDiagnosticsOptions} options
  *
  * @return {DmnDiagnostics}
+ *
+ * @throws {TypeError} if `dmnModeler` is no dmn-js instance, if `options.store`
+ *   is no findings store, if `findingsList.collapsible` or
+ *   `findingsList.collapsed` is not a boolean, and for a wrong option of the
+ *   import source or the dmnlint source
  */
 export function createDmnDiagnostics(dmnModeler, options) {
   return new DmnDiagnostics(dmnModeler, options);
@@ -419,6 +429,10 @@ export class DmnDiagnostics {
    *   service of the view that is active when a text is needed
    *
    * @return {ReturnType<typeof createFindingsList>} the list. Call `destroy()` to remove it.
+   *
+   * @throws {Error} if the coordinator was destroyed
+   * @throws {TypeError} if `container` is no DOM element, or if `collapsible` or
+   *   `collapsed` is not a boolean
    */
   mountFindingsList(container, options) {
     if (this._destroyed) {

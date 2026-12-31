@@ -20,23 +20,35 @@ npm run demo       # optional: demo playground at http://localhost:5173
 ```
 
 `npm run verify` is the single quality gate. `npm run validate` runs it. CI and
-the release workflow call `npm run validate`.
+the release workflow call `npm run validate`. The tools are the source of truth.
+Their exit code decides pass or fail. A command marked with a star is a step of
+`verify`.
 
 | Command | Purpose |
 |---------|---------|
-| `npm run lint` | ESLint over the sources, tools and tests |
-| `npm run conventions` | `package.json` follows the packaging rules |
-| `npm run pack:check` | `npm pack --dry-run` lists only intended files |
-| `npm run versions` | Every file that carries the release version agrees with `.release-please-manifest.json` |
-| `npm run styles` | The stylesheets use `bpd-` classes and `--bio-*` tokens with the fallbacks of `@bpmn-io/theme`. The stylesheet for the properties panel uses a fixed list of panel selectors. See [docs/theming.md](docs/theming.md). |
-| `npm run contrast` | Every colour pair meets WCAG 2.2 AA with the default values |
-| `npm run i18n` | The German example covers every text. See [docs/i18n.md](docs/i18n.md). |
-| `npm test` | Node test runner and Vitest unit tests in jsdom. Includes the smoke test that imports every subpath export. |
+| `npm run lint` * | ESLint over the sources, tools and tests |
+| `npm run conventions` * | `package.json` follows the packaging rules. The name `bpm-plus-diagnostics` is on an allow-list, see [ADR-0004](docs/adr/0004-name-scope-and-naming-conventions.md). |
+| `npm run versions` * | Every file that carries the release version agrees with `.release-please-manifest.json`. After a release candidate, somebody asked for the version. |
+| `npm run pack:check` * | `npm pack --dry-run` lists only intended files: `src/`, `types/`, the README and the licence |
+| `npm run release:gate` * | Runs `release:check` while the switch in `tools/release-gate.json` is on. The switch is on. |
+| `npm run styles` * | The stylesheets use `bpd-` classes and `--bio-*` tokens with the fallbacks of `@bpmn-io/theme`. The stylesheet for the properties panel uses a fixed list of panel selectors. See [docs/theming.md](docs/theming.md). |
+| `npm run contrast` * | Every colour pair meets WCAG 2.2 AA with the default values |
+| `npm run i18n` * | The German example covers every text. See [docs/i18n.md](docs/i18n.md). |
+| `npm run test:types` * | The declarations compile in a TypeScript consumer |
+| `npm test` * | Runs `test:node` and `test:unit`. They cover the library, the tools, the documentation and the release files. |
+| `npm run test:node` | The tests of the Node test runner. They include the smoke test that imports every subpath export. |
+| `npm run test:unit` | The Vitest unit tests in jsdom |
 | `npm run test:browser` | Vitest Browser Mode in headless Chromium. Run `npx playwright install chromium` once. |
-| `npm run coverage` | The unit and the browser tests in one run with the coverage of `src`. Fails under a threshold. See [docs/testing.md](docs/testing.md#coverage). |
-| `npm run matrix:install -- <lowest\|latest>` | Installs a peer set of `test/matrix.json`. `npm ci` restores the default. |
+| `npm run coverage` | The unit and the browser tests in one run with the coverage of `src`. Fails under a threshold. Needs Chromium. See [docs/testing.md](docs/testing.md#coverage). |
+| `npm run matrix:install -- <lowest\|latest>` | Installs a peer set of `test/matrix.json` without changing `package.json`. `npm ci` restores the default. |
+| `npm run matrix:check -- <lowest\|latest>` | The installed peers are the ones of that set |
+| `npm run release:check` | No known release blocker is left, for example a version that is not valid SemVer. See [Releasing](docs/releasing.md#versions). |
+| `npm run publish:check` | Nothing in the repository would stop a release to the registries. CI runs it once publishing is on. It needs options, see [Publishing](docs/publishing.md#2-run-the-publish-check). |
+| `npm run release:changes`, `npm run release:sync` | Helpers for a release. See [Releasing](docs/releasing.md#bringing-dev-into-main). |
+| `npm run template:status`, `npm run template:update` | List or merge the later changes of the template. See [Later changes of the template](#later-changes-of-the-template). |
 | `npm run demo` | Optional demo playground. Not a pass/fail gate. |
-| `npm run template:status` | Lists the later changes of the template. See [Later changes of the template](#later-changes-of-the-template). |
+| `npm run demo:build` | Builds the demo as CI and the Pages workflow do |
+| `docker compose up --build` | Serves the demo on <http://localhost:8080/> in a local container. See the [demo guide](docs/demo.md#run-it-in-docker). |
 
 See [docs/testing.md](docs/testing.md) for where a test belongs, the test helpers and the peer version matrix.
 
@@ -59,6 +71,17 @@ See [docs/testing.md](docs/testing.md) for where a test belongs, the test helper
   instead. See [docs/testing.md](docs/testing.md#screenshots).
 - No fonts from a font host. The demo and the mockup use the default font
   stack of bpmn-js.
+
+## Where a change goes
+
+| Change | Files |
+|---|---|
+| New option | The function that reads it and the typedef in the file of the service, `types/<subpath>.d.ts`, the guide of the building block, a unit test for the default and for a wrong value, the type test under `test/types/` |
+| New event or service name | `src/core/names.js`, `types/core.d.ts`, [`docs/diagnostics-service.md`](docs/diagnostics-service.md), [ADR-0004](docs/adr/0004-name-scope-and-naming-conventions.md). Ask first, it is public API. |
+| New source or display with its own subpath | A folder under `src/`, the `exports` map, `types/<subpath>.d.ts`, a guide, the export table in `README.md`, the lists in `test/exports.test.mjs` and `test/layering.test.mjs`, [arc42 section 5](docs/arc42/05_building_block_view.md). Ask first, it is public API. |
+| New text | See [Add a text](docs/i18n.md#add-a-text) |
+
+No check notices an option without a declaration or without a line in the guide.
 
 ## Pull requests
 
@@ -164,7 +187,9 @@ has the whole list.
 
 Release Please owns the version, the changelog and the tag. Never edit the
 version in `package.json` or `.release-please-manifest.json` by hand. Never edit
-`CHANGELOG.md`. Never publish by hand.
+`CHANGELOG.md`. Only
+[When a release run fails](docs/releasing.md#when-a-release-run-fails) names
+repairs by hand. Never publish by hand.
 
 1. A maintainer brings `dev` into `main` with one squash-merged pull request.
    Its description lists every change in a commit override.

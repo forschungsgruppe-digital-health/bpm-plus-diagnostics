@@ -2,7 +2,8 @@
 // for the render hook sample of the host renderers guide (issue #46).
 //
 // Acceptance criterion: every code sample is covered by a test or taken from
-// one. The guides therefore show regions of files under `examples/`. This
+// one. The guides therefore show regions of files under `examples/`, and the
+// page, the stylesheet and the configuration of a host as whole files. This
 // test proves that a shown block equals its file. The Vitest suites under
 // `test/unit/docs-samples` and `test/browser/docs-samples` run the files.
 import assert from 'node:assert/strict';
@@ -101,7 +102,14 @@ function codeBlocks(text) {
 const MARKER = /^<!-- sample: (\S+)#(\S+) -->$/;
 
 // A JSON file has no comments and so no regions. The guide shows all of it.
-const JSON_MARKER = /^<!-- sample: (\S+\.json) -->$/;
+// The same holds for the page and the stylesheet of a host.
+const FILE_MARKER = /^<!-- sample: (\S+\.(json|html|css)) -->$/;
+
+// The files of a page: the guide shows them as a whole, as it shows a JSON file.
+const isPageFile = (file) => /\.(html|css)$/.test(file);
+
+// The header line of a sample that names the test which runs it.
+const TEST_LINE = /^\/\/ (test\/(?:unit|browser)\/docs-samples\/\S+\.test\.js) runs it\.$/m;
 
 /** The specifiers of the static imports of a module. */
 const importsOf = (source) => [ ...source.matchAll(/^(?:import|export)\s[^'"]*?['"]([^'"]+)['"];?$/gm) ]
@@ -128,8 +136,9 @@ describe('docs samples', () => {
       const text = read(guide);
       const blocks = codeBlocks(text);
       const files = listFiles(directory).filter((file) => file !== HOOK_STAND_IN);
-      const samples = files.filter((file) => !file.endsWith('.json'));
+      const samples = files.filter((file) => file.endsWith('.js'));
       const configurations = files.filter((file) => file.endsWith('.json'));
+      const pageFiles = files.filter(isPageFile);
 
       /** @type {Map<string, Set<string>>} */
       const shown = new Map();
@@ -138,9 +147,24 @@ describe('docs samples', () => {
         assert.ok(blocks.filter(({ language }) => language === 'js').length >= 5);
       });
 
-      it('shows only JavaScript taken from a sample file, and JSON', () => {
-        for (const { language } of blocks) {
-          assert.ok([ 'js', 'json' ].includes(language), `unexpected code block language "${language}"`);
+      it('holds only JavaScript, JSON, HTML, CSS and sample files of these kinds', () => {
+        assert.deepEqual(files.filter((file) => !/\.(js|json|html|css)$/.test(file)), []);
+      });
+
+      it('shows only JavaScript, HTML and CSS taken from a sample file, JSON and install commands', () => {
+        for (const { language, code, marker } of blocks) {
+          assert.ok([ 'js', 'json', 'html', 'css', 'sh' ].includes(language), `unexpected code block language "${language}"`);
+
+          if (language === 'html' || language === 'css') {
+            assert.match(marker, FILE_MARKER, `a ${language} block has no sample marker in front of it`);
+          }
+
+          // A shell block holds nothing but install commands.
+          if (language === 'sh') {
+            for (const line of code.split('\n')) {
+              assert.ok(line.startsWith('npm install '), `unexpected command "${line}"`);
+            }
+          }
         }
       });
 
@@ -183,33 +207,58 @@ describe('docs samples', () => {
         }
       });
 
-      it('shows every JSON file as a whole, and marks no other JSON block', () => {
-        const marked = blocks.filter(({ marker }) => JSON_MARKER.test(marker));
+      it('shows every JSON, HTML and CSS file as a whole, and marks no other block of these kinds', () => {
+        const marked = blocks.filter(({ marker }) => FILE_MARKER.test(marker));
 
-        assert.deepEqual(marked.map(({ marker }) => marker.match(JSON_MARKER)[1]).sort(), configurations);
+        assert.deepEqual(
+          marked.map(({ marker }) => marker.match(FILE_MARKER)[1]).sort(),
+          [ ...configurations, ...pageFiles ].sort()
+        );
 
         for (const { language, code, marker } of marked) {
-          const [ , file ] = marker.match(JSON_MARKER);
+          const [ , file, extension ] = marker.match(FILE_MARKER);
 
-          assert.equal(language, 'json');
+          assert.equal(language, extension);
           assert.equal(`${code}\n`, read(file), `${guide} differs from ${file}. Copy the file into the guide.`);
         }
 
-        assert.equal(text.split('\n').filter((line) => JSON_MARKER.test(line)).length, marked.length);
+        assert.equal(text.split('\n').filter((line) => FILE_MARKER.test(line)).length, marked.length);
       });
+
+      for (const file of pageFiles) {
+
+        // The guide shows a page and a stylesheet as whole files, so they carry
+        // no line that names a test. The sample that belongs to them names it.
+        it(`${file} belongs to a sample that names its test`, () => {
+
+          // A stylesheet is imported by a sample. A page loads a sample as its script.
+          const owner = file.endsWith('.css')
+            ? samples.find((sample) => importsFile(sample, file))
+            : samples.find((sample) => (
+              [ ...read(file).matchAll(/<script type="module" src="([^"]+)"><\/script>/g) ]
+                .some(([ , src ]) => resolve(ROOT, dirname(file), src) === resolve(ROOT, sample))
+            ));
+
+          assert.ok(owner, `no sample belongs to ${file}`);
+
+          const [ , test ] = read(owner).match(TEST_LINE) || [];
+
+          assert.ok(test, `${owner} does not name its test`);
+          assert.ok(existsSync(resolve(ROOT, test)), `${test} does not exist`);
+
+          const expected = relative(dirname(resolve(ROOT, test)), resolve(ROOT, owner));
+
+          assert.ok(allImportsOf(read(test)).includes(expected), `${test} does not import ${expected}`);
+        });
+      }
 
       for (const file of configurations) {
 
-        it(`${file} is listed with a test in the guide, and that test and a sample import it`, () => {
-          const row = text.split('\n').find((line) => line.startsWith('|') && line.includes(`](../${file})`));
+        // A JSON file cannot name its test in a comment, as a sample does.
+        it(`${file} is imported by a test of the samples and by a sample`, () => {
+          const tests = [ 'test/unit/docs-samples', 'test/browser/docs-samples' ].flatMap(listFiles);
 
-          assert.ok(row, `${guide} has no table row for ${file}`);
-
-          const [ test ] = row.match(/test\/(?:unit|browser)\/docs-samples\/[^`]+\.test\.js/) || [];
-
-          assert.ok(test, `the row of ${file} names no test`);
-
-          assert.ok(importsFile(test, file), `${test} does not import ${file}`);
+          assert.ok(tests.some((test) => importsFile(test, file)), `no test of the samples imports ${file}`);
           assert.ok(samples.some((sample) => importsFile(sample, file)), `no sample imports ${file}`);
         });
       }
@@ -227,14 +276,6 @@ describe('docs samples', () => {
             const expected = relative(dirname(resolve(ROOT, test[1])), resolve(ROOT, file));
 
             assert.ok(allImportsOf(read(test[1])).includes(expected), `${test[1]} does not import ${expected}`);
-          });
-
-          it('is listed with its test in the guide', () => {
-            const link = `](../${file})`;
-            const row = text.split('\n').find((line) => line.startsWith('|') && line.includes(link));
-
-            assert.ok(row, `${guide} has no table row for ${file}`);
-            assert.ok(row.includes(`\`${test[1]}\``), `the row of ${file} does not name ${test[1]}`);
           });
 
           it('names the guide that shows it', () => {
@@ -345,6 +386,95 @@ describe('docs samples', () => {
     });
   });
 
+  // The host with the three sibling extensions. They are no dependencies of
+  // this repository, so no test runs the sample. These guards keep the page
+  // and the file in step and check what can be checked without the packages.
+  describe('docs/several-extensions.md', () => {
+    const guide = 'docs/several-extensions.md';
+    const sample = 'examples/several-extensions/host.js';
+
+    const text = read(guide);
+    const source = read(sample);
+    const marked = codeBlocks(text).filter(({ marker }) => MARKER.test(marker));
+
+    it('takes its sample verbatim from the region of the sample file', () => {
+      assert.equal(marked.length, 1);
+
+      const [ { language, code, marker } ] = marked;
+      const [ , file, region ] = marker.match(MARKER);
+
+      assert.equal(language, 'js');
+      assert.equal(file, sample);
+      assert.deepEqual([ ...regions(sample).keys() ], [ region ]);
+      assert.equal(code, regions(sample).get(region), `${guide} differs from ${sample}. Copy the region into the guide.`);
+
+      assert.ok(source.includes(`// ${guide} shows this file.`));
+      assert.ok(text.includes(`](../${sample})`), `${guide} does not link ${sample}`);
+    });
+
+    it('the sample imports this library by its package name and by existing exports only', () => {
+      const own = allImportsOf(source).filter((specifier) => specifier.startsWith(`${pkg.name}`));
+
+      assert.ok(own.length >= 4);
+
+      for (const specifier of allImportsOf(source)) {
+        assert.doesNotMatch(specifier, /(^|\/)src\//, `${sample} imports the sources directly: ${specifier}`);
+      }
+
+      for (const specifier of own) {
+        assert.ok(exported.has(specifier), `${sample} imports ${specifier}, which is no export`);
+      }
+    });
+
+    it('the sample loads the three extensions and moves the marker to the free corner', () => {
+      for (const name of [ 'medical-terminology', 'fhir-mapping', 'synthea-module' ]) {
+        assert.match(source, new RegExp(`from '@forschungsgruppe-digital-health/bpmn-extension-${name}[/']`), name);
+      }
+
+      assert.match(source, /mt: \w+,\n\s+fm: \w+,\n\s+synthea: \w+\n/);
+      assert.match(source, /markers: \{ corner: 'bottom-left' \}/);
+    });
+
+    it('the install command names every package of the sample that npm does not bring by itself', () => {
+      const install = codeBlocks(text).find(({ language, code }) => language === 'bash' && code.startsWith('npm install'));
+
+      assert.ok(install, `${guide} has no install command`);
+
+      const installed = install.code.split(/[\s\\]+/).slice(2).map((spec) => spec.replace(/(?!^)@[^/]*$/, ''));
+
+      // The medical terminology and the FHIR mapping extension name these as
+      // required peers, so npm installs them. Every peer of this library that
+      // the sample uses is optional, and npm installs no optional peer.
+      const required = [ 'bpmn-js', 'bpmn-js-properties-panel', '@bpmn-io/properties-panel' ];
+
+      const packages = new Set(allImportsOf(source)
+        .filter((specifier) => !specifier.startsWith('.'))
+        .map((specifier) => specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/')));
+
+      assert.ok(packages.has('bpmn-js-bpmnlint'));
+      assert.equal(pkg.peerDependenciesMeta['bpmn-js-bpmnlint'].optional, true);
+
+      for (const name of packages) {
+        assert.ok(
+          installed.includes(name) || required.includes(name),
+          `${sample} imports ${name}, which the install command of ${guide} does not bring`
+        );
+      }
+    });
+
+    it('adds none of the three extensions to package.json', () => {
+      assert.doesNotMatch(JSON.stringify(pkg), /bpmn-extension-(medical-terminology|fhir-mapping|synthea-module)/);
+    });
+
+    it('the lowest versions without the Synthea module are those of test/matrix.json', () => {
+      const matrix = JSON.parse(read('test/matrix.json'));
+
+      for (const peer of [ 'bpmn-js', 'diagram-js', 'bpmn-js-properties-panel', '@bpmn-io/properties-panel' ]) {
+        assert.ok(text.includes(`| \`${peer}\` | ${matrix.peers[peer].lowest} |`), `no row for ${peer}`);
+      }
+    });
+  });
+
   describe('acceptance criteria of issue #20', () => {
     const migration = read('docs/migration-guide.md');
 
@@ -403,9 +533,11 @@ describe('docs samples', () => {
         '`path`',
         '`propertiesPanel.entryIds`',
         '`getEntryId`',
-        '### bpmn-extension-medical-terminology',
-        '### bpmn-extension-fhir-mapping',
-        '### bpmn-extension-synthea-module'
+        '## The sibling extensions',
+        '`bpmn-extension-medical-terminology`',
+        '`bpmn-extension-fhir-mapping`',
+        '`bpmn-extension-synthea-module`',
+        '(integration-guide.md#next-to-other-extensions)'
       ]) {
         assert.ok(migration.includes(topic), `the migration guide does not mention ${topic}`);
       }
@@ -439,6 +571,33 @@ describe('docs samples', () => {
           `the baseline table has no row "${peer} | ${lowest} | ${latest}"`
         );
       }
+    });
+
+    // The guides are for users. The tests of a sample are named in the sample
+    // file, and docs/testing.md explains the tests.
+    it('the guides hold no table of test files and say that the samples run as tests', () => {
+      for (const guide of Object.keys(GUIDES)) {
+        const text = read(guide);
+
+        assert.doesNotMatch(text, /^\| .*`test\/[^`]+\.test\.m?js`/m, `${guide} lists a test file in a table`);
+        assert.doesNotMatch(text, /^## Tests of the samples$/m, guide);
+        assert.match(text, /The tests run these files/, guide);
+      }
+    });
+
+    it('the integration guide lists how the three sibling extensions report', () => {
+      const integration = read('docs/integration-guide.md');
+      const start = integration.indexOf('\n## Next to other extensions\n');
+
+      assert.notEqual(start, -1);
+
+      const section = integration.slice(start + 1).split(/\n## /)[0];
+
+      for (const name of [ 'medical-terminology', 'fhir-mapping', 'synthea-module' ]) {
+        assert.match(section, new RegExp(`^\\| bpmn-extension-${name} \\|`, 'm'), name);
+      }
+
+      assert.ok(section.includes('](several-extensions.md)'));
     });
 
     it('the samples are not part of the published package', () => {

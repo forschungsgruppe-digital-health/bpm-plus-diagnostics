@@ -427,7 +427,7 @@ const modeler = new BpmnModeler({
   bpmPlusDiagnostics: {
     propertiesPanel: {
       mirror: [
-        { source: 'medical-terminology', key: /^network:/, entryIds: [ 'terminologyCode' ] }
+        { source: 'example-service', key: /^example-service:network:/, entryIds: [ 'terminologyCode' ] }
       ]
     }
   }
@@ -480,7 +480,7 @@ The rule works in a JSON file:
   "propertiesPanel": {
     "mirror": [
       {
-        "source": "medical-terminology",
+        "source": "example-service",
         "entryIds": [ "terminologyCode" ],
         "message": "Bundled code systems only."
       }
@@ -551,7 +551,7 @@ prototype. No other part of the library changes what other modules observe.
 
 A foreign listener with a priority below 5000 does not see the foreign event.
 It sees the merged event of the adapter instead. The hook
-`usePropertiesPanelErrors` of bpmn-extension-medical-terminology listens to
+`usePropertiesPanelErrors`, which bpmn-extension-fhir-mapping uses, listens to
 `propertiesPanel.setErrors` with the default priority. With the channel `auto`
 or `errors` it receives the merged error map with every send.
 
@@ -576,7 +576,7 @@ or `errors` it receives the merged error map with every send.
 
 A group shows its dot only if one of its own entries has a message. An extension with
 a field deeper inside therefore reports its text twice: once for the field and once for
-the entry of the group. `bpmn-extension-medical-terminology` does. It is one problem, so
+the entry of the group. `bpmn-extension-medical-terminology` did so up to version 1.0.0-rc.4. It is one problem, so
 the adapter stores one finding (issue #84).
 
 | Display | What it shows |
@@ -766,8 +766,9 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
   message at both. The row stays until both are fixed. It leads to the field that is left.
 - The panel focuses an entry only if the component of the entry listens to
   `propertiesPanel.showEntry`. The entries of `@bpmn-io/properties-panel` do. The entry
-  `annotation-search` of `bpmn-extension-medical-terminology` does not. The row then
-  names the right entry and selects the element, but the panel does not move.
+  `annotation-search` of `bpmn-extension-medical-terminology` does so from version
+  1.0.0-rc.5 on. For an entry that does not, the row names the right entry and selects
+  the element, but the panel does not move.
 - The strategy `merge` joins the most severe message of each side. A third
   message at the same entry stays a finding and shows in the canvas and in
   the list only.
@@ -787,37 +788,3 @@ adapter registers no listener and sends no event (K4). `isActive()` returns
   for the severity `info`.
 - The check time is part of the message text. A screen reader reads it with
   the message. It cannot be styled on its own.
-
-## Tests
-
-| File | Proves |
-|---|---|
-| `test/unit/properties-panel/entries.test.js` | every step of the entry resolution order |
-| `test/unit/properties-panel/diagnostics.test.js` | severity and action mapping, the collapse rule, the legacy error map |
-| `test/unit/properties-panel/adapter.test.js` | both modes, the channels, K2, echoes, no event loop, the inert state without a panel, two adapters on a shared store |
-| `test/unit/properties-panel/precedence.test.js` | the option `precedence` as pure functions: every strategy, the function form, the fallbacks, the joined diagnostic |
-| `test/unit/properties-panel/adapter-precedence.test.js` | the option in the adapter: every strategy, the function form and the default in both modes and on both events, the error map, echoes of a merged message, no event loop |
-| `test/browser/panel-precedence.test.js` | the option in the real panel on both peer sets: every strategy, the function form, the default, the mode `consumer`, a copy of the hook next to `merge`, the limit of the hook with `own-first` |
-| `test/unit/properties-panel/duplicates.test.js` | one foreign message at several entries as pure functions: what merges, the keys over time, the way back to the panel, the entry that a row leads to |
-| `test/unit/properties-panel/adapter-duplicates.test.js` | the same message in the adapter with the findings list, the marker and the counter: one row and one count, both entries in the panel, the events of the store, the navigation |
-| `test/browser/panel-duplicates.test.js` | the same message in the real panel on both peer sets: the dot of the group, one row, the focus in the field of a closed group |
-| `test/unit/properties-panel/mirror.test.js` | the mirror rules: validation, matching by source and key, one hint per entry, the text of a rule |
-| `test/unit/properties-panel/checkedAt.test.js` | the format of the check time and the translated message |
-| `test/unit/properties-panel/adapter-mirror.test.js` | hints and check time in the adapter: one hint per cause, no extra finding, echoes, the mode `consumer` |
-| `test/unit/properties-panel/adapter-mirror-message.test.js` | the own text of a hint in the adapter: the unchanged finding, a rule from JSON, every precedence and every channel, echoes, both modes |
-| `test/browser/panel-mirror.test.js` | the sketch numbers 4 to 7 in the real panel: group badge, field error, warning with one action and the check time, mirrored hint |
-| `test/browser/panel-mirror-message.test.js` | the own text of a hint in a BPMN host and in a DMN host with the banner, the findings list and the real panel, next to a copy of the hook, in both modes |
-| `test/browser/panel-adapter.test.js` | rendering in the real panel in both modes, K2 with both foreign events, the legacy path on the `lowest` set, the DRD of dmn-js |
-| `test/panel-icons.test.mjs` | the stylesheet and `src/shared/severity-icon.js` have the same shapes. It changes nothing but the box, the text colour and the icon, and it loads nothing. |
-| `test/browser/panel-icons.test.js` | the severity icons in the real panels of bpmn-js and dmn-js: one icon per message for own, mirrored and foreign messages, the layout, the contrast of the rendered pixels, forced colours, the panel without the stylesheet |
-| `test/browser/panel-box.test.js` | the message box in the same panels: the computed colours and their contrast, the order of the stylesheets, every kind of entry, long words, a narrow and a right-to-left panel, the focus ring of the action, forced colours, the samples of [Own rules of the host](#own-rules-of-the-host) |
-| `test/browser/matrix/` | the integration matrix: K2 next to a double and the real bpmn-extension-medical-terminology (case c), next to the real `@camunda/linting/modeler` in both modes (case d) and in dmn-js-properties-panel (case e). See [testing.md](testing.md#integration-matrix-a-to-e). |
-| `test/browser/panel-adapter-echo.test.js` | a copy of the hook `usePropertiesPanelErrors` inside the real panel: its errors survive, no echo of own findings, no event loop, no stale message when the hook and a finding share an entry |
-
-The browser test also writes a screenshot of the panel with the states 4 to
-7. This command writes it to the git-ignored folder `docs/screenshots/`. CI
-uploads it as an artifact. The repository holds no screenshots. See [testing.md](testing.md#screenshots).
-
-```bash
-VITE_BPD_SCREENSHOTS=1 npm run test:browser -- panel-mirror
-```

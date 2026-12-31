@@ -1,18 +1,22 @@
-# Migration guide for FGDH extensions
+# Migration guide for extensions with their own panel errors
 
-This guide is for the author of a bpmn.io extension of the research group. It
-shows how an extension moves from its own panel errors to findings.
+This guide is for the author of a bpmn.io extension that shows errors with a
+hook such as `usePropertiesPanelErrors` or with the event
+`propertiesPanel.setErrors`. It shows how such an extension moves from its own
+panel errors to findings.
 
 - From: the hook `usePropertiesPanelErrors` or a direct
   `propertiesPanel.setErrors` event.
 - To: `bpmPlusDiagnostics.set(source, findings)`.
 
 The author of a host reads the [integration guide](integration-guide.md). The
-[producer API](producer-api.md) describes the contract of a source in full.
+author of a new extension starts with the [producer API](producer-api.md). It
+describes the contract of a source in full.
 
 Every code sample on this page is a file under
-[`examples/migration/`](../examples/migration/). The tests run these files. See
-[Tests of the samples](#tests-of-the-samples).
+[`examples/migration/`](../examples/migration/). The tests run these files and
+compare every code block of this page with its file. The hook that the samples
+import stands for the hook file of the extension.
 
 ## Nothing breaks without a migration
 
@@ -22,9 +26,8 @@ An extension that was not migrated keeps working next to this library.
   `propertiesPanel.setErrors` event of the extension and keeps the messages as
   findings of the source `external`. It then sends one merged map.
 - The error of the extension still shows at its entry (K2). Case c of the
-  integration matrix proves that. CI runs it with a test double of
-  `bpmn-extension-medical-terminology`. An opt-in run uses the real extension.
-  See [testing.md](testing.md#integration-matrix-a-to-e).
+  integration matrix proves that with a test double of an extension that uses
+  the hook. See [testing.md](testing.md#integration-matrix-a-to-e).
 - The migration can therefore happen one extension at a time.
 
 ## Why migrate
@@ -279,17 +282,16 @@ The error still shows at the entry.
 
 ## Step 3: error events become application findings
 
-An extension often fires an event when a request fails, for example
-`medicalTerminology.error`. Such a failure concerns the whole application. It
-becomes a finding with the scope `application`. The findings list shows it with its
-action (sketch number 8). A host that turns the banner on shows it there too (sketch
-number 1).
+An extension often fires an event when a request fails. Such a failure
+concerns the whole application. It becomes a finding with the scope
+`application`. The findings list shows it with its action (sketch number 8). A
+host that turns the banner on shows it there too (sketch number 1).
 
-The [producer API](producer-api.md) holds the worked example for
-`medicalTerminology.error` with its rules for the key, the severity and the
-clear signal. Its code is
-[`examples/producers/medical-terminology.js`](../examples/producers/medical-terminology.js).
-The same pattern fits `fhirMapping.error`.
+The [producer API](producer-api.md) holds the worked example with its rules
+for the key, the severity and the clear signal. Its code is
+[`examples/producers/service-error.js`](../examples/producers/service-error.js).
+Report the finding in the extension itself. A host then needs no module of its
+own for the event.
 
 A host can show such a finding as a hint at the entries that depend on the
 cause (sketch number 7). The option `mirror` of the panel adapter does that.
@@ -434,53 +436,21 @@ export function reportExportWarnings(injector, warnings) {
 }
 ```
 
-## Notes for the extensions
+## The sibling extensions
 
-### bpmn-extension-medical-terminology
+The three sibling extensions `bpmn-extension-medical-terminology`,
+`bpmn-extension-fhir-mapping` and `bpmn-extension-synthea-module` are public
+and report problems.
+[Next to other extensions](integration-guide.md#next-to-other-extensions) in
+the integration guide lists how each of them reports and since which version.
+The steps of this page apply to them as follows.
 
-The first consumer. [upstream-verification.md](upstream-verification.md)
-section 9.2 lists its error paths.
-
-| Today | Becomes |
+| The extension | Step |
 |---|---|
-| The hook `usePropertiesPanelErrors` with the entry ids `medical-terminology`, `annotation-id`, `annotation-search` and `annotation-form` | Findings with the scope `entry`, as in step 1 |
-| The event `medicalTerminology.error` | Findings with the scope `application`, as in step 3. The producer example works today without a change of the extension. |
-| The lint rule `annotation-requires-id` without a `path` | A report with `path` and `propertiesPanel.entryIds`, as in step 4 |
-| `console.warn` with the prefix `[terminology]` | Stays. A console message is no finding. |
-
-Its workspace installs a panel without `setDiagnostics`. Its entry errors
-therefore keep the severity `error`.
-
-### bpmn-extension-fhir-mapping
-
-A future consumer. Its default branch has no error path in the editor.
-[upstream-verification.md](upstream-verification.md) section 9.1 lists what
-exists and what unmerged branches add. These notes describe the target. They
-are no change request.
-
-- Its five lint rules report no `path`. Step 4 applies to them as they are.
-- Unmerged branches copy the hook `usePropertiesPanelErrors` with the entry ids
-  `fhir-mapping`, `fhir-mapping-search` and `fhir-mapping-packages`. The
-  extension can skip that copy and report findings from the start. Step 1
-  applies.
-- The planned event `fhirMapping.error` fits step 3. A failed package load is
-  an `application` finding. A failed edit of one mapping is an `entry` finding.
-- The warnings of the planned FHIR export fit step 5.
-- A host that loads this extension and medical-terminology before the
-  migration has two senders that run the hook. The mode `owner` handles one
-  such sender in the tests. The case of two is an open point in
-  [open-questions.md](open-questions.md), question 18-4.
-
-### bpmn-extension-synthea-module
-
-A future consumer. The repository still holds the unmodified extension
-template. It has no error path yet.
-
-- Start with findings. Do not copy the hook.
-- Give the lint rules a `path` and `propertiesPanel.entryIds` from the first
-  rule on.
-- Add `getEntryId` to the properties provider together with the first entry.
-- Add a test that starts the extension without this library.
+| sends its entry errors with the hook and `propertiesPanel.setErrors` | Step 1 |
+| fires an error event and reports no finding for it | Step 3 |
+| has lint rules that report no `path` | Step 4 |
+| sends messages with `propertiesPanel.setDiagnostics` | Step 1. The event carries a severity, the rest is the same. |
 
 ## Checklist for the extension
 
@@ -493,34 +463,8 @@ template. It has no error path yet.
 - Every finding has a moment at which it is withdrawn.
 - Lint rules report `path` and `propertiesPanel.entryIds`.
 
-## Tests of the samples
-
-| Sample | Test |
-|---|---|
-| [`before/CodeEntry.js`](../examples/migration/before/CodeEntry.js) | `test/browser/docs-samples/migration.test.js` |
-| [`after/CodeEntry.js`](../examples/migration/after/CodeEntry.js) | `test/browser/docs-samples/migration.test.js` |
-| [`after/findings.js`](../examples/migration/after/findings.js) | `test/unit/docs-samples/migration.test.js` |
-| [`lint-rule.js`](../examples/migration/lint-rule.js) | `test/browser/docs-samples/migration.test.js` |
-| [`export-warnings.js`](../examples/migration/export-warnings.js) | `test/unit/docs-samples/migration.test.js` |
-
-The browser test runs the entries inside the real bpmn-js-properties-panel on
-both peer sets. It proves these points.
-
-- The entry before the migration shows its error with and without this library.
-- The migrated entry reports one finding. The message shows at the entry and as
-  a marker in the canvas. No foreign panel message exists.
-- The finding goes away when the entry leaves the panel.
-- The migrated entry shows its error in a host without the library.
-- The lint reports resolve as the table of step 4 says.
-
-`test/docs-samples.test.mjs` compares every code block of this page with its
-file. The hook that the samples import stands for the hook file of the
-extension. [`examples/migration/usePropertiesPanelError.js`](../examples/migration/usePropertiesPanelError.js)
-points to the verbatim copy that the panel adapter tests use.
-
 ## References
 
-- Specification, section 6, K6 (FGDH extensions and the migration guide) and K2
 - Concept note "Presentation and embedding", section "who renders what"
 - Sketch numbers 1 and 4 to 7 of the [editor mockup](mockups/editor-mockup.html)
 - [ADR-0002](adr/0002-finding-contract.md),

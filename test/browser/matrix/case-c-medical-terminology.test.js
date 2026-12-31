@@ -1,11 +1,12 @@
 // Integration matrix, case c: the library next to
 // bpmn-extension-medical-terminology.
 //
-// THIS FILE RUNS A TEST DOUBLE, not the extension. The real package is private
-// on GitHub Packages and CI has no token for it. The double is
-// `support/medical-terminology-double.js`. It runs a verbatim copy of the hook
+// THIS FILE RUNS A TEST DOUBLE, not the extension. The double is
+// `support/medical-terminology-double.js`. It stands for an extension with
+// the older hook: it runs a verbatim copy of the hook
 // `usePropertiesPanelErrors` and fires `medicalTerminology.error` with the
-// payload of the extension.
+// payload of the extension, as the versions up to 1.0.0-rc.4 did. The real
+// package is no devDependency, see docs/testing.md.
 //
 // `case-c-medical-terminology.real.test.js` runs the same checks against the
 // real extension. It is opt-in, see docs/testing.md.

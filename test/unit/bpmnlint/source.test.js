@@ -77,6 +77,22 @@ describe('bpmnlint source, configuration', () => {
     expect(() => createSource({ bpmnlint: { linter: {} } })).toThrow(/needs a lint\(\) method/);
   });
 
+  it('rejects half a linter in the mode auto', () => {
+    const half = /needs "linter" or both "config" and "resolver"/;
+
+    expect(() => createSource({ bpmnlint: { config: lintConfig } })).toThrow(TypeError);
+    expect(() => createSource({ bpmnlint: { config: lintConfig } })).toThrow(half);
+    expect(() => createSource({ bpmnlint: { resolver: lintResolver } })).toThrow(half);
+    expect(() => createSource({ bpmnlint: { Linter } })).toThrow(half);
+    expect(() => createSource({ bpmnlint: { Linter, config: lintConfig } })).toThrow(half);
+  });
+
+  it('ignores half a linter in the mode auto with bpmn-js-bpmnlint', () => {
+    const linting = { lint: async () => ({}) };
+
+    expect(createSource({ services: { linting }, bpmnlint: { config: lintConfig } }).source.getMode()).toBe('adopt');
+  });
+
   it('rejects a negative debounce', () => {
     expect(() => createSource({ bpmnlint: { debounce: -1 } })).toThrow(/debounce/);
     expect(() => createSource({ bpmnlint: { debounce: 'soon' } })).toThrow(/debounce/);
@@ -170,7 +186,50 @@ describe('bpmnlint source, configuration', () => {
     expect(diagnostics.getBySource('bpmnlint')).toHaveLength(1);
   });
 
-  it('clears the findings in the mode standalone when the import fails', async () => {
+  it('clears the findings in the mode standalone when the diagram is cleared', async () => {
+    const linter = { lint: async () => ({ 'rule-a': [ { id: 'Task_1', message: 'A1', category: 'warn' } ] }) };
+
+    const { source, eventBus, diagnostics } = createSource({
+      services: { bpmnjs: { getDefinitions: () => ({}) } },
+      bpmnlint: { mode: 'standalone', linter }
+    });
+
+    await source.lint();
+
+    expect(diagnostics.getBySource('bpmnlint')).toHaveLength(1);
+
+    eventBus.fire('diagram.clear');
+
+    expect(diagnostics.getBySource('bpmnlint')).toEqual([]);
+  });
+
+  it('passes every message through the translate service', async () => {
+    const translate = (text) => `<${text}>`;
+    const report = { id: 'Task_1', message: 'A1', category: 'warn' };
+    const services = { translate, linting: {}, bpmnjs: { getDefinitions: () => ({}) } };
+    const run = (bpmnlint) => createSource({ services, bpmnlint });
+    const messages = ({ diagnostics }) => diagnostics.getBySource('bpmnlint').map(({ message }) => message);
+
+    const linted = run({ mode: 'standalone', linter: { lint: async () => ({ 'rule-a': [ report ] }) } });
+
+    await linted.source.lint();
+
+    expect(messages(linted)).toEqual([ '<A1>' ]);
+
+    const failed = run({ mode: 'standalone', linter: { lint: async () => { throw new Error('synthetic'); } } });
+
+    await expect(failed.source.lint()).rejects.toThrow('synthetic');
+
+    expect(messages(failed)).toEqual([ '<The diagram could not be linted.>' ]);
+
+    const adopted = run({ mode: 'adopt' });
+
+    adopted.eventBus.fire('linting.completed', { issues: { Task_1: [ { ...report, rule: 'rule-a' } ] } });
+
+    expect(messages(adopted)).toEqual([ '<A1>' ]);
+  });
+
+  it('clears the findings in the mode standalone when the import fails without a shown diagram', async () => {
     const linter = { lint: async () => ({ 'rule-a': [ { id: 'Task_1', message: 'A1', category: 'warn' } ] }) };
 
     const { source, eventBus, diagnostics } = createSource({

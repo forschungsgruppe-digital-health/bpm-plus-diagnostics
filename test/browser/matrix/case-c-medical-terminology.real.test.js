@@ -1,9 +1,11 @@
 // Integration matrix, case c, OPT-IN: the library next to the real
 // bpmn-extension-medical-terminology.
 //
-// The package is private on GitHub Packages. CI has no token for it, so this
-// suite is skipped there. It runs when `BPD_MT_PATH` points to a local
-// checkout of the extension. The checkout needs its own `node_modules`.
+// The package is no devDependency, see docs/testing.md, so CI skips this
+// suite. It runs when `BPD_MT_PATH` points to a local checkout of the
+// extension. The checkout needs its own `node_modules`. The checks were
+// written for the versions with the hook `usePropertiesPanelErrors`, up to
+// 1.0.0-rc.4.
 //
 //   BPD_MT_PATH=../bpmn-extension-medical-terminology npm run test:browser -- matrix/case-c
 //

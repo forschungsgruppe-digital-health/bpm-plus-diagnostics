@@ -1,9 +1,5 @@
 # 12. Glossary
 
-This section is a skeleton. The working glossary lives in
-[`../concepts.md`](../concepts.md), section 8. It moves here when the terms are
-stable.
-
 | Term | Meaning |
 |---|---|
 | Finding | One message for the user with a severity and a scope. See [ADR-0002](../adr/0002-finding-contract.md). |

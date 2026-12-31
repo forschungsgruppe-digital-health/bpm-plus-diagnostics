@@ -107,6 +107,10 @@ listCollapsed.addEventListener('change', () => {
 let editor = null;
 let run = 0;
 
+// The canvas remembers its size. Tell it when the size changes, for example with
+// the window. Otherwise a click on a finding leaves its element out of view.
+new ResizeObserver(() => editor?.resized()).observe(slots.canvas);
+
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));

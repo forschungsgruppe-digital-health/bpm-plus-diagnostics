@@ -1,18 +1,12 @@
 # 11. Risks and technical debt
 
-This section is a skeleton. The list below holds the risks known today. Each
-risk gets an owner issue and a mitigation when work on it starts.
-
-| ID | Risk | Source | Issue |
-|---|---|---|---|
-| R-1 | The upstream diagnostics API is young. It arrived in `@bpmn-io/properties-panel` 3.56.0. Its shape may still change. | ADR-0003 | #7 |
-| R-2 | The interception in the mode `owner` hides foreign set events from listeners with a lower priority. A foreign extension may rely on them. The real `bpmn-extension-medical-terminology` 1.0.0-rc.2 passed matrix case c with the interception. | ADR-0003 | #7, #18 |
-| R-3 | On panels without `setDiagnostics` the panel shows errors only. Warnings and hints appear in the canvas, the list and the host channels only. | ADR-0003 | #7 |
-| R-4 | A peer version between the sets `lowest` and `latest`, or a mix of both sets, may behave differently. CI tests only these two sets. | section 2.2 | #4 |
-| R-5 | The service name `linting` does not identify bpmn-js-bpmnlint. `@camunda/linting` registers the same name. | upstream verification | #8, #11 |
-| R-6 | The extraction criteria of ADR-0005 of `bpmn-extension-medical-terminology` are only partly met. Issue #18 ran the library next to the real extension. The contract is not yet used inside a consumer. | ADR-0002 | #18, #20 |
-| R-7 | `bpmn-extension-medical-terminology` sends no success signal. A banner for a failed request cannot resolve itself. | analysis of the terminology extension | #10 |
+| ID | Risk | Source |
+|---|---|---|
+| R-1 | The upstream diagnostics API is young. It arrived in `@bpmn-io/properties-panel` 3.56.0. Its shape may still change. | [ADR-0003](../adr/0003-panel-ownership-and-compatibility-modes.md) |
+| R-2 | The interception in the mode `owner` hides foreign set events from listeners with a lower priority. A foreign extension may rely on them. The real `bpmn-extension-medical-terminology` 1.0.0-rc.2 passed matrix case c with the interception. | [ADR-0003](../adr/0003-panel-ownership-and-compatibility-modes.md) |
+| R-3 | On panels without `setDiagnostics` the panel shows errors only. Warnings and hints appear in the canvas, the list and the host channels only. | [properties-panel-adapter.md](../properties-panel-adapter.md#panels-without-setdiagnostics) |
+| R-4 | A peer version between the sets `lowest` and `latest`, or a mix of both sets, may behave differently. CI tests only these two sets. | [section 2.2](02_architecture_constraints.md#22-compatibility-baseline) |
+| R-5 | `@camunda/linting` draws markers of its own. The markers of this library do not recognise it, so a finding can have two markers. The host sets `skipSources` then. | [canvas-markers.md](../canvas-markers.md#limits) |
 
 Technical debt: the [SOLID review](../solid-review.md) lists every finding with
-its outcome. No confirmed finding is left open. Issue #57 fixed the last one, the
-place of the DMN coordinator.
+its outcome. No confirmed finding is left open.

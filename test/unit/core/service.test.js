@@ -470,6 +470,32 @@ describe('change inside a listener', () => {
     expect(calls).toEqual([ [ 'a' ], [ 'b' ] ]);
   });
 
+  it('stores the findings although a listener of the change event threw', () => {
+    const { diagnostics, eventBus, changes, notifications } = createDiagram();
+
+    // The event bus logs the synthetic error and throws it again.
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    cleanups.push(() => logged.mockRestore());
+
+    eventBus.on(CHANGED_EVENT, 2000, () => {
+      throw new Error('synthetic listener error');
+    });
+
+    const findings = [ finding('a1', { scope: { type: 'application' } }) ];
+
+    expect(() => diagnostics.set('a', findings)).toThrow('synthetic listener error');
+
+    expect(keysOf(diagnostics.getAll())).toEqual([ 'a:a1' ]);
+
+    // The listeners behind the failing one did not run.
+    expect(changes).toEqual([]);
+    expect(notifications).toEqual([]);
+
+    // Reporting the same list again changes nothing.
+    expect(diagnostics.set('a', findings)).toBe(false);
+  });
+
   it('skips a listener that was removed during the delivery', () => {
     const store = createDiagnosticsStore();
 

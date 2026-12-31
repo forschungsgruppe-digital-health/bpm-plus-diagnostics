@@ -19,8 +19,8 @@ Binding decisions are recorded as Architecture Decision Records under
 
 The maintainer accepted ADR-0002 to ADR-0007 on 2026-12-22. ADR-0008 and
 ADR-0009 record decisions of the same day. No ADR has the status `proposed`.
-[`../open-questions.md`](../open-questions.md) lists the questions that the
-implementation left to the maintainer.
+[`../open-questions.md`](../open-questions.md) holds the table of the decisions
+of the maintainer.
 
 ## 9.2 Origin
 
@@ -44,9 +44,3 @@ whenever they mean the ADR of `bpmn-extension-medical-terminology`.
 - An extension of the finding contract needs an ADR.
 - An exception to the package naming convention needs an ADR.
 - A published ADR is never renumbered. A later ADR supersedes it.
-
-## 9.4 Open decisions
-
-| Topic | Needed before | Remark |
-|---|---|---|
-| How `@camunda/linting` is told apart from bpmn-js-bpmnlint | #8, #11 | Both register the service `linting`. |

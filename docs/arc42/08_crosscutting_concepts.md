@@ -1,18 +1,19 @@
 # 8. Crosscutting concepts
 
-This section is a skeleton. Each concept gets its content with the issue that
-implements it. Theming and internationalisation are written, see 8.1 and 8.2.
+Each concept has one sentence here. The linked page holds the details.
 
-| Concept | Content to add | Issue |
+| Concept | In short | Details |
 |---|---|---|
-| Finding contract | Summary and link to [ADR-0002](../adr/0002-finding-contract.md) | #5 |
-| Severity mapping | Lint categories to the three severities | #5 |
-| De-duplication | The role of `key` across sources and displays | #5, #6 |
-| Naming | Prefixes for services, events, overlays, CSS and actions. See [ADR-0004](../adr/0004-name-scope-and-naming-conventions.md). | #2 |
-| Feature detection | How optional peers and new upstream APIs are detected at runtime | #7 |
-| Accessibility | Roles, accessible names, keyboard use, focus rules, reduced motion | #11, #13, #14 |
-| Error handling | What happens when a source or a display throws | #6 |
-| Testing | Unit tests, browser tests and the peer matrix | #4, #18 |
+| Finding contract | A finding has a key, a severity, a scope and a message. The service validates and freezes it. | [ADR-0002](../adr/0002-finding-contract.md), [finding-contract.md](../finding-contract.md) |
+| Severity mapping | The lint categories `error` and `rule-error` become `error`. `warn` becomes `warning`. `info` stays `info`. | [finding-contract.md](../finding-contract.md#severity-helpers) |
+| De-duplication | A `key` occurs once inside a source. Across sources `getAll()` keeps one finding per key, the more severe one. | [finding-contract.md](../finding-contract.md#de-duplication) |
+| Naming | Services and events start with `bpmPlusDiagnostics`, CSS classes with `bpd-`. | [ADR-0004](../adr/0004-name-scope-and-naming-conventions.md) |
+| Feature detection | A building block asks the injector with `injector.get(name, false)` and stays inert without the service. The markers tell an active lint plugin by its behaviour, not by its service name. | [canvas-markers.md](../canvas-markers.md#next-to-a-lint-plugin-k3), [properties-panel-adapter.md](../properties-panel-adapter.md#panels-without-setdiagnostics) |
+| Accessibility | A message has an icon and a text. Every display works with the keyboard. A status message does not move the focus. Nothing moves with `prefers-reduced-motion: reduce`. | [findings-list.md](../findings-list.md#accessibility), [canvas-markers.md](../canvas-markers.md#accessibility), [host-renderers.md](../host-renderers.md#accessibility) |
+| Error handling | One invalid finding rejects the whole `set` call, and the old findings stay. A linter that fails becomes one finding. A render hook that throws yields the default notice. | [diagnostics-service.md](../diagnostics-service.md#reporting-findings), [bpmnlint-source.md](../bpmnlint-source.md#failures), [host-renderers.md](../host-renderers.md#rules-of-the-hook) |
+| Testing | Node tests, unit tests in jsdom, browser tests and the peer matrix with the sets `lowest` and `latest`. | [testing.md](../testing.md) |
+| Theming | Colours are `--bio-*` tokens with fallbacks. | 8.1 |
+| Internationalisation | Every text passes through `translate`. | 8.2 |
 
 ## 8.1 Theming
 

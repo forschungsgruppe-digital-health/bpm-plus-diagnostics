@@ -13,4 +13,4 @@ See CONTRIBUTING.md#pull-requests.
 - [ ] `npm run validate` passes
 - [ ] The title's type fits the change (`!` for a breaking one)
 - [ ] Closes #<nr>, and the acceptance checklist of the issue is ticked
-- [ ] No release version and no `CHANGELOG.md` entry is edited by hand
+- [ ] No release version and no `CHANGELOG.md` entry is edited by hand, except for a repair that `docs/releasing.md` describes

@@ -1,7 +1,12 @@
 // TEST DOUBLE of bpmn-extension-medical-terminology. This is NOT the extension.
 //
-// The real package is private on GitHub Packages. CI has no token for it. This
-// double rebuilds the two error paths of the extension that reach a host.
+// The double stands for an extension with the older hook. Up to version
+// 1.0.0-rc.4 the extension sent its panel errors with the hook
+// `usePropertiesPanelErrors`. Since 1.0.0-rc.5 it reports findings to this
+// library itself and the hook is gone. bpmn-extension-fhir-mapping still uses
+// a copy of the hook. The real package is no devDependency, see
+// docs/testing.md. This double rebuilds the two error paths of the older
+// versions that reach a host.
 //
 // 1. Panel errors. The entry `medical-terminology` runs the hook
 //    `usePropertiesPanelErrors`. The hook reads the complete error map of the
@@ -11,6 +16,7 @@
 //    same four entry ids as `AnnotationListEntry.js` of the extension.
 // 2. The event `medicalTerminology.error`. A failed search fires it once with
 //    the payload `{ element, error, operation: 'search', providerId }`.
+//    `medical-terminology-events.js` turns it into findings.
 //
 // Sources in the extension (version 1.0.0-rc.2):
 //

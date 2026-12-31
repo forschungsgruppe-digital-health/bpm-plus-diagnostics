@@ -4,14 +4,23 @@ This guide is for the author of a host application. A host is the page that
 creates the bpmn-js or dmn-js editor. The guide shows how the host adds the
 library, one subpath export at a time.
 
-An author of an extension reads the [migration guide](migration-guide.md) and
-the [producer API](producer-api.md) instead.
+The author of an extension that reports findings reads the
+[producer API](producer-api.md). If the extension already shows errors in the
+properties panel, the [migration guide](migration-guide.md) shows how to move
+them.
 
 Every code sample on this page is a file under
-[`examples/integration/`](../examples/integration/). The tests run these files.
-See [Tests of the samples](#tests-of-the-samples).
+[`examples/integration/`](../examples/integration/). The tests run these files
+and compare every code block of this page with its file.
 
 ## Install
+
+```sh
+npm install --save-exact @forschungsgruppe-digital-health/bpm-plus-diagnostics@rc
+```
+
+Name the tag `rc` until `0.1.0` is published. Without a tag npm installs an
+empty version. See [Install](../README.md#install) in the README.
 
 The package has no runtime dependencies. `diagram-js` is the only required
 peer. A host installs the bpmn.io packages that it uses anyway.
@@ -29,6 +38,115 @@ peer. A host installs the bpmn.io packages that it uses anyway.
 The library imports no optional peer statically. A subpath loads in a host that
 has none of them (K4, K9). The [README](../README.md#peer-dependencies) lists
 the ranges.
+
+## From an empty page to the first finding
+
+Three files make a page that shows the editor, the properties panel and one
+finding. They need a bundler that resolves package names and CSS imports, for
+example Vite. Install the editor and its panel next to the library.
+
+```sh
+npm install bpmn-js bpmn-js-properties-panel @bpmn-io/properties-panel
+```
+
+The page has one element per display.
+
+<!-- sample: examples/integration/index.html -->
+```html
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>BPMN host</title>
+  </head>
+  <body>
+    <div class="app">
+      <div id="banner"></div>
+      <div id="canvas"></div>
+      <div id="panel"></div>
+      <div id="findings"></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
+```
+
+The stylesheet puts the panel to the right of the canvas and the findings list
+below both. The canvas gets the height that is left. Without a layout the
+canvas has no height of its own.
+
+<!-- sample: examples/integration/style.css -->
+```css
+body {
+  margin: 0;
+  font-family: sans-serif;
+}
+
+.app {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 300px;
+  height: 100vh;
+}
+
+#banner,
+#findings {
+  grid-column: 1 / -1;
+}
+
+/* The toast needs a positioned container. */
+#canvas {
+  position: relative;
+}
+
+#panel {
+  overflow: auto;
+  border-left: 1px solid #ccc;
+}
+
+#findings {
+  max-height: 40vh;
+  overflow: auto;
+  border-top: 1px solid #ccc;
+}
+```
+
+The script imports the stylesheets of bpmn-js and of the properties panel.
+Without them the palette and the panel are plain text. It then starts the host
+of the [next section](#a-complete-bpmn-host) and reports one finding.
+
+<!-- sample: examples/integration/main.js#page -->
+```js
+import 'bpmn-js/dist/assets/diagram-js.css';
+import 'bpmn-js/dist/assets/bpmn-js.css';
+import 'bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css';
+import '@bpmn-io/properties-panel/dist/assets/properties-panel.css';
+
+import './style.css';
+
+import { createBpmnHost } from './bpmn-host.js';
+
+const slot = (id) => document.getElementById(id);
+
+const { modeler } = createBpmnHost({
+  canvas: slot('canvas'),
+  panel: slot('panel'),
+  bannerSlot: slot('banner'),
+  findings: slot('findings')
+});
+
+await modeler.createDiagram();
+
+modeler.get('bpmPlusDiagnostics').set('sample', [ {
+  key: 'sample:name',
+  severity: 'warning',
+  scope: { type: 'element', elementId: 'StartEvent_1' },
+  message: 'The start event has no name.'
+} ]);
+```
+
+Copy the three files, `bpmn-host.js`, `diagnostics.json` and `import-toast.js`
+from [`examples/integration/`](../examples/integration/) into one directory.
+The start event then has one marker, and the findings list has one row.
 
 ## A complete BPMN host
 
@@ -59,6 +177,15 @@ import '@forschungsgruppe-digital-health/bpm-plus-diagnostics/properties-panel/p
 import recommended from './diagnostics.json' with { type: 'json' };
 import { createImportToastWithList } from './import-toast.js';
 
+// The standard provider of bpmn-js-properties-panel maps no path to the entry
+// "Name". This function gives a lint report about the name its entry. A plain
+// `'name'` would show every other lint report of the element there, too.
+const nameEntry = ({ report }) => {
+  const path = report && report.path;
+
+  return Array.isArray(path) && path.length === 1 && path[0] === 'name' ? 'name' : null;
+};
+
 export function createBpmnHost({ canvas, panel, bannerSlot, findings, onToggle, config = recommended }) {
   const displays = readDisplays(config);
 
@@ -75,7 +202,10 @@ export function createBpmnHost({ canvas, panel, bannerSlot, findings, onToggle, 
     ],
 
     // The markers, the counter and the panel adapter read their switch here.
-    bpmPlusDiagnostics: config
+    bpmPlusDiagnostics: {
+      ...config,
+      propertiesPanel: { ...config.propertiesPanel, fallbackEntryId: nameEntry }
+    }
   });
 
   const translate = modeler.get('translate');
@@ -116,14 +246,17 @@ What each line adds:
 | `PanelAdapterModule` | Badge at the group, message at the field, warning with an action, mirrored hint | 4 to 7 |
 | `FindingsListModule` and `mount` | The findings list. It starts expanded. | 8 |
 | `ImportModule` | The warnings of the import as findings. The list shows them. | |
-| `readDisplays` and `bpmPlusDiagnostics: config` | Nothing. They switch the displays on and off. | |
+| `readDisplays` and `bpmPlusDiagnostics: { ...config }` | Nothing. They switch the displays on and off. | |
+| `nameEntry` as `fallbackEntryId` | A lint report about the name shows at the field "Name". See [Lint sources](#lint-sources). | 5 |
 | `createBanner` | The banner for the system status, when the file turns it on | 1 |
 | `createImportToastWithList` | The toast after the import, when the file turns it on. Its button leads to the list. | 9 |
 
 - Every module brings the core module along. The host does not add it twice.
 - The order of the modules does not matter.
-- The host imports the four stylesheets itself. The JavaScript of the library
-  imports no CSS. The stylesheet for the properties panel draws a box and one icon per
+- The host imports the four stylesheets of the library itself. The JavaScript of
+  the library imports no CSS. The page also imports the stylesheets of bpmn-js and
+  of the properties panel, as
+  [`main.js`](#from-an-empty-page-to-the-first-finding) does. The stylesheet for the properties panel draws a box and one icon per
   severity at the messages in the panel. It also covers the messages of other extensions.
   See [message box](properties-panel-adapter.md#message-box) and
   [severity icons](properties-panel-adapter.md#severity-icons).
@@ -210,6 +343,8 @@ One JSON file holds the set. The BPMN host above and the
   names all six, so that a reader sees what is off. Every value equals the default.
   A wrong name throws a `TypeError`. [Display switches](displays.md) describes the
   rules.
+- A TypeScript host finds the types of the library under
+  [TypeScript](finding-contract.md#typescript).
 - `"banner": true`, `"toast": true` and `"counter": true` turn on the three displays
   that are off. The code of the host stays as it is.
 - `findingsList` holds the start state of the list. The list starts expanded, because
@@ -466,6 +601,11 @@ host. The library ships no rules.
 
 - Both sources know the modes `auto`, `adopt` and `standalone`. `auto` is the
   default. It prefers the plugin.
+- A lint report names a `path` and no entry of the properties panel. The standard
+  provider of bpmn-js-properties-panel maps the path `documentation` only. The
+  [BPMN host](#a-complete-bpmn-host) sets the option `fallbackEntryId` for the
+  path `name`. So "Element is missing label/name" shows at the field "Name". See
+  [entry resolution](properties-panel-adapter.md#entry-resolution).
 - There is no lint source for CMMN, because no CMMN linter exists.
   [Upstream verification](upstream-verification.md#10-cmmn-linters) records the
   check of 2026-12-22.
@@ -497,7 +637,9 @@ export function createLintingModeler(container, bpmnlintConfig) {
 ```
 
 - `bpmnlintConfig` is the packed configuration that bpmn-js-bpmnlint uses. It
-  holds `{ config, resolver }`.
+  holds `{ config, resolver }`. A bundler plugin creates it from the file
+  `.bpmnlintrc`. See
+  [Create the lint configuration](bpmnlint-source.md#create-the-lint-configuration).
 - The plugin keeps its own overlays. The canvas module draws no second marker
   for a lint result while the plugin shows its own (K3).
 - While the plugin is switched off, the canvas module shows the lint results.
@@ -526,7 +668,9 @@ export function createStandaloneLintModeler(container, { config, resolver }) {
 ```
 
 A bundled application passes the `Linter` class. The library never imports
-bpmnlint statically.
+bpmnlint statically. `config` and `resolver` come from the packed
+configuration. See
+[Create the lint configuration](bpmnlint-source.md#create-the-lint-configuration).
 
 ## Who owns the panel map: `owner` and `consumer`
 
@@ -772,8 +916,8 @@ export function createDmnHost({ canvas, panel, bannerSlot, findings, onToggle, d
 - Step 1 runs before dmn-js creates an editor. Modules cannot be added later.
 - Step 2 binds the import source and the dmnlint source to the manager. Call it
   before the first import.
-- The DRD gets markers. Decision tables and expressions get the list and the
-  panel only. Nothing is highlighted in a table cell in v0.1.
+- The DRD gets markers and the properties panel. Decision tables and expressions
+  get the findings list only. Nothing is highlighted in a table cell in v0.1.
 - `mountFindingsList` mounts a list that belongs to no view. It stays when the
   view changes. A row opens the view of its finding.
 - The host shows the recommended set of [Choosing displays](#choosing-displays). The
@@ -781,7 +925,9 @@ export function createDmnHost({ canvas, panel, bannerSlot, findings, onToggle, d
   view gets it. The coordinator takes the
   start state of the list as its own option `findingsList`.
 - With the option `dmnlint` the host passes its linter. Without it the
-  library lints nothing itself.
+  library lints nothing itself. `config` and `resolver` come from a packed
+  configuration. See
+  [Create the lint configuration](dmn.md#create-the-lint-configuration).
 - A host that runs the editor plugin dmn-js-dmnlint in the DRD needs no
   linter option. The dmnlint source adopts the results of the plugin. The
   plugin lints only while the DRD is open and its overlays are switched on.
@@ -818,7 +964,7 @@ version string. A host therefore sets no option for an old peer.
 | Peer | Missing before | Effect | What still works |
 |---|---|---|---|
 | `@bpmn-io/properties-panel` | 3.56.0: `propertiesPanel.setDiagnostics` | The panel shows errors only. A warning, a hint, an action and the warning badge do not appear in the panel (sketch numbers 6 and 7). | The error at the field and the error badge at the group (numbers 4 and 5). Every finding still shows in the list. A finding of an element still has its marker. |
-| `bpmn-js-properties-panel` | 5.63.0: `getEntryId` | A lint report that names a `path` only resolves to no entry. | A finding with `scope.entryId`, a report with `propertiesPanel.entryIds` and the option `fallbackEntryId`. |
+| `bpmn-js-properties-panel` | 5.63.0: `getEntryId` | A lint report that names a `path` only resolves to no entry. From 5.63.0 on the standard provider resolves a path that ends in `documentation`, and no other path. | A finding with `scope.entryId`, a report with `propertiesPanel.entryIds` and the option `fallbackEntryId`. The BPMN host above sets it for the path `name`. |
 | `dmn-js-properties-panel` | every version: `getEntryId` | The same as above. | The same as above. The DMN host above sets `fallbackEntryId`. |
 | `dmnlint` | 2.0.0: `path`, entry ids and the category `rule-error` in a report | A failed rule is a plain error without the name of the rule. | Every other report. |
 
@@ -847,13 +993,25 @@ The names of the library are fixed and collision free (K1).
 | Next to | Behaviour | Proven by |
 |---|---|---|
 | bpmn-js-bpmnlint | Lint results become findings. No second marker (K3). | matrix case b |
-| bpmn-extension-medical-terminology | Its panel errors survive (K2). Its event `medicalTerminology.error` becomes an application finding through the [producer example](producer-api.md). The list shows it. So does the banner, if it is on. | matrix case c |
+| an extension that sends panel errors with `propertiesPanel.setErrors` | Its panel errors survive (K2). | matrix case c, with a test double |
 | `@camunda/linting/modeler` | Its panel messages survive in the mode `owner`. It owns the map in the mode `consumer`. | matrix case d |
 | dmn-js-properties-panel and dmnlint | DRD, decision table and the import through the manager | matrix case e |
-| dmn-js-dmnlint | Lint results become findings. No second marker (K3). | `test/browser/dmn-lint-plugin.test.js`, against a test double. See [testing.md](testing.md#dmn-js-dmnlint). |
+| dmn-js-dmnlint | Lint results become findings. No second marker (K3). | a browser test against a test double. See [testing.md](testing.md#dmn-js-dmnlint). |
 | no panel, no lint plugin | Every module loads and stays quiet (K4). | matrix case a |
 
 [testing.md](testing.md#integration-matrix-a-to-e) describes the matrix.
+
+The three sibling extensions are public on npm under the tag `rc`. Each of
+them reports in its own way.
+
+| Extension | How it reports | Since |
+|---|---|---|
+| bpmn-extension-medical-terminology | It reports findings of the source `medical-terminology` itself: the problems of its form at the element, a failing terminology server for the application. It depends on this library and loads the panel adapter. The host adds no module for its event. | 1.0.0-rc.5 |
+| bpmn-extension-fhir-mapping | It reports problems with FHIR packages as application findings of the source `fhir-mapping`, if the host loads this library. It sends the errors of its entries with `propertiesPanel.setErrors`. They survive as findings of the source `external`. | 0.1.0-rc.1 |
+| bpmn-extension-synthea-module | Its lint rules run in bpmn-js-bpmnlint. The bpmnlint source turns their results into findings. It sends the messages of the selected element with `propertiesPanel.setDiagnostics`. They survive as findings of the source `external`. Versions after 0.3.0-rc.1 leave out the lint messages there while the panel adapter is active. | 0.3.0-rc.1 |
+
+[Several extensions in one editor](several-extensions.md) shows a host with all
+three and names the limits.
 
 ## Checklist for a host
 
@@ -873,29 +1031,8 @@ The names of the library are fixed and collision free (K1).
 - The host destroys the banner, the toast and the DMN coordinator with the
   editor.
 
-## Tests of the samples
-
-| Sample | Test |
-|---|---|
-| [`bpmn-host.js`](../examples/integration/bpmn-host.js) | `test/browser/docs-samples/integration.test.js` |
-| [`own-channels.js`](../examples/integration/own-channels.js) | `test/unit/docs-samples/integration.test.js` |
-| [`bpmnlint-adopt.js`](../examples/integration/bpmnlint-adopt.js) | `test/browser/docs-samples/integration.test.js` |
-| [`bpmnlint-standalone.js`](../examples/integration/bpmnlint-standalone.js) | `test/browser/docs-samples/integration.test.js` |
-| [`consumer-mode.js`](../examples/integration/consumer-mode.js) | `test/browser/docs-samples/integration.test.js` |
-| [`panel-precedence.js`](../examples/integration/panel-precedence.js) | `test/browser/docs-samples/integration.test.js` |
-| [`dmn-host.js`](../examples/integration/dmn-host.js) | `test/browser/docs-samples/integration.test.js` |
-| [`diagnostics.json`](../examples/integration/diagnostics.json) | `test/browser/docs-samples/integration.test.js`. `test/docs-samples.test.mjs` compares it with the defaults of the library. |
-| [`import-toast.js`](../examples/integration/import-toast.js) | `test/browser/docs-samples/integration.test.js` |
-| [`fetch-config.js`](../examples/integration/fetch-config.js) | `test/browser/docs-samples/integration.test.js` |
-
-`test/docs-samples.test.mjs` compares every code block of this page with its
-file. A block that differs from the tested file fails the quality gate. The
-browser tests run on both peer sets.
-
 ## References
 
-- Specification, section 4 (subpath exports, panel adapter, compatibility
-  modes) and section 6 (K1 to K9, test matrix)
 - Concept note "Presentation and embedding", guidelines L1 to L11 and the
   matrix "who renders what"
 - Sketch numbers 1 to 9 of the [editor mockup](mockups/editor-mockup.html)

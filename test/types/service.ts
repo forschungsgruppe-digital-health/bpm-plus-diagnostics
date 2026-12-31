@@ -142,6 +142,46 @@ new BpmPlusDiagnostics(eventBus, { bpmPlusDiagnostics: options });
 
 const partial: DisplaysConfig = {};
 
+// The configuration file of the integration guide and every other option
+// compile as the options of the library.
+const recommended: BpmPlusDiagnosticsConfig = {
+  displays: {
+    banner: false,
+    toast: false,
+    propertiesPanel: true,
+    markers: true,
+    findingsList: true,
+    counter: false
+  },
+  findingsList: {
+    collapsible: true,
+    collapsed: false
+  }
+};
+
+const complete: BpmPlusDiagnosticsConfig = {
+  store,
+  displays: { counter: true },
+  markers: { skipSources: 'auto', visible: true, corner: 'top-right' },
+  propertiesPanel: { mode: 'consumer', mirror: [ { source: 'sample-source', entryIds: [ 'name' ] } ] },
+  bpmnlint: { mode: 'adopt', debounce: 300 },
+  findingsList: { collapsible: true }
+};
+
+readDisplays(recommended);
+readDisplays(complete);
+readDisplays({ displays: { banner: true }, findingsList: { collapsible: true } });
+new BpmPlusDiagnostics(eventBus, { bpmPlusDiagnostics: complete });
+
+// @ts-expect-error unknown option
+const unknownOption: BpmPlusDiagnosticsConfig = { findingList: { collapsible: true } };
+
+// @ts-expect-error unknown corner
+const wrongCorner: BpmPlusDiagnosticsConfig = { markers: { corner: 'middle' } };
+
+// @ts-expect-error unknown panel mode
+const wrongMode: BpmPlusDiagnosticsConfig = { propertiesPanel: { mode: 'reader' } };
+
 // @ts-expect-error unknown display
 readDisplays({ displays: { marker: false } });
 
@@ -154,4 +194,4 @@ readDisplays('{ "displays": {} }');
 // @ts-expect-error the result is read-only
 displays.counter = true;
 
-void [ counterOn, names, partial ];
+void [ counterOn, names, partial, recommended, unknownOption, wrongCorner, wrongMode ];

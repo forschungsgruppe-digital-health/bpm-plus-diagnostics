@@ -81,8 +81,7 @@ values.
 
 - **Ship the `.bio-theme-parent` block as upstream describes** — it is a
   global selector without the prefix `bpd-`. It would set tokens on roots of
-  other libraries. K8 excludes it. The maintainers can still choose it, see
-  [open question 16-2](../open-questions.md).
+  other libraries. K8 excludes it.
 - **Declare the defaults on the own roots, such as `.bpd-list { --bio-text: ... }`**
   — a declaration on the element beats an inherited value. A token that the
   host sets on an ancestor would no longer arrive.
@@ -92,9 +91,9 @@ values.
   theme would reach every display without help of the host. But the stylesheet
   of diagram-js declares the default tokens on that class. A root with the
   class would take those defaults instead of a token that the host set on an
-  ancestor. That breaks hosts that theme through a plain ancestor. It is also a
-  class without the prefix `bpd-`. See
-  [open question 16-3](../open-questions.md).
+  ancestor. That breaks hosts that theme through a plain ancestor. The option
+  was tried, and the tests that set a token on a plain ancestor failed. It is
+  also a class without the prefix `bpd-`.
 - **Own dark values behind `prefers-color-scheme`** — the editor of the host
   stays light without a host theme. A dark display inside a light editor would
   be wrong.

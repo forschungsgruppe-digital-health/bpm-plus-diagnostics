@@ -339,42 +339,6 @@ sketch. Each exists in both tabs.
 | [Precedence](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=precedence) | A foreign message and an own finding at the entries "Annotation ID" and "Coding". [`merge`](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=precedence&precedence=merge) shows both as one message. |
 | [Render hook](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=render) | The banner and the toast at once. With [the hook](https://forschungsgruppe-digital-health.github.io/bpm-plus-diagnostics/?scenario=render&render=custom) the banner is a status line of the host and the toast has one more line. |
 
-## Comparison with the sketch
-
-Screenshots of the demo were compared with the mockup at the same size, 1280
-by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
-
-| Number | Sketch | Demo |
-|---|---|---|
-| 1 | One line with the host name in bold. | The same text as plain text. A second line shows `finding.detail`. The banner is higher because of it. |
-| 2, 3, 5, 8 | An error has a round icon with `!`. | A round icon with a cross. A warning has a triangle with `!`. Each severity has its own glyph. The maintainer decided it on 2026-12-22. See [severity icons](theming.md#severity-icons). |
-| 1 | A "Retry" button and a close cross. | The same. "Retry" shows because the synthetic producer sets `finding.action`. Without an action the banner has no button. |
-| 1 | The icon stands behind the number badge. | The icon stands at the left edge. The number badges of the sketch are not part of the editor. |
-| 2 | The list shows the rule name below a message. | The list shows the source below every message. |
-| 2 | The list opens above and to the right of the marker. | The list opens above the marker. Near an edge of the canvas it opens to the other side. |
-| 3 | "1 error, 2 warnings, 2 infos". | "1 error, 3 warnings, 1 info". The finding about the server is a warning in the demo. The sketch lists it as an info, but shows a warning banner. One finding has one severity. |
-| 3 | In the lower left corner, below the palette. | At the lower edge, to the right of the palette. The palette of bpmn-js is higher than the one of the sketch and would cover the counter. The demo moves it with its own stylesheet. See [canvas-counter.md](canvas-counter.md#limits). |
-| 4 | A red dot and the count "2". | A red dot. The panel renders the badge itself. It shows no count. |
-| 4 | The group is open. | The scenario 4 shows the closed group. The other panel scenarios show the open group with the same dot. |
-| 5 | An icon in front of the error text. | An icon in front of the text. The panel renders the text and the stylesheet `properties-panel/properties-panel.css` draws the icon. It also draws a box around both, which the sketch does not have. The maintainer asked for it in issue #85. The field has a red border and a red background, as in the sketch. |
-| 6 | "Inactive on tx.example.org (checked 10:42)." with an icon. | The full message and "(checked at 10:42)" with an icon. The adapter appends the check time to the message. |
-| 6 | An action with an orange outline. | An action with the outline of the panel theme. The panel renders the button. |
-| 6 | The coding shows as a chip with a code system and a display text. | A plain text field. The chip belongs to the terminology extension, not to this library. |
-| 7 | "Server unreachable. Bundled code systems only." | The same text and the word "synthetic". The mirror rule has a `message` of its own. See [own text of a hint](properties-panel-adapter.md#own-text-of-a-hint). |
-| 7 | A filled info icon. | The same. The stylesheet replaces the outlined info icon of the panel. |
-| 8 | A count pill, severity pills and a hint text at the right. | A count text with `role="status"`, severity buttons with `aria-pressed` and a source filter at the right. |
-| 8 | No column headers. Rows of 30 pixels. | Column headers "Message", "Element" and "Source". A row with a detail, a check time or an action is higher. About three rows fit into the 190 pixels of the sketch. The list scrolls. |
-| 8 | The finding about the server is the last row. | It is the second row in both tabs. It is a warning in the demo. An application finding comes first among the findings of its severity. |
-| 8 | One selected row. | Every row of the selected element is marked with `aria-current`. |
-| 9 | Aligned with the counter at the lower edge. | Lower right corner, above the bpmn.io logo. |
-| 9 | A "Show" link, no close control. | The button "Show in findings list" and a close button. A toast with an action never hides by itself. |
-| 9 | "Unparsable mt: content in line 42". | The warning of the import as the editor reports it. |
-| Shell | "File", "Edit", "View" in the host bar. | The tabs, the "Scenario" control and a footer line. |
-| 8 | Always open. | The header has a button that collapses the list. The numbered scenarios start with an open list. |
-| Shell | No options bar. | Two more bars. One has the controls "Precedence" and "Host rendering". The other one has the display controls. The canvas is 62 pixels lower because of them. |
-| Shell | The font stack `Arial, sans-serif`. | The same. This is the default of bpmn-js. Neither the mockup nor the demo loads a font. The demo loads nothing from another host. |
-| Shell | A text annotation with an "MT" badge at the task. The toggles and the annotation list in the panel. | Not shown. They belong to the terminology extension. |
-
 ## Accessibility of the shell
 
 - The tabs follow the tab pattern. The arrow keys switch between them.
@@ -401,7 +365,7 @@ by 720 pixels. The numbers 1 and 9 and then 4 to 7 got the most attention.
 | Command | What it does |
 |---|---|
 | `npm --prefix demo test` | Static checks without a browser. Every number has a scenario. The data is synthetic. No source file names another host. The control "Precedence" offers every strategy of the library. Every display switch of the library has a control. The configuration file and the toast are those of the integration guide. The recommended set equals the defaults of the library, and every other scenario names all six displays. The demo imports every stylesheet of the library. The foreign plugin imports nothing from the library. The page brings its icon along. The BPMN diagram starts beside the palette. The Docker files build in two stages, run without root rights and publish the port 8080. |
-| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens 13 scenarios in both tabs in headless Chromium. It checks each state in the DOM, the box and the one icon at every message of the panel, and runs the action of the numbers 1, 3, 6 and 9 and of the recommended set. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. At 1024 by 768 pixels the BPMN diagram is free of the palette. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
+| `npm --prefix demo run check` | Builds the demo, serves it on localhost and opens 13 scenarios in both tabs in headless Chromium. It checks each state in the DOM, the box and the one icon at every message of the panel, and runs the action of the numbers 1, 3, 6 and 9 and of the recommended set. It then operates the shell in both tabs. "No findings" shows none and an edit of "Coding" produces one. At 1024 by 768 pixels the BPMN diagram is free of the palette. After the window got narrower, a finding still leads to its element. The controls keep the focus. Fast changes of the scenario break nothing. It fails on a console error and on a request to another host. |
 | `npm --prefix demo run check -- --url http://localhost:8080/` | The same checks against a demo that is served already, for example the Docker container. It builds and serves nothing. The variable `DEMO_URL` does the same. |
 | `npm --prefix demo run screenshots` | The same as `check`. It also writes one screenshot per state to `docs/screenshots/demo/`. The folder is git-ignored. |
 

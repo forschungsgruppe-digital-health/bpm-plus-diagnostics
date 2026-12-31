@@ -1,26 +1,32 @@
 /**
- * Producer example: `medicalTerminology.error` becomes findings.
+ * Producer example: the error event of a service becomes findings, and its
+ * success event withdraws them.
  *
- * `bpmn-extension-medical-terminology` fires `medicalTerminology.error` on the
- * event bus when a terminology request fails. This diagram-js module listens
- * to the event and reports findings with the scope `application`.
+ * A service of an extension or of a host fires `exampleService.error` on the
+ * event bus when a request fails and `exampleService.success` when a request
+ * works. This diagram-js module listens to both and reports findings with the
+ * scope `application`. All names are made up. Replace them with your own.
  *
- * The file imports nothing. It needs neither this library nor the terminology
- * extension at load time. Copy it into a host or into an extension as it is.
+ * The file imports nothing. It does not need this library at load time. Copy
+ * it into a host or into an extension as it is.
  *
  * The guide is `docs/producer-api.md`.
  */
 
 /**
- * The event of `bpmn-extension-medical-terminology`.
- * The extension exports the same value as `TERMINOLOGY_ERROR_EVENT`.
+ * The event of a failed request. Its payload is a {@link ServiceErrorEvent}.
  */
-export const TERMINOLOGY_ERROR_EVENT = 'medicalTerminology.error';
+export const ERROR_EVENT = 'exampleService.error';
+
+/**
+ * The event of a request that worked. Its payload is a {@link ServiceSuccessEvent}.
+ */
+export const SUCCESS_EVENT = 'exampleService.success';
 
 /**
  * The source name of the findings.
  */
-export const SOURCE = 'medical-terminology';
+export const SOURCE = 'example-service';
 
 /**
  * The name of the core service of bpm-plus-diagnostics.
@@ -31,10 +37,10 @@ export const DIAGNOSTICS_SERVICE = 'bpmPlusDiagnostics';
 /**
  * The name of the producer service of this example.
  */
-export const PRODUCER_SERVICE = 'medicalTerminologyDiagnostics';
+export const PRODUCER_SERVICE = 'exampleServiceDiagnostics';
 
 /**
- * The `kind` values of a `TerminologyRequestError`.
+ * The `kind` values of a request error.
  */
 export const KINDS = Object.freeze([
   'network',
@@ -55,20 +61,22 @@ const FALLBACK_HOST = 'unknown';
  * The texts are the keys for the `translate` service.
  */
 const MESSAGES = Object.freeze({
-  network: 'Terminology server {host} could not be reached. Check your network connection and the server URL.',
-  timeout: 'Terminology server {host} did not respond in time. Try again later.',
-  server: 'Terminology server {host} is currently unavailable. Try again later.',
-  authorization: 'Terminology server {host} denied access. Check the server credentials and permissions.',
-  redirect: 'Terminology server {host} redirected the request. Configure a redirect-free endpoint.',
-  data: 'Terminology server {host} returned invalid terminology data. Check the server compatibility.'
+  network: 'Service {host} could not be reached. Check your network connection and the service URL.',
+  timeout: 'Service {host} did not respond in time. Try again later.',
+  server: 'Service {host} is currently unavailable. Try again later.',
+  authorization: 'Service {host} denied access. Check the credentials and permissions.',
+  redirect: 'Service {host} redirected the request. Configure a redirect-free endpoint.',
+  data: 'Service {host} returned invalid data. Check the compatibility of the service.'
 });
 
 /**
- * @typedef {Object} TerminologyErrorEvent
- * @property {{ id?: string }} [element]   the element whose panel entry ran the request
- * @property {unknown} error   usually a `TerminologyRequestError`, but any thrown value
- * @property {string} [operation]   `'search'` today
- * @property {string} [providerId]   the id of the terminology provider, e.g. `'loinc'`
+ * @typedef {Object} ServiceErrorEvent
+ * @property {unknown} error   usually an `Error` with `kind`, `host` and `status`, but any thrown value
+ * @property {string} [serviceId]   the id of the service, used when the error names no host
+ *
+ * @typedef {Object} ServiceSuccessEvent
+ * @property {string} [host]   the host that answered
+ * @property {string} [serviceId]   the id of the service, used when the event names no host
  *
  * @typedef {Object} Classification
  * @property {string} kind   one of {@link KINDS}
@@ -82,11 +90,15 @@ function nonEmptyString(value) {
   return typeof value === 'string' && value.trim() !== '';
 }
 
+function hostOf(host, serviceId) {
+  return [ host, serviceId ].find(nonEmptyString) || FALLBACK_HOST;
+}
+
 /**
- * Classify the payload of `medicalTerminology.error`. A pure function.
+ * Classify the payload of the error event. A pure function.
  *
- * `TerminologyRequestError` is not exported by the extension. The function
- * reads `kind`, `host` and `status` from whatever was thrown.
+ * The function duck-types. It reads `kind`, `host` and `status` from whatever
+ * was thrown.
  *
  * | kind | banner | severity |
  * |---|---|---|
@@ -95,21 +107,20 @@ function nonEmptyString(value) {
  * | `aborted`, `server` below 500 or without status | no | none |
  * | no error at all (`null` or `undefined`) | no | none |
  *
- * A missing or unknown `kind` counts as `network`. This is the default of
- * `TerminologyRequestError` too. A missing `host` falls back to the provider
- * id and then to `unknown`.
+ * A missing or unknown `kind` counts as `network`. A missing `host` falls back
+ * to the service id and then to `unknown`.
  *
- * @param {TerminologyErrorEvent} [payload]
+ * @param {ServiceErrorEvent} [payload]
  *
  * @return {Classification}
  */
-export function classifyTerminologyError(payload) {
+export function classifyServiceError(payload) {
   const error = payload && payload.error;
   const source = (error !== null && typeof error === 'object') ? error : {};
 
   const kind = KINDS.includes(source.kind) ? source.kind : FALLBACK_KIND;
 
-  const host = [ source.host, payload && payload.providerId ].find(nonEmptyString) || FALLBACK_HOST;
+  const host = hostOf(source.host, payload && payload.serviceId);
 
   const status = Number.isInteger(source.status) ? source.status : undefined;
 
@@ -136,14 +147,15 @@ export function classifyTerminologyError(payload) {
 }
 
 /**
- * The de-duplication key of a classified failure.
+ * The de-duplication key of a classified failure. It starts with the source
+ * name, because keys are compared across sources.
  *
  * @param {{ kind: string, host: string }} classification
  *
  * @return {string}
  */
 export function keyOf({ kind, host }) {
-  return `${kind}:${host}`;
+  return `${SOURCE}:${kind}:${host}`;
 }
 
 function defaultTranslate(template, replacements = {}) {
@@ -151,9 +163,9 @@ function defaultTranslate(template, replacements = {}) {
 }
 
 /**
- * Map the payload of `medicalTerminology.error` to a finding. A pure function.
+ * Map the payload of the error event to a finding. A pure function.
  *
- * @param {TerminologyErrorEvent} payload
+ * @param {ServiceErrorEvent} payload
  * @param {Object} [options]
  * @param {(template: string, replacements?: Object) => string} [options.translate]
  * @param {number} [options.checkedAt]   time of the failure in milliseconds since the epoch
@@ -161,7 +173,7 @@ function defaultTranslate(template, replacements = {}) {
  * @return {Object | null} the finding, or `null` if the failure gets no banner
  */
 export function toFinding(payload, options = {}) {
-  const classification = classifyTerminologyError(payload);
+  const classification = classifyServiceError(payload);
 
   if (!classification.banner) {
     return null;
@@ -195,9 +207,9 @@ export function toFinding(payload, options = {}) {
  * producer, and all of them see the same findings this way.
  *
  * The diagnostics service is optional. Without it the producer does nothing.
- * The terminology extension still shows the error at its panel entry.
+ * The service that fired the event still shows the error in its own display.
  */
-export class MedicalTerminologyDiagnostics {
+export class ExampleServiceDiagnostics {
 
   /**
    * @param {{ on: Function }} eventBus
@@ -206,15 +218,20 @@ export class MedicalTerminologyDiagnostics {
   constructor(eventBus, injector) {
     this._injector = injector;
 
-    eventBus.on(TERMINOLOGY_ERROR_EVENT, (event) => {
+    // A listener must not return a value. diagram-js would stop the event.
+    eventBus.on(ERROR_EVENT, (event) => {
       this.report(event);
+    });
+
+    eventBus.on(SUCCESS_EVENT, (event) => {
+      this.resolve(event);
     });
   }
 
   /**
-   * Report a failed terminology request.
+   * Report a failed request.
    *
-   * @param {TerminologyErrorEvent} payload
+   * @param {ServiceErrorEvent} payload
    *
    * @return {Object | null} the finding, or `null` if nothing was reported
    */
@@ -251,31 +268,29 @@ export class MedicalTerminologyDiagnostics {
   }
 
   /**
-   * Remove one finding. Call it when the user closes the banner or when the
-   * host knows that the server answers again.
+   * Withdraw every finding of a host that answered. This is the clear signal.
    *
-   * @param {string} key   `${kind}:${host}`
+   * @param {ServiceSuccessEvent} [payload]
+   *
+   * @return {number} the number of findings that were withdrawn
+   */
+  resolve(payload) {
+    const host = hostOf(payload && payload.host, payload && payload.serviceId);
+
+    const keys = KINDS.map((kind) => keyOf({ kind, host }));
+
+    return this._remove((finding) => keys.includes(finding.key));
+  }
+
+  /**
+   * Remove one finding. Call it when the user closes the banner.
+   *
+   * @param {string} key   the key of the finding
    *
    * @return {boolean} whether a finding was removed
    */
   dismiss(key) {
-    const diagnostics = this._getDiagnostics();
-
-    if (!diagnostics) {
-      return false;
-    }
-
-    const findings = diagnostics.getBySource(SOURCE);
-
-    const remaining = findings.filter((finding) => finding.key !== key);
-
-    if (remaining.length === findings.length) {
-      return false;
-    }
-
-    diagnostics.set(SOURCE, remaining);
-
-    return true;
+    return this._remove((finding) => finding.key === key) > 0;
   }
 
   /**
@@ -300,6 +315,25 @@ export class MedicalTerminologyDiagnostics {
     return diagnostics ? diagnostics.getBySource(SOURCE) : [];
   }
 
+  _remove(matches) {
+    const diagnostics = this._getDiagnostics();
+
+    if (!diagnostics) {
+      return 0;
+    }
+
+    const findings = diagnostics.getBySource(SOURCE);
+
+    const remaining = findings.filter((finding) => !matches(finding));
+
+    // Report on a change only.
+    if (remaining.length !== findings.length) {
+      diagnostics.set(SOURCE, remaining);
+    }
+
+    return findings.length - remaining.length;
+  }
+
   // The lookup is not strict and happens per call. The producer loads without
   // the service and in any module order.
   _getDiagnostics() {
@@ -307,12 +341,12 @@ export class MedicalTerminologyDiagnostics {
   }
 }
 
-MedicalTerminologyDiagnostics.$inject = [ 'eventBus', 'injector' ];
+ExampleServiceDiagnostics.$inject = [ 'eventBus', 'injector' ];
 
 /**
  * The diagram-js module. Add it to `additionalModules` of bpmn-js.
  */
 export default {
   __init__: [ PRODUCER_SERVICE ],
-  [PRODUCER_SERVICE]: [ 'type', MedicalTerminologyDiagnostics ]
+  [PRODUCER_SERVICE]: [ 'type', ExampleServiceDiagnostics ]
 };

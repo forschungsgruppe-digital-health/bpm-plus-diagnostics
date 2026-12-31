@@ -8,7 +8,8 @@
 import {
   assertLinterOptions as assertOptions,
   createLinter as create,
-  hasLinterOptions
+  hasLinterOptions,
+  namesLinter
 } from '../lint/linter.js';
 
 /**
@@ -21,7 +22,7 @@ import {
  */
 const BPMNLINT_PEER = 'bpmnlint';
 
-export { hasLinterOptions };
+export { hasLinterOptions, namesLinter };
 
 /**
  * Check the linter options.
