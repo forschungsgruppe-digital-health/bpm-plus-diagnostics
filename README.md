@@ -199,6 +199,7 @@ tested versions in one place. CI runs the tests against the `lowest` and the
 | [Theming](docs/theming.md) | Tokens, fallbacks and the measured contrast |
 | [Translation](docs/i18n.md) | Every translation key and the German example |
 | [Demo](docs/demo.md) | The demo host with a BPMN and a DMN tab. The states 1 to 9 with links into the hosted demo. The recommended set of displays. The controls for the displays, the precedence and the render hook. The Docker command |
+| [Several extensions in one editor](docs/several-extensions.md) | A host with this library and the three sibling extensions. The lowest versions and the known limits |
 
 ### Building blocks
 

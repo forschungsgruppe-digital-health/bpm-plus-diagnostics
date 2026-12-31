@@ -28,9 +28,10 @@ const peers = Object.fromEntries(
 );
 
 // Opt-in: a local checkout of bpmn-extension-medical-terminology. The package
-// is private on GitHub Packages, so it is no devDependency. With `BPD_MT_PATH`
-// the matrix case c also runs against the real extension. Without it the
-// import resolves to a stub and the suite is skipped. See docs/testing.md.
+// is public on npm, but it is no devDependency: `npm audit` would fail on the
+// name of one of its dependencies. With `BPD_MT_PATH` the matrix case c also
+// runs against the real extension. Without it the import resolves to a stub
+// and the suite is skipped. See docs/testing.md.
 const MEDICAL_TERMINOLOGY_ALIAS = 'bpd-opt-in/medical-terminology';
 
 function resolveMedicalTerminology(path) {

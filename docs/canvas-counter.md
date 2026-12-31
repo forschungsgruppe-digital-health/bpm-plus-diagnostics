@@ -234,25 +234,3 @@ The service `bpmPlusDiagnosticsCounter` has two methods.
   that is lower than about 450 pixels the palette reaches the counter. Move the
   counter with a stylesheet in that case.
 - The counter does not open the findings list. The list follows in issue #13.
-
-## Comparison with the sketch
-
-The comparison used two screenshots of the browser test
-`test/browser/canvas-counter.test.js`. This command writes them to the
-git-ignored folder `docs/screenshots/`. CI uploads them as an artifact.
-The repository holds no screenshots. See [testing.md](testing.md#screenshots).
-
-```bash
-VITE_BPD_SCREENSHOTS=1 npm run test:browser -- canvas-counter
-```
-
-| Sketch number 3 | Screenshot |
-|---|---|
-| A button in the bottom left corner of the canvas | Same |
-| The text "1 error, 2 warnings, 2 infos" | Same |
-| A round red icon with `!` before the text | A round red icon with a cross. See [severity icons](theming.md#severity-icons). |
-| A red border | Same |
-| A light red background | Same. Each severity has the tint of its surface token. |
-| The state of the toggle is not drawn | The second screenshot shows it. The border is dashed and the markers are gone. |
-
-A click on the counter in the hosted demo shows the second state.

@@ -400,6 +400,8 @@ The service `bpmPlusDiagnosticsMarkers` has these methods.
 
 - The action of a finding is not shown in the list. The properties panel shows
   it. A list that opens on hover is no place for a control.
+- The list names the source of a finding below its message, not the lint rule.
+  The finding contract has no field for the rule name.
 - The corner is one setting for all shapes. There is no value per element type and no
   search for a free corner.
 - A long list in a low canvas can find no room on either side of the marker. It then
@@ -410,24 +412,3 @@ The service `bpmPlusDiagnosticsMarkers` has these methods.
   it unless it fires `linting.completed`. Set `skipSources` if both show the same
   findings. Matrix case d proves this next to the real package in the versions
   3.45.0 and 4.4.0.
-
-## Comparison with the sketch
-
-The comparison used a screenshot of the browser test
-`test/browser/canvas-markers.test.js`. This command writes it to the
-git-ignored folder `docs/screenshots/`. CI uploads it as an artifact.
-The repository holds no screenshots. See [testing.md](testing.md#screenshots).
-
-```bash
-VITE_BPD_SCREENSHOTS=1 npm run test:browser -- canvas-markers
-```
-
-| Sketch number 2 | Screenshot |
-|---|---|
-| A round red marker with `!` on the top right corner of the first task | A round red marker with a cross. The maintainer decided on 2026-12-22 that each severity has a glyph of its own. |
-| A round blue marker with `i` on the second task | Same |
-| The list opens above and to the right of the marker | Same. Its left edge lines up with the marker. |
-| List items with a red circle and an orange triangle | Same. The red circle has a cross. |
-| The first item names the lint rule in a second line | The second line names the source of the finding. The contract has no field for the rule name. |
-| The second item has one line | Every item names its source. |
-| The task with the open list is selected | The marker has the keyboard focus. The focus ring shows it. |

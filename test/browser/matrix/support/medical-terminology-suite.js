@@ -3,6 +3,9 @@
 // - `case-c-medical-terminology.test.js` drives the test double.
 // - `case-c-medical-terminology.real.test.js` drives the real extension.
 //
+// Both stand for an extension with the older hook `usePropertiesPanelErrors`.
+// `medical-terminology-events.js` turns its error event into findings.
+//
 // A driver hides how a search fails. The checks only look at what a host
 // sees: the properties panel, the banner and the findings.
 import { afterEach, describe, expect, it } from 'vitest';
@@ -11,7 +14,7 @@ import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js
 
 import MedicalTerminologyProducerModule, {
   SOURCE as TERMINOLOGY_SOURCE
-} from '../../../../examples/producers/medical-terminology.js';
+} from './medical-terminology-events.js';
 
 import '../../../../src/properties-panel/properties-panel.css';
 

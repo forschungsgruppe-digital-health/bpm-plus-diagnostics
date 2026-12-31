@@ -4,10 +4,10 @@ A producer is any code that reports findings to the diagnostics service. An
 extension becomes a source by calling one method. This guide shows the
 contract, the keys, the lifecycle and the optional dependency on the service.
 
-The worked example turns the event `medicalTerminology.error` of
-`bpmn-extension-medical-terminology` into findings. Its code is
-[`examples/producers/medical-terminology.js`](../examples/producers/medical-terminology.js).
-Its tests are `test/unit/examples/medical-terminology.test.js`.
+The worked example turns the error event of a service into findings and
+withdraws them on its success event. Its code is
+[`examples/producers/service-error.js`](../examples/producers/service-error.js).
+Its tests are `test/unit/examples/service-error.test.js`.
 
 Related pages: [finding-contract.md](finding-contract.md) and
 [diagnostics-service.md](diagnostics-service.md). An extension that sends
@@ -45,7 +45,7 @@ if (diagnostics) {
 
 | Field | Rule for a producer |
 |---|---|
-| `source` | One stable name per extension, for example `medical-terminology`. Do not use `bpmnlint`, `dmnlint`, `import` or `external`. These names are reserved. |
+| `source` | One stable name per extension, for example `fhir-mapping`. Do not use `bpmnlint`, `dmnlint`, `import` or `external`. These names are reserved. |
 | `key` | Names the cause, not the occurrence. See [Keys](#keys). |
 | `severity` | `error`, `warning` or `info`. A temporary failure is a `warning`. A failure that needs a change of the configuration is an `error`. |
 | `scope` | The place the finding belongs to. See the table below. |
@@ -82,13 +82,13 @@ The key is the de-duplication key. Two findings with the same key are the same
 cause. The service keeps one of them.
 
 - Build the key from stable parts of the cause. The example uses
-  `${kind}:${host}`.
+  `example-service:${kind}:${host}`.
 - Never put a timestamp, a counter or an element id of the triggering request
   into the key of an `application` finding. Ten failed searches against one
   server are one cause.
 - Give every part a fallback. A key must never read `undefined:undefined`.
 - Keys are compared across sources. Two sources that report the same key show
-  one finding. Add a prefix if this is not wanted.
+  one finding. Start the key with the source name to avoid that.
 
 ## Staying functional without the service
 
@@ -129,9 +129,9 @@ export default class MyProducer {
 MyProducer.$inject = [ 'eventBus', 'injector' ];
 ```
 
-Keep the own fallback display. `bpmn-extension-medical-terminology` shows a
-failed search at its panel entry in every case. The findings are an addition
-to that display, not a replacement.
+Keep the own fallback display. An extension that shows a failed search at its
+panel entry does so in every case. The findings are an addition to that
+display, not a replacement.
 
 Declare the package as an optional peer if the extension names it at all.
 
@@ -205,24 +205,24 @@ async function search(query) {
 }
 ```
 
-## Example: `medicalTerminology.error`
+## Example: the events of a service
 
-`bpmn-extension-medical-terminology` fires `medicalTerminology.error` on the
-event bus of bpmn-js when a terminology search fails. The example is a
-diagram-js module that listens to the event. It lives in the host, so the
-extension needs no change.
+A service fires `exampleService.error` on the event bus of bpmn-js when a
+request fails. It fires `exampleService.success` when a request works. The
+example is a diagram-js module that listens to both events. All names are made
+up. Replace them with the names of your service.
 
 ```js
 import BpmnModeler from 'bpmn-js/lib/Modeler';
 import BpmPlusDiagnosticsModule from '@forschungsgruppe-digital-health/bpm-plus-diagnostics';
 
-import MedicalTerminologyDiagnosticsModule from './medical-terminology.js';
+import ExampleServiceDiagnosticsModule from './service-error.js';
 
 const modeler = new BpmnModeler({
   container: '#canvas',
   additionalModules: [
     BpmPlusDiagnosticsModule,
-    MedicalTerminologyDiagnosticsModule
+    ExampleServiceDiagnosticsModule
   ]
 });
 ```
@@ -230,22 +230,26 @@ const modeler = new BpmnModeler({
 The example is not part of the published package. Copy the file. It imports
 nothing.
 
+An extension that reports its findings itself needs no such module in the host.
+`bpmn-extension-medical-terminology` does so since version `1.0.0-rc.5`. A
+second module for the same events would show every failure twice.
+
 ### The payload
 
-| Field | Content |
-|---|---|
-| `element` | The element whose panel entry ran the search |
-| `error` | The thrown value. Usually a `TerminologyRequestError` with `kind`, `host` and `status`. It can be any other `Error`. |
-| `operation` | `'search'` |
-| `providerId` | The id of the terminology provider |
+| Event | Field | Content |
+|---|---|---|
+| `exampleService.error` | `error` | The thrown value. Usually an `Error` with `kind`, `host` and `status`. It can be any other value. |
+| `exampleService.error` | `serviceId` | The id of the service. It stands in when the error names no host. |
+| `exampleService.success` | `host` | The host that answered |
+| `exampleService.success` | `serviceId` | The id of the service. It stands in when the event names no host. |
 
-`TerminologyRequestError` is not exported by the extension. The producer
-duck-types. It reads `error.kind`, `error.host` and `error.status` and never
-uses `instanceof`.
+The producer duck-types. It reads `error.kind`, `error.host` and
+`error.status` and never uses `instanceof`. The error class of a service is
+often not exported.
 
 ### The rules
 
-`classifyTerminologyError(payload)` is a pure function. It decides whether a
+`classifyServiceError(payload)` is a pure function. It decides whether a
 failure concerns the whole application and how severe it is.
 
 | `kind` | Banner | Severity | Reason |
@@ -256,26 +260,27 @@ failure concerns the whole application and how severe it is.
 | `authorization` | yes | `error` | needs a change of the configuration |
 | `redirect` | yes | `error` | needs a change of the configuration |
 | `data` | yes | `error` | needs a change of the configuration |
-| `aborted` | no | none | concerns the running search only |
-| `server` with status below 500 | no | none | concerns the running search only |
+| `aborted` | no | none | concerns the running request only |
+| `server` with status below 500 | no | none | concerns the running request only |
 
-"No banner" means that the producer reports no finding. The error stays at the
-panel entry of the extension. Every finding of the example has the scope
+"No banner" means that the producer reports no finding. The error stays in the
+display of the service. Every finding of the example has the scope
 `application`, so every finding is a candidate for the banner.
 
 ### The key and its fallbacks
 
-The key is `${kind}:${host}`, for example `network:tx.example.org`.
+The key is `example-service:${kind}:${host}`, for example
+`example-service:network:tx.example.org`.
 
 | Case | Result |
 |---|---|
-| `error.kind` is missing or unknown | `network`. This is the default of `TerminologyRequestError` too. |
-| `error.host` is missing or blank | `providerId` |
-| `providerId` is missing too | `unknown` |
+| `error.kind` is missing or unknown | `network` |
+| `error.host` is missing or blank | `serviceId` |
+| `serviceId` is missing too | `unknown` |
 | `kind` is `server` and `status` is missing or no integer | No banner. The producer cannot tell that the server failed. |
 | `error` is `null` or `undefined` | No banner. A payload without an error is no failure. |
 
-The worst case is the key `network:unknown`.
+The worst case is the key `example-service:network:unknown`.
 
 ### Message and detail
 
@@ -287,21 +292,22 @@ there is one.
 
 ### Clearing
 
-The event fires on failure only. The extension sends no success signal. The
-example therefore offers two methods on its service
-`medicalTerminologyDiagnostics`.
+The success event is the clear signal. The producer then withdraws every
+finding of the host that answered. The example offers three methods on its
+service `exampleServiceDiagnostics`.
 
 | Method | Effect |
 |---|---|
+| `resolve({ host })` | Removes the findings of one host. The listener of `exampleService.success` calls it. |
 | `dismiss(key)` | Removes one finding. The host calls it when the user closes the banner. |
-| `clear()` | Removes all findings of the producer. The host calls it when it knows that the server answers again. |
+| `clear()` | Removes all findings of the producer. |
 
 The example keeps no list of its own. It reads its findings back with
-`getBySource('medical-terminology')`. `dismiss(key)` therefore also works for a
-finding that another diagram reported into a shared store.
+`getBySource('example-service')`. `resolve` and `dismiss(key)` therefore also
+work for a finding that another diagram reported into a shared store.
 
 ```js
-const producer = modeler.get('medicalTerminologyDiagnostics');
+const producer = modeler.get('exampleServiceDiagnostics');
 
 closeButton.addEventListener('click', () => {
   producer.dismiss(finding.key);
@@ -309,7 +315,8 @@ closeButton.addEventListener('click', () => {
 ```
 
 A repeated failure updates `checkedAt` under the same key. `notify` does not
-fire again. After `dismiss` the next failure fires `notify` again.
+fire again. After a success or after `dismiss` the next failure fires `notify`
+again.
 
 ## Checklist for a new producer
 
@@ -324,9 +331,9 @@ fire again. After `dismiss` the next failure fires `notify` again.
 
 ## References
 
-- Specification, section 5, producer example
-- Sketch no. 1, banner for the system status
+- Sketch no. 1 of the [editor mockup](mockups/editor-mockup.html), banner for
+  the system status
 - [ADR-0002](adr/0002-finding-contract.md) (finding contract) and
   [ADR-0004](adr/0004-name-scope-and-naming-conventions.md) (names)
-- `bpmn-extension-medical-terminology`, README section "Properties-panel and
-  host error handling"
+- [Several extensions in one editor](several-extensions.md) lists how the
+  three sibling extensions report

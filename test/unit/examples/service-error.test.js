@@ -1,7 +1,7 @@
-// The producer example for `medicalTerminology.error` (issue #10).
+// The producer example `examples/producers/service-error.js`.
 //
-// The terminology extension is not installed here. The tests fire its event
-// with a synthetic payload. All hosts and provider ids are synthetic.
+// The tests fire the two events of the example with a synthetic payload. All
+// hosts and service ids are synthetic.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import Diagram from 'diagram-js';
@@ -14,30 +14,32 @@ import BpmPlusDiagnosticsModule, {
   normalizeFinding
 } from '../../../src/core/index.js';
 
-import MedicalTerminologyDiagnosticsModule, {
+import ExampleServiceDiagnosticsModule, {
   DIAGNOSTICS_SERVICE,
+  ERROR_EVENT,
+  ExampleServiceDiagnostics,
   KINDS,
-  MedicalTerminologyDiagnostics,
   PRODUCER_SERVICE,
   SOURCE,
-  TERMINOLOGY_ERROR_EVENT,
-  classifyTerminologyError,
+  SUCCESS_EVENT,
+  classifyServiceError,
   keyOf,
   toFinding
-} from '../../../examples/producers/medical-terminology.js';
+} from '../../../examples/producers/service-error.js';
 
 import { bootstrapBpmnModeler, createContainer, simpleBpmn } from '../../helpers/index.js';
 
 const HOST = 'tx.example.org';
 
+const key = (kind, host = HOST) => `${SOURCE}:${kind}:${host}`;
+
 /**
- * A stand-in for `TerminologyRequestError`. The class is not exported by the
- * extension, so a producer sees these fields only.
+ * The error of a failed request. A producer reads these fields only.
  */
 function requestError(kind, { host = HOST, status } = {}) {
-  const error = new Error(`Synthetic terminology failure (${kind}).`);
+  const error = new Error(`Synthetic service failure (${kind}).`);
 
-  error.name = 'TerminologyRequestError';
+  error.name = 'ServiceRequestError';
   error.kind = kind;
   error.host = host;
 
@@ -50,10 +52,8 @@ function requestError(kind, { host = HOST, status } = {}) {
 
 function payload(error, overrides = {}) {
   return {
-    element: { id: 'Task_1' },
     error,
-    operation: 'search',
-    providerId: 'synthetic-provider',
+    serviceId: 'synthetic-service',
     ...overrides
   };
 }
@@ -118,13 +118,14 @@ function createDiagram(modules, options = {}) {
     diagnostics: diagram.get(SERVICE_NAME, false),
     changes,
     notifications,
-    fire: (error, overrides) => eventBus.fire(TERMINOLOGY_ERROR_EVENT, payload(error, overrides))
+    fire: (error, overrides) => eventBus.fire(ERROR_EVENT, payload(error, overrides)),
+    succeed: (success = { host: HOST }) => eventBus.fire(SUCCESS_EVENT, success)
   };
 }
 
-const withService = () => createDiagram([ BpmPlusDiagnosticsModule, MedicalTerminologyDiagnosticsModule ]);
+const withService = () => createDiagram([ BpmPlusDiagnosticsModule, ExampleServiceDiagnosticsModule ]);
 
-describe('examples/producers/medical-terminology', () => {
+describe('examples/producers/service-error', () => {
 
   describe('names', () => {
 
@@ -138,12 +139,12 @@ describe('examples/producers/medical-terminology', () => {
     });
   });
 
-  describe('classifyTerminologyError', () => {
+  describe('classifyServiceError', () => {
 
     for (const entry of CASES) {
 
       it(`${label(entry)}: banner ${entry.banner}, severity ${entry.severity}`, () => {
-        const result = classifyTerminologyError(payload(requestError(entry.kind, { status: entry.status })));
+        const result = classifyServiceError(payload(requestError(entry.kind, { status: entry.status })));
 
         expect(result.kind).toBe(entry.kind);
         expect(result.host).toBe(HOST);
@@ -153,15 +154,15 @@ describe('examples/producers/medical-terminology', () => {
       });
     }
 
-    it('treats an error without kind as network and falls back to the provider id', () => {
-      const result = classifyTerminologyError(payload(new TypeError('Synthetic failure.')));
+    it('treats an error without kind as network and falls back to the service id', () => {
+      const result = classifyServiceError(payload(new TypeError('Synthetic failure.')));
 
-      expect(result).toEqual({ kind: 'network', host: 'synthetic-provider', banner: true, severity: 'warning' });
-      expect(keyOf(result)).toBe('network:synthetic-provider');
+      expect(result).toEqual({ kind: 'network', host: 'synthetic-service', banner: true, severity: 'warning' });
+      expect(keyOf(result)).toBe(key('network', 'synthetic-service'));
     });
 
     it('treats an unknown kind as network', () => {
-      expect(classifyTerminologyError(payload(requestError('synthetic-kind'))).kind).toBe('network');
+      expect(classifyServiceError(payload(requestError('synthetic-kind'))).kind).toBe('network');
     });
 
     for (const [ name, value ] of [
@@ -169,23 +170,23 @@ describe('examples/producers/medical-terminology', () => {
       [ 'an empty payload', {} ],
       [ 'a null error', { error: null } ],
       [ 'a string error', { error: 'Synthetic failure.' } ],
-      [ 'blank fields', { error: { kind: '', host: '  ' }, providerId: '' } ]
+      [ 'blank fields', { error: { kind: '', host: '  ' }, serviceId: '' } ]
     ]) {
 
       it(`never yields an undefined key for ${name}`, () => {
-        expect(keyOf(classifyTerminologyError(value))).toBe('network:unknown');
+        expect(keyOf(classifyServiceError(value))).toBe(key('network', 'unknown'));
       });
     }
 
     for (const [ name, value ] of [
       [ 'no payload', undefined ],
-      [ 'a payload without error', { providerId: 'synthetic-provider' } ],
-      [ 'a null error', { error: null, providerId: 'synthetic-provider' } ]
+      [ 'a payload without error', { serviceId: 'synthetic-service' } ],
+      [ 'a null error', { error: null, serviceId: 'synthetic-service' } ]
     ]) {
 
       // The event reports failures. A payload without an error is no failure.
       it(`gives no banner for ${name}`, () => {
-        const result = classifyTerminologyError(value);
+        const result = classifyServiceError(value);
 
         expect(result.banner).toBe(false);
         expect(result.severity).toBe(null);
@@ -194,7 +195,7 @@ describe('examples/producers/medical-terminology', () => {
     }
 
     it('gives a banner for a thrown string', () => {
-      expect(classifyTerminologyError({ error: 'Synthetic failure.' })).toMatchObject({
+      expect(classifyServiceError({ error: 'Synthetic failure.' })).toMatchObject({
         kind: 'network',
         banner: true,
         severity: 'warning'
@@ -206,7 +207,7 @@ describe('examples/producers/medical-terminology', () => {
 
       error.status = '503';
 
-      expect(classifyTerminologyError(payload(error)).banner).toBe(false);
+      expect(classifyServiceError(payload(error)).banner).toBe(false);
     });
   });
 
@@ -223,7 +224,7 @@ describe('examples/producers/medical-terminology', () => {
           return;
         }
 
-        expect(finding.key).toBe(`${entry.kind}:${HOST}`);
+        expect(finding.key).toBe(key(entry.kind));
         expect(finding.source).toBe(SOURCE);
         expect(finding.severity).toBe(entry.severity);
         expect(finding.scope).toEqual({ type: 'application' });
@@ -270,7 +271,7 @@ describe('examples/producers/medical-terminology', () => {
 
         expect(notifications).toHaveLength(1);
         expect(notifications[0]).toMatchObject({
-          key: `${entry.kind}:${HOST}`,
+          key: key(entry.kind),
           source: SOURCE,
           severity: entry.severity,
           scope: { type: 'application' }
@@ -288,7 +289,7 @@ describe('examples/producers/medical-terminology', () => {
 
       vi.setSystemTime(2000);
 
-      fire(requestError('network'), { element: { id: 'Task_2' } });
+      fire(requestError('network'), { serviceId: 'another-service' });
 
       expect(diagnostics.getAll()).toHaveLength(1);
       expect(diagnostics.getAll()[0].checkedAt).toBe(2000);
@@ -306,9 +307,9 @@ describe('examples/producers/medical-terminology', () => {
       fire(requestError('authorization', { status: 401 }));
 
       expect(diagnostics.getBySource(SOURCE).map((finding) => finding.key)).toEqual([
-        `network:${HOST}`,
-        'network:fhir.example.org',
-        `authorization:${HOST}`
+        key('network'),
+        key('network', 'fhir.example.org'),
+        key('authorization')
       ]);
       expect(notifications).toHaveLength(3);
     });
@@ -335,17 +336,82 @@ describe('examples/producers/medical-terminology', () => {
       fire(requestError('timeout'));
       fire(requestError('data'));
 
-      expect(producer.dismiss(`timeout:${HOST}`)).toBe(true);
-      expect(producer.dismiss(`timeout:${HOST}`)).toBe(false);
-      expect(diagnostics.getAll().map((finding) => finding.key)).toEqual([ `data:${HOST}` ]);
+      expect(producer.dismiss(key('timeout'))).toBe(true);
+      expect(producer.dismiss(key('timeout'))).toBe(false);
+      expect(diagnostics.getAll().map((finding) => finding.key)).toEqual([ key('data') ]);
 
       fire(requestError('timeout'));
 
       expect(notifications.map((finding) => finding.key)).toEqual([
-        `timeout:${HOST}`,
-        `data:${HOST}`,
-        `timeout:${HOST}`
+        key('timeout'),
+        key('data'),
+        key('timeout')
       ]);
+    });
+
+    it('withdraws the findings of a host on the success event', () => {
+      const { diagnostics, fire, succeed, notifications } = withService();
+
+      fire(requestError('network'));
+      fire(requestError('authorization', { status: 401 }));
+      fire(requestError('network', { host: 'fhir.example.org' }));
+
+      succeed();
+
+      // The other host has not answered.
+      expect(diagnostics.getBySource(SOURCE).map((finding) => finding.key)).toEqual([
+        key('network', 'fhir.example.org')
+      ]);
+
+      // The cause returns. It counts as new.
+      fire(requestError('network'));
+
+      expect(notifications.map((finding) => finding.key)).toEqual([
+        key('network'),
+        key('authorization'),
+        key('network', 'fhir.example.org'),
+        key('network')
+      ]);
+    });
+
+    it('falls back to the service id on the success event, as the error event does', () => {
+      const { diagnostics, eventBus, succeed } = withService();
+
+      eventBus.fire(ERROR_EVENT, { error: new TypeError('Synthetic failure.'), serviceId: 'synthetic-service' });
+
+      expect(diagnostics.getBySource(SOURCE).map((finding) => finding.key)).toEqual([
+        key('network', 'synthetic-service')
+      ]);
+
+      succeed({ serviceId: 'synthetic-service' });
+
+      expect(diagnostics.getAll()).toEqual([]);
+    });
+
+    it('fires no change for a success without an open finding', () => {
+      const { producer, succeed, changes } = withService();
+
+      succeed();
+      succeed(null);
+
+      expect(producer.resolve()).toBe(0);
+      expect(changes).toEqual([]);
+    });
+
+    it('leaves the finding of another source for the same host alone on success', () => {
+      const { diagnostics, fire, succeed } = withService();
+
+      diagnostics.set('sample-source', [ {
+        key: `network:${HOST}`,
+        severity: 'warning',
+        scope: { type: 'application' },
+        message: 'Synthetic finding.'
+      } ]);
+
+      fire(requestError('network'));
+      succeed();
+
+      expect(diagnostics.getAll().map((finding) => finding.key)).toEqual([ `network:${HOST}` ]);
     });
 
     it('clears all its findings', () => {
@@ -375,15 +441,17 @@ describe('examples/producers/medical-terminology', () => {
 
       const listener = vi.fn();
 
-      eventBus.on(TERMINOLOGY_ERROR_EVENT, 1, listener);
+      eventBus.on(ERROR_EVENT, 1, listener);
+      eventBus.on(SUCCESS_EVENT, 1, listener);
 
       fire(requestError('network'));
+      eventBus.fire(SUCCESS_EVENT, { host: HOST });
 
-      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener).toHaveBeenCalledTimes(2);
     });
 
     it('works whatever the module order is', () => {
-      const { diagnostics, fire } = createDiagram([ MedicalTerminologyDiagnosticsModule, BpmPlusDiagnosticsModule ]);
+      const { diagnostics, fire } = createDiagram([ ExampleServiceDiagnosticsModule, BpmPlusDiagnosticsModule ]);
 
       fire(requestError('network'));
 
@@ -394,7 +462,7 @@ describe('examples/producers/medical-terminology', () => {
   describe('with a store that several diagrams share', () => {
 
     const withStore = (store) => createDiagram(
-      [ BpmPlusDiagnosticsModule, MedicalTerminologyDiagnosticsModule ],
+      [ BpmPlusDiagnosticsModule, ExampleServiceDiagnosticsModule ],
       { bpmPlusDiagnostics: { store } }
     );
 
@@ -408,8 +476,8 @@ describe('examples/producers/medical-terminology', () => {
       second.fire(requestError('data', { host: 'fhir.example.org' }));
 
       expect(store.getBySource(SOURCE).map((finding) => finding.key)).toEqual([
-        `network:${HOST}`,
-        'data:fhir.example.org'
+        key('network'),
+        key('data', 'fhir.example.org')
       ]);
       expect(first.producer.getFindings()).toEqual(second.producer.getFindings());
     });
@@ -427,7 +495,7 @@ describe('examples/producers/medical-terminology', () => {
       expect(store.getBySource(SOURCE)).toHaveLength(1);
       expect(second.producer.getFindings()).toHaveLength(1);
 
-      expect(second.producer.dismiss(`network:${HOST}`)).toBe(true);
+      expect(second.producer.dismiss(key('network'))).toBe(true);
       expect(store.getAll()).toEqual([]);
     });
   });
@@ -435,16 +503,17 @@ describe('examples/producers/medical-terminology', () => {
   describe('without the diagnostics service', () => {
 
     it('loads and stays silent', () => {
-      const { diagram, producer, fire } = createDiagram([ MedicalTerminologyDiagnosticsModule ]);
+      const { diagram, producer, fire } = createDiagram([ ExampleServiceDiagnosticsModule ]);
 
       expect(diagram.get(SERVICE_NAME, false)).toBeFalsy();
-      expect(producer).toBeInstanceOf(MedicalTerminologyDiagnostics);
+      expect(producer).toBeInstanceOf(ExampleServiceDiagnostics);
 
       expect(() => fire(requestError('network'))).not.toThrow();
 
       expect(producer.report(payload(requestError('data')))).toBe(null);
       expect(producer.getFindings()).toEqual([]);
-      expect(producer.dismiss(`network:${HOST}`)).toBe(false);
+      expect(producer.dismiss(key('network'))).toBe(false);
+      expect(producer.resolve({ host: HOST })).toBe(0);
       expect(() => producer.clear()).not.toThrow();
     });
   });
@@ -461,21 +530,19 @@ describe('examples/producers/medical-terminology', () => {
       const { get } = await bootstrapBpmnModeler({
         modules: [
           BpmPlusDiagnosticsModule,
-          MedicalTerminologyDiagnosticsModule,
+          ExampleServiceDiagnosticsModule,
           { translate: [ 'value', translate ] }
         ],
         xml: simpleBpmn
       });
 
-      get('eventBus').fire(TERMINOLOGY_ERROR_EVENT, payload(requestError('authorization', { status: 403 }), {
-        element: get('elementRegistry').get('Task_1')
-      }));
+      get('eventBus').fire(ERROR_EVENT, payload(requestError('authorization', { status: 403 })));
 
       const [ finding ] = get(SERVICE_NAME).getBySource(SOURCE);
 
       expect(finding.severity).toBe('error');
       expect(finding.message).toBe(
-        `[x] Terminology server ${HOST} denied access. Check the server credentials and permissions.`
+        `[x] Service ${HOST} denied access. Check the credentials and permissions.`
       );
       expect(finding.detail).toBe(`[x] Host ${HOST}, HTTP 403`);
       expect(typeof finding.checkedAt).toBe('number');
