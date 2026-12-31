@@ -19,6 +19,7 @@ import { DmnPropertiesPanelModule, DmnPropertiesProviderModule } from 'dmn-js-pr
 import {
   bootstrapBpmnModeler,
   bootstrapDmnModeler,
+  collapsedSubprocessBpmn,
   simpleBpmn,
   simpleDmn
 } from '../helpers/index.js';
@@ -168,6 +169,34 @@ describe('panel adapter in bpmn-js, mode owner', () => {
 
       await editor.select('Task_1', 'Synthetic task');
       await waitFor(() => editor.message('name') === 'Synthetic error at the name.');
+    } finally {
+      editor.cleanup();
+    }
+  });
+
+  // Nothing is selected after the user opens a collapsed sub-process. The
+  // panel shows the root of the plane, and the adapter sends its findings.
+  it('shows the findings of the plane that the user opens', async () => {
+    const editor = await bootstrap({ importDiagram: false });
+
+    try {
+      await editor.modeler.importXML(collapsedSubprocessBpmn);
+
+      const canvas = editor.get('canvas');
+      const root = canvas.getRootElement();
+      const plane = canvas.getRootElements().find((element) => element !== root);
+
+      expect(plane).toBeDefined();
+
+      editor.diagnostics.set('sample', [ root, plane ].map(({ id }) => {
+        return nameFinding({ key: id, message: id, scope: { type: 'entry', elementId: id, entryId: 'name' } });
+      }));
+
+      for (const shown of [ root, plane, root ]) {
+        canvas.setRootElement(shown);
+
+        await waitFor(() => editor.message('name') === shown.id);
+      }
     } finally {
       editor.cleanup();
     }
