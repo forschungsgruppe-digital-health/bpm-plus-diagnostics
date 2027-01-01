@@ -469,8 +469,8 @@ export function createFindingsList(options) {
       time: describeTime(finding.checkedAt),
       activatable: Boolean(canActivate(finding)),
 
-      // The producer translated the label. The other scopes have their action
-      // in the properties panel.
+      // The producer translated the label. The action of an entry shows in the
+      // properties panel. The other scopes normally show none.
       action: scope.type === 'application' && isAction(finding.action) ? finding.action.label : ''
     };
 
