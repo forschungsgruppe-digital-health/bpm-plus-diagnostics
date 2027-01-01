@@ -14,12 +14,12 @@ ships ES modules without a build step.
 | `types/` | The TypeScript declarations. One file per subpath export. |
 | `package.json`, `README.md`, `LICENSE` | npm adds them on its own. |
 
-`npm pack --dry-run` listed 98 files with about 470 kB unpacked.
+`npm pack --dry-run` listed 99 files with about 470 kB unpacked.
 
 | Part | Files |
 |---|---|
 | `package.json`, `README.md`, `LICENSE` | 3 |
-| `src/` | 81 JavaScript files and 4 stylesheets |
+| `src/` | 82 JavaScript files and 4 stylesheets |
 | `types/` | 10 declaration files |
 
 Release Please writes `CHANGELOG.md`. npm 11 does not pack it, because `files`

@@ -70,7 +70,7 @@ and a display for dmn-js. No other building block uses it.
 | `./host` | Optional default renderers for banner and toast. Never registered automatically. Both switches are off by default. A host adjusts, replaces or suppresses a notice through the render hook. See [ADR-0008](../adr/0008-own-package-and-host-render-hook.md). | none | #14, #46, #72 |
 | `./types` | TypeScript declarations for the contract and the public API. | none | #5 |
 | `src/lint` (internal) | What both lint sources need. The conversion of lint reports to findings, the creation of the linter, the lint runner and the texts. It loads the optional peer on demand. | bpmnlint, dmnlint | #49 |
-| `src/shared` (internal) | What several displays need and no source needs. The geometry of the severity icons, the texts that name and count severities, the check of an action, and the entry resolution of the panel. | none | #49, #64 |
+| `src/shared` (internal) | What several displays need and no source needs. The geometry of the severity icons, the texts that name and count severities, the check of an action, the format of a check time, and the entry resolution of the panel. | none | #49, #64 |
 
 ## 5.2 Dependency rules
 

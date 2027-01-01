@@ -31,7 +31,9 @@ export {
 
 export { MIRROR_SEVERITY, normalizeMirrorRules, resolveMirrorEntryIds } from './mirror.js';
 
-export { CHECKED_AT_TEMPLATE, formatCheckedAt } from './checkedAt.js';
+export { CHECKED_AT_TEMPLATE } from './checkedAt.js';
+
+export { formatCheckedAt } from '../shared/checked-at.js';
 
 export { PANEL_TEXTS } from './texts.js';
 

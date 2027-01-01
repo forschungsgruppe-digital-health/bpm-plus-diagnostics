@@ -352,7 +352,7 @@ describe('i18n', () => {
       expect(list.querySelector('.bpd-list__status').textContent).toBe('3 Befunde');
       expect([ ...list.querySelectorAll('thead th') ].map((cell) => cell.textContent))
         .toEqual([ 'Meldung', 'Element', 'Quelle' ]);
-      expect(list.querySelector('.bpd-list__time').textContent).toBe(`geprüft um ${DATA} time`);
+      expect(list.querySelector('.bpd-list__time').textContent).toBe(`geprüft: ${DATA} time`);
       expect(filteredList.querySelector('.bpd-list__status').textContent).toBe('1 von 3 Befunden');
       expect(emptyList.querySelector('.bpd-list__empty').textContent).toBe('Es gibt keine Befunde.');
 
