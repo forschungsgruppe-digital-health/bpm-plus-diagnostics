@@ -291,8 +291,10 @@ overlays of the type `linting`. They never remove the markers of this library.
   corner it opens below the marker. Near an edge of the canvas it opens to the other
   side. If the left or the right edge would still cut the list, it moves sideways to
   the inside. The start of a list that is wider than the canvas stays visible.
-- Escape closes the list. The focus stays on the button. Enter, Space or a click
-  opens the list again.
+- A long list scrolls. In browsers that make it a tab stop, Tab moves focus from
+  the button into the list. The arrow keys then scroll the list.
+- Escape closes the list. Focus stays on the button or returns to it from the
+  list. Enter, Space or a click opens the list again.
 - With the focus on the marker, Escape does not reach the editor. With the focus
   elsewhere, Escape closes a hovered list and goes on to the page.
 - The pointer can move from the marker onto the list. The list has no gap to the

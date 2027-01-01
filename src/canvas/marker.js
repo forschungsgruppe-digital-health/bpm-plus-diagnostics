@@ -173,6 +173,11 @@ export function createMarker({ document, translate: hostTranslate, getBoundary, 
   function dismiss() {
     dismissed = true;
 
+    // Move focus out of a scrolling list before hiding it.
+    if (list.contains(document.activeElement)) {
+      button.focus();
+    }
+
     // The pointer of a list that waits has left already.
     if (timer === null) {
       sync();
