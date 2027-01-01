@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.0-rc.5](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/compare/v0.1.0-rc.4...v0.1.0-rc.5) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **bpmnlint:** keep findings after a failed import, reject half a linter ([#178](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/issues/178))
+
+### Bug Fixes
+
+* **bpmnlint:** keep findings after a failed import, reject half a linter ([#178](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/issues/178)) ([03080d5](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/03080d5943f5325b7471763165d3fec5fea992b1))
+* **types:** accept every documented option and declare thrown errors ([#180](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/issues/180)) ([03080d5](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/03080d5943f5325b7471763165d3fec5fea992b1))
+
+
+### Miscellaneous
+
+* release 0.1.0-rc.5 ([03080d5](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/commit/03080d5943f5325b7471763165d3fec5fea992b1))
+
 ## [0.1.0-rc.4](https://github.com/forschungsgruppe-digital-health/bpm-plus-diagnostics/compare/v0.1.0-rc.3...v0.1.0-rc.4) (2026-12-25)
 
 
