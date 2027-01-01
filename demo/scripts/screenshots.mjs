@@ -784,6 +784,24 @@ const INTERACTIONS = {
     }
   },
 
+  // The size of a window of 1440 by 900 pixels at a browser zoom of 200 %.
+  async 'the button of the toast can be used in a window of 720 by 450 pixels'(page, tab, base) {
+    const button = '#demo-canvas .bpd-toast .bpd-notice__action';
+
+    try {
+      await page.setViewportSize({ width: 720, height: 450 });
+      await page.goto(`${base}?tab=${tab}&scenario=9`);
+      await ready(page, tab, '9');
+
+      await page.locator(button).scrollIntoViewIfNeeded();
+      await assertUncovered(page, button);
+
+      await ACTIONS[9](page);
+    } finally {
+      await page.setViewportSize(VIEWPORT);
+    }
+  },
+
   // The canvas remembers its size. The shell tells it when the size changes.
   async 'a finding leads to its element after the window got narrower'(page, tab, base) {
     await page.goto(`${base}?tab=${tab}&scenario=2`);
