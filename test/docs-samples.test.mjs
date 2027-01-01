@@ -515,13 +515,17 @@ describe('docs samples', () => {
       }
     });
 
+    // npm ignores `peerDependenciesMeta` without the entry in `peerDependencies`.
     it('the optional peer snippet names this package', () => {
-      const [ snippet ] = codeBlocks(migration).filter(({ language }) => language === 'json');
+      for (const guide of [ migration, read('docs/producer-api.md') ]) {
+        const [ snippet ] = codeBlocks(guide).filter(({ language }) => language === 'json');
 
-      assert.ok(snippet, 'missing JSON snippet');
-      assert.deepEqual(JSON.parse(snippet.code), {
-        peerDependenciesMeta: { [pkg.name]: { optional: true } }
-      });
+        assert.ok(snippet, 'missing JSON snippet');
+        assert.deepEqual(JSON.parse(snippet.code), {
+          peerDependencies: { [pkg.name]: '>=0.1.0-rc.5' },
+          peerDependenciesMeta: { [pkg.name]: { optional: true } }
+        });
+      }
     });
 
     it('the migration guide covers the named topics', () => {

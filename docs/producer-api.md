@@ -51,7 +51,7 @@ if (diagnostics) {
 | `scope` | The place the finding belongs to. See the table below. |
 | `message` | User-facing and translated. Pass it through the `translate` service. Say what happened and what to do. |
 | `detail` | Technical detail such as the host or the HTTP status. |
-| `action` | At most one, with a translated label. Keep `onClick` in a constant. A new function per report causes a change event per report. |
+| `action` | At most one, with a translated label. Use it with the scope `entry` or `application`. Keep `onClick` in a constant. A new function per report causes a change event per report. |
 | `checkedAt` | The time of the check in milliseconds since the epoch. |
 
 | Scope | Use it for |
@@ -69,7 +69,9 @@ default. See [Display switches](displays.md).
 
 The scope also decides where the action shows. The properties panel shows the
 action of an entry. The banner and the findings list show the action of an
-application finding.
+application finding. The action of a finding with the scope `diagram` shows
+nowhere. With the scope `element` it shows only if the host maps the finding to a
+panel entry. The library gives no warning.
 
 Keep an application finding while its action runs, for example during a retry.
 Remove it after the success. A finding that goes away and comes back counts as
@@ -137,11 +139,18 @@ Declare the package as an optional peer if the extension names it at all.
 
 ```json
 {
+  "peerDependencies": {
+    "@forschungsgruppe-digital-health/bpm-plus-diagnostics": ">=0.1.0-rc.5"
+  },
   "peerDependenciesMeta": {
     "@forschungsgruppe-digital-health/bpm-plus-diagnostics": { "optional": true }
   }
 }
 ```
+
+npm ignores `peerDependenciesMeta` for a package that `peerDependencies` does not
+list. Name the lowest version that you tested. npm does not install an optional
+peer by itself, but it reports a version that does not fit.
 
 A test of the example loads the producer in a diagram without the service. The
 event fires. Nothing throws. Nothing is reported.

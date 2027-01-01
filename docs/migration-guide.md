@@ -271,11 +271,18 @@ The extension declares the package as an optional peer if it names it at all.
 
 ```json
 {
+  "peerDependencies": {
+    "@forschungsgruppe-digital-health/bpm-plus-diagnostics": ">=0.1.0-rc.5"
+  },
   "peerDependenciesMeta": {
     "@forschungsgruppe-digital-health/bpm-plus-diagnostics": { "optional": true }
   }
 }
 ```
+
+npm ignores `peerDependenciesMeta` for a package that `peerDependencies` does not
+list. Name the lowest version that you tested. npm does not install an optional
+peer by itself, but it reports a version that does not fit.
 
 A test of the sample starts the migrated entry in a host without the library.
 The error still shows at the entry.
