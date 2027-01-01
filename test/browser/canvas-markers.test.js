@@ -352,6 +352,25 @@ describe('marker keyboard access', () => {
     }
   });
 
+  it('returns focus to the marker when Escape closes a scrolling list', async () => {
+    const { diagnostics, buttonOf, listOf } = await bootstrap();
+
+    diagnostics.set('sample-a', Array.from({ length: 12 }, (_, i) => finding(`a${i}`, 'Task_1')));
+
+    const button = buttonOf('Task_1');
+    const list = listOf('Task_1');
+
+    button.focus();
+    await userEvent.keyboard('{Tab}');
+
+    expect(list.contains(document.activeElement)).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(isVisible(list)).toBe(false);
+    expect(document.activeElement).toBe(button);
+  });
+
   it('keeps Escape away from the editor while it closes the list', async () => {
     const { diagnostics, buttonOf, get } = await bootstrap();
 
