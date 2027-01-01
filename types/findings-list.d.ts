@@ -76,7 +76,10 @@ export interface FindingsListOptions extends FindingsListCollapseOptions {
   /** The label of a source. The default is its name. */
   describeSource?: (source: string) => string | null | undefined;
 
-  /** Formats `finding.checkedAt`. The default is the local time with hours and minutes. */
+  /**
+   * Formats `finding.checkedAt`. The default is the local time with hours and
+   * minutes. A check on another day also shows the date.
+   */
   formatTime?: (checkedAt: number) => string;
 
   /** Called after the list was collapsed or expanded, by the user or by code. */

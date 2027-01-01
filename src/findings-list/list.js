@@ -20,6 +20,7 @@
  */
 import { SEVERITIES } from '../core/severity.js';
 import { isAction } from '../shared/action.js';
+import { formatCheckedAt } from '../shared/checked-at.js';
 
 import { resolveCollapseOptions } from './collapse.js';
 import { createSeverityIcon, createToggleIcon } from './icons.js';
@@ -118,7 +119,7 @@ export function createFindingsList(options) {
     ? options.canActivate
     : () => typeof onActivate === 'function';
 
-  const formatTime = typeof options.formatTime === 'function' ? options.formatTime : defaultFormatTime;
+  const formatTime = typeof options.formatTime === 'function' ? options.formatTime : formatCheckedAt;
 
   const { collapsible, collapsed: startCollapsed } = resolveCollapseOptions(options);
 
@@ -806,8 +807,4 @@ function closest(target, selector, boundary) {
   const node = target && typeof target.closest === 'function' ? target.closest(selector) : null;
 
   return node && boundary.contains(node) ? node : null;
-}
-
-function defaultFormatTime(checkedAt) {
-  return new Date(checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }

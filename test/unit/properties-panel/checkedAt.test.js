@@ -1,11 +1,8 @@
 // The check time in the message of a panel diagnostic (issue #15, sketch number 6).
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  CHECKED_AT_TEMPLATE,
-  describeWithCheckedAt,
-  formatCheckedAt
-} from '../../../src/properties-panel/checkedAt.js';
+import { CHECKED_AT_TEMPLATE, describeWithCheckedAt } from '../../../src/properties-panel/checkedAt.js';
+import { formatCheckedAt } from '../../../src/shared/checked-at.js';
 
 // Local times. The assertions must not depend on the time zone of the machine.
 const checkedAt = new Date(2026, 11, 21, 14, 5).getTime();

@@ -436,7 +436,7 @@ the default. `TEXTS`, `COUNT_TEMPLATES` and `SEVERITY_NAMES` hold all templates.
 | `{shown} of {total} finding`, `{shown} of {total} findings` | `{shown} von {total} Befund`, `{shown} von {total} Befunden` |
 | `There are no findings.` | `Es gibt keine Befunde.` |
 | `No finding matches the filters.` | `Kein Befund passt zu den Filtern.` |
-| `checked at {time}` | `geprüft um {time}` |
+| `checked at {time}` | `geprüft: {time}` |
 | `{count} error`, `{count} errors` | `{count} Fehler`, `{count} Fehler` |
 | `{count} warning`, `{count} warnings` | `{count} Warnung`, `{count} Warnungen` |
 | `{count} info`, `{count} infos` | `{count} Hinweis`, `{count} Hinweise` |
@@ -483,7 +483,7 @@ const list = createFindingsList({
 | `canActivate(finding)` | Tells whether a row gets a button. The default is every row, if `onActivate` is set. |
 | `describeElement(elementId, finding)` | The label of an element |
 | `describeSource(source)` | The label of a source |
-| `formatTime(checkedAt)` | Formats `finding.checkedAt`. The default is the local time with hours and minutes. |
+| `formatTime(checkedAt)` | Formats `finding.checkedAt`. The default is the local time with hours and minutes. A check on another day also shows the date. |
 | `collapsible`, `collapsed`, `onToggle({ collapsed })` | See [collapsing](#collapsing) |
 
 The returned list has these members.

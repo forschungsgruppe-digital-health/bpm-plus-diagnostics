@@ -25,6 +25,7 @@ afterEach(() => {
   }
 
   document.body.replaceChildren();
+  vi.useRealTimers();
 });
 
 function create(options = {}) {
@@ -758,12 +759,24 @@ describe('findings list component', () => {
       expect(rowsOf(list.element)).toHaveLength(5);
     });
 
-    it('formats the time with the locale by default', () => {
-      const list = createFindingsList({ findings: [ finding('a', { checkedAt: Date.UTC(2026, 0, 15, 10, 42) }) ] });
+    it('adds the date to the time of a check on another day', () => {
+      vi.useFakeTimers({ now: new Date(2026, 11, 22, 9, 0), toFake: [ 'Date' ] });
+
+      const textOf = (checkedAt, format) => `checked at ${new Intl.DateTimeFormat(undefined, format).format(checkedAt)}`;
+
+      const yesterday = new Date(2026, 11, 21, 17, 40);
+      const today = new Date(2026, 11, 22, 8, 55);
+
+      const list = createFindingsList({
+        findings: [ finding('a', { checkedAt: yesterday.getTime() }), finding('b', { checkedAt: today.getTime() }) ]
+      });
 
       lists.push(list);
 
-      expect(list.element.querySelector('time').textContent).toMatch(/^checked at \S*\d{1,2}.\d{2}/);
+      expect([ ...list.element.querySelectorAll('time') ].map((time) => time.textContent)).toEqual([
+        textOf(yesterday, { dateStyle: 'short', timeStyle: 'short' }),
+        textOf(today, { timeStyle: 'short' })
+      ]);
     });
 
     it('ignores a checkedAt that is no time', () => {

@@ -44,7 +44,7 @@ export default Object.freeze({
   '{shown} of {total} findings': '{shown} von {total} Befunden',
   'There are no findings.': 'Es gibt keine Befunde.',
   'No finding matches the filters.': 'Kein Befund passt zu den Filtern.',
-  'checked at {time}': 'geprüft um {time}',
+  'checked at {time}': 'geprüft: {time}',
 
   // Banner and toast
   'Close': 'Schließen',
