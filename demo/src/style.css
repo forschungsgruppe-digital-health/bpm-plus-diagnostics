@@ -26,6 +26,9 @@ body {
   grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
   height: 100%;
   min-width: 960px;
+
+  /* In a lower window, or at a high browser zoom, the page scrolls. */
+  min-height: 640px;
 }
 
 .demo-hostbar {
